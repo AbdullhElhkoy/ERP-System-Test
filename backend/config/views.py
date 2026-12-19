@@ -1,5 +1,14 @@
 from django.shortcuts import render, redirect
+from django.urls import reverse
 from django.utils.translation import get_language
+
+
+def home(request):
+    """Root URL: the admin is the front door of this app."""
+    user = request.user
+    if user.is_authenticated and user.is_staff:
+        return redirect(reverse('admin:index'))
+    return redirect(reverse('admin:login'))
 
 
 def language_settings(request):

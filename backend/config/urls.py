@@ -6,6 +6,7 @@ import config.admin  # noqa: F401  - بيفعّل تقسيم صفحة الأدم
 from config import views as config_views
 
 urlpatterns = [
+    path('', config_views.home, name='home'),
     path('i18n/', include('django.conf.urls.i18n')),
     path('i18n/language/', config_views.language_settings, name='language_settings'),
     path('admin/', admin.site.urls),
