@@ -6,12 +6,18 @@ matters and is baked in here:
 
     1. sql/00_legacy_schema.sql  -> creates the managed=False tables
     2. migrate                   -> creates everything Django manages
-    3. sql/10_seed_reference_data.sql -> plants + shift rotation reference data
+    3. sql/10_seed_reference_data.sql -> shift types, rotation groups and the
+       rotation calendar the HR/factory screens read
+
+The 12 demo plants of the original database are NOT loaded by default: a real
+installation builds its own plants. Set SEED_DEMO_PLANTS=1 (or pass
+--seed-demo-plants) to load sql/20_seed_demo_plants.sql as well.
 
 Every step is idempotent, so this is safe to run again (it will not drop
 tables or overwrite existing rows).
 """
 
+import os
 from pathlib import Path
 
 from django.core.management import call_command
@@ -23,6 +29,7 @@ SQL_DIR = BASE_DIR / "sql"
 
 LEGACY_SCHEMA = SQL_DIR / "00_legacy_schema.sql"
 REFERENCE_DATA = SQL_DIR / "10_seed_reference_data.sql"
+DEMO_PLANTS = SQL_DIR / "20_seed_demo_plants.sql"
 
 
 class Command(BaseCommand):
@@ -32,7 +39,13 @@ class Command(BaseCommand):
         parser.add_argument(
             "--skip-seed",
             action="store_true",
-            help="Do not load the plants / shift reference data.",
+            help="Do not load the shift / rotation reference data.",
+        )
+        parser.add_argument(
+            "--seed-demo-plants",
+            action="store_true",
+            default=os.environ.get("SEED_DEMO_PLANTS", "0") == "1",
+            help="Also load the 12 demo plants (default: only when SEED_DEMO_PLANTS=1).",
         )
 
     def handle(self, *args, **options):
@@ -41,7 +54,17 @@ class Command(BaseCommand):
         if options["skip_seed"]:
             self.stdout.write("Skipping reference data (--skip-seed).")
         else:
-            self._run_sql_file(REFERENCE_DATA, "reference data (plants, shifts)")
+            self._run_sql_file(
+                REFERENCE_DATA, "reference data (shift types, rotation calendar)"
+            )
+
+        if options["seed_demo_plants"]:
+            self._run_sql_file(DEMO_PLANTS, "demo plants")
+        else:
+            self.stdout.write(
+                "Demo plants not loaded. Set SEED_DEMO_PLANTS=1 to insert the 12 "
+                "demo plants; a real installation creates its own."
+            )
 
         self.stdout.write(
             self.style.SUCCESS(
