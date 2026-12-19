@@ -536,3 +536,164 @@ msgstr "اللغة"
 
 msgid "Back"
 msgstr "رجوع"
+
+# ── design/modern-product (login + reaction readings) ─────────────
+
+msgid "Sign in"
+msgstr "تسجيل الدخول"
+
+msgid "ChemFlow ERP"
+msgstr "ChemFlow ERP"
+
+msgid "Plant network"
+msgstr "شبكة المصانع"
+
+msgid "Every batch, on record."
+msgstr "كل دفعة، مسجّلة."
+
+msgid "Reaction readings, moisture, pH and tonnage from every line, in one place and ready for the shift handover."
+msgstr "قراءات التفاعل والرطوبة والأس الهيدروجيني والأطنان من كل خط، في مكان واحد وجاهزة لتسليم الوردية."
+
+msgid "Reaction readings"
+msgstr "قراءات التفاعل"
+
+msgid "Lots and stock"
+msgstr "الدفعات والمخزون"
+
+msgid "Shift reports"
+msgstr "تقارير الورديات"
+
+msgid "Welcome back"
+msgstr "مرحبًا بعودتك"
+
+msgid "Sign in to your plant"
+msgstr "سجّل الدخول إلى مصنعك"
+
+msgid "Use the account your plant manager set up for you."
+msgstr "استخدم الحساب الذي أنشأه لك مدير المصنع."
+
+msgid "Please enter a correct username and password. Both fields may be case-sensitive."
+msgstr "اسم المستخدم أو كلمة المرور غير صحيحة. تُحسب الحروف الكبيرة والصغيرة."
+
+msgid "Username"
+msgstr "اسم المستخدم"
+
+msgid "Password"
+msgstr "كلمة المرور"
+
+msgid "e.g. a.elkholy"
+msgstr "مثال: a.elkholy"
+
+msgid "Show"
+msgstr "إظهار"
+
+msgid "Hide"
+msgstr "إخفاء"
+
+msgid "Need access? Ask your plant manager to set up an account for you."
+msgstr "تحتاج إلى صلاحية؟ اطلب من مدير المصنع إنشاء حساب لك."
+
+msgid "Authorised plant personnel only"
+msgstr "مخصّص لعاملي المصنع المصرّح لهم فقط"
+
+msgid "Plant navigation"
+msgstr "تنقّل المصنع"
+
+msgid "Production"
+msgstr "الإنتاج"
+
+msgid "Plant dashboard"
+msgstr "لوحة المصنع"
+
+msgid "Data entry"
+msgstr "إدخال البيانات"
+
+msgid "Analysis"
+msgstr "التحليل"
+
+msgid "System"
+msgstr "النظام"
+
+msgid "Plant settings"
+msgstr "إعدادات المصنع"
+
+msgid "Sign out"
+msgstr "تسجيل الخروج"
+
+msgid "Plant switcher"
+msgstr "تبديل المصنع"
+
+msgid "stages"
+msgstr "مراحل"
+
+msgid "Add row"
+msgstr "إضافة صف"
+
+msgid "Save"
+msgstr "حفظ"
+
+msgid "Today at a glance"
+msgstr "ملخّص اليوم"
+
+msgid "Readings today"
+msgstr "قراءات اليوم"
+
+msgid "of"
+msgstr "من"
+
+msgid "Tons today"
+msgstr "أطنان اليوم"
+
+msgid "t"
+msgstr "طن"
+
+msgid "Out of spec"
+msgstr "خارج المواصفات"
+
+msgid "Needs review"
+msgstr "تحتاج مراجعة"
+
+msgid "Within spec"
+msgstr "داخل المواصفات"
+
+msgid "Stage"
+msgstr "المرحلة"
+
+msgid "Sampling date"
+msgstr "تاريخ العينة"
+
+msgid "Shift"
+msgstr "الوردية"
+
+msgid "Status"
+msgstr "الحالة"
+
+msgid "Rows save together. Every row needs a stage; empty cells are skipped."
+msgstr "تُحفظ الصفوف معًا. كل صف يحتاج مرحلة، والخلايا الفارغة تُتجاهل."
+
+msgid "rows"
+msgstr "صفوف"
+
+msgid "Saved successfully"
+msgstr "تم الحفظ بنجاح"
+
+msgid "Error saving"
+msgstr "خطأ في الحفظ"
+
+msgid "No complete rows found (each row must have a stage selected)"
+msgstr "لا توجد صفوف مكتملة (كل صف يجب أن يحتوي على مرحلة)"
+
+msgid "In progress"
+msgstr "قيد الإدخال"
+
+msgid "No stage"
+msgstr "بدون مرحلة"
+
+msgid "Select stage"
+msgstr "اختر المرحلة"
+
+msgid "Under test"
+msgstr "تحت الفحص"
+
+msgid "Please check the data"
+msgstr "تحقّق من البيانات"

@@ -1,0 +1,177 @@
+{% load i18n static %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% trans "Sign in" %} · {{ site_title|default:_('ChemFlow ERP') }}</title>
+<link rel="stylesheet" href="{% static 'design/chemflow.css' %}">
+<style>
+  body.cf-login{
+    min-block-size:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:var(--s-8) var(--s-5);position:relative;overflow-x:hidden;
+    background:
+      radial-gradient(720px 420px at 8% 4%, #d9e7e1 0%, rgba(217,231,225,0) 62%),
+      radial-gradient(680px 420px at 96% 100%, #f6ecdc 0%, rgba(246,236,220,0) 60%),
+      var(--canvas);
+  }
+  .login-note{position:absolute;inset-block-start:var(--s-7);inset-inline:0;text-align:center;color:var(--muted);font-size:13px;margin:0;}
+  .login-note b{font-weight:600;color:var(--ink-2);}
+  .login-card{
+    inline-size:min(1000px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+    background:var(--surface);border-radius:var(--r-xl);box-shadow:var(--sh-3);overflow:hidden;position:relative;z-index:1;
+  }
+  .login-panel{
+    position:relative;overflow:hidden;padding:var(--s-8) var(--s-8) var(--s-7);
+    display:flex;flex-direction:column;gap:var(--s-6);
+    background:linear-gradient(155deg,#12806b 0%,#0e7a66 45%,#0a5f50 100%);color:#eaf3f0;
+  }
+  .login-panel::before{
+    content:"";position:absolute;inset-block-start:-120px;inset-inline-end:-90px;inline-size:380px;block-size:380px;
+    border-radius:50%;border:1px solid rgba(255,255,255,.16);
+  }
+  .login-panel::after{
+    content:"";position:absolute;inset-block-start:-40px;inset-inline-end:-10px;inline-size:220px;block-size:220px;
+    border-radius:50%;border:1px solid rgba(255,255,255,.14);
+  }
+  .login-brand{display:flex;align-items:center;gap:10px;position:relative;z-index:1;}
+  .login-brand__mark{inline-size:34px;block-size:34px;border-radius:10px;background:rgba(255,255,255,.16);display:grid;place-items:center;}
+  .login-brand__name{font-size:16px;font-weight:600;letter-spacing:-.01em;}
+  .login-brand__name span{font-weight:500;color:rgba(255,255,255,.72);margin-inline-start:6px;font-size:15px;}
+  .login-pitch{position:relative;z-index:1;margin-block-start:auto;}
+  .login-pitch h2{
+    font-size:31px;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:0 0 var(--s-3);color:#fff;max-inline-size:15ch;
+  }
+  [dir="rtl"] .login-pitch h2{letter-spacing:0;font-size:29px;line-height:1.35;}
+  .login-pitch p{margin:0;color:rgba(255,255,255,.78);font-size:14.5px;line-height:1.6;max-inline-size:34ch;}
+  .login-tiles{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+  .login-tile{
+    background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);border-radius:var(--r-md);
+    padding:12px;display:flex;flex-direction:column;gap:6px;
+  }
+  .login-tile svg{color:#fff;opacity:.9;}
+  .login-tile span{font-size:12.5px;font-weight:500;color:rgba(255,255,255,.86);line-height:1.35;}
+  .login-form-panel{padding:var(--s-8) var(--s-9);display:flex;flex-direction:column;justify-content:center;position:relative;}
+  .login-lang{position:absolute;inset-block-start:var(--s-6);inset-inline-end:var(--s-7);}
+  .login-form-panel .cf-h1{margin-block-start:0;}
+  .login-form{margin-block-start:var(--s-6);}
+  .login-form .cf-field + .cf-field{margin-block-start:var(--s-4);}
+  .login-pw{position:relative;}
+  .login-pw .cf-input{padding-inline-end:64px;}
+  .login-show{
+    position:absolute;inset-block-start:50%;inset-inline-end:8px;transform:translateY(-50%);
+    border:0;background:transparent;font-family:inherit;font-size:13px;font-weight:600;color:var(--accent);
+    cursor:pointer;padding:6px 8px;border-radius:var(--r-xs);
+  }
+  .login-show:hover{background:var(--accent-tint);}
+  .login-submit{margin-block-start:var(--s-6);}
+  .login-foot{margin:var(--s-5) 0 0;font-size:13px;color:var(--muted);}
+  .login-legal{margin:var(--s-6) 0 0;font-size:12px;color:var(--muted-2);text-align:center;}
+  @media (max-width:760px){
+    body.cf-login{padding:var(--s-5) var(--s-3);justify-content:flex-start;}
+    .login-note{position:static;margin-block-end:var(--s-4);}
+    .login-card{grid-template-columns:1fr;}
+    .login-panel{order:2;padding:var(--s-6);gap:var(--s-5);}
+    .login-pitch h2{font-size:24px;}
+    .login-tiles{grid-template-columns:repeat(3,minmax(0,1fr));}
+    .login-form-panel{padding:var(--s-7) var(--s-5) var(--s-6);}
+    .login-lang{position:static;margin-block-end:var(--s-4);align-self:flex-end;}
+  }
+</style>
+</head>
+<body class="cf-login">
+
+<p class="login-note"><b>{% trans "ChemFlow ERP" %}</b> · {% trans "Plant network" %}</p>
+
+<div class="login-card">
+  <aside class="login-panel">
+    <div class="login-brand">
+      <div class="login-brand__mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v6"/><path d="M8 9h8"/><rect x="5" y="9" width="14" height="11" rx="3"/><path d="M9 15h6"/></svg>
+      </div>
+      <div class="login-brand__name">ChemFlow <span>ERP</span></div>
+    </div>
+
+    <div class="login-pitch">
+      <h2>{% trans "Every batch, on record." %}</h2>
+      <p>{% trans "Reaction readings, moisture, pH and tonnage from every line, in one place and ready for the shift handover." %}</p>
+    </div>
+
+    <div class="login-tiles">
+      <div class="login-tile">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l4-6 4 4 4-7"/></svg>
+        <span>{% trans "Reaction readings" %}</span>
+      </div>
+      <div class="login-tile">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg>
+        <span>{% trans "Lots and stock" %}</span>
+      </div>
+      <div class="login-tile">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5"/><path d="M10 16h5"/></svg>
+        <span>{% trans "Shift reports" %}</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="login-form-panel">
+    <form class="login-lang cf-lang" method="post" action="{% url 'language_settings' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" name="language" value="en" aria-pressed="{% if LANGUAGE_CODE == 'en' %}true{% else %}false{% endif %}">EN</button>
+      <button type="submit" name="language" value="ar" aria-pressed="{% if LANGUAGE_CODE == 'ar' %}true{% else %}false{% endif %}">عربي</button>
+    </form>
+
+    <p class="cf-eyebrow">{% trans "Welcome back" %}</p>
+    <h1 class="cf-h1">{% trans "Sign in to your plant" %}</h1>
+    <p class="cf-sub">{% trans "Use the account your plant manager set up for you." %}</p>
+
+    {% if form.errors %}
+    <div class="cf-alert cf-alert--bad" role="alert" style="margin-block-start:var(--s-5)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:0 0 auto;margin-block-start:2px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg>
+      <div>
+        {% for error in form.non_field_errors %}{{ error }}{% empty %}{% trans "Please enter a correct username and password. Both fields may be case-sensitive." %}{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <form class="login-form" method="post" action="{{ app_path }}" id="login-form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="cf-field">
+        <label class="cf-label" for="id_username">{% trans "Username" %}</label>
+        <input class="cf-input" type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" autofocus required maxlength="150" placeholder="{% trans 'e.g. a.elkholy' %}">
+      </div>
+      <div class="cf-field">
+        <label class="cf-label" for="id_password">{% trans "Password" %}</label>
+        <div class="login-pw">
+          <input class="cf-input" type="password" name="password" id="id_password" autocomplete="current-password" required placeholder="••••••••">
+          <button class="login-show" type="button" id="pw-toggle" aria-controls="id_password" aria-pressed="false">{% trans "Show" %}</button>
+        </div>
+      </div>
+      <button class="cf-btn cf-btn--primary cf-btn--block cf-btn--lg login-submit" type="submit">
+        {% trans "Sign in" %}
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:scaleX({% if LANGUAGE_BIDI %}-1{% else %}1{% endif %})"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></svg>
+      </button>
+    </form>
+
+    <p class="login-foot">{% trans "Need access? Ask your plant manager to set up an account for you." %}</p>
+  </main>
+</div>
+
+<p class="login-legal">{% trans "ChemFlow ERP" %} · {% trans "Authorised plant personnel only" %}</p>
+
+<script>
+  (function(){
+    var btn = document.getElementById('pw-toggle');
+    var input = document.getElementById('id_password');
+    if(!btn || !input) return;
+    btn.addEventListener('click', function(){
+      var showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+      btn.textContent = showing ? '{% trans "Show" %}' : '{% trans "Hide" %}';
+      input.focus();
+    });
+  })();
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import path
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from custom_permissions.admin_mixins import PlantScopedAdminMixin
@@ -417,6 +418,11 @@ class FactoryPlantAdmin(admin.ModelAdmin):
         if error:
             return error
         self.message_user(request, _("Entered factory: %(name)s") % {"name": plant.plant_name})
+        next_url = request.GET.get("next") or request.POST.get("next")
+        if next_url and url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+        ):
+            return redirect(next_url)
         return redirect("admin:factory_plant_dashboard", plant_id=plant.pk)
 
     def _current_plant(self, request):

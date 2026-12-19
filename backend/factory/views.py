@@ -6,6 +6,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.dateparse import parse_datetime
@@ -26,6 +27,8 @@ from .models import (
     Grade,
     FieldDefinition,
     PackingTypeField,
+    Ton,
+    ConformityRule,
 )
 from .services import save_final_product_rows
 from .shift_resolver import resolve_shift_type
@@ -104,6 +107,33 @@ def process_reading_grid(request):
     selected_stage_ids = [int(s) for s in request.GET.getlist("stages")]
     selected_stages = ProcessStage.objects.filter(plant=plant, pk__in=selected_stage_ids)
 
+    plants = list(
+        Plant.objects.filter(factory_process_stages__isnull=False).distinct().order_by("plant_name")
+    ) or list(Plant.objects.order_by("plant_name"))
+
+    today = timezone.localdate()
+    readings_today = ProcessReading.objects.filter(plant=plant, sampled_at__date=today).count()
+    readings_total = ProcessReading.objects.filter(plant=plant).count()
+    tons_today = (
+        Ton.objects.filter(plant=plant, production_date=today).aggregate(total=Sum("weight"))["total"]
+        or 0
+    )
+    spec_bounds = {
+        rule.test_id: (rule.min_value, rule.max_value)
+        for rule in ConformityRule.objects.filter(plant=plant, test__isnull=False)
+    }
+    out_of_spec = 0
+    if spec_bounds:
+        today_results = ProcessAnalysisResult.objects.filter(
+            reading__plant=plant, reading__sampled_at__date=today
+        ).only("test_id", "result")
+        for result in today_results:
+            low, high = spec_bounds.get(result.test_id, (None, None))
+            if result.result is None or (low is None and high is None):
+                continue
+            if (low is not None and result.result < low) or (high is not None and result.result > high):
+                out_of_spec += 1
+
     stages_json = [{"id": s.pk, "name": s.name, "order": s.order} for s in stages]
     tests_json = [
         {
@@ -117,6 +147,11 @@ def process_reading_grid(request):
 
     context = {
         "plant": plant,
+        "plants": plants,
+        "kpi_readings_today": readings_today,
+        "kpi_readings_total": readings_total,
+        "kpi_tons_today": f"{tons_today:,.1f}",
+        "kpi_out_of_spec": out_of_spec,
         "stages": stages,
         "tests": tests,
         "stages_json": stages_json,
