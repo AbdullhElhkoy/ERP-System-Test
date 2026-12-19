@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 import os
 from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlparse
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -30,8 +31,13 @@ SECRET_KEY = os.environ.get(
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
 ALLOWED_HOSTS = [
-    host for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',') if host
+    host.strip()
+    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',')
+    if host.strip()
 ]
+
+# Render terminates TLS at its proxy and forwards the original scheme here.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Application definition
@@ -65,13 +71,19 @@ INSTALLED_APPS = [
     'analytics',
 ]
 
+# Comma-separated list, e.g. https://erp-test.onrender.com
 CSRF_TRUSTED_ORIGINS = [
-    "https://localhost:8000",
-    "https://*.app.github.dev",
+    origin.strip()
+    for origin in os.environ.get(
+        'DJANGO_CSRF_TRUSTED_ORIGINS',
+        'https://localhost:8000,https://*.app.github.dev',
+    ).split(',')
+    if origin.strip()
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -101,16 +113,55 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DB_NAME', 'chemflow_db'),
-        'USER': os.environ.get('DB_USER', 'chemflow_user'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'ChemFlowSecure2026!!'),
-        'HOST': os.environ.get('DB_HOST', 'localhost'),
-        'PORT': os.environ.get('DB_PORT', '5432'),
-    }
+# libpq parameters we forward from the URL query string (Neon sends sslmode and
+# sometimes channel_binding). Anything else in the query is ignored, so an
+# unknown parameter cannot break the connection.
+_PG_URL_OPTIONS = {
+    'sslmode',
+    'sslrootcert',
+    'channel_binding',
+    'connect_timeout',
+    'application_name',
+    'target_session_attrs',
 }
+
+
+def _database_from_url(url):
+    """Turn a postgres://user:pass@host:port/db?sslmode=require URL into a Django
+    DATABASES['default'] entry. Small on purpose: no extra dependency, and SSL is
+    on by default because a managed Postgres (Neon) refuses plain connections."""
+    parsed = urlparse(url)
+    query = dict(parse_qsl(parsed.query))
+    options = {k: v for k, v in query.items() if k in _PG_URL_OPTIONS}
+    options.setdefault('sslmode', 'require')
+    return {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': unquote(parsed.path.lstrip('/')),
+        'USER': unquote(parsed.username or ''),
+        'PASSWORD': unquote(parsed.password or ''),
+        'HOST': parsed.hostname or 'localhost',
+        'PORT': str(parsed.port or 5432),
+        'OPTIONS': options,
+    }
+
+
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
+
+if DATABASE_URL:
+    # Deployed (Render + Neon): one connection string, SSL required.
+    DATABASES = {'default': _database_from_url(DATABASE_URL)}
+else:
+    # Local / docker-compose: the discrete DB_* variables.
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('DB_NAME', 'chemflow_db'),
+            'USER': os.environ.get('DB_USER', 'chemflow_user'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', 'ChemFlowSecure2026!!'),
+            'HOST': os.environ.get('DB_HOST', 'localhost'),
+            'PORT': os.environ.get('DB_PORT', '5432'),
+        }
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
@@ -155,5 +206,8 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-STATIC_URL = 'static/'
+# Absolute so admin CSS/JS still resolve on nested URLs such as /admin/plants/.
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

@@ -63,6 +63,8 @@ it; the defaults are enough for local work.
 | `DJANGO_SECRET_KEY` | insecure dev key | Django `SECRET_KEY` |
 | `DJANGO_DEBUG` | `1` | `0` turns debug off |
 | `DJANGO_ALLOWED_HOSTS` | `*` | comma separated `ALLOWED_HOSTS` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | localhost + Codespaces | comma separated origins allowed to POST (set your public URL in production) |
+| `DATABASE_URL` | unset | full Postgres URL; when set it wins over `DB_*` and SSL is required |
 
 Inside the container the app always talks to `db:5432`, so `DB_PORT` only
 changes the port published on your machine.
@@ -102,6 +104,57 @@ cd backend && python manage.py runserver 0.0.0.0:8000
 `manage.py setup_db`, so a fresh database works on the Postgres version that
 ships with the image. Restoring `chemflow_org_structure.sql` there still needs
 Postgres 17, which is what the Docker setup pins.
+
+## Deploy on Render + Neon
+
+A free-tier deployment: a Render web service for Django and a Neon Postgres
+database. Nothing else is needed.
+
+| Render setting | Value |
+| --- | --- |
+| Build Command | `./build.sh` |
+| Start Command | `gunicorn --chdir backend config.wsgi:application --bind 0.0.0.0:$PORT --workers 3` |
+| Python version | `3.12`, from the `.python-version` file in the repo root |
+
+Environment variables to set on the service:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | the Neon connection string, the **pooled** one (`...-pooler...`), e.g. `postgresql://user:pass@ep-xxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require` |
+| `DJANGO_SECRET_KEY` | a long random string (`python -c "import secrets; print(secrets.token_urlsafe(50))"`) |
+| `DJANGO_DEBUG` | `0` |
+| `DJANGO_ALLOWED_HOSTS` | `your-service.onrender.com` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://your-service.onrender.com` |
+
+No `DB_*` variable is needed once `DATABASE_URL` is set; the discrete variables
+stay the default for local and Docker use.
+
+`build.sh` runs three steps from `backend/`:
+
+1. `pip install -r requirements.txt`
+2. `python manage.py collectstatic --noinput` (into `backend/staticfiles/`,
+   served by WhiteNoise, not committed)
+3. `python manage.py setup_db`, which does the legacy schema, `migrate` and the
+   seed data.
+
+The order in step 3 is not a preference. On an empty database a plain
+`migrate` fails with `relation "plants" does not exist`, because `plants` and
+`employees` are `managed = False` and the `plants` migrations alter those
+tables. `setup_db` creates the legacy schema first and then migrates, so it is
+the only command that works on a fresh Neon database. It is idempotent, so it
+runs safely on every deploy.
+
+Other notes:
+
+* `.python-version` pins Python 3.12. Django 5.0.2 and `psycopg2-binary` 2.9.9
+  do not support 3.13+, and Render's current default is newer, so the file has
+  to stay. `PYTHON_VERSION=3.12.<patch>` in the environment does the same job.
+* The Arabic catalogue is compiled and committed
+  (`backend/locale/ar/LC_MESSAGES/django.mo`). After editing `django.po`,
+  regenerate it with
+  `msgfmt -o backend/locale/ar/LC_MESSAGES/django.mo backend/locale/ar/LC_MESSAGES/django.po`.
+* Render's free web services sleep after 15 minutes idle; the first request
+  afterwards takes about a minute.
 
 ## Loading an existing database
 
