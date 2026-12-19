@@ -43,8 +43,14 @@ only database setup path and is safe to run as often as you like:
    alter them, so they must exist before `migrate` runs.
 2. `python manage.py migrate` creates everything Django manages and applies the
    full migration history.
-3. `backend/sql/10_seed_reference_data.sql` loads the 12 plants and the shift
-   rotation calendar.
+3. `backend/sql/10_seed_reference_data.sql` loads the shift types, the A-D
+   rotation groups and the 8-day rotation calendar.
+
+The 12 demo plants of the original database are not loaded any more. A real
+installation builds its own plants in the UI. To load them anyway (a demo or a
+copy of the old data), set `SEED_DEMO_PLANTS=1` or pass
+`manage.py setup_db --seed-demo-plants`; that applies
+`backend/sql/20_seed_demo_plants.sql`.
 
 Every step is idempotent: re-running `setup_db` never drops a table and never
 overwrites a row.
@@ -125,6 +131,7 @@ Environment variables to set on the service:
 | `DJANGO_DEBUG` | `0` |
 | `DJANGO_ALLOWED_HOSTS` | `your-service.onrender.com` |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://your-service.onrender.com` |
+| `SEED_DEMO_PLANTS` | optional, `1` loads the 12 demo plants. Leave it unset for a real installation. |
 
 No `DB_*` variable is needed once `DATABASE_URL` is set; the discrete variables
 stay the default for local and Docker use.
@@ -135,7 +142,7 @@ stay the default for local and Docker use.
 2. `python manage.py collectstatic --noinput` (into `backend/staticfiles/`,
    served by WhiteNoise, not committed)
 3. `python manage.py setup_db`, which does the legacy schema, `migrate` and the
-   seed data.
+   shift/rotation reference data (no plants unless `SEED_DEMO_PLANTS=1`).
 
 The order in step 3 is not a preference. On an empty database a plain
 `migrate` fails with `relation "plants" does not exist`, because `plants` and

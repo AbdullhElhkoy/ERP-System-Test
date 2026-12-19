@@ -1,36 +1,15 @@
 -- ---------------------------------------------------------------------------
--- Reference data needed for the app to be usable right after a fresh install.
+-- Reference data the app needs to function, independent of any plant: the
+-- shift types, the A-D rotation groups, the 8-day rotation calendar and its
+-- day zero. Run AFTER `manage.py migrate`, because these tables get their
+-- surrogate ids from employees.0002.
 --
--- Extracted from chemflow_backup.sql (the 12 plants and the shift rotation
--- calendar that the factory/HR screens read). Run AFTER `manage.py migrate`,
--- because `plants.product_type` only exists after plants.0007 and the shift
--- tables get their surrogate `id` from employees.0002.
+-- The 12 demo plants live in 20_seed_demo_plants.sql and are only loaded when
+-- SEED_DEMO_PLANTS=1; a real installation creates its own plants.
 --
 -- Idempotent: every insert skips rows that already exist, so re-running this
 -- against a database with real data changes nothing.
 -- ---------------------------------------------------------------------------
-
--- 12 plants (plant_code became product_type in plants.0007)
-INSERT INTO plants (plant_id, product_type, plant_name) VALUES
-    (1,  'DCP',  'DCP'),
-    (2,  'GCC1', 'GCC1'),
-    (3,  'GCC2', 'GCC2'),
-    (4,  'PA',   'PA'),
-    (5,  'SA200', 'SA 200'),
-    (6,  'SA600', 'SA 600'),
-    (7,  'SOPA', 'SOP A'),
-    (8,  'SOPB', 'SOP B'),
-    (9,  'SOPC', 'SOP C'),
-    (10, 'SOPD', 'SOP D'),
-    (11, 'SOPH', 'SOP H'),
-    (12, 'GSOP', 'G SOP')
-ON CONFLICT DO NOTHING;
-
-SELECT setval(
-    pg_get_serial_sequence('plants', 'plant_id'),
-    COALESCE((SELECT MAX(plant_id) FROM plants), 1)
-);
-
 -- Shift types (names are kept in Arabic, as in the production data)
 INSERT INTO shift_types (shift_type_id, shift_type_name, start_time, end_time) VALUES
     (1, 'نهاري', '08:00:00', '16:00:00'),
