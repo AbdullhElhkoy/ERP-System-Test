@@ -1,48 +1,67 @@
+# ChemFlow ERP - local stack.
+#
+# Postgres is pinned to 17 on purpose: the SQL dumps in this repo were made by
+# pg_dump 17 and contain `SET transaction_timeout = 0`, which older servers
+# (15, 16) reject with "unrecognized configuration parameter".
+#
+# Start everything:   docker compose up --build
+# Create a login:     docker compose exec web python manage.py createsuperuser
+# Open the app:       http://localhost:8000/admin/
+
 services:
   db:
-    image: postgres:15-alpine
+    image: postgres:17-alpine
     container_name: chemflow_db
-    restart: always
+    restart: unless-stopped
     environment:
-      - POSTGRES_DB=chemflow_db
-      - POSTGRES_USER=chemflow_user
-      - POSTGRES_PASSWORD=ChemFlowSecure2026!!
+      POSTGRES_DB: ${DB_NAME:-chemflow_db}
+      POSTGRES_USER: ${DB_USER:-chemflow_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ChemFlowSecure2026!!}
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-  redis:
-    image: redis:7-alpine
-    container_name: chemflow_redis
-    ports:
-      - "6379:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   web:
     build: ./backend
     container_name: chemflow_backend
-    command: python manage.py runserver 0.0.0.0:8000
+    restart: unless-stopped
+    command: sh scripts/entrypoint.sh
     volumes:
       - ./backend:/app
     ports:
       - "8000:8000"
     environment:
-      - DEBUG=1
-      - DB_HOST=db
-      - DB_NAME=chemflow_db
-      - DB_USER=chemflow_user
-      - DB_PASSWORD=ChemFlowSecure2026!!
+      DJANGO_DEBUG: "1"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-django-insecure-dev-only-change-me}
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-chemflow_db}
+      DB_USER: ${DB_USER:-chemflow_user}
+      DB_PASSWORD: ${DB_PASSWORD:-ChemFlowSecure2026!!}
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+
+  # Optional tools, only started with:  docker compose --profile tools up
   pgadmin:
-    image: dpage/pgadmin4
+    image: dpage/pgadmin4:latest
     container_name: chemflow_pgadmin
+    profiles: ["tools"]
     environment:
-      - PGADMIN_DEFAULT_EMAIL=admin@chemflow.com
-      - PGADMIN_DEFAULT_PASSWORD=Admin2026!
-      - PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION=False
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@chemflow.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION: "False"
     ports:
       - "5050:80"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+
 volumes:
   postgres_data:

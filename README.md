@@ -1,0 +1,138 @@
+# ChemFlow ERP
+
+Chemical factory ERP built on Django 5.0.2 with PostgreSQL. The Django project
+lives in `backend/`; the app is the Django admin plus the `factory`,
+`warehousing`, `hr`, `it` and `analytics` dashboards.
+
+## Prerequisites
+
+* Docker Engine with Compose v2 (the supported setup path), or
+* Python 3.12 and **PostgreSQL 17** for a manual install.
+
+Postgres must be version 17. The SQL dumps in this repo were produced by
+`pg_dump` 17 and start with `SET transaction_timeout = 0`; Postgres 15 and 16
+reject that with `unrecognized configuration parameter "transaction_timeout"`.
+
+## Quick start (Docker)
+
+```bash
+git clone https://github.com/AbdullhElhkoy/ERP-System-Test.git
+cd ERP-System-Test
+
+docker compose up --build -d          # start Postgres 17 + the app
+docker compose exec web python manage.py createsuperuser
+```
+
+Then open <http://localhost:8000/admin/> and log in with the account you just
+created. That is the only login screen: the app is the Django admin plus the
+dashboards reachable from it.
+
+To watch the startup logs, run `docker compose up --build` in the foreground.
+The `web` container waits for Postgres, prepares the database and then runs the
+development server on port 8000.
+
+## What the startup does
+
+`backend/scripts/entrypoint.sh` runs `python manage.py setup_db`, which is the
+only database setup path and is safe to run as often as you like:
+
+1. `backend/sql/00_legacy_schema.sql` creates the tables for the models marked
+   `managed = False` (`plants`, `departments`, `roles`, `org_positions`,
+   `department_plant_scope`, `employees`, `shift_*`, ...). Django will never
+   create these tables itself, and the `plants` and `employees` migrations
+   alter them, so they must exist before `migrate` runs.
+2. `python manage.py migrate` creates everything Django manages and applies the
+   full migration history.
+3. `backend/sql/10_seed_reference_data.sql` loads the 12 plants and the shift
+   rotation calendar.
+
+Every step is idempotent: re-running `setup_db` never drops a table and never
+overwrites a row.
+
+## Environment variables
+
+`docker-compose.yml` reads these from the shell or from a `.env` file next to
+it; the defaults are enough for local work.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DB_NAME` | `chemflow_db` | database name |
+| `DB_USER` | `chemflow_user` | database user |
+| `DB_PASSWORD` | `ChemFlowSecure2026!!` | database password |
+| `DB_PORT` | `5432` | host port published by the `db` service |
+| `DJANGO_SECRET_KEY` | insecure dev key | Django `SECRET_KEY` |
+| `DJANGO_DEBUG` | `1` | `0` turns debug off |
+| `DJANGO_ALLOWED_HOSTS` | `*` | comma separated `ALLOWED_HOSTS` |
+
+Inside the container the app always talks to `db:5432`, so `DB_PORT` only
+changes the port published on your machine.
+
+## Running without Docker
+
+```bash
+# 1. database (Postgres 17)
+createuser chemflow_user --createdb --pwprompt
+createdb chemflow_db --owner chemflow_user
+
+# 2. python environment
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r backend/requirements.txt
+
+# 3. schema, migrations and reference data
+cd backend
+export DB_NAME=chemflow_db DB_USER=chemflow_user DB_PASSWORD='ChemFlowSecure2026!!'
+export DB_HOST=localhost DB_PORT=5432
+python manage.py setup_db
+
+# 4. a login
+python manage.py createsuperuser
+
+# 5. run
+python manage.py runserver
+```
+
+## Loading an existing database
+
+The dump `chemflow_org_structure.sql` is a full snapshot and already records the
+migrations that were applied when it was taken. To bring it up to date:
+
+```bash
+psql -h localhost -U chemflow_user -d chemflow_db -f chemflow_org_structure.sql
+cd backend && python manage.py migrate
+```
+
+`migrate` then applies only the migrations added since the dump. Do not run
+`setup_db` against a restored dump; the dump already contains every table.
+
+## Checks
+
+```bash
+cd backend
+python manage.py check
+python manage.py makemigrations --check --dry-run
+```
+
+Both must report no issues and no changes.
+
+## Layout
+
+```
+backend/                Django project (manage.py, config/, apps)
+backend/sql/            bootstrap and seed SQL used by setup_db
+backend/scripts/        container entrypoint
+chemflow_org_structure.sql   full database snapshot (schema + data)
+chemflow_backup.sql          older snapshot of the plants/shift tables
+docker-compose.yml      Postgres 17 + app (+ optional pgadmin profile)
+```
+
+## Troubleshooting
+
+* `unrecognized configuration parameter "transaction_timeout"` while importing
+  a dump: the server is older than Postgres 17.
+* `relation "plants" does not exist` during `migrate`: `setup_db` was skipped,
+  so the legacy tables were never created.
+* `port is already allocated` on start: another Postgres is on 5432. Set
+  `DB_PORT=5433` in `.env`.
+* `pgadmin` is not started by default. Use
+  `docker compose --profile tools up -d pgadmin` and open
+  <http://localhost:5050>.
