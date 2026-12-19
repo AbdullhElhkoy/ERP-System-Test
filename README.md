@@ -91,6 +91,18 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
+## GitHub Codespaces
+
+```bash
+bash .devcontainer/setup.sh
+cd backend && python manage.py runserver 0.0.0.0:8000
+```
+
+`setup.sh` installs the dependencies, starts the devcontainer's Postgres and runs
+`manage.py setup_db`, so a fresh database works on the Postgres version that
+ships with the image. Restoring `chemflow_org_structure.sql` there still needs
+Postgres 17, which is what the Docker setup pins.
+
 ## Loading an existing database
 
 The dump `chemflow_org_structure.sql` is a full snapshot and already records the
