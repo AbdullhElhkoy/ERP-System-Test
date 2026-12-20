@@ -80,7 +80,7 @@
         {% for s in shipments %}
         <tr data-id="{{ s.id }}" data-state="{{ s.action_state }}" data-order="{{ s.order }}"
             data-batch="{{ s.batch }}" data-truck="{{ s.truck }}" data-planned="{{ s.planned|num:3 }}"
-            data-note-url="{{ s.note_url }}" data-prep-url="{{ s.prep_url }}">
+            data-note-url="{{ s.note_url }}" data-prep-url="{{ s.prep_url }}" data-status-label="{{ s.status_label }}">
           <td class="cfx-stock__pickcol"><input type="radio" class="js-pick" name="shipment-pick" value="{{ s.id }}" aria-label='{% t "اختيار الشحنة" %}'></td>
           <td>{{ s.order }}</td>
           <td>{{ s.batch }}</td>
@@ -101,9 +101,9 @@
           </td>
           <td>{{ s.seal|default:"—" }}{% if s.seal and not s.seal_intact %} <span class="cfx-badge cfx-badge--rejected">{% t "سيل غير سليم" %}</span>{% endif %}</td>
           <td>
-            {% if s.status == 'locked' %}<span class="cfx-badge cfx-badge--accepted">{{ s.status_label }}</span>
-            {% elif s.status == 'loaded' %}<span class="cfx-badge">{{ s.status_label }}</span>
-            {% else %}<span class="cfx-badge">{{ s.status_label }}</span>{% endif %}
+            {% if s.status == 'locked' %}<span class="cfx-badge cfx-badge--accepted">{% t "مقفولة" %}</span>
+            {% elif s.status == 'loaded' %}<span class="cfx-badge">{% t "اتحمّلت" %}</span>
+            {% else %}<span class="cfx-badge">{% t "جاهزة" %}</span>{% endif %}
           </td>
         </tr>
         {% empty %}
@@ -121,6 +121,7 @@
       <div class="cfx-pickcard__head">
         <span class="cfx-pickcard__code" id="pick-code">—</span>
         <span class="cfx-muted" id="pick-meta"></span>
+        <span class="cfx-badge" id="pick-status"></span>
         <a class="cfx-btn cfx-pickcard__note" id="pick-note-link" href="#" target="_blank">{% t "إذن التحميل" %}</a>
       </div>
       <div data-panel="prep" hidden>
@@ -220,6 +221,7 @@ function pickRow(tr) {
   PICK_EMPTY.hidden = true;
   PICK_BODY.hidden = false;
   document.getElementById('pick-code').textContent = d.order + ' · ' + d.batch;
+  document.getElementById('pick-status').textContent = d.statusLabel || '';
   document.getElementById('pick-meta').textContent =
     (d.truck ? d.truck + ' · ' : '') + d.planned + ' {% t "طن مخطط" %}';
   PICK_BODY.querySelectorAll('[data-panel]').forEach(p => { p.hidden = (p.dataset.panel !== d.state); });
