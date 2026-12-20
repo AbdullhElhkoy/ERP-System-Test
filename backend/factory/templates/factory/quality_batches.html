@@ -257,7 +257,8 @@
 </div>
 
 <script>
-document.getElementById('f-lot').addEventListener('change', function() {
+var fLot = document.getElementById('f-lot');
+if (fLot) fLot.addEventListener('change', function() {
     const opt = this.options[this.selectedIndex];
     const tons = opt && opt.dataset ? opt.dataset.tons : '';
     if (tons) { document.getElementById('f-qty').value = tons; }
@@ -285,7 +286,8 @@ document.getElementById('repack-btn').addEventListener('click', function() {
     });
 });
 
-document.getElementById('save-btn').addEventListener('click', function() {
+var saveBtn = document.getElementById('save-btn');
+if (saveBtn) saveBtn.addEventListener('click', function() {
     const lotId = document.getElementById('f-lot').value;
     if (!lotId) { alert('{% t "اختر اللوط أولًا" %}'); return; }
     const csrf = document.querySelector("[name=csrfmiddlewaretoken]");
