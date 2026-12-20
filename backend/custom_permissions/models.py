@@ -32,10 +32,7 @@ def get_viewable_plant_ids(user):
     if not position:
         return Plant.objects.none()
     if position.entity_type == "plant" and position.plant:
-        plant_phase = getattr(position.plant, "phase", None)
-        if plant_phase is None:
-            return Plant.objects.filter(plant_id=position.plant_id)
-        return Plant.objects.filter(phase=plant_phase)
+        return Plant.objects.filter(plant_id=position.plant_id)
     if position.entity_type == "department" and position.department:
         scoped = DepartmentPlantScope.objects.filter(
             department=position.department

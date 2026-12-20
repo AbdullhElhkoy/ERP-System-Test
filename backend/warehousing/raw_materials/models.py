@@ -102,6 +102,10 @@ class MaterialStorage(models.Model):
     warehouse level; only issuing a material names a plant.
     """
     material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name="storages")
+    company = models.ForeignKey(
+        "plants.Company", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="storages", help_text="الشركة التي يتبعها المخزن",
+    )
     storage_code = models.CharField(max_length=30, unique=True)
     storage_name = models.CharField(max_length=100)
     description = models.TextField(blank=True)

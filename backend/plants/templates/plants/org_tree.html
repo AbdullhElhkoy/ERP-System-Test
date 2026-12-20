@@ -1,0 +1,194 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">الرئيسية</a><span aria-hidden="true">›</span>
+      <span>الهيكل التنظيمي</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">الهيكل التنظيمي</h1>
+        <p class="cf-hero__sub">شركة ← قطاع ← إدارة ← قسم ← موظف. الصلاحية تُقرأ من هنا: ماذا يفعل الشخص، وأين يعمل.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis">
+    <div class="cf-kpi"><p class="cf-kpi__label">قطاعات</p><div class="cf-kpi__row"><span class="cf-kpi__value">{{ sector_count }}</span></div></div>
+    <div class="cf-kpi"><p class="cf-kpi__label">إدارات</p><div class="cf-kpi__row"><span class="cf-kpi__value">{{ department_count }}</span></div></div>
+    <div class="cf-kpi"><p class="cf-kpi__label">أقسام</p><div class="cf-kpi__row"><span class="cf-kpi__value">{{ section_count }}</span></div></div>
+    <div class="cf-kpi"><p class="cf-kpi__label">أشخاص</p><div class="cf-kpi__row"><span class="cf-kpi__value">{{ people_count }}</span></div></div>
+  </div>
+
+  <div id="msg-area"></div>
+
+  <div class="form-card">
+    <h3>الشركة</h3>
+    {% if companies %}
+    <div class="form-row">
+      <div class="form-group">
+        <label>الشركة الحالية</label>
+        <select id="company-select" style="min-width:220px;">
+          {% for c in companies %}<option value="{{ c.pk }}"{% if current_company and current_company.pk == c.pk %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label>&nbsp;</label><button class="cfx-btn" id="switch-company" type="button">فتح الشركة</button></div>
+      {% if unowned_counts.plants or unowned_counts.sectors %}
+      <div class="form-group"><label>صفوف بلا شركة</label>
+        <span class="cfx-muted">{{ unowned_counts.plants }} مصنع، {{ unowned_counts.sectors }} قطاع</span>
+      </div>
+      <div class="form-group"><label>&nbsp;</label><button class="cfx-btn" id="assign-unowned" type="button">إسنادها للشركة الحالية</button></div>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="cf-hint">لا توجد شركة بعد. أنشئ الشركة الأولى، وكل قطاعاتها وإداراتها ومصانعها هتعيش جواها لوحدها.</p>
+    {% endif %}
+    <div class="form-row">
+      <div class="form-group"><label>شركة جديدة</label><input type="text" id="co-name" style="min-width:220px;"></div>
+      <div class="form-group"><label>الكود</label><input type="text" id="co-code" style="width:120px;"></div>
+      <div class="form-group"><label>&nbsp;</label><button class="cfx-btn cfx-btn--primary" id="add-company" type="button">إنشاء شركة</button></div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <h3>إضافة قطاع</h3>
+    <div class="form-row">
+      <div class="form-group"><label>اسم القطاع</label><input type="text" id="sec-name" style="min-width:220px;"></div>
+      <div class="form-group"><label>الكود</label><input type="text" id="sec-code" style="width:120px;" placeholder="SEC1"></div>
+      <div class="form-group"><label>النوع</label>
+        <select id="sec-kind" style="min-width:160px;">
+          <option value="">— بدون —</option>
+          {% for k in sector_kinds %}<option value="{{ k.pk }}">{{ k.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="flex:1;"><label>المصانع التي يخدمها</label>
+        <select id="sec-plants" multiple size="3" style="min-width:220px;">
+          {% for p in plants %}<option value="{{ p.plant_id }}">{{ p.plant_name }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="cfx-actions" style="justify-content:flex-start"><button class="cfx-btn cfx-btn--primary" id="add-sector" type="button">إضافة القطاع</button></div>
+  </div>
+
+  {% for node in tree %}
+  <section class="cfx-stage">
+    <div class="cfx-stage__head">
+      <span class="cfx-stage__num">⌂</span>
+      <div class="cfx-stage__titles">
+        <h3 class="cfx-stage__title">{{ node.sector.name }}</h3>
+        <p class="cfx-stage__desc">{% if node.sector.kind %}{{ node.sector.kind.name }}{% else %}بدون نوع{% endif %}{% if node.sector.plants.all %} — {% for p in node.sector.plants.all %}{{ p.plant_name }}{% if not forloop.last %}، {% endif %}{% endfor %}{% endif %}</p>
+      </div>
+      <span class="cfx-stage__owner">{{ node.departments|length }} إدارة</span>
+    </div>
+
+    <div class="form-row" style="margin-top:10px;">
+      <div class="form-group"><label>إدارة جديدة في {{ node.sector.name }}</label><input type="text" class="dep-name" data-sector="{{ node.sector.pk }}" style="min-width:200px;"></div>
+      <div class="form-group"><label>الكود</label><input type="text" class="dep-code" data-sector="{{ node.sector.pk }}" style="width:110px;"></div>
+      <div class="form-group"><label>&nbsp;</label><button class="cfx-btn add-dep" type="button" data-sector="{{ node.sector.pk }}">إضافة إدارة</button></div>
+    </div>
+
+    {% for d in node.departments %}
+    <div style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;background:#fff;">
+      <strong>{{ d.department.department_name }}</strong> <span class="cfx-muted">({{ d.department.department_code }})</span>
+      <div class="form-row" style="margin-top:8px;">
+        <div class="form-group"><label>قسم جديد</label><input type="text" class="sec2-name" data-dep="{{ d.department.department_id }}" style="min-width:180px;"></div>
+        <div class="form-group"><label>&nbsp;</label><button class="cfx-btn add-section" type="button" data-dep="{{ d.department.department_id }}">إضافة قسم</button></div>
+      </div>
+
+      {% for s in d.sections %}
+      <div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:8px;">
+        <strong style="font-size:13px;">قسم: {{ s.section.name }}</strong>
+        <div class="cfx-actions" style="justify-content:flex-start;margin:6px 0;">
+          {% for emp in s.employees %}
+          <span class="cfx-chip">{{ emp.employee.full_name }}{% if emp.job_title %} — {{ emp.job_title.name }}{% endif %}{% if emp.grade %} ({{ emp.grade.name }}){% endif %}</span>
+          {% empty %}
+          <span class="cfx-muted">لا يوجد أحد في القسم بعد.</span>
+          {% endfor %}
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>اسم الموظف</label><input type="text" class="emp-name" data-section="{{ s.section.pk }}" style="min-width:170px;"></div>
+          <div class="form-group"><label>المسمى</label>
+            <select class="emp-title" data-section="{{ s.section.pk }}" style="min-width:140px;"><option value="">—</option>{% for t in titles %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}</select>
+          </div>
+          <div class="form-group"><label>الدرجة</label>
+            <select class="emp-grade" data-section="{{ s.section.pk }}" style="min-width:120px;"><option value="">—</option>{% for g in grades %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}</select>
+          </div>
+          <div class="form-group"><label>المستوى</label>
+            <select class="emp-level" data-section="{{ s.section.pk }}" style="min-width:130px;"><option value="">—</option>{% for l in levels %}<option value="{{ l.pk }}">{{ l.name }}</option>{% endfor %}</select>
+          </div>
+          <div class="form-group"><label>&nbsp;</label><button class="cfx-btn add-person" type="button" data-section="{{ s.section.pk }}">إضافة شخص</button></div>
+        </div>
+      </div>
+      {% empty %}
+      <p class="cf-hint" style="margin:8px 0 0;">لا توجد أقسام في الإدارة بعد.</p>
+      {% endfor %}
+    </div>
+    {% empty %}
+    <p class="cf-hint" style="margin-top:10px;">لا توجد إدارات في القطاع بعد.</p>
+    {% endfor %}
+  </section>
+  {% empty %}
+  <div class="form-card"><p class="cf-hint">لا يوجد هيكل بعد. ابدأ بإضافة قطاع من الأعلى.</p></div>
+  {% endfor %}
+
+  <div class="cfx-actions"><a class="cfx-btn" href="{% url 'admin:index' %}">رجوع</a></div>
+</div>
+
+<script>
+const csrf = () => document.querySelector("[name=csrfmiddlewaretoken]").value;
+function post(payload) {
+    return fetch(window.location.href, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf()}, body: JSON.stringify(payload)}).then(r => r.json());
+}
+function say(t) { document.getElementById('msg-area').innerHTML = `<div class="cf-hint">${t}</div>`; }
+function done(d) { if (d.status === 'ok') { location.reload(); } else { say(d.message); } }
+
+document.getElementById('add-company').addEventListener('click', function() {
+    post({action:'add_company', name: document.getElementById('co-name').value, code: document.getElementById('co-code').value}).then(done);
+});
+const switchBtn = document.getElementById('switch-company');
+if (switchBtn) switchBtn.addEventListener('click', function() {
+    location.href = window.location.pathname + '?company=' + document.getElementById('company-select').value;
+});
+const assignBtn = document.getElementById('assign-unowned');
+if (assignBtn) assignBtn.addEventListener('click', function() {
+    const companyId = document.getElementById('company-select').value;
+    post({action:'assign_unowned', company_id: parseInt(companyId)}).then(d => {
+        if (d.status === 'ok') { say(`تم إسناد ${d.assigned_plants} مصنع و${d.assigned_sectors} قطاع و${d.assigned_storages} مخزن.`); setTimeout(() => location.reload(), 1200); }
+        else if (d.status === 'preview') { if (confirm(d.message)) { post({action:'assign_unowned', company_id: parseInt(companyId), confirm: true}).then(done); } }
+        else { say(d.message); }
+    });
+});
+document.getElementById('add-sector').addEventListener('click', function() {
+    const plantSel = document.getElementById('sec-plants');
+    const plantIds = Array.from(plantSel.selectedOptions).map(o => parseInt(o.value));
+    post({action:'add_sector', name: document.getElementById('sec-name').value, code: document.getElementById('sec-code').value,
+          kind_id: document.getElementById('sec-kind').value || null, plant_ids: plantIds,
+          company_id: (document.getElementById('company-select') || {}).value || null}).then(done);
+});
+document.querySelectorAll('.add-dep').forEach(b => b.addEventListener('click', function() {
+    const sid = this.dataset.sector;
+    post({action:'add_department', sector_id: parseInt(sid),
+          name: document.querySelector(`.dep-name[data-sector="${sid}"]`).value,
+          code: document.querySelector(`.dep-code[data-sector="${sid}"]`).value}).then(done);
+}));
+document.querySelectorAll('.add-section').forEach(b => b.addEventListener('click', function() {
+    const did = this.dataset.dep;
+    post({action:'add_section', department_id: parseInt(did),
+          name: document.querySelector(`.sec2-name[data-dep="${did}"]`).value}).then(done);
+}));
+document.querySelectorAll('.add-person').forEach(b => b.addEventListener('click', function() {
+    const sid = this.dataset.section;
+    post({action:'add_person', section_id: parseInt(sid),
+          employee_name: document.querySelector(`.emp-name[data-section="${sid}"]`).value,
+          title_id: document.querySelector(`.emp-title[data-section="${sid}"]`).value || null,
+          grade_id: document.querySelector(`.emp-grade[data-section="${sid}"]`).value || null,
+          level_id: document.querySelector(`.emp-level[data-section="${sid}"]`).value || null}).then(done);
+}));
+</script>
+{% endblock %}

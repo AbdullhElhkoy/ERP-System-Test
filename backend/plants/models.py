@@ -10,6 +10,10 @@ class Plant(models.Model):
     product_type = models.CharField(
         max_length=50, blank=True, db_column="product_type"
     )
+    company = models.ForeignKey(
+        "plants.Company", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="plants", db_column="company_id",
+    )
 
     class Meta:
         db_table = "plants"
@@ -20,6 +24,11 @@ class Plant(models.Model):
 
 class Department(models.Model):
     department_id = models.AutoField(primary_key=True, db_column="department_id")
+    sector = models.ForeignKey(
+        "plants.Sector", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="departments", db_column="sector_id",
+        help_text="القطاع الذي تتبعه الإدارة — إدارة واحدة تحت قطاع واحد",
+    )
     department_code = models.CharField(max_length=20, unique=True, db_column="department_code")
     department_name = models.CharField(max_length=50, unique=True, db_column="department_name")
     category = models.CharField(max_length=20, null=True, blank=True, db_column="category")
@@ -60,6 +69,14 @@ class OrgPosition(models.Model):
     department = models.ForeignKey(
         Department, on_delete=models.DO_NOTHING, db_column="department_id",
         null=True, blank=True, related_name="positions"
+    )
+    section = models.ForeignKey(
+        "plants.Section", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="positions", db_column="section_id",
+    )
+    position_level = models.ForeignKey(
+        "plants.PositionLevel", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="positions", db_column="position_level_id",
     )
     role = models.ForeignKey(
         Role, on_delete=models.DO_NOTHING, db_column="role_id",
@@ -125,3 +142,7 @@ class OrgPositionDepartmentScope(models.Model):
 
     def __str__(self):
         return f"{self.position} → {self.department.department_name}"
+
+from .org_models import (  # noqa: E402,F401  (الهيكل التنظيمي)
+    Company, SectorKind, Sector, Section, JobTitle, JobGrade, PositionLevel, OrgPositionPlantScope,
+)

@@ -1,21 +1,6 @@
 from django.db import migrations, models
 
 
-PHASE_MAP = {
-    "DCP": 1,
-    "GCC1": 1,
-    "GCC2": 1,
-    "PA": 1,
-    "SOP A": 2,
-    "SOP B": 2,
-    "SOP C": 2,
-    "SOP D": 2,
-    "SOP H": 2,
-    "G SOP": 2,
-    "SA 200": 3,
-    "SA 600": 3,
-}
-
 NEW_ROLES = [
     "CEO",
     "Deputy CEO",
@@ -44,12 +29,6 @@ def populate_data(apps, schema_editor):
     Department.objects.filter(department_code="LAB_ECHPS").update(
         department_code="LAB_ECOPHOS", department_name="ECOPHOS LAB"
     )
-
-    for plant in Plant.objects.all():
-        phase = PHASE_MAP.get(plant.plant_name)
-        if phase:
-            plant.phase = phase
-            plant.save(update_fields=["phase"])
 
     Department.objects.get_or_create(
         department_code="QC_ECOPHOS", defaults={"department_name": "QC ECOPHOS"}

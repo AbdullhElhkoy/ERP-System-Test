@@ -55,8 +55,18 @@ class HREmployeeProfile(models.Model):
         "plants.Department", on_delete=models.SET_NULL, null=True, blank=True,
         related_name="hr_employees",
     )
-    section = models.CharField(max_length=100, blank=True, default="")
-    job_title = models.CharField(max_length=100, blank=True, default="")
+    section = models.ForeignKey(
+        "plants.Section", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="employees", db_column="section_id",
+    )
+    job_title = models.ForeignKey(
+        "plants.JobTitle", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="employees", db_column="job_title_id",
+    )
+    grade = models.ForeignKey(
+        "plants.JobGrade", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="employees", db_column="grade_id",
+    )
     contract_type = models.CharField(max_length=20, choices=CONTRACT_TYPE_CHOICES, default="permanent")
     direct_manager = models.ForeignKey(
         "employees.Employee", on_delete=models.SET_NULL, null=True, blank=True,

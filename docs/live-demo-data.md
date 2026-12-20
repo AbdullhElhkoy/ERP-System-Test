@@ -284,3 +284,22 @@ nothing on a real plant):
 All of it is demo data and goes at cleanup, together with the TEST-DCP plant, its tanks, its conformity
 rules and the TEST raw materials. Nothing was seeded on any real plant, and the migration does nothing
 if TEST-DCP is not there.
+
+## The organisation tree (company → sector → department → section → person)
+
+New tables, all data he maintains, seeded with nothing: `org_companies`, `org_sector_kinds`,
+`org_sectors` (with `company_id`), `org_sections`, `org_job_titles`, `org_job_grades`,
+`org_position_levels`, `org_position_plant_scope`. Columns added by SQL on the legacy tables:
+`departments.sector_id`, `org_positions.section_id`, `org_positions.position_level_id`,
+`plants.company_id`, `material_storages.company_id`.
+
+The screen is `الهيكل التنظيمي` (`/org/structure/`, also in the sidebar under المصانع): add a company,
+then a sector inside it with its plants, then a department under the sector, a section under the
+department, and a person in the section with his title, grade and level.
+
+Tenancy: `Company` is a tenant, not a primary. A sector belongs to one company, a plant belongs to one
+company, and the warehouse belongs to one company; everything else resolves up to one of those. The
+scoped manager fails closed: with no company in context it returns no rows.
+
+Nothing was created on live for him: the first company is his. A demo chain created for a screenshot
+is TEST-* data and goes at cleanup.
