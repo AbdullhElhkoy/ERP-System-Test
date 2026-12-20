@@ -87,22 +87,6 @@ $POSTGRES -tc "SELECT 1 FROM pg_database WHERE datname='$DB_NAME'" | grep -q 1 |
   $POSTGRES -c "CREATE DATABASE $DB_NAME OWNER $DB_USER;"
 set -e
 
-# === استيراد الجداول القديمة (managed=False) إن لم تكن موجودة ===
-# المشروع كله مبني على جداول legacy خارج إدارة Django (employees/plants):
-# لا بد من استيراد chemflow_org_structure.sql قبل تشغيل migrations.
-LEGACY_SQL="$BACKEND_DIR/../chemflow_org_structure.sql"
-if [ -f "$LEGACY_SQL" ]; then
-  TABLE_EXISTS=$(PGPASSWORD="$DB_PASSWORD" psql -h localhost -U "$DB_USER" -d "$DB_NAME" -tAc "SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='shift_rotation_pattern'")
-  if [ "$TABLE_EXISTS" != "1" ]; then
-    echo "Importing legacy schema: $LEGACY_SQL"
-    PGPASSWORD="$DB_PASSWORD" psql -h localhost -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$LEGACY_SQL"
-  else
-    echo "Legacy schema already present, skipping import."
-  fi
-else
-  echo "WARNING: $LEGACY_SQL not found - legacy tables will not be created."
-fi
-
 # === تثبيت المتطلبات (نفضّل الـ venv داخل backend لو موجود، وإلا ننشئ واحداً) ===
 PY="python"
 if [ -x "$BACKEND_DIR/venv/bin/python" ]; then
@@ -117,8 +101,11 @@ fi
 $PY -m pip install --no-cache-dir -r requirements.txt
 $PY -c "import django; print('Django', django.get_version())"
 
-# === تشغيل migrations ===
-$PY manage.py migrate
+# === إنشاء جداول legacy + تشغيل migrations + بيانات مرجعية ===
+# setup_db does: sql/00_legacy_schema.sql -> migrate -> sql/10_seed_reference_data.sql
+# It replaces the old "import chemflow_org_structure.sql" step: the dump needs
+# Postgres 17 (transaction_timeout), this path works on any supported version.
+$PY manage.py setup_db
 $PY manage.py check
 
 echo "=========================================="
