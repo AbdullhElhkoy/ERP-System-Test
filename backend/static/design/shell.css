@@ -1264,3 +1264,8 @@ body{position:relative;}
 .cfx-tiles--section .cfx-tile{min-height:74px;padding:5px 3px;gap:5px;}
 .cfx-tiles--section .cfx-tile__icon svg{width:20px;height:20px;}
 .cfx-tiles--section .cfx-tile__label{font-size:12.5px;line-height:1.2;}
+
+/* القوائم المنسدلة: ارتفاعها يبقى على قد نصها — قاعدة الأدمن بتخليها 30px فبتقص الكلام */
+select{height:auto;min-height:38px;line-height:1.45;}
+select[multiple]{height:auto;min-height:120px;}
+.form-card .form-group select{min-height:40px;}
