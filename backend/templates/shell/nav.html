@@ -2,14 +2,34 @@
 <nav class="cfx-side" id="cfx-side" aria-label="{% translate 'Sidebar' %}">
   <input type="search" id="cfx-filter" class="cfx-filter" placeholder="{% translate 'Filter…' %}" aria-label="{% translate 'Filter navigation items' %}">
   {% for app in available_apps %}
-  <div class="cfx-group">
-    <p class="cfx-group__title">{{ app.name|ar }}</p>
-    {% for model in app.models %}
-      {% if model.admin_url %}
-      <a class="cfx-link{% if model.admin_url in request.path %} is-active{% endif %}" href="{{ model.admin_url }}">{{ model.name|ar }}</a>
+  {% with others=app.models|non_plant_entries plants=app.models|plant_entries %}
+  <div class="cfx-group" data-app-url="{{ app.app_url|default:"" }}">
+    <button type="button" class="cfx-group__head" aria-expanded="false" aria-controls="cfx-grp-{{ forloop.counter }}">
+      <span class="cfx-group__label">{{ app.name|ar }}</span>
+      <svg class="cfx-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+    <div class="cfx-group__body" id="cfx-grp-{{ forloop.counter }}">
+      {% for model in others %}
+        {% if model.admin_url %}
+        <a class="cfx-link{% if model.admin_url in request.path %} is-active{% endif %}" href="{{ model.admin_url }}">{{ model.name|ar }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if plants %}
+      <div class="cfx-subgroup">
+        <button type="button" class="cfx-subgroup__head" aria-expanded="false">
+          <span class="cfx-subgroup__label">{% if LANGUAGE_CODE == "ar" %}المصانع{% else %}Plants{% endif %}</span>
+          <svg class="cfx-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <div class="cfx-subgroup__body">
+          {% for p in plants %}
+          <a class="cfx-link cfx-link--sub{% if p.admin_url in request.path %} is-active{% endif %}" href="{{ p.admin_url }}">{{ p.name|ar }}</a>
+          {% endfor %}
+        </div>
+      </div>
       {% endif %}
-    {% endfor %}
+    </div>
   </div>
+  {% endwith %}
   {% endfor %}
 </nav>
 <div class="cfx-scrim" id="cfx-scrim" hidden></div>
@@ -20,6 +40,33 @@
   function setOpen(o){ document.body.classList.toggle('cfx-nav-open', o); b.setAttribute('aria-expanded', o?'true':'false'); if(m) m.hidden=!o; }
   b.addEventListener('click', function(){ setOpen(!document.body.classList.contains('cfx-nav-open')); });
   if(m) m.addEventListener('click', function(){ setOpen(false); });
+
+  function headOf(el){ return el.querySelector(':scope > .cfx-group__head, :scope > .cfx-subgroup__head'); }
+  function bodyOf(el){ return el.querySelector(':scope > .cfx-group__body, :scope > .cfx-subgroup__body'); }
+  function setExpanded(el, open){
+    var head=headOf(el), body=bodyOf(el);
+    if(!head||!body) return;
+    el.classList.toggle('is-open', open);
+    head.setAttribute('aria-expanded', open?'true':'false');
+  }
+  s.querySelectorAll('.cfx-group, .cfx-subgroup').forEach(function(el){
+    var head=headOf(el);
+    if(head){ head.addEventListener('click', function(){ setExpanded(el, !el.classList.contains('is-open')); }); }
+  });
+
+  // Keep the section the user is in open (and the plants list when a plant is active).
+  s.querySelectorAll('.cfx-link.is-active').forEach(function(a){
+    var group=a.closest('.cfx-group'); if(group) setExpanded(group, true);
+    var sub=a.closest('.cfx-subgroup'); if(sub) setExpanded(sub, true);
+  });
+  s.querySelectorAll('.cfx-group').forEach(function(g){
+    var u=g.getAttribute('data-app-url');
+    if(u && location.pathname.indexOf(u)===0){
+      setExpanded(g, true);
+      var sg=g.querySelector('.cfx-subgroup'); if(sg) setExpanded(sg, true);
+    }
+  });
+
   var f=document.getElementById('cfx-filter');
   if(f){ f.addEventListener('input', function(){
     var q=f.value.trim().toLowerCase();
@@ -28,7 +75,19 @@
       g.querySelectorAll('.cfx-link').forEach(function(a){
         var hit=!q||a.textContent.toLowerCase().indexOf(q)>-1; a.style.display=hit?'':'none'; if(hit) any=true;
       });
+      var subs=g.querySelectorAll('.cfx-subgroup');
+      subs.forEach(function(sg){
+        var subAny=false;
+        sg.querySelectorAll('.cfx-link').forEach(function(a){ if(a.style.display!=='none') subAny=true; });
+        sg.style.display=subAny?'':'none';
+      });
       g.style.display=any?'':'none';
+      if(q && any) setExpanded(g, true);
+      if(q && any) g.querySelectorAll('.cfx-subgroup').forEach(function(sg){
+        var subAny=false;
+        sg.querySelectorAll('.cfx-link').forEach(function(a){ if(a.style.display!=='none') subAny=true; });
+        if(subAny) setExpanded(sg, true);
+      });
     });
   });}
 })();

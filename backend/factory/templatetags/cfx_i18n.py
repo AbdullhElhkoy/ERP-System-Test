@@ -200,3 +200,14 @@ def num(value, digits=1):
         return ("%." + str(int(digits)) + "f") % float(value)
     except (TypeError, ValueError):
         return value
+
+
+@register.filter(name="plant_entries")
+def plant_entries(models):
+    """Sidebar: the per-plant entries of an app, nested under one heading."""
+    return [m for m in models if m.get("object_name") == "Plant"]
+
+
+@register.filter(name="non_plant_entries")
+def non_plant_entries(models):
+    return [m for m in models if m.get("object_name") != "Plant"]

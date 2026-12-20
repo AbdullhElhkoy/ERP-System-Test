@@ -1,11 +1,11 @@
 {% extends "admin/base.html" %}
 {% load i18n cfx_i18n %}
 
-{% block title %}{{ app_list.0.name|ar }} | ChemFlow ERP{% endblock %}
+{% block title %}{% if app_list.0.app_label == "factory" %}{% if LANGUAGE_CODE == "ar" %}المصانع{% else %}Plants{% endif %}{% else %}{{ app_list.0.name|ar }}{% endif %} | ChemFlow ERP{% endblock %}
 {% block content_title %}{% endblock %}
 
 {% block breadcrumbs %}
-<div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% if LANGUAGE_CODE == "ar" %}الرئيسية{% else %}Home{% endif %}</a><span class="cfx-crumb-sep">&rsaquo;</span>{{ app_list.0.name|ar }}</div>
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% if LANGUAGE_CODE == "ar" %}الرئيسية{% else %}Home{% endif %}</a><span class="cfx-crumb-sep">&rsaquo;</span>{% if app_list.0.app_label == "factory" %}{% if LANGUAGE_CODE == "ar" %}المصانع{% else %}Plants{% endif %}{% else %}{{ app_list.0.name|ar }}{% endif %}</div>
 {% endblock %}
 
 {% block content %}
@@ -13,13 +13,13 @@
 <div class="cfx-page cfx-home">
   <div class="cfx-home__head">
     <p class="cf-eyebrow"><a href="{% url 'admin:index' %}">{% translate "Overview" %}</a></p>
-    <h1 class="cf-h2">{{ app.name|ar }}</h1>
+    <h1 class="cf-h2">{% if app.app_label == "factory" %}{% if LANGUAGE_CODE == "ar" %}المصانع{% else %}Plants{% endif %}{% else %}{{ app.name|ar }}{% endif %}</h1>
   </div>
 
   <div class="cfx-apps">
     {% for model in app.models %}
       {% if model.admin_url %}
-      <a class="cfx-app" href="{{ model.admin_url }}">
+      <a class="cfx-app{% if app.app_label == 'factory' %} cfx-app--name{% endif %}" href="{{ model.admin_url }}">
         <span class="cfx-app__tile cfx-app__tile--s{{ app.app_label|shade }}">
           <span class="cfx-app__icon">{% include "shell/appicon.html" with key=model.object_name|modelicon %}</span>
           <span class="cfx-app__name">{{ model.name|ar }}</span>
