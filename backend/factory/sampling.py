@@ -43,6 +43,9 @@ def required_samples(batch):
         })
     if batch.required_samples_override is not None:
         return batch.required_samples_override, breakdown
+    if not breakdown:
+        # لوط من غير أي تعبئة مسجّلة: عينة واحدة على الأقل، مش صفر
+        return 1, breakdown
     return total, breakdown
 
 

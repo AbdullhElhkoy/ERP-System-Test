@@ -523,3 +523,68 @@ def production_data(request):
         hub_url=reverse("factory:production_hub"),
     )
     return render(request, "factory/production_data.html", context)
+
+
+@staff_member_required
+def production_lot(request, batch_id):
+    """كارت اللوط: كل حاجة عن اللوط في شاشة واحدة — الوردية، القراءات، الأطنان،
+    التعبئة، العينات وقرارها، باتش الجودة وتخصيصه، والشحنات."""
+    from django.shortcuts import get_object_or_404
+    from django.contrib.contenttypes.models import ContentType
+
+    from lab.models import Sample
+    from orders.models import Shipment
+
+    batch = get_object_or_404(
+        ProductionBatch.objects.select_related("plant", "material", "shift", "issue"),
+        pk=batch_id,
+    )
+
+    readings = (
+        ProcessReading.objects.filter(batch=batch)
+        .select_related("stage", "tank", "shift").order_by("sampled_at")
+    )
+    tons = (
+        Ton.objects.filter(output_reading__batch=batch)
+        .select_related("production_shift").order_by("production_date")
+    )
+    packing = (
+        PackingRecord.objects.filter(batch=batch)
+        .select_related("packing_type", "packing_location").order_by("-packed_at")
+    )
+    ct = ContentType.objects.get_for_model(ProductionBatch)
+    samples = (
+        Sample.objects.filter(content_type=ct, object_id=batch.pk)
+        .select_related("packing_type", "quality_decision").order_by("-created_at")
+    )
+    quality_batch = getattr(batch, "quality_batch", None)
+    allocations = quality_batch.order_allocations.select_related("order") if quality_batch else []
+    shipments = (
+        Shipment.objects.filter(batch=quality_batch).select_related("order")
+        if quality_batch else Shipment.objects.none()
+    )
+
+    from .sampling import required_samples
+
+    required, breakdown = required_samples(batch)
+
+    context = _admin_context(
+        request,
+        title=_title("كارت اللوط"),
+        batch=batch,
+        readings=readings,
+        tons=tons,
+        packing=packing,
+        samples=samples,
+        quality_batch=quality_batch,
+        allocations=allocations,
+        shipments=shipments,
+        required_samples=required,
+        sample_breakdown=breakdown,
+        drawn=samples.count(),
+        photos_url=f"/photos/?kind=lot&id={batch.pk}",
+        messages_url=f"/messages/?kind=lot&id={batch.pk}",
+        hub_url=reverse("factory:production_hub"),
+        plant=batch.plant,
+    )
+    return render(request, "factory/production_lot.html", context)

@@ -5,6 +5,7 @@ from .quality_batch_views import quality_batch_coa, quality_batches
 from .sampling_views import sampling_rules
 from .production_views import (
     production_hub, plant_receipt, reaction_entry, product_entry, packing_entry, production_data,
+    production_lot,
 )
 
 app_name = "factory"
@@ -16,6 +17,7 @@ urlpatterns = [
     path("production/product/", product_entry, name="product_entry"),
     path("production/packing/", packing_entry, name="packing_entry"),
     path("production/data/", production_data, name="production_data"),
+    path("lots/<int:batch_id>/", production_lot, name="production_lot"),
     path("quality-batches/", quality_batches, name="quality_batches"),
     path("sampling-rules/", sampling_rules, name="sampling_rules"),
     path("quality-batches/<int:batch_id>/coa/", quality_batch_coa, name="quality_batch_coa"),

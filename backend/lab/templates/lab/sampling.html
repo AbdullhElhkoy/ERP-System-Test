@@ -53,7 +53,7 @@
       <tbody>
         {% for lot in lots %}
         <tr data-id="{{ lot.id }}">
-          <td>{{ lot.id }}</td>
+          <td><a href="/factory/lots/{{ lot.id }}/">{{ lot.id }}</a></td>
           <td>{{ lot.material }}</td>
           <td>{{ lot.quantity|num:3 }}</td>
           <td>{{ lot.shift|default:"—" }}</td>

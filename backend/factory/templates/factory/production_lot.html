@@ -1,0 +1,136 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'factory:production_hub' %}">{% t "الإنتاج" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "اللوط" %} {{ batch.pk }}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "اللوط" %} {{ batch.pk }} — {{ batch.material.material_name }}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{{ batch.plant.plant_name }} · {{ batch.quantity_tons|num:3 }} {% t "طن" %} · {{ batch.get_status_display }}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "الوردية" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{% if batch.shift %}{{ batch.shift.shift_type_name }}{% else %}—{% endif %}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "تاريخ الاستلام" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value" style="font-size:16px;">{{ batch.received_at|date:"Y-m-d H:i" }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "العينات المطلوبة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ required_samples }}</span><span class="cf-kpi__unit">{% t "مسحوبة" %} {{ drawn }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "باتش الجودة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value" style="font-size:18px;">{% if quality_batch %}{{ quality_batch.batch_code }}{% else %}—{% endif %}</span></div>
+    </div>
+  </div>
+
+  <div class="cfx-actions" style="justify-content:flex-start">
+    <a class="cfx-btn" href="{{ photos_url }}">{% t "صور المرحلة" %}</a>
+    <a class="cfx-btn" href="{{ messages_url }}">{% t "رسائل السجل" %}</a>
+    <a class="cfx-btn" href="{% url 'lab:lab_sampling' %}?plant={{ batch.plant_id }}">{% t "سحب العينات" %}</a>
+    {% if quality_batch %}<a class="cfx-btn" href="{% url 'factory:quality_batch_coa' quality_batch.pk %}" target="_blank">{% t "شهادة التحليل" %}</a>{% endif %}
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th colspan="6">{% t "قراءات التفاعل" %}</th></tr>
+        <tr><th>{% t "المرحلة" %}</th><th>{% t "الخزان" %}</th><th>{% t "الوقت" %}</th><th>{% t "الوردية" %}</th><th>{% t "ملاحظات" %}</th></tr></thead>
+      <tbody>
+        {% for r in readings %}
+        <tr><td>{{ r.stage.name }}</td><td>{{ r.tank.name|default:"—" }}</td><td>{{ r.sampled_at|date:"Y-m-d H:i" }}</td><td>{{ r.shift.shift_type_name|default:"—" }}</td><td>{{ r.notes|default:"—" }}</td></tr>
+        {% empty %}
+        <tr><td colspan="5" class="cfx-emptycell">{% t "لا توجد قراءات بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th colspan="5">{% t "الأطنان والدرجات" %}</th></tr>
+        <tr><th>{% t "الكود" %}</th><th>{% t "الوزن" %}</th><th>{% t "التاريخ" %}</th><th>{% t "الوردية" %}</th><th>{% t "الحالة" %}</th></tr></thead>
+      <tbody>
+        {% for t in tons %}
+        <tr><td>{{ t.code|default:t.pk }}</td><td>{{ t.weight|num:3 }}</td><td>{{ t.production_date }}</td><td>{{ t.production_shift.shift_type_name|default:"—" }}</td><td>{{ t.get_status_display }}</td></tr>
+        {% empty %}
+        <tr><td colspan="5" class="cfx-emptycell">{% t "لا توجد أطنان مسجّلة بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th colspan="5">{% t "التعبئة" %}</th></tr>
+        <tr><th>{% t "نوع التعبئة" %}</th><th>{% t "الوحدات" %}</th><th>{% t "الوزن" %}</th><th>{% t "المكان" %}</th><th>{% t "التاريخ" %}</th></tr></thead>
+      <tbody>
+        {% for p in packing %}
+        <tr><td>{{ p.packing_type.name|default:"—" }}</td><td>{% if p.bags %}{{ p.bags }}{% else %}—{% endif %}</td><td>{{ p.weight_tons|num:3 }}</td><td>{{ p.packing_location.name|default:"—" }}</td><td>{{ p.packed_at|date:"Y-m-d H:i" }}</td></tr>
+        {% empty %}
+        <tr><td colspan="5" class="cfx-emptycell">{% t "لا توجد تعبئة بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th colspan="6">{% t "العينات" %}</th></tr>
+        <tr><th>{% t "العينة" %}</th><th>{% t "نوع التعبئة" %}</th><th>{% t "من كام وحدة" %}</th><th>{% t "الحالة" %}</th><th>{% t "القرار" %}</th><th>{% t "التاريخ" %}</th></tr></thead>
+      <tbody>
+        {% for s in samples %}
+        <tr>
+          <td>{{ s.sample_code }}</td>
+          <td>{{ s.packing_type.name|default:"—" }}</td>
+          <td>{% if s.units_drawn %}{{ s.units_drawn }}{% else %}—{% endif %}</td>
+          <td>{{ s.get_status_display }}</td>
+          <td>{% if s.quality_decision %}{{ s.quality_decision.get_final_decision_display }}{% else %}—{% endif %}</td>
+          <td>{{ s.created_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="cfx-emptycell">{% t "لا توجد عينات بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th colspan="4">{% t "التخصيص والشحن" %}</th></tr>
+        <tr><th>{% t "الطلبية" %}</th><th>{% t "الكمية المخصّصة" %}</th><th>{% t "الشاحنة" %}</th><th>{% t "الحالة" %}</th></tr></thead>
+      <tbody>
+        {% for a in allocations %}
+        <tr><td>{{ a.order.order_number }}</td><td>{{ a.quantity|num:3 }}</td><td colspan="2">—</td></tr>
+        {% endfor %}
+        {% for sh in shipments %}
+        <tr><td>{{ sh.order.order_number }}</td><td>{% if sh.actual_tons %}{{ sh.actual_tons|num:3 }}{% else %}{{ sh.planned_tons|num:3 }}{% endif %}</td><td>{{ sh.truck_number|default:"—" }}</td><td>{{ sh.get_status_display }}</td></tr>
+        {% endfor %}
+        {% if not allocations and not shipments %}
+        <tr><td colspan="4" class="cfx-emptycell">{% t "لا توجد تخصيصات أو شحنات على اللوط ده." %}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{{ hub_url }}">{% t "رجوع" %}</a>
+  </div>
+</div>
+{% endblock %}
