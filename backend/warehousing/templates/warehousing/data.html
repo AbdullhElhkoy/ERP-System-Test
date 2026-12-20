@@ -34,6 +34,7 @@
           <th>{% translate "Vehicle" %}</th>
           <th>{% translate "Weight" %}</th>
           <th>{% translate "Decision" %}</th>
+          <th>في انتظار</th>
           <th>{% translate "Deduction" %}</th>
           <th>{% translate "Storage" %}</th>
           <th>{% translate "Stock movement" %}</th>
@@ -49,6 +50,7 @@
           <td>{{ d.vehicle_number }}</td>
           <td class="cfx-num">{{ d.weight_tons|num:1 }}</td>
           <td><span class="cfx-badge cfx-badge--{{ d.decision }}">{{ d.get_decision_display }}</span></td>
+          <td class="cfx-nowrap">{% if d.wait_label %}<span class="cfx-muted">{{ d.wait_label }}</span>{% else %}—{% endif %}</td>
           <td class="cfx-num">{% if d.deduction_percentage %}{{ d.deduction_percentage|num:1 }}%{% else %}—{% endif %}</td>
           <td>{% if d.storage %}{{ d.storage.storage_name }}{% else %}—{% endif %}</td>
           <td>

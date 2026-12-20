@@ -80,7 +80,8 @@ let selectedDelivery = null;
 DELIVERIES.forEach(d => {
     const opt = document.createElement('option');
     opt.value = d.id;
-    opt.textContent = `${d.vehicle_number} | ${d.material__material_name} | ${d.weight_tons} طن | ${d.supplier__supplier_name}`;
+    opt.textContent = `${d.vehicle_number} | ${d.material__material_name} | ${d.weight_tons} طن | ${d.supplier__supplier_name}` + (d.locked ? ` — ${d.wait}` : '');
+    if (d.locked) { opt.disabled = true; opt.className = 'cfx-opt-locked'; }
     sel.appendChild(opt);
 });
 

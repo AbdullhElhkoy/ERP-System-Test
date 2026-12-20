@@ -48,7 +48,7 @@
         <label>الشحنة المقبولة</label>
         <select id="f-delivery">
           <option value="">— اختر شحنة —</option>
-          {% for d in eligible_deliveries %}<option value="{{ d.pk }}">{{ d.vehicle_number }} — {{ d.material.material_name }} ({{ d.get_decision_display }})</option>{% endfor %}
+          {% for d in chain_deliveries %}<option value="{{ d.id }}"{% if d.locked %} disabled{% endif %}>{{ d.vehicle_number }} — {{ d.material__material_name }}{% if d.locked %} — {{ d.wait }}{% endif %}</option>{% endfor %}
         </select>
       </div>
       <div class="form-group" id="g-material" hidden>
@@ -148,3 +148,4 @@ document.getElementById("save-ticket").addEventListener("click", function() {
 });
 </script>
 {% endblock %}
+<style>.cfx-opt-locked{color:#9a9a92;}</style>
