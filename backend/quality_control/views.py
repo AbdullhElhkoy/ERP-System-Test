@@ -131,7 +131,9 @@ def quality_decision(request, sample_id):
     from lab.models import Sample, SampleTestResult
 
     from .models import QualityDecision
-    from .services import approve_decision, compute_suggested_decision
+    from .services import (
+        SeparationOfDuties, approve_decision, compute_suggested_decision, entered_results_by,
+    )
 
     sample = Sample.objects.filter(pk=sample_id).select_related("plant", "packing_type").first()
     if sample is None:
@@ -153,6 +155,13 @@ def quality_decision(request, sample_id):
             return JsonResponse({"status": "error", "message": _t("الرفض أو الحجز لازم يكون مكتوب فيه السبب", "A rejection or hold needs a written reason")}, status=400)
         try:
             approve_decision(sample, request.user, decision, reason)
+        except SeparationOfDuties:
+            return JsonResponse(
+                {"status": "error",
+                 "message": _t("إنت اللي دخلت نتيجة التحليل دي — القاعدة إن اللي يدخل النتيجة ما يعتمدش القرار لوحده، لازم مستخدم تاني يعتمده",
+                               "You entered this sample's results — the person who enters results cannot approve the decision alone; another user must approve it")},
+                status=403,
+            )
         except PermissionError:
             return JsonResponse({"status": "error", "message": _t("مش من صلاحيتك اعتماد القرار", "You cannot approve decisions")}, status=403)
         return JsonResponse({"status": "ok"})
@@ -162,6 +171,7 @@ def quality_decision(request, sample_id):
         results.append({"test_name": row.test_name, "result": row.result})
     suggested, rule = compute_suggested_decision(sample)
     existing = getattr(sample, "quality_decision", None)
+    sod_blocked = (not request.user.is_superuser) and entered_results_by(sample) == request.user
 
     context = _ctx(
         request,
@@ -172,6 +182,7 @@ def quality_decision(request, sample_id):
         suggested=suggested,
         suggested_rule=str(rule) if rule else "",
         existing=existing,
+        sod_blocked=sod_blocked,
         decisions=list(QualityDecision.DECISION_CHOICES),
     )
     return render(request, "quality_control/decision.html", context)

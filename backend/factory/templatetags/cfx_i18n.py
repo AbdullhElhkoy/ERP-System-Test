@@ -363,6 +363,7 @@ PROD_EN.update({
     "النسبة من أكبر مصنع": "Share of the largest plant",
     "لا توجد مصانع.": "No plants.",
     "آخر ٣٠ يوم: نفس الأرقام لكل مصنع — الوارد، الإنتاج، الجودة، والشحن": "Last 30 days: the same numbers for every plant — received, produced, quality and shipping",
+    "إنت اللي دخلت نتيجة التحليل دي. القاعدة إن اللي يدخل النتيجة ما يعتمدش القرار لوحده — القرار هنا يتسجّل من مستخدم تاني في مراقبة الجودة.": "You entered this sample's results. The person who enters results cannot approve the decision alone — another user in Quality Control records this decision.",
 })
 
 

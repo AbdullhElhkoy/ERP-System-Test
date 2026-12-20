@@ -149,12 +149,24 @@ def _approve(request, payload):
     from .models import QualityBatch as _QB
 
     lot_ct = ContentType.objects.get_for_model(ProductionBatch)
-    sample_decisions = list(
-        Sample.objects.filter(content_type=lot_ct, object_id=lot.pk)
-        .select_related("quality_decision")
-        .values_list("quality_decision__final_decision", flat=True)
+    lot_samples = list(
+        Sample.objects.filter(content_type=lot_ct, object_id=lot.pk).select_related("quality_decision")
     )
+    sample_decisions = [s.quality_decision.final_decision for s in lot_samples if getattr(s, "quality_decision", None)]
     decisions = [d for d in sample_decisions if d]
+
+    # القاعدة الذهبية: اللي دخل نتيجة التحليل ما يعتمدش الباتش لوحده
+    if not request.user.is_superuser:
+        from quality_control.services import results_entered_by_user
+
+        entered = results_entered_by_user(lot_samples, request.user)
+        if entered is not None:
+            return JsonResponse(
+                {"status": "error",
+                 "message": _t("إنت اللي دخلت نتيجة عينة اللوط دي — القاعدة إن اللي يدخل النتيجة ما يعتمدش الباتش لوحده، لازم مستخدم تاني يعتمده",
+                               "You entered this lot's sample results — the person who enters results cannot approve the batch alone; another user must approve it")},
+                status=403,
+            )
 
     status = payload.get("status") or QualityBatch.STATUS_APPROVED
     if status == _QB.STATUS_APPROVED:

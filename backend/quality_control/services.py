@@ -5,6 +5,31 @@ from lab.models import Sample
 from .models import QualityDecision
 
 
+class SeparationOfDuties(PermissionError):
+    """القاعدة الذهبية: اللي دخل نتيجة التحليل مش بيعتمد قرارها لوحده."""
+
+
+def entered_results_by(sample):
+    """آخر مستخدم دخل نتيجة على العينة دي، أو None."""
+    from lab.models import SampleTestResult
+
+    last = (
+        SampleTestResult.objects.filter(sample=sample)
+        .exclude(entered_by__isnull=True)
+        .order_by("-entered_at", "-pk")
+        .first()
+    )
+    return last.entered_by if last else None
+
+
+def results_entered_by_user(samples, user):
+    """أول عينة من العينات دي دخل نتايجها نفس المستخدم — أو None."""
+    for sample in samples:
+        if entered_results_by(sample) == user:
+            return sample
+    return None
+
+
 def compute_suggested_decision(sample):
     """
     Compare each SampleTestResult against matching ConformityRules.
@@ -45,6 +70,10 @@ def approve_decision(sample, user, final_decision, reason=""):
     if not user.is_superuser:
         if not can_edit_column(user, "lab_sample_sheet", "qc_decision"):
             raise PermissionError("You do not have permission to approve QC decisions.")
+        if entered_results_by(sample) == user:
+            raise SeparationOfDuties(
+                "من دخل نتيجة التحليل ما يعتمدش القرار لوحده — لازم مستخدم تاني يعتمده."
+            )
 
     suggested, rule = compute_suggested_decision(sample)
 

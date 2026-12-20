@@ -68,10 +68,16 @@
         <input id="f-reason" type="text" style="width:100%;">
       </div>
       <div class="form-group">
-        <button class="cfx-btn cfx-btn--primary" type="button" id="save-btn">{% t "تسجيل القرار" %}</button>
+        <button class="cfx-btn cfx-btn--primary" type="button" id="save-btn"{% if sod_blocked %} disabled{% endif %}>{% t "تسجيل القرار" %}</button>
       </div>
     </div>
   </div>
+
+  {% if sod_blocked %}
+  <div class="cf-hint cf-hint--bad" style="margin-block-end:14px;">
+    {% t "إنت اللي دخلت نتيجة التحليل دي. القاعدة إن اللي يدخل النتيجة ما يعتمدش القرار لوحده — القرار هنا يتسجّل من مستخدم تاني في مراقبة الجودة." %}
+  </div>
+  {% endif %}
 
   <div class="cfx-actions">
     <a class="cfx-btn" href="{% url 'quality_control:quality_decisions' %}">{% t "رجوع" %}</a>
