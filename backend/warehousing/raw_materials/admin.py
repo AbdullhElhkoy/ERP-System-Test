@@ -1,5 +1,4 @@
 from django.contrib import admin
-from custom_permissions.admin_mixins import PlantScopedAdminMixin
 
 from .models import (
     Material,
@@ -45,20 +44,16 @@ class SupplierAdmin(admin.ModelAdmin):
 
 
 @admin.register(MaterialStorage)
-class MaterialStorageAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
-    plant_lookup_field = "plant"
-
+class MaterialStorageAdmin(admin.ModelAdmin):
     list_display = (
         "storage_code",
         "storage_name",
-        "plant",
         "material",
         "allow_estimated_issue",
         "is_active",
     )
 
     list_filter = (
-        "plant",
         "material",
         "allow_estimated_issue",
         "is_active",
@@ -106,11 +101,8 @@ class MaterialSpecificationAdmin(admin.ModelAdmin):
 
 
 @admin.register(RawMaterialDelivery)
-class RawMaterialDeliveryAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
-    plant_lookup_field = "plant"
-
+class RawMaterialDeliveryAdmin(admin.ModelAdmin):
     list_display = (
-        "plant",
         "material",
         "supplier",
         "vehicle_number",
@@ -121,7 +113,6 @@ class RawMaterialDeliveryAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
     )
 
     list_filter = (
-        "plant",
         "material",
         "supplier",
         "decision",
@@ -137,9 +128,7 @@ class RawMaterialDeliveryAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(InventoryTransaction)
-class InventoryTransactionAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
-    plant_lookup_field = "plant"
-
+class InventoryTransactionAdmin(admin.ModelAdmin):
     list_display = (
         "plant",
         "material",
@@ -151,7 +140,6 @@ class InventoryTransactionAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
     )
 
     list_filter = (
-        "plant",
         "material",
         "movement_type",
     )
@@ -162,9 +150,7 @@ class InventoryTransactionAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(RawMaterialLot)
-class RawMaterialLotAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
-    plant_lookup_field = "delivery__plant"
-
+class RawMaterialLotAdmin(admin.ModelAdmin):
     list_display = (
         "lot_number",
         "delivery",
@@ -178,11 +164,8 @@ class RawMaterialLotAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(RawMaterialSample)
-class RawMaterialSampleAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
-    plant_lookup_field = "plant"
-
+class RawMaterialSampleAdmin(admin.ModelAdmin):
     list_display = (
-        "plant",
         "material",
         "sample_stage",
         "delivery",
@@ -193,7 +176,6 @@ class RawMaterialSampleAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
     )
 
     list_filter = (
-        "plant",
         "material",
         "sample_stage",
     )
@@ -204,9 +186,7 @@ class RawMaterialSampleAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(RawMaterialAnalysis)
-class RawMaterialAnalysisAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
-    plant_lookup_field = "sample__plant"
-
+class RawMaterialAnalysisAdmin(admin.ModelAdmin):
     list_display = (
         "sample",
         "test",

@@ -445,3 +445,89 @@ html,body{margin:0;padding:0;}
 
 /* icon slot used inside the action cards on the warehousing screens */
 .cfx-card__icon svg{inline-size:18px;block-size:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ---------------------------------------------- lab screens (forms, results)
+   Shared by the raw material sample and analysis entry pages. */
+.form-card{
+  background:#fff;border:1px solid #efede8;border-radius:16px;box-shadow:0 1px 2px rgba(20,40,36,.05);
+  padding:20px;margin-block-end:16px;
+}
+.form-card h3{margin:0 0 14px;font-size:15px;font-weight:650;color:var(--ink);}
+.form-row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-block-end:12px;}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-group label{font-size:12.5px;font-weight:600;color:var(--muted);}
+.form-group input,.form-group select,.form-group textarea{
+  padding:9px 11px;border:1px solid #e3dfd8;border-radius:10px;font:inherit;font-size:13.5px;
+  background:#fff;color:var(--ink);
+}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{
+  outline:2px solid rgba(14,122,102,.25);border-color:#0e7a66;
+}
+.btn,.button{
+  padding:9px 18px;border:1px solid transparent;border-radius:999px;cursor:pointer;
+  font:inherit;font-size:13px;font-weight:650;text-decoration:none;display:inline-block;
+}
+.btn-primary{background:#0B5147;color:#fff;}
+.btn-primary:hover{background:#0e6154;color:#fff;}
+.btn-secondary{background:#f0eeea;color:var(--ink);}
+.button{background:#f0eeea;color:var(--ink) !important;}
+.results-table{border-collapse:collapse;width:100%;font-size:13px;margin-top:12px;}
+.results-table th{
+  background:#fbfaf8;color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.04em;
+  text-transform:uppercase;padding:10px;border-block-end:1px solid #efede8;text-align:start;
+}
+.results-table td{padding:8px 10px;border-block-end:1px solid #f4f2ee;text-align:start;}
+.badge-ok{background:#e6f2ef;color:#0B5147;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:650;}
+.badge-fail{background:#fbeae8;color:#8c2f28;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:650;}
+.msg{padding:12px 16px;border-radius:12px;margin-block-end:12px;font-size:13.5px;}
+.msg-ok{background:#e6f2ef;color:#0B5147;}
+.msg-err{background:#fbeae8;color:#8c2f28;}
+
+/* plant list: the name is the card, so it fills it */
+.cfx-app--name .cfx-app__tile{justify-content:center;gap:10px;padding:18px 14px;}
+.cfx-app--name .cfx-app__icon{flex:0 0 auto;}
+.cfx-app--name .cfx-app__icon svg{inline-size:26px;block-size:26px;opacity:.75;}
+.cfx-app--name .cfx-app__name{
+  font-size:17px;font-weight:700;line-height:1.35;letter-spacing:.01em;
+  display:flex;align-items:center;justify-content:center;flex:1;
+}
+@media (max-width:760px){
+  .cfx-app--name .cfx-app__name{font-size:16px;}
+  .cfx-app--name .cfx-app__tile{padding:14px 10px;}
+}
+/* plant list: name is the whole card, no icon competing with it */
+.cfx-app--name .cfx-app__icon{display:none;}
+.cfx-app--name .cfx-app__name{font-size:18px;}
+@media (max-width:760px){.cfx-app--name .cfx-app__name{font-size:17px;}}
+.cfx-crumb-sep{display:inline-block;margin:0 6px;opacity:.55;}
+/* warehouse stock table (raw materials) */
+.cfx-stock{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:auto;margin-block-end:22px;}
+.cfx-stock__table{width:100%;border-collapse:collapse;font-size:13.5px;}
+.cfx-stock__table th{text-align:start;font-weight:650;color:var(--muted);font-size:12px;padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap;}
+.cfx-stock__table td{padding:11px 16px;border-bottom:1px solid #f2efea;}
+.cfx-stock__table tbody tr:last-child td{border-bottom:none;}
+.cfx-stock__table tfoot td{padding:11px 16px;font-weight:650;background:#faf8f5;border-top:1px solid var(--line);}
+.cfx-stock__num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.cfx-emptycell{color:var(--muted);text-align:center;padding:18px;}
+/* tabs used by the issue screen */
+.tabs{display:flex;gap:8px;margin-block:4px 16px;}
+.tab{padding:9px 18px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:600;background:#fff;color:var(--ink);}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.balance-display{padding:8px 12px;background:#f1f8f6;border:1px solid #d5e9e2;border-radius:8px;font-size:13px;margin-block:6px 10px;}
+/* collapsible sidebar: headings first, sub-items expand in place */
+.cfx-group__head,.cfx-subgroup__head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 10px;margin:0;background:transparent;border:0;border-radius:8px;cursor:pointer;font:inherit;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-align:start;}
+.cfx-group__head:hover,.cfx-subgroup__head:hover{background:rgba(255,255,255,.08);}
+.cfx-chev{width:14px;height:14px;flex:0 0 14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease;}
+.cfx-group.is-open > .cfx-group__head .cfx-chev,.cfx-subgroup.is-open > .cfx-subgroup__head .cfx-chev{transform:rotate(90deg);}
+[dir="rtl"] .cfx-chev{transform:scaleX(-1);}
+[dir="rtl"] .cfx-group.is-open > .cfx-group__head .cfx-chev,[dir="rtl"] .cfx-subgroup.is-open > .cfx-subgroup__head .cfx-chev{transform:scaleX(-1) rotate(90deg);}
+.cfx-group__body,.cfx-subgroup__body{display:none;}
+.cfx-group.is-open > .cfx-group__body,.cfx-subgroup.is-open > .cfx-subgroup__body{display:block;}
+.cfx-subgroup{margin-block:2px;}
+.cfx-subgroup__head{font-size:11.5px;letter-spacing:.02em;text-transform:none;color:#bcdcd3 !important;}
+.cfx-subgroup__body{padding-inline-start:10px;}
+.cfx-link--sub{font-size:13px;}
+.cfx-side .cfx-group__head,.cfx-side .cfx-subgroup__head{color:#bcdcd3 !important;}
+.cfx-side .cfx-group__head:hover,.cfx-side .cfx-subgroup__head:hover{color:#fff !important;}
+.cfx-side .cfx-subgroup__head{padding-inline-start:18px;}
+.cfx-side .cfx-subgroup__body .cfx-link--sub{padding-inline-start:26px;}

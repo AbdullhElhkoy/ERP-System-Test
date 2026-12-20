@@ -66,7 +66,11 @@ class MaterialSpecification(models.Model):
 
 
 class MaterialStorage(models.Model):
-    plant = models.ForeignKey("plants.Plant", on_delete=models.PROTECT, related_name="material_storages")
+    """A raw-material storage belongs to the warehouse, not to a plant.
+
+    More than one plant can work with the same material, so stock is held at
+    warehouse level; only issuing a material names a plant.
+    """
     material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name="storages")
     storage_code = models.CharField(max_length=30, unique=True)
     storage_name = models.CharField(max_length=100)
@@ -76,8 +80,8 @@ class MaterialStorage(models.Model):
 
     class Meta:
         db_table = "material_storages"
-        ordering = ["plant", "material", "storage_name"]
-        unique_together = (("plant", "material", "storage_name"),)
+        ordering = ["material", "storage_name"]
+        unique_together = (("material", "storage_name"),)
 
     @property
     def current_balance(self):
@@ -102,7 +106,7 @@ class MaterialStorage(models.Model):
         )
 
     def __str__(self):
-        return f"{self.plant.plant_name} - {self.material.material_name} - {self.storage_name}"
+        return f"{self.material.material_name} - {self.storage_name}"
 
 
 class RawMaterialDelivery(models.Model):
@@ -116,7 +120,6 @@ class RawMaterialDelivery(models.Model):
         (DECISION_ACCEPTED_WITH_DEDUCTION, "مقبولة بخصم"),
     ]
 
-    plant    = models.ForeignKey('plants.Plant', on_delete=models.PROTECT, related_name="raw_material_deliveries")
     material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name="deliveries")
     supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="deliveries")
     storage  = models.ForeignKey(MaterialStorage, on_delete=models.PROTECT, related_name="deliveries", null=True, blank=True)
@@ -151,7 +154,7 @@ class RawMaterialDelivery(models.Model):
 
             InventoryTransaction.objects.create(
                 material           = self.material,
-                plant              = self.plant,
+                plant              = None,
                 storage            = self.storage,
                 movement_type      = InventoryTransaction.MOVEMENT_IN,
                 accuracy_type      = InventoryTransaction.ACCURACY_EXACT,
@@ -194,7 +197,12 @@ class InventoryTransaction(models.Model):
     ]
 
     material    = models.ForeignKey(Material, on_delete=models.PROTECT, related_name="inventory_transactions")
-    plant       = models.ForeignKey('plants.Plant', on_delete=models.PROTECT, related_name="inventory_transactions")
+    # Receipts and adjustments are warehouse-level (plant is NULL); only an
+    # issue to a plant records one.
+    plant       = models.ForeignKey(
+        'plants.Plant', on_delete=models.PROTECT, null=True, blank=True,
+        related_name="inventory_transactions",
+    )
     storage     = models.ForeignKey(MaterialStorage, on_delete=models.PROTECT, related_name="transactions")
     movement_type  = models.CharField(max_length=20, choices=MOVEMENT_CHOICES)
     accuracy_type  = models.CharField(max_length=20, choices=ACCURACY_CHOICES, default=ACCURACY_EXACT)
@@ -243,7 +251,6 @@ class RawMaterialSample(models.Model):
     ]
 
     sample_stage = models.CharField(max_length=15, choices=STAGE_CHOICES, default=STAGE_RECEIPT)
-    plant        = models.ForeignKey('plants.Plant', on_delete=models.PROTECT, related_name="raw_material_samples")
     material     = models.ForeignKey(Material, on_delete=models.PROTECT, related_name="samples")
 
     delivery = models.ForeignKey(
@@ -265,7 +272,7 @@ class RawMaterialSample(models.Model):
     class Meta:
         db_table       = "raw_material_samples"
         ordering       = ["sampled_at"]
-        unique_together = (("plant", "material", "sample_stage", "sample_number"),)
+        unique_together = (("material", "sample_stage", "sample_number"),)
 
     def __str__(self):
         return f"{self.material.material_name} - {self.get_sample_stage_display()} - Sample {self.sample_number}"

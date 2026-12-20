@@ -19,7 +19,6 @@
     <div class="cf-hero__row">
       <div>
         <h1 class="cf-hero__title">{% translate "Deliveries" %}</h1>
-        <p class="cf-hero__sub">{{ plant.plant_name }}</p>
       </div>
       <a class="cfx-herobtn" href="{{ data_entry_url|default:hub_url }}">{% translate "New delivery" %}</a>
     </div>
@@ -62,7 +61,7 @@
           <td><a class="cfx-linkbtn" href="{% url 'warehousing:delivery_edit' d.pk %}">{% translate "Edit" %}</a></td>
         </tr>
         {% empty %}
-        <tr><td colspan="10" class="cfx-emptycell">{% translate "No deliveries recorded for this plant yet." %}</td></tr>
+        <tr><td colspan="10" class="cfx-emptycell">{% translate "No deliveries recorded yet." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

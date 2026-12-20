@@ -8,7 +8,11 @@ from .models import InventoryTransaction, MaterialStorage
 def record_inventory_movement(user, material, plant, storage, movement_type, quantity_tons,
                               accuracy_type=InventoryTransaction.ACCURACY_EXACT,
                               notes="", reference_delivery=None):
-    if quantity_tons <= Decimal("0"):
+    if movement_type == InventoryTransaction.MOVEMENT_ADJUSTMENT:
+        # A correction can be positive (add) or negative (deduct); only zero is useless.
+        if quantity_tons == Decimal("0"):
+            raise ValueError("الكمية لازم تكون مختلفة عن صفر")
+    elif quantity_tons <= Decimal("0"):
         raise ValueError("الكمية لازم تكون أكبر من صفر")
 
     if movement_type == InventoryTransaction.MOVEMENT_OUT:

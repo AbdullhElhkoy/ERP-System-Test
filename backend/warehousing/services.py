@@ -63,17 +63,17 @@ def _resolve_supplier(supplier_id):
         return None
 
 
-def _resolve_storage(storage_id, plant):
+def _resolve_storage(storage_id):
     if not storage_id:
         return None
     try:
-        return MaterialStorage.objects.get(pk=storage_id, plant=plant, is_active=True)
+        return MaterialStorage.objects.get(pk=storage_id, is_active=True)
     except (MaterialStorage.DoesNotExist, ValueError):
         return None
 
 
 @transaction.atomic
-def save_delivery_rows(plant, rows, user=None):
+def save_delivery_rows(rows, user=None):
     """
     Unified save for delivery entry sheet.
 
@@ -115,7 +115,7 @@ def save_delivery_rows(plant, rows, user=None):
 
         decision = row.get("decision") or RawMaterialDelivery.DECISION_ACCEPTED
         deduction = _as_decimal(row.get("deduction_percentage"))
-        storage = _resolve_storage(row.get("storage_id"), plant)
+        storage = _resolve_storage(row.get("storage_id"))
 
         if decision in (
             RawMaterialDelivery.DECISION_ACCEPTED,
@@ -136,7 +136,6 @@ def save_delivery_rows(plant, rows, user=None):
 
         try:
             delivery = RawMaterialDelivery.objects.create(
-                plant=plant,
                 material=material,
                 supplier=supplier,
                 storage=storage,
@@ -179,7 +178,7 @@ def delivery_row_data(delivery):
 
 
 @transaction.atomic
-def save_delivery_edits(plant, rows, user=None):
+def save_delivery_edits(rows, user=None):
     """
     Save edits to existing deliveries (data page). Does not create new deliveries.
     Updates values on the current delivery only.
@@ -189,9 +188,7 @@ def save_delivery_edits(plant, rows, user=None):
     for row in rows:
         delivery = None
         try:
-            delivery = RawMaterialDelivery.objects.get(
-                pk=row.get("delivery_id"), plant=plant
-            )
+            delivery = RawMaterialDelivery.objects.get(pk=row.get("delivery_id"))
         except (RawMaterialDelivery.DoesNotExist, ValueError, KeyError):
             errors.append(f"Delivery not found: {row.get('delivery_id')}")
             continue
@@ -211,7 +208,7 @@ def save_delivery_edits(plant, rows, user=None):
             continue
 
         decision = row.get("decision") or delivery.decision
-        storage = _resolve_storage(row.get("storage_id"), plant)
+        storage = _resolve_storage(row.get("storage_id"))
 
         if decision in (
             RawMaterialDelivery.DECISION_ACCEPTED,

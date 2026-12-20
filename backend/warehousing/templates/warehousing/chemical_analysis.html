@@ -1,33 +1,26 @@
-{% extends "admin/base_site.html" %}
+{% extends "shell/base.html" %}
+{% load i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
 {% block content %}
 {% csrf_token %}
-<style>
-    .page-header { display: flex; align-items: center; gap: 15px; margin-bottom: 18px; }
-    .page-header .title { font-size: 20px; font-weight: bold; }
-    .form-card { background: #f9fafb; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
-    .form-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; align-items: flex-end; }
-    .form-group { display: flex; flex-direction: column; }
-    .form-group label { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 4px; }
-    .form-group input, .form-group select, .form-group textarea {
-        padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 13px;
-    }
-    .form-group input:focus, .form-group select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,.2); }
-    .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 600; }
-    .btn-primary { background: #2563eb; color: #fff; }
-    .btn-primary:hover { background: #1d4ed8; }
-    .results-table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 12px; }
-    .results-table th { background: #f1f5f9; padding: 8px; border: 1px solid #cbd5e1; text-align: center; }
-    .results-table td { padding: 6px 8px; border: 1px solid #e2e8f0; text-align: center; }
-    .msg { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 13px; }
-    .msg-ok { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
-    .msg-err { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
-</style>
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">المواد الخام</a>
+      <span aria-hidden="true">›</span>
+      <span>تحليل كيميائي</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">تحليل كيميائي</h1>
+      </div>
+    </div>
+  </section>
 
-<div class="page-header">
-    <div class="title">🔬 تحليل كيميائي - {{ plant.plant_name }}</div>
-    <a class="button" href="{{ hub_url }}">← العودة للمخازن</a>
-    {% include "warehousing/includes/lang_toggle.html" %}
-</div>
 
 <div id="msg-area"></div>
 
@@ -157,4 +150,5 @@ document.getElementById('save-btn').addEventListener('click', function() {
     .catch(() => { document.getElementById('msg-area').innerHTML = `<div class="msg msg-err">خطأ في الاتصال</div>`; });
 });
 </script>
+</div>
 {% endblock %}
