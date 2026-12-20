@@ -36,6 +36,10 @@ AR = {
     "stage departments": "إسناد المراحل",
     "notification recipient": "مستلم إشعار",
     "notification recipients": "مستلمو الإشعارات",
+    "shipment": "شحنة خارجة",
+    "shipments": "الشحنات الخارجة",
+    "shipment tolerance": "هامش سماحية الوزن",
+    "shipment tolerances": "هوامش سماحية الوزن",
 }
 
 

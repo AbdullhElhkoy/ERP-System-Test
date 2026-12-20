@@ -49,7 +49,8 @@ def notify_out_of_limit(obj, title, body="", url="", stage_key="", plant=None,
 
 
 def notify_stage_work(stage_key, title, body="", obj=None, plant=None, level=Notification.LEVEL_INFO,
-                      kind=Notification.KIND_STAGE, extra=None, exclude=None, also_stage=None):
+                      kind=Notification.KIND_STAGE, extra=None, exclude=None, also_stage=None,
+                      url=""):
     """إشعار لمرحلة: المستلمون من الصلاحية والإدارة والمصانع، والرابط لسجلها.
 
     also_stage: مرحلة تانية بتستلم نفس الإشعار (زي الإدارة اللي يملك السجل).
@@ -67,7 +68,7 @@ def notify_stage_work(stage_key, title, body="", obj=None, plant=None, level=Not
         kind,
         title,
         body=body,
-        url=stage_link(stage_key, obj, plant=plant),
+        url=url or stage_link(stage_key, obj, plant=plant),
         obj=obj,
         level=level,
         stage_key=stage_key,
@@ -104,7 +105,7 @@ def notify_unassigned_stage(stage_key, title, body="", obj=None, plant=None,
         Notification.KIND_OUT_OF_LIMIT,
         title,
         body=body,
-        url=stage_link(stage_key, obj, plant=plant),
+        url=url or stage_link(stage_key, obj, plant=plant),
         obj=obj,
         level=level,
         stage_key=stage_key,

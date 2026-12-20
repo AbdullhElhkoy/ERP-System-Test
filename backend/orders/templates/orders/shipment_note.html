@@ -1,0 +1,63 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="/static/design/print.css">{% endblock %}
+
+{% block content %}
+{% include "shell/pageaction.html" with light=1 %}
+<div class="cf-page">
+  <div class="cf-toolbar no-print" style="display:flex;align-items:center;gap:10px;margin-block-end:14px;">
+    <a class="cfx-btn" href="{% url 'orders:shipment_loading' %}">→ {% t "رجوع للتحميل" %}</a>
+    <button class="cfx-btn cfx-btn--primary" type="button" onclick="window.print()">{% t "طباعة" %}</button>
+  </div>
+
+  <div class="cf-print-doc">
+    {% include "shell/print_header.html" %}
+
+    <table class="cf-print-table">
+      <tbody>
+        <tr><th>{% t "رقم الإذن" %}</th><td>{{ print_doc_no }}</td><th>{% t "الطلبية" %}</th><td>{{ shipment.order.order_number }}</td></tr>
+        <tr><th>{% t "الباتش" %}</th><td>{{ shipment.batch.batch_code }}</td><th>{% t "المصنع" %}</th><td>{{ shipment.plant.plant_name }}</td></tr>
+        <tr><th>{% t "الشاحنة" %}</th><td>{{ shipment.truck_number|default:"—" }}</td><th>{% t "السائق" %}</th><td>{{ shipment.driver_name|default:"—" }}</td></tr>
+        <tr><th>{% t "الوزن المخطط (طن)" %}</th><td>{{ shipment.planned_tons|num:3 }}</td><th>{% t "الوزن الفعلي (طن)" %}</th><td>{% if shipment.actual_tons %}{{ shipment.actual_tons|num:3 }}{% else %}—{% endif %}</td></tr>
+        <tr>
+          <th>{% t "الفرق" %}</th>
+          <td>{% if shipment.difference_tons %}{{ shipment.difference_tons|num:3 }} {% t "طن" %} ({{ shipment.difference_percent|floatformat:2 }}%){% else %}—{% endif %}</td>
+          <th>{% t "هامش السماحية" %}</th>
+          <td>{% if shipment.tolerance_percent %}{{ shipment.tolerance_percent|num:2 }}%{% else %}—{% endif %}</td>
+        </tr>
+        <tr>
+          <th>{% t "رقم السيل الأمني" %}</th>
+          <td>{{ shipment.seal_number|default:"—" }}{% if shipment.seal_number and not shipment.seal_intact %} — {% t "سيل غير سليم" %}{% endif %}</td>
+          <th>{% t "الحالة" %}</th>
+          <td>{{ shipment.get_status_display }}</td>
+        </tr>
+        <tr>
+          <th>{% t "اعتماد فرق الوزن" %}</th>
+          <td>{% if shipment.weight_approved_by %}{{ shipment.weight_approved_by.get_full_name|default:shipment.weight_approved_by.username }} — {{ shipment.weight_approved_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+          <th>{% t "سبب الاعتماد" %}</th>
+          <td>{{ shipment.weight_approval_note|default:"—" }}</td>
+        </tr>
+        <tr>
+          <th>{% t "حمّلها" %}</th>
+          <td>{% if shipment.loaded_by %}{{ shipment.loaded_by.get_full_name|default:shipment.loaded_by.username }} — {{ shipment.loaded_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+          <th>{% t "قفلها" %}</th>
+          <td>{% if shipment.locked_by %}{{ shipment.locked_by.get_full_name|default:shipment.locked_by.username }} — {{ shipment.locked_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+        </tr>
+        {% if shipment.notes %}
+        <tr><th>{% t "ملاحظات" %}</th><td colspan="3">{{ shipment.notes }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+
+    <div class="cf-print-signs">
+      <div class="cf-print-sign">{% t "أمين المخزن" %}</div>
+      <div class="cf-print-sign">{% t "مسؤول التحميل" %}</div>
+      <div class="cf-print-sign">{% t "الأمن العام" %}</div>
+    </div>
+
+    {% include "shell/print_footer.html" %}
+  </div>
+</div>
+{% endblock %}

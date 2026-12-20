@@ -3,7 +3,7 @@ from .models import (
     Customer, SalesPriceList, Quotation, QuotationLine,
     SalesOrder, SalesOrderLine,
     OrderPlantAllocation, OrderPlantAllocationChangeLog, OrderMovement,
-    OrderBatchAllocation,
+    OrderBatchAllocation, Shipment, ShipmentTolerance,
 )
 
 
@@ -69,3 +69,17 @@ class OrderBatchAllocationAdmin(admin.ModelAdmin):
     list_display = ("order", "batch", "quantity", "allocated_by", "allocated_at")
     search_fields = ("order__order_number", "batch__batch_code")
     readonly_fields = ("allocated_at",)
+
+
+@admin.register(Shipment)
+class ShipmentAdmin(admin.ModelAdmin):
+    list_display = ("id", "order", "batch", "plant", "truck_number", "planned_tons",
+                    "actual_tons", "seal_number", "status")
+    list_filter = ("status", "plant")
+    search_fields = ("truck_number", "seal_number", "order__order_number", "batch__batch_code")
+    readonly_fields = ("created_at", "loaded_at", "locked_at", "weight_approved_at")
+
+
+@admin.register(ShipmentTolerance)
+class ShipmentToleranceAdmin(admin.ModelAdmin):
+    list_display = ("plant", "percent", "updated_at")

@@ -76,6 +76,16 @@ STAGES = {
         "perm": "factory.change_qualitybatch",
         "url": "factory:quality_batches", "chain": "factory",
     },
+    "loading": {
+        "ar": "التحميل", "en": "Loading",
+        "perm": "orders.load_shipment",
+        "url": "orders:shipment_loading", "chain": "orders",
+    },
+    "weight_approval": {
+        "ar": "اعتماد فرق الوزن", "en": "Weight difference approval",
+        "perm": "orders.approve_weight_difference",
+        "url": "orders:shipment_loading", "chain": "orders",
+    },
     "ncr": {
         "ar": "تقارير عدم المطابقة", "en": "Non-conformance reports",
         "perm": "quality_control.add_nonconformancereport",

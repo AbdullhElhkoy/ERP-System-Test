@@ -1,0 +1,201 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'admin:orders_salesorder_changelist' %}">{% t "الطلبات" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "التحميل" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "التحميل" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "الباتش المخصّص بيتحمّل على الشاحنة: الوزن المخطط ووزن ميزان البسيكول الفعلي، ورقم السيل الأمني، وبعدها تقفل الشحنة وتصدر مستنداتها" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="msg-area"></div>
+
+  <form id="csrf-holder" style="display:none">{% csrf_token %}</form>
+
+  <div class="form-card">
+    <h3>{% t "شحنة جديدة من تخصيص" %}</h3>
+    {% if allocations %}
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% t "التخصيص" %}</label>
+        <select id="f-allocation" style="min-width: 340px;">
+          <option value="">{% t "— اختر تخصيصًا —" %}</option>
+          {% for a in allocations %}
+          <option value="{{ a.id }}" data-quantity="{{ a.quantity }}" data-plant="{{ a.plant }}">{{ a.order }} | {{ a.batch }} | {{ a.plant }} | {{ a.quantity|num:3 }} {% t "طن" %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الوزن المخطط (طن)" %}</label>
+        <input id="f-planned" type="text" inputmode="decimal" style="max-width:140px;">
+      </div>
+      <div class="form-group">
+        <label>{% t "رقم الشاحنة" %}</label>
+        <input id="f-truck" type="text" style="max-width:160px;">
+      </div>
+      <div class="form-group">
+        <label>{% t "اسم السائق" %}</label>
+        <input id="f-driver" type="text" style="max-width:180px;">
+      </div>
+      <div class="form-group">
+        <button class="cfx-btn cfx-btn--primary" type="button" id="create-btn">{% t "تجهيز الشحنة" %}</button>
+      </div>
+    </div>
+    {% else %}
+    <p class="cfx-muted">{% t "مفيش تخصيصات بعد — خصّص باتش لطلبية الأول من شاشة تخصيص الباتشات." %}</p>
+    {% endif %}
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "الطلبية" %}</th>
+          <th>{% t "الباتش" %}</th>
+          <th>{% t "المصنع" %}</th>
+          <th>{% t "الشاحنة" %}</th>
+          <th>{% t "مخطط" %}</th>
+          <th>{% t "فعلي (الميزان)" %}</th>
+          <th>{% t "الفرق" %}</th>
+          <th>{% t "السيل الأمني" %}</th>
+          <th>{% t "الحالة" %}</th>
+          <th>{% t "إجراء" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in shipments %}
+        <tr data-id="{{ s.id }}">
+          <td>{{ s.order }}</td>
+          <td>{{ s.batch }}</td>
+          <td>{{ s.plant }}</td>
+          <td>{{ s.truck|default:"—" }}</td>
+          <td>{{ s.planned|num:3 }}</td>
+          <td>{% if s.actual %}{{ s.actual|num:3 }}{% else %}—{% endif %}</td>
+          <td>
+            {% if s.difference %}
+              {{ s.difference|num:3 }}
+              {% if s.within %}
+                <span class="cfx-badge cfx-badge--accepted">{% t "داخل السماحية" %}</span>
+              {% else %}
+                <span class="cfx-badge cfx-badge--rejected">{{ s.percent }}% {% t "خارج السماحية" %} ({{ s.tolerance }}%)</span>
+              {% endif %}
+            {% else %}—{% endif %}
+            {% if s.approved_by %}<div class="cfx-muted" style="font-size:12px;">{% t "اعتمده" %} {{ s.approved_by }}{% if s.approval_note %} — {{ s.approval_note }}{% endif %}</div>{% endif %}
+          </td>
+          <td>{{ s.seal|default:"—" }}{% if s.seal and not s.seal_intact %} <span class="cfx-badge cfx-badge--rejected">{% t "سيل غير سليم" %}</span>{% endif %}</td>
+          <td>
+            {% if s.status == 'locked' %}<span class="cfx-badge cfx-badge--accepted">{{ s.status_label }}</span>
+            {% elif s.status == 'loaded' %}<span class="cfx-badge">{{ s.status_label }}</span>
+            {% else %}<span class="cfx-badge">{{ s.status_label }}</span>{% endif %}
+          </td>
+          <td>
+            {% if s.status == 'prepared' and can_load %}
+              <button class="cfx-btn" type="button" data-action="load" data-id="{{ s.id }}">{% t "تسجيل التحميل" %}</button>
+            {% elif s.needs_approval and can_approve %}
+              <button class="cfx-btn cfx-btn--primary" type="button" data-action="approve" data-id="{{ s.id }}">{% t "اعتماد فرق الوزن" %}</button>
+            {% elif s.can_lock and can_load %}
+              <button class="cfx-btn cfx-btn--primary" type="button" data-action="lock" data-id="{{ s.id }}">{% t "قفل الشحنة" %}</button>
+            {% endif %}
+            <a class="cfx-btn" href="{{ s.note_url }}" target="_blank">{% t "إذن التحميل" %}</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10" class="cfx-emptycell">{% t "لا توجد شحنات بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+
+<script>
+const CSRF = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+const MSG = document.getElementById('msg-area');
+function say(text, bad) {
+  MSG.innerHTML = '<div class="cf-hint' + (bad ? ' cf-hint--bad' : '') + '">' + text + '</div>';
+}
+function post(body) {
+  return fetch(window.location.href, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+    body: JSON.stringify(body),
+  }).then(r => r.json());
+}
+
+const allocSel = document.getElementById('f-allocation');
+if (allocSel) {
+  allocSel.addEventListener('change', function () {
+    const opt = this.options[this.selectedIndex];
+    document.getElementById('f-planned').value = opt ? (opt.dataset.quantity || '') : '';
+  });
+}
+
+const createBtn = document.getElementById('create-btn');
+if (createBtn) {
+  createBtn.addEventListener('click', function () {
+    const allocation = allocSel.value;
+    if (!allocation) { say('{% t "اختر تخصيصًا أولاً" %}', true); return; }
+    post({
+      action: 'create',
+      allocation_id: allocation,
+      planned_tons: document.getElementById('f-planned').value,
+      truck_number: document.getElementById('f-truck').value,
+      driver_name: document.getElementById('f-driver').value,
+    }).then(d => {
+      if (d.status === 'ok') { say('{% t "الشحنة اتجهزت — سجّل الوزن والسيل" %}'); setTimeout(() => location.reload(), 900); }
+      else { say(d.message || '{% t "تعذر الحفظ" %}', true); }
+    });
+  });
+}
+
+document.querySelectorAll('[data-action]').forEach(btn => {
+  btn.addEventListener('click', function () {
+    const id = this.dataset.id;
+    const action = this.dataset.action;
+    if (action === 'load') {
+      const actual = prompt('{% t "وزن ميزان البسيكول الفعلي (طن)" %}');
+      if (!actual) return;
+      const seal = prompt('{% t "رقم السيل الأمني" %}');
+      if (!seal) { say('{% t "رقم السيل الأمني مطلوب" %}', true); return; }
+      const intact = confirm('{% t "السيل سليم عند الخروج؟ (إلغاء = السيل غير سليم)" %}');
+      post({action: 'load', shipment_id: id, actual_tons: actual, seal_number: seal, seal_intact: intact})
+        .then(d => {
+          if (d.status === 'ok') {
+            say(d.needs_approval ? '{% t "الوزن خارج السماحية — محتاج اعتماد قبل القفل" %}' : '{% t "اتسجل التحميل والوزن والسيل" %}', d.needs_approval);
+            setTimeout(() => location.reload(), 1100);
+          } else { say(d.message || '{% t "تعذر الحفظ" %}', true); }
+        });
+    } else if (action === 'approve') {
+      const note = prompt('{% t "سبب اعتماد فرق الوزن" %}');
+      if (!note) return;
+      post({action: 'approve', shipment_id: id, note: note}).then(d => {
+        if (d.status === 'ok') { say('{% t "اتعتمد الفرق" %}'); setTimeout(() => location.reload(), 900); }
+        else { say(d.message || '{% t "تعذر الاعتماد" %}', true); }
+      });
+    } else if (action === 'lock') {
+      post({action: 'lock', shipment_id: id}).then(d => {
+        if (d.status === 'ok') { say('{% t "الشحنة اتقفلت وصدرت مستنداتها" %}'); setTimeout(() => location.reload(), 900); }
+        else { say(d.message || '{% t "تعذر القفل" %}', true); }
+      });
+    }
+  });
+});
+</script>
+{% endblock %}

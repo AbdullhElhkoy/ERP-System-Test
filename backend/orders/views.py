@@ -174,3 +174,225 @@ def _release(payload):
         )
     allocation.delete()
     return JsonResponse({"status": "ok"})
+
+
+# ── التحميل: الوزن الفعلي والسيل الأمني وقفل الشحنة ─────────────────────────
+
+def _shipments():
+    from .models import Shipment
+
+    return (
+        Shipment.objects.select_related("order", "batch", "plant", "allocation",
+                                        "loaded_by", "locked_by", "weight_approved_by")
+        .order_by("-created_at")
+    )
+
+
+def _shipment_row(shipment):
+    from .models import Shipment
+
+    diff = shipment.difference_tons
+    pct = shipment.difference_percent
+    return {
+        "id": shipment.pk,
+        "order": shipment.order.order_number,
+        "batch": shipment.batch.batch_code,
+        "plant": shipment.plant.plant_name,
+        "plant_id": shipment.plant_id,
+        "truck": shipment.truck_number,
+        "driver": shipment.driver_name,
+        "planned": str(shipment.planned_tons),
+        "actual": str(shipment.actual_tons) if shipment.actual_tons is not None else "",
+        "difference": str(diff) if diff is not None else "",
+        "percent": f"{pct:.2f}" if pct is not None else "",
+        "tolerance": str(shipment.tolerance_percent) if shipment.tolerance_percent is not None else "",
+        "seal": shipment.seal_number,
+        "seal_intact": shipment.seal_intact,
+        "status": shipment.status,
+        "status_label": shipment.get_status_display(),
+        "within": shipment.within_tolerance,
+        "needs_approval": shipment.needs_approval,
+        "approved_by": (
+            shipment.weight_approved_by.get_full_name() or shipment.weight_approved_by.username
+            if shipment.weight_approved_by_id else ""
+        ),
+        "approval_note": shipment.weight_approval_note,
+        "can_lock": shipment.can_lock,
+        "note_url": f"/orders/shipments/{shipment.pk}/note/",
+    }
+
+
+@staff_member_required
+def shipment_loading(request):
+    """التحميل: الشحنة تتجهز من التخصيص، تتحمّل بوزن الميزان ورقم السيل، وتتقفل بمستنداتها."""
+    from .models import OrderBatchAllocation, Shipment, ShipmentTolerance
+
+    can_load = request.user.is_superuser or request.user.has_perm("orders.load_shipment")
+    can_approve = request.user.is_superuser or request.user.has_perm("orders.approve_weight_difference")
+
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": _t("بيانات غير صحيحة", "Invalid data")}, status=400)
+
+        action = payload.get("action")
+
+        if action == "create":
+            allocation = OrderBatchAllocation.objects.filter(
+                pk=payload.get("allocation_id")
+            ).select_related("order", "batch").first()
+            if allocation is None:
+                return JsonResponse({"status": "error", "message": _t("التخصيص غير موجود", "Allocation not found")}, status=404)
+            try:
+                planned = Decimal(str(payload.get("planned_tons") or allocation.quantity))
+            except (InvalidOperation, TypeError):
+                return JsonResponse({"status": "error", "message": _t("الوزن المخطط غير صحيح", "Invalid planned weight")}, status=400)
+            shipment = Shipment.objects.create(
+                order=allocation.order,
+                allocation=allocation,
+                batch=allocation.batch,
+                plant=allocation.batch.plant,
+                planned_tons=planned,
+                truck_number=(payload.get("truck_number") or "").strip()[:30],
+                driver_name=(payload.get("driver_name") or "").strip()[:100],
+                tolerance_percent=ShipmentTolerance.for_plant(allocation.batch.plant),
+                notes=(payload.get("notes") or "").strip(),
+                created_by=request.user,
+            )
+            from core.notify import notify_stage_work
+
+            notify_stage_work(
+                "loading",
+                f"شحنة جديدة للتحميل: {shipment.order.order_number} — {shipment.batch.batch_code} "
+                f"({shipment.planned_tons} طن)",
+                body=f"{shipment.plant.plant_name}",
+                obj=shipment,
+                plant=shipment.plant,
+            )
+            return JsonResponse({"status": "ok", "shipment_id": shipment.pk})
+
+        shipment = Shipment.objects.filter(pk=payload.get("shipment_id")).first()
+        if shipment is None:
+            return JsonResponse({"status": "error", "message": _t("الشحنة غير موجودة", "Shipment not found")}, status=404)
+
+        if action == "load":
+            if not can_load:
+                return JsonResponse({"status": "error", "message": _t("مش من صلاحيتك تسجّل التحميل", "You cannot record loading")}, status=403)
+            if shipment.status == Shipment.STATUS_LOCKED:
+                return JsonResponse({"status": "error", "message": _t("الشحنة مقفولة خلاص", "Shipment already locked")}, status=400)
+            try:
+                actual = Decimal(str(payload.get("actual_tons")))
+            except (InvalidOperation, TypeError):
+                return JsonResponse({"status": "error", "message": _t("وزن الميزان غير صحيح", "Invalid scale weight")}, status=400)
+            seal = (payload.get("seal_number") or "").strip()
+            if not seal:
+                return JsonResponse({"status": "error", "message": _t("رقم السيل الأمني مطلوب", "Security seal number is required")}, status=400)
+            shipment.record_loading(
+                request.user,
+                actual_tons=actual,
+                seal_number=seal,
+                seal_intact=bool(payload.get("seal_intact", True)),
+                truck_number=(payload.get("truck_number") or "").strip(),
+                driver_name=(payload.get("driver_name") or "").strip(),
+                notes=(payload.get("notes") or "").strip(),
+            )
+            if shipment.needs_approval:
+                from core.notify import notify_stage_work
+
+                notify_stage_work(
+                    "weight_approval",
+                    f"فرق وزن خارج السماحية: {shipment.order.order_number} — "
+                    f"مخطط {shipment.planned_tons} طن، فعلي {shipment.actual_tons} طن "
+                    f"({shipment.difference_percent:.2f}% والسماحية {shipment.tolerance_percent}%)",
+                    body=f"الشحنة {shipment.truck_number or shipment.pk} محتاجة اعتماد قبل القفل.",
+                    obj=shipment,
+                    plant=shipment.plant,
+                    level="warning",
+                )
+            return JsonResponse({"status": "ok", "needs_approval": shipment.needs_approval,
+                                 "within_tolerance": shipment.within_tolerance})
+
+        if action == "approve":
+            if not can_approve:
+                return JsonResponse({"status": "error", "message": _t("مش من صلاحيتك اعتماد فرق الوزن", "You cannot approve a weight difference")}, status=403)
+            note = (payload.get("note") or "").strip()
+            if not note:
+                return JsonResponse({"status": "error", "message": _t("اكتب سبب اعتماد الفرق", "Write why the difference is approved")}, status=400)
+            shipment.approve_weight(request.user, note)
+            return JsonResponse({"status": "ok"})
+
+        if action == "lock":
+            if not can_load:
+                return JsonResponse({"status": "error", "message": _t("مش من صلاحيتك قفل الشحنة", "You cannot lock the shipment")}, status=403)
+            if shipment.needs_approval:
+                return JsonResponse({"status": "error", "message": _t("الوزن خارج السماحية ولازم اعتماد الأول", "Weight is outside tolerance and needs approval first")}, status=400)
+            if not shipment.seal_number:
+                return JsonResponse({"status": "error", "message": _t("رقم السيل الأمني مطلوب قبل القفل", "Security seal number is required before locking")}, status=400)
+            try:
+                shipment.lock(request.user)
+            except ValueError as exc:
+                return JsonResponse({"status": "error", "message": str(exc)}, status=400)
+            from core.notify import notify_stage_work
+
+            notify_stage_work(
+                "allocation",
+                f"الشحنة اتقفلت وصدرت مستنداتها: {shipment.order.order_number} — "
+                f"{shipment.actual_tons} طن، سيل {shipment.seal_number}",
+                body=f"{shipment.plant.plant_name}",
+                obj=shipment,
+                plant=shipment.plant,
+                url=f"/orders/shipments/{shipment.pk}/note/",
+            )
+            return JsonResponse({"status": "ok"})
+
+        return JsonResponse({"status": "error", "message": _t("إجراء غير معروف", "Unknown action")}, status=400)
+
+    allocations = (
+        OrderBatchAllocation.objects.select_related("order", "batch", "batch__plant")
+        .order_by("-allocated_at")[:200]
+    )
+    from .models import Shipment
+
+    context = _ctx(
+        request,
+        title=_t("التحميل", "Loading"),
+        shipments=[_shipment_row(s) for s in _shipments()[:200]],
+        allocations=[
+            {
+                "id": a.pk,
+                "order": a.order.order_number,
+                "batch": a.batch.batch_code,
+                "plant": a.batch.plant.plant_name,
+                "quantity": str(a.quantity),
+            }
+            for a in allocations
+        ],
+        can_load=can_load,
+        can_approve=can_approve,
+        default_tolerance=str(ShipmentTolerance.for_plant(None)),
+        statuses=[(k, v) for k, v in Shipment.STATUS_CHOICES],
+    )
+    return render(request, "orders/shipment_loading.html", context)
+
+
+@staff_member_required
+def shipment_note(request, shipment_id):
+    """إذن تحميل مطبوع: الطلبية والباتش والوزن المخطط والفعلي والسيل الأمني وسطر التوقيعات."""
+    from django.shortcuts import get_object_or_404
+
+    from .models import Shipment
+
+    shipment = get_object_or_404(
+        Shipment.objects.select_related("order", "batch", "plant", "weight_approved_by", "loaded_by", "locked_by"),
+        pk=shipment_id,
+    )
+    context = _ctx(
+        request,
+        title=_t("إذن تحميل", "Loading note"),
+        shipment=shipment,
+        print_title=_t("إذن تحميل وشحن", "Loading and shipping note"),
+        print_form_code="EV-WH-LD-01",
+        print_doc_no=f"#{shipment.pk}",
+    )
+    return render(request, "orders/shipment_note.html", context)
