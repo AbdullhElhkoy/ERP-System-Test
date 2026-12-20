@@ -14,8 +14,11 @@
       <h1 class="cfx-hero__title">ChemFlow ERP</h1>
       <p class="cfx-hero__sub">{% if LANGUAGE_CODE == "ar" %}إدارة أذكى .. لمستقبل أكثر إنتاجية{% else %}Smarter operations for a more productive future{% endif %}</p>
     </div>
-    {# Hero illustration: swap --cfx-hero-image in shell.css to change the artwork. #}
-    <div class="cfx-hero__media" aria-hidden="true"></div>
+    {% if brand.logo_wide_url %}
+    <div class="cfx-hero__brand">
+      <img class="cfx-hero__logo" src="{{ brand.logo_wide_url }}" alt="{{ brand.name|default:'ChemFlow ERP' }}">
+    </div>
+    {% endif %}
   </section>
 
   <div class="cfx-mods" id="cfx-mods">

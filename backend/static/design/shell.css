@@ -242,7 +242,7 @@ html,body{margin:0;padding:0;}
   transition:box-shadow .16s ease,transform .16s ease,border-color .16s ease;
 }
 .cfx-card:hover{box-shadow:var(--sh-2);border-color:#dbe2ea;transform:translateY(-1px);}
-.cfx-card__icon{display:inline-flex;align-items:center;justify-content:center;inline-size:34px;block-size:34px;border-radius:10px;background:var(--accent-tint);color:var(--accent-ink);margin-block-end:4px;}
+.cfx-card__icon{display:inline-flex;align-items:center;justify-content:center;inline-size:34px;block-size:34px;border-radius:10px;background:var(--green-50);color:var(--green-700);margin-block-end:4px;}
 .cfx-card__title{font-size:15.5px;font-weight:650;}
 .cfx-card__desc{font-size:12.5px;color:var(--muted);line-height:1.45;}
 .cf-hero .cf-hero__title{color:#fff !important;}
@@ -257,7 +257,7 @@ html,body{margin:0;padding:0;}
   transition:box-shadow .16s ease,transform .16s ease,border-color .16s ease;
 }
 .cfx-card:hover{box-shadow:var(--sh-2);border-color:#dbe2ea;transform:translateY(-1px);}
-.cfx-card__icon{display:inline-flex;align-items:center;justify-content:center;inline-size:34px;block-size:34px;border-radius:10px;background:var(--accent-tint);color:var(--accent-ink);margin-block-end:4px;}
+.cfx-card__icon{display:inline-flex;align-items:center;justify-content:center;inline-size:34px;block-size:34px;border-radius:10px;background:var(--green-50);color:var(--green-700);margin-block-end:4px;}
 .cfx-card__title{font-size:15.5px;font-weight:650;}
 .cfx-card__desc{font-size:12.5px;color:var(--muted);line-height:1.45;}
 .cf-hero .cf-hero__title{color:#fff !important;}
@@ -308,25 +308,26 @@ html,body{margin:0;padding:0;}
 }
 
 /* ------------------------------------------------------------ home hero band
-   The illustration is one swappable file: --cfx-hero-image. It is scaled to the
-   band height so the plant is never cut, sits on the side away from the text,
-   and its own deep green panel blends into the band colour. */
+   The band carries the active company's logo, read from the company record
+   (see plants/branding.py). No stock artwork: the logo sits on a white panel
+   on the side away from the text, keeps its aspect ratio, and scales down on
+   a phone instead of being cropped or stretched. */
 .cfx-hero{
-  --cfx-hero-image:url("img/chemflow-hero.webp");
   --cfx-hero-panel:#1e448d;
-  position:relative;display:flex;align-items:stretch;overflow:hidden;
+  position:relative;display:flex;align-items:center;gap:24px;overflow:hidden;
   border-radius:18px;background:var(--cfx-hero-panel);color:#fff;
-  margin-block-end:26px;min-block-size:200px;
+  margin-block-end:26px;min-block-size:190px;padding:26px 30px;
 }
-.cfx-hero__media{
-  position:absolute;inset:0;z-index:0;
-  background:var(--cfx-hero-image) left center/auto 100% no-repeat;
-}
-[dir="ltr"] .cfx-hero__media{transform:scaleX(-1);}
 .cfx-hero__copy{
   position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;
-  gap:6px;padding:30px 34px;max-inline-size:42%;margin-inline-end:auto;
+  gap:6px;min-inline-size:0;
 }
+.cfx-hero__brand{
+  margin-inline-start:auto;display:flex;align-items:center;justify-content:center;
+  background:#fff;border-radius:14px;padding:16px 24px;
+  box-shadow:0 14px 34px -20px rgba(15,23,42,.55);max-inline-size:46%;
+}
+.cfx-hero__logo{display:block;block-size:64px;inline-size:auto;max-inline-size:100%;object-fit:contain;}
 .cfx-hero__eyebrow{margin:0;font-size:14px;color:#d7e4f7;}
 .cfx-hero .cfx-hero__title{margin:0;font-size:31px;font-weight:700;color:#fff !important;letter-spacing:-.01em;line-height:1.15;}
 .cfx-hero__sub{margin:2px 0 0;font-size:13.5px;color:#d7e4f7;}
@@ -342,7 +343,7 @@ html,body{margin:0;padding:0;}
 .cfx-mod,.cfx-mod:link,.cfx-mod:visited{color:var(--ink);}
 .cfx-mod:hover{box-shadow:0 8px 20px rgba(30,68,141,.10);border-color:#dbe2ea;transform:translateY(-2px);color:var(--ink);}
 .cfx-mod__icon{
-  inline-size:48px;block-size:48px;border-radius:999px;background:#e8eef8;color:#1e448d;
+  inline-size:48px;block-size:48px;border-radius:999px;background:var(--green-50);color:var(--green-700);
   display:inline-flex;align-items:center;justify-content:center;margin-block-end:2px;
 }
 .cfx-mod__icon svg{inline-size:24px;block-size:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
@@ -350,7 +351,7 @@ html,body{margin:0;padding:0;}
 .cfx-mod__desc{font-size:12.5px;color:var(--muted);line-height:1.5;}
 .cfx-mod__go{
   margin-block-start:auto;inline-size:28px;block-size:28px;border-radius:999px;
-  background:#1e448d;color:#fff;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--primary);color:var(--primary-ink);display:inline-flex;align-items:center;justify-content:center;
 }
 .cfx-mod__go svg{inline-size:14px;block-size:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 [dir="rtl"] .cfx-mod__go svg{transform:scaleX(-1);}
@@ -370,16 +371,10 @@ html,body{margin:0;padding:0;}
   .cfx-mod__name{font-size:14px;}
   .cfx-mod__desc{font-size:12px;}
   .cfx-hero{border-radius:14px;min-block-size:140px;margin-block-end:18px;}
-  .cfx-hero__media{background-size:cover;background-position:left bottom;}
   .cfx-hero__copy{max-inline-size:none;padding:18px 18px;}
   .cfx-hero__title{font-size:23px;}
   .cfx-hero__eyebrow{font-size:12.5px;}
   .cfx-hero__sub{font-size:12.5px;}
-  .cfx-hero::before{
-    content:"";position:absolute;inset:0;z-index:1;
-    background:linear-gradient(to left,rgba(12,86,76,.95) 0 46%,rgba(12,86,76,.72));
-  }
-  [dir="ltr"] .cfx-hero::before{background:linear-gradient(to right,rgba(12,86,76,.95) 0 46%,rgba(12,86,76,.72));}
 }
 
 /* header search */
@@ -541,14 +536,12 @@ html,body{margin:0;padding:0;}
 html,body{max-width:100%;overflow-x:hidden;}
 .cfx-page{max-width:100%;overflow-x:clip;}
 .cfx-hero{max-width:100%;}
-.cfx-hero__media{background-size:cover;background-position:center;}
 .cfx-mods{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));}
 @media (max-width:1100px){.cfx-mods{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));}}
 @media (max-width:760px){
   .cfx-mods{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;}
-  .cfx-hero{min-block-size:0;aspect-ratio:16/9;}
-  .cfx-hero__media{background-size:cover;background-position:center;}
-  body{font-size:15px;}
+  .cfx-hero{min-block-size:0;flex-direction:column;align-items:flex-start;gap:16px;padding:20px 18px;}
+    body{font-size:15px;}
   .cfx-mod__name{font-size:15px;}
   .cfx-mod__desc{font-size:12.8px;}
   .cfx-hero__title{font-size:25px;}
@@ -564,8 +557,9 @@ html,body{max-width:100%;overflow-x:hidden;}
 .cfx-more.is-open svg{transform:rotate(180deg);}
 .cfx-mods--more{margin-block-start:18px;}
 [hidden]{display:none !important;}
-@media (min-width:761px){
-  .cfx-hero__media{background-size:auto 100%;background-position:left center;}
+@media (max-width:760px){
+  .cfx-hero__brand{margin-inline-start:0;align-self:stretch;max-inline-size:none;padding:12px 16px;}
+  .cfx-hero__logo{block-size:42px;margin-inline:auto;}
 }
 /* stage pickers and small actions on the plant screens */
 .cfx-stage-pick{max-width:720px;}
