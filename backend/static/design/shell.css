@@ -1249,7 +1249,7 @@ body{position:relative;}
 .cfx-details__btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 
 /* صفحة الأقسام: كروت كبيرة زي شبكة التطبيقات */
-.cfx-sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-block:6px 18px;}
+.cfx-sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-block:6px 18px;}
 .cfx-section{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   aspect-ratio:1;padding:16px;text-decoration:none;color:inherit;text-align:center;
@@ -1257,7 +1257,10 @@ body{position:relative;}
   transition:border-color .15s ease, box-shadow .15s ease, transform .15s ease;
 }
 .cfx-section:hover{border-color:#c9d6ea;box-shadow:0 8px 20px rgba(30,68,141,.09);transform:translateY(-2px);}
-.cfx-section__name{font-size:19px;font-weight:800;line-height:1.25;color:var(--navy-900,#1E448D);}
+.cfx-section__name{font-size:16.5px;font-weight:800;line-height:1.25;color:var(--navy-900,#1E448D);}
 .cfx-section__count{font-size:12px;font-weight:650;color:var(--green-700,#6E9A2E);}
 @media (max-width:700px){.cfx-sections{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));}.cfx-section__name{font-size:16px;}}
-.cfx-tiles--section{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;}
+.cfx-tiles--section{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;}
+.cfx-tiles--section .cfx-tile{min-height:74px;padding:5px 3px;gap:5px;}
+.cfx-tiles--section .cfx-tile__icon svg{width:20px;height:20px;}
+.cfx-tiles--section .cfx-tile__label{font-size:12.5px;line-height:1.2;}

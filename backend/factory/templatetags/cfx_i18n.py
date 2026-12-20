@@ -198,7 +198,14 @@ def _card_url(name):
 # الشاشات كلها في صفحة واحدة: مربعات صغيرة، والاسم جواها.
 # (المجموعة، اسمها عربي/إنجليزي، [(أيقونة، الاسم العربي، الاسم الإنجليزي، اسم الرابط، وسائط الرابط)])
 HOME_TILES = [
-    ("warehouse", "المخزن والمراحل", "Store and stages", [
+    ("plants", "المصانع", "Plants", [
+        ("building", "المصانع", "Plants", "admin:plants_plant_changelist"),
+        ("users", "الهيكل التنظيمي", "Org tree", "org_tree"),
+        ("briefcase", "الوظائف", "Positions", "admin:plants_orgposition_changelist"),
+        ("building", "الأقسام", "Departments", "admin:plants_department_changelist"),
+    ]),
+    ("raw", "المواد الخام", "Raw materials", [
+        ("box", "المواد الخام", "Raw materials", "warehousing:raw_materials_hub"),
         ("box", "وصول شاحنة", "Truck arrival", "warehousing:delivery_entry"),
         ("warehouse", "الاستلام", "Receive", "warehousing:store_intake"),
         ("flask", "سحب العينة", "Sample", "warehousing:analysis1_entry"),
@@ -206,6 +213,10 @@ HOME_TILES = [
         ("sliders", "قسيمة الميزان", "Weighbridge", "warehousing:weighbridge_data"),
         ("warehouse", "بعد الوزن", "After weighing", "warehousing:weighing_entry"),
         ("box", "الصرف", "Issue", "warehousing:issue_entry"),
+        ("box", "مخزون الخام", "Raw stock", "warehousing:raw_materials_stock"),
+        ("chart", "تقارير المخزن", "Store reports", "warehousing:deliveries_reports"),
+        ("shield", "جودة الموردين", "Supplier quality", "warehousing:suppliers_quality"),
+        ("gear", "إعدادات المخازن", "Store settings", "warehousing:warehousing_settings"),
     ]),
     ("factory", "المصنع", "Factory", [
         ("factory", "الإنتاج", "Production", "factory:production_hub"),
@@ -213,16 +224,22 @@ HOME_TILES = [
         ("flask", "التفاعل", "Reaction", "factory:reaction_entry"),
         ("box", "المنتج", "Product", "factory:product_entry"),
         ("box", "التعبئة", "Packing", "factory:packing_entry"),
+        ("lines", "قراءة العملية", "Process readings", "factory:process_reading_grid"),
         ("clipboard", "باتشات الجودة", "Quality batches", "factory:quality_batches"),
         ("clipboard", "قواعد العينات", "Sampling rules", "factory:sampling_rules"),
+        ("chart", "تقارير الإنتاج", "Production reports", "factory:production_report"),
+        ("clipboard", "بيانات الإنتاج", "Production data", "factory:production_data"),
     ]),
-    ("lab", "المعمل والجودة", "Lab and quality", [
-        ("flask", "سحب العينات", "Sampling", "lab:lab_sampling"),
-        ("shield", "قرارات الجودة", "Decisions", "quality_control:quality_decisions"),
-        ("clipboard", "عدم المطابقة", "NCR", "quality_control:ncr_list"),
-        ("chart", "تقارير الجودة", "Quality reports", "quality_control:quality_report"),
+    ("warehousing", "المخازن", "Warehouses", [
+        ("warehouse", "المخازن", "Warehouses", "warehousing:warehousing_hub"),
+        ("box", "مواد التعبئة", "Packaging", "warehousing:packaging_materials"),
+        ("wrench", "قطع الغيار", "Spare parts", "warehousing:spare_parts"),
+        ("box", "المنتج النهائي", "Final products", "warehousing:final_product"),
+        ("box", "بيانات التعبئة", "Packaging data", "warehousing:packaging_data"),
+        ("wrench", "بيانات قطع الغيار", "Spare parts data", "warehousing:spare_parts_data"),
+        ("box", "بيانات المنتج", "Final products data", "warehousing:final_products_data"),
     ]),
-    ("orders", "الطلبات والتحميل", "Orders and loading", [
+    ("orders", "الطلبات", "Orders", [
         ("cart", "طلبيات البيع", "Sales orders", "orders:sales_orders"),
         ("cart", "طلبيات التصدير", "Export orders", "orders:export_orders"),
         ("box", "تخصيص الباتشات", "Allocation", "orders:batch_allocation"),
@@ -231,36 +248,76 @@ HOME_TILES = [
         ("clipboard", "المستندات", "Documents", "orders:shipment_documents"),
         ("chart", "تقارير التحميل", "Loading reports", "orders:shipping_report"),
     ]),
-    ("stores", "المخازن", "Stores", [
-        ("warehouse", "المخازن", "Warehouses", "warehousing:warehousing_hub"),
-        ("box", "المواد الخام", "Raw materials", "warehousing:raw_materials_hub"),
-        ("box", "مخزون الخام", "Raw stock", "warehousing:raw_materials_stock"),
-        ("box", "مواد التعبئة", "Packaging", "warehousing:packaging_materials"),
-        ("wrench", "قطع الغيار", "Spare parts", "warehousing:spare_parts"),
-        ("box", "المنتج النهائي", "Final products", "warehousing:final_product"),
+    ("purchases", "المشتريات", "Purchases", [
+        ("users", "الموردون", "Suppliers", "admin:raw_materials_supplier_changelist"),
+        ("shield", "جودة الموردين", "Supplier quality", "warehousing:suppliers_quality"),
+        ("box", "شحنات الخام", "Raw deliveries", "warehousing:deliveries_data"),
         ("chart", "تقارير المخزن", "Store reports", "warehousing:deliveries_reports"),
     ]),
-    ("boards", "اللوحات والتقارير", "Dashboards and reports", [
+    ("hr", "الموارد البشرية", "Human Resources", [
+        ("users", "لوحة الموارد البشرية", "HR board", "hr:dashboard"),
+        ("users", "الموظفون", "Employees", "admin:hr_hremployeeprofile_changelist"),
+        ("clipboard", "الحضور", "Attendance", "admin:hr_attendance_changelist"),
+        ("clipboard", "الأجازات", "Leaves", "admin:hr_leave_changelist"),
+        ("clipboard", "العقود", "Contracts", "admin:hr_contract_changelist"),
+        ("sliders", "الورديات", "Shifts", "admin:employees_shifttype_changelist"),
+    ]),
+    ("assets", "الأصول", "Assets", [
+        ("monitor", "لوحة الأصول", "Assets board", "it:dashboard"),
+        ("monitor", "أصول تقنية المعلومات", "IT assets", "admin:it_itasset_changelist"),
+        ("key", "حسابات الموظفين", "Employee accounts", "admin:it_employeeaccount_changelist"),
+    ]),
+    ("lab", "المعمل", "Laboratory", [
+        ("flask", "سحب العينات", "Sampling", "lab:lab_sampling"),
+        ("flask", "العينات", "Samples", "admin:lab_sample_changelist"),
+        ("clipboard", "مجموعات العينات", "Sample groups", "admin:lab_samplegroup_changelist"),
+        ("clipboard", "نتائج الاختبارات", "Test results", "admin:lab_sampletestresult_changelist"),
+    ]),
+    ("quality", "مراقبة الجودة", "Quality Control", [
+        ("shield", "قرارات الجودة", "Decisions", "quality_control:quality_decisions"),
+        ("clipboard", "عدم المطابقة", "NCR", "quality_control:ncr_list"),
+        ("chart", "تقارير الجودة", "Quality reports", "quality_control:quality_report"),
+        ("shield", "درجات الجودة", "Quality grades", "admin:shared_definitions_qualitygrade_changelist"),
+    ]),
+    ("reports", "التقارير", "Reports", [
         ("chart", "لوحات الإدارات", "Departments", "analytics:departments"),
+        ("chart", "مقارنة المصانع", "Plant comparison", "analytics:cross_plant"),
         ("warehouse", "لوحة المخزن", "Store board", "analytics:department", ["store"]),
         ("sliders", "لوحة الميزان", "Weighbridge board", "analytics:department", ["scale"]),
         ("flask", "لوحة المعمل", "Lab board", "analytics:department", ["lab"]),
         ("shield", "لوحة الجودة", "Quality board", "analytics:department", ["quality"]),
         ("factory", "لوحة الإنتاج", "Production board", "analytics:department", ["production"]),
         ("cart", "لوحة التحميل", "Loading board", "analytics:department", ["loading"]),
-        ("chart", "مقارنة المصانع", "Plant comparison", "analytics:cross_plant"),
+        ("chart", "تقارير التحميل", "Loading reports", "orders:shipping_report"),
+        ("chart", "تقارير الجودة", "Quality reports", "quality_control:quality_report"),
         ("chart", "تقارير الإنتاج", "Production reports", "factory:production_report"),
+    ]),
+    ("analytics", "التحليلات", "Analytics", [
         ("pie", "نظرة عامة", "Overview", "analytics:dashboard"),
+        ("chart", "تحليلات الإنتاج", "Production analytics", "analytics:production"),
+        ("chart", "تحليلات المخزون", "Stock analytics", "analytics:stock"),
+        ("chart", "تحليل الصرف", "Issue analysis", "analytics:stock_issues"),
+        ("lines", "ضبط العملية", "Process control", "analytics:spc"),
+        ("shield", "تحليلات الجودة", "Quality analytics", "analytics:quality"),
     ]),
     ("settings", "الإعدادات", "Settings", [
-        ("users", "الهيكل التنظيمي", "Org tree", "org_tree"),
-        ("building", "المصانع", "Plants", "admin:plants_plant_changelist"),
-        ("users", "المستخدمون", "Users", "admin:auth_user_changelist"),
-        ("key", "الأذونات", "Permissions", "admin:app_list", ["custom_permissions"]),
         ("gear", "إعدادات المخازن", "Store settings", "warehousing:warehousing_settings"),
-        ("monitor", "الإشعارات", "Notifications", "core:notifications"),
-        ("lines", "الصور", "Photos", "core:photo_gallery"),
-        ("help", "المساعدة", "Help", "help"),
+        ("box", "أشكال الخامات", "Material forms", "warehousing:material_forms_settings"),
+        ("wrench", "إعدادات قطع الغيار", "Spare parts settings", "warehousing:spare_parts_settings"),
+        ("box", "إعدادات التعبئة", "Packaging settings", "warehousing:packaging_settings"),
+        ("box", "إعدادات المنتج", "Final product settings", "warehousing:final_products_settings"),
+        ("clipboard", "قواعد العينات", "Sampling rules", "factory:sampling_rules"),
+    ]),
+    ("users", "المستخدمون", "Users", [
+        ("lock", "المستخدمون", "Users", "admin:auth_user_changelist"),
+        ("users", "المجموعات", "Groups", "admin:auth_group_changelist"),
+        ("key", "الأذونات", "Permissions", "admin:app_list", ["custom_permissions"]),
+        ("briefcase", "الأدوار", "Roles", "admin:plants_role_changelist"),
+    ]),
+    ("maintenance", "الصيانة", "Maintenance", [
+        ("wrench", "قطع الغيار", "Spare parts", "warehousing:spare_parts"),
+        ("wrench", "بيانات قطع الغيار", "Spare parts data", "warehousing:spare_parts_data"),
+        ("gear", "إعدادات قطع الغيار", "Spare parts settings", "warehousing:spare_parts_settings"),
     ]),
 ]
 
