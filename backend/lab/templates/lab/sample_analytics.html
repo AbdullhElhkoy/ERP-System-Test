@@ -1,0 +1,112 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="/admin/">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'admin:lab_sample_data' %}">البيانات</a>
+      <span aria-hidden="true">›</span>
+      <span>تحليل البيانات</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">تحليل البيانات</h1>
+        <p class="cf-hero__sub">الكميات حسب المواصفة، وإحصاءات النتائج مقابل حدودها</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis" aria-label="نظرة سريعة">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">اختبارات محللة</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ stats_count }}</span><span class="cf-kpi__unit">اختبار</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">لها مواصفة</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ spec_count }}</span><span class="cf-kpi__unit">من {{ stats_count }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">إجمالي الأطنان المستلمة</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ total_tons|num:3 }}</span><span class="cf-kpi__unit">طن</span></div>
+    </div>
+  </div>
+
+  <h2 class="cfx-secttitle">الكميات حسب المواصفة</h2>
+  <p class="cf-hint">الأطنان المستلمة مجمّعة حسب المادة وقرار الاستلام. عينات التناكات لا تحمل وزناً، فليس لها صف هنا.</p>
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>المادة</th>
+          <th>القرار</th>
+          <th class="cfx-stock__num">عدد الشحنات</th>
+          <th class="cfx-stock__num">الأطنان</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in quantity_rows %}
+        <tr>
+          <td>{{ row.material__material_name }}</td>
+          <td>{% if row.decision == "accepted" %}مقبول{% elif row.decision == "rejected" %}مرفوض{% elif row.decision == "accepted_with_deduction" %}مقبول بخصم{% else %}{{ row.decision }}{% endif %}</td>
+          <td class="cfx-stock__num">{{ row.deliveries }}</td>
+          <td class="cfx-stock__num">{{ row.tons|num:3 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="cfx-emptycell">لا توجد شحنات مسجلة بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="cfx-secttitle">إحصاءات النتائج</h2>
+  <p class="cf-hint">محسوبة من كل نتيجة مسجلة على عينة، مقابل حدود المواصفة حيث توجد مواصفة.</p>
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>المصدر</th>
+          <th>الاختبار</th>
+          <th>الوحدة</th>
+          <th class="cfx-stock__num">العدد</th>
+          <th class="cfx-stock__num">المتوسط</th>
+          <th class="cfx-stock__num">الوسيط</th>
+          <th class="cfx-stock__num">أقل</th>
+          <th class="cfx-stock__num">أعلى</th>
+          <th class="cfx-stock__num">الانحراف المعياري</th>
+          <th class="cfx-stock__num">الحدود</th>
+          <th class="cfx-stock__num">داخل الحدود</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in stats_rows %}
+        <tr>
+          <td>{{ row.source }}</td>
+          <td>{{ row.name }}</td>
+          <td>{{ row.unit|default:"—" }}</td>
+          <td class="cfx-stock__num">{{ row.n }}</td>
+          <td class="cfx-stock__num">{{ row.mean|num:3 }}</td>
+          <td class="cfx-stock__num">{{ row.median|num:3 }}</td>
+          <td class="cfx-stock__num">{{ row.min|num:3 }}</td>
+          <td class="cfx-stock__num">{{ row.max|num:3 }}</td>
+          <td class="cfx-stock__num">{% if row.stdev is not None %}{{ row.stdev|num:3 }}{% else %}—{% endif %}</td>
+          <td class="cfx-stock__num">{% if row.low is not None or row.high is not None %}{% if row.low is not None %}{{ row.low|num:3 }}{% else %}—{% endif %} … {% if row.high is not None %}{{ row.high|num:3 }}{% else %}—{% endif %}{% else %}بدون مواصفة{% endif %}</td>
+          <td class="cfx-stock__num">{% if row.within is not None %}{{ row.within }} / {{ row.n }}{% else %}—{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="11" class="cfx-emptycell">لا توجد نتائج مسجلة بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn cfx-btn--primary" href="{% url 'admin:lab_sample_data' %}">البيانات</a>
+    <a class="cfx-btn" href="/admin/">الرئيسية</a>
+  </div>
+</div>
+{% endblock %}

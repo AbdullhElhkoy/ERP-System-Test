@@ -1,3 +1,4 @@
+import statistics
 from decimal import Decimal
 
 from django.contrib import admin
@@ -7,7 +8,8 @@ from django.urls import path
 from django.utils import timezone
 
 from .models import Sample, SampleGroup, SampleRequiredTest, SampleTestResult
-from factory.models import ConformityRule, TankSample
+from factory.models import ConformityRule, TankSample, TankSampleResult
+from warehousing.raw_materials.models import MaterialSpecification, RawMaterialDelivery
 
 
 @admin.register(SampleGroup)
@@ -28,6 +30,7 @@ class SampleAdmin(admin.ModelAdmin):
         urls = super().get_urls()
         custom = [
             path("data/", self.admin_site.admin_view(self.sample_data), name="lab_sample_data"),
+            path("data/analytics/", self.admin_site.admin_view(self.sample_analytics), name="lab_sample_analytics"),
         ]
         return custom + urls
 
@@ -127,6 +130,87 @@ class SampleAdmin(admin.ModelAdmin):
             "kpi_tanks": kpi_tanks,
         }
         return render(request, "lab/sample_data.html", context)
+
+
+    def _result_series(self):
+        """كل نتيجة مسجلة على أي عينة، مجمّعة حسب الاختبار، مع حدود المواصفة إن وجدت."""
+        from django.db.models import Count, Sum
+        from warehousing.raw_materials.models import RawMaterialAnalysis
+
+        series = {}
+
+        def bucket(key, name, unit, low, high):
+            if key not in series:
+                series[key] = {"name": name, "unit": unit or "", "low": low, "high": high, "values": []}
+            return series[key]
+
+        tank_rules = {}
+        for rule in ConformityRule.objects.filter(test__isnull=False):
+            tank_rules.setdefault((rule.plant_id, rule.test_id), (rule.min_value, rule.max_value))
+
+        for result in TankSampleResult.objects.select_related("test", "sample__tank").filter(result__isnull=False):
+            low, high = tank_rules.get((result.sample.tank.plant_id, result.test_id), (None, None))
+            bucket(("tank", result.test_id), result.test.name, result.test.unit, low, high)["values"].append(float(result.result))
+
+        material_specs = {}
+        for spec in MaterialSpecification.objects.filter(is_active=True):
+            material_specs[(spec.material_id, spec.test_id)] = (spec.specification_min, spec.specification_max)
+
+        for result in RawMaterialAnalysis.objects.select_related("test", "sample__delivery").filter(result__isnull=False):
+            material_id = result.sample.delivery.material_id if result.sample.delivery_id else result.sample.material_id
+            low, high = material_specs.get((material_id, result.test_id), (None, None))
+            bucket(("delivery", result.test_id), result.test.test_name, getattr(result.test, "unit", ""), low, high)["values"].append(float(result.result))
+
+        stats_rows = []
+        for key in sorted(series, key=lambda k: (k[0], series[k]["name"])):
+            b = series[key]
+            values = b["values"]
+            if not values:
+                continue
+            low = float(b["low"]) if b["low"] is not None else None
+            high = float(b["high"]) if b["high"] is not None else None
+            below = sum(1 for v in values if low is not None and v < low)
+            above = sum(1 for v in values if high is not None and v > high)
+            stats_rows.append({
+                "source": "تنك" if key[0] == "tank" else "استلام",
+                "name": b["name"],
+                "unit": b["unit"],
+                "n": len(values),
+                "mean": statistics.fmean(values),
+                "median": statistics.median(values),
+                "min": min(values),
+                "max": max(values),
+                "stdev": statistics.stdev(values) if len(values) > 1 else None,
+                "low": low,
+                "high": high,
+                "below": below,
+                "above": above,
+                "within": len(values) - below - above if (low is not None or high is not None) else None,
+            })
+        return stats_rows
+
+    def sample_analytics(self, request):
+        """تحليل البيانات: الكميات حسب المواصفة، وإحصاءات النتائج مقابل حدود المواصفة."""
+        from django.db.models import Count, Sum
+
+        stats_rows = self._result_series()
+        quantity_rows = list(
+            RawMaterialDelivery.objects.values("material__material_name", "decision")
+            .annotate(tons=Sum("weight_tons"), deliveries=Count("id"))
+            .order_by("material__material_name", "decision")
+        )
+        total_tons = sum((row["tons"] or Decimal("0")) for row in quantity_rows)
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "تحليل البيانات",
+            "stats_rows": stats_rows,
+            "quantity_rows": quantity_rows,
+            "total_tons": total_tons,
+            "stats_count": len(stats_rows),
+            "spec_count": sum(1 for r in stats_rows if r["low"] is not None or r["high"] is not None),
+        }
+        return render(request, "lab/sample_analytics.html", context)
 
 
 @admin.register(SampleRequiredTest)
