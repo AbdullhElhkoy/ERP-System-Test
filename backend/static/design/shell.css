@@ -41,7 +41,7 @@ body{background:var(--canvas);}
 .cfx-side .module caption{background:transparent !important;}
 .cfx-side .module tr,.cfx-side .module tr:nth-child(odd),.cfx-side .module tr:nth-child(even){background:transparent !important;border:0 !important;}
 .cfx-side .module tr:hover th{background:transparent !important;}
-.cfx-side .module th a.addlink,.cfx-side .module td a.addlink{display:none;}
+.cfx-side .addlink{display:none !important;}
 .cfx-side .module caption{
   text-align:start;padding:6px 8px;font-size:11px;font-weight:700;letter-spacing:.06em;
   text-transform:uppercase;color:var(--muted);
@@ -91,3 +91,44 @@ body{background:var(--canvas);}
   .breadcrumbs{padding:var(--s-3) var(--s-4) 0 !important;}
   #container{min-width:0;}
 }
+
+/* admin content on small screens: scroll wide tables, stack form rows */
+#changelist .results,.results{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+#result_list{min-inline-size:640px;}
+@media (max-width:760px){
+  #content{padding:0;}
+  .change-form .form-row,.aligned .form-row{display:block;}
+  .aligned label{inline-size:auto;padding:0;margin-block-end:4px;}
+  .aligned .form-row > div{inline-size:auto;}
+  fieldset.module{padding:var(--s-3);}
+  .submit-row{display:flex;flex-wrap:wrap;gap:8px;padding:var(--s-3);}
+  .submit-row input,.submit-row a{flex:1 1 auto;text-align:center;}
+  #changelist-search{display:flex;flex-wrap:wrap;gap:6px;}
+  #changelist-search input[type=text]{inline-size:100%;}
+  .actions{display:block;}
+  #changelist .actions label,#changelist .actions select{inline-size:100%;}
+}
+
+/* sidebar groups (our own markup, not Django's module tables) */
+.cfx-group{margin-block-end:var(--s-4);}
+.cfx-group__title{margin:0 0 4px;padding-inline:10px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+.cfx-link{display:block;padding:7px 10px;border-radius:var(--r-sm);color:var(--ink);font-size:13.5px;text-decoration:none;}
+.cfx-link:hover{background:var(--surface-2);}
+.cfx-link.is-active{background:var(--accent-tint);color:var(--accent-ink);font-weight:600;}
+
+/* Django content blocks, restyled to our palette (no blue chrome left) */
+.module h2,.module caption,#changelist-filter h2,.inline-group h2{
+  background:var(--surface-2) !important;color:var(--ink) !important;
+  font-size:12px !important;font-weight:700 !important;letter-spacing:.05em;text-transform:uppercase;
+}
+.object-tools a,.object-tools a:link,.object-tools a:visited{
+  background:var(--accent) !important;border-radius:var(--r-pill) !important;
+  font-size:12px !important;padding:8px 14px !important;font-weight:600;
+}
+.button,input[type=submit],input[type=button],a.button{
+  background:var(--accent) !important;color:#fff !important;border-radius:var(--r-sm) !important;border:0 !important;
+}
+.button.default,input[type=submit].default{background:var(--accent) !important;}
+#changelist-filter{background:var(--surface);border-radius:var(--r-md);padding:var(--s-3);}
+#changelist-filter h3{font-size:12px;color:var(--muted);}
+#changelist .paginator{background:transparent !important;}

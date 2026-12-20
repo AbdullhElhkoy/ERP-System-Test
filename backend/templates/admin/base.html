@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% if title %}{{ title }} | {% endif %}ChemFlow ERP{% endblock %}
+
+{% block extrastyle %}
+<link rel="stylesheet" href="{% static 'design/chemflow.css' %}">
+<link rel="stylesheet" href="{% static 'design/shell.css' %}">
+{% endblock %}
+
+{% block header %}
+{% get_current_language as CUR_LANG %}
+<header class="cfx-top">
+  <button type="button" class="cfx-burger" id="cfx-burger" aria-controls="cfx-side" aria-expanded="false" aria-label="{% translate 'Menu' %}">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+  </button>
+  <a class="cfx-brand" href="{% url 'admin:index' %}">
+    <span class="cfx-brand__mark" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V8l7-4 7 4v12"/><path d="M9 20v-6h6v6"/></svg>
+    </span>
+    <span class="cfx-brand__name">ChemFlow <span>ERP</span></span>
+  </a>
+
+  <div class="cfx-top__end">
+    <form class="admin-lang" method="post" action="{% url 'set_language' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" name="language" value="en" aria-pressed="{% if CUR_LANG == 'en' %}true{% else %}false{% endif %}">EN</button>
+      <button type="submit" name="language" value="ar" aria-pressed="{% if CUR_LANG == 'ar' %}true{% else %}false{% endif %}">عربي</button>
+    </form>
+    <span class="cfx-user" title="{{ user.get_full_name|default:user.username }}">{{ user.get_short_name|default:user.username|slice:":2"|upper }}</span>
+    <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="cfx-logout">{% translate 'Log out' %}</button>
+    </form>
+  </div>
+</header>
+{% endblock %}
+
+{% block nav-sidebar %}{% include "shell/nav.html" %}{% endblock %}

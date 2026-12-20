@@ -1,0 +1,35 @@
+{% load i18n cfx_i18n %}
+<nav class="cfx-side" id="cfx-side" aria-label="{% translate 'Sidebar' %}">
+  <input type="search" id="cfx-filter" class="cfx-filter" placeholder="{% translate 'Filter…' %}" aria-label="{% translate 'Filter navigation items' %}">
+  {% for app in available_apps %}
+  <div class="cfx-group">
+    <p class="cfx-group__title">{{ app.name|ar }}</p>
+    {% for model in app.models %}
+      {% if model.admin_url %}
+      <a class="cfx-link{% if model.admin_url in request.path %} is-active{% endif %}" href="{{ model.admin_url }}">{{ model.name|ar }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endfor %}
+</nav>
+<div class="cfx-scrim" id="cfx-scrim" hidden></div>
+<script>
+(function(){
+  var b=document.getElementById('cfx-burger'), s=document.getElementById('cfx-side'), m=document.getElementById('cfx-scrim');
+  if(!b||!s) return;
+  function setOpen(o){ document.body.classList.toggle('cfx-nav-open', o); b.setAttribute('aria-expanded', o?'true':'false'); if(m) m.hidden=!o; }
+  b.addEventListener('click', function(){ setOpen(!document.body.classList.contains('cfx-nav-open')); });
+  if(m) m.addEventListener('click', function(){ setOpen(false); });
+  var f=document.getElementById('cfx-filter');
+  if(f){ f.addEventListener('input', function(){
+    var q=f.value.trim().toLowerCase();
+    s.querySelectorAll('.cfx-group').forEach(function(g){
+      var any=false;
+      g.querySelectorAll('.cfx-link').forEach(function(a){
+        var hit=!q||a.textContent.toLowerCase().indexOf(q)>-1; a.style.display=hit?'':'none'; if(hit) any=true;
+      });
+      g.style.display=any?'':'none';
+    });
+  });}
+})();
+</script>
