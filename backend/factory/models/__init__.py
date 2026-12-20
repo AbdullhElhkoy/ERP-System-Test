@@ -10,6 +10,7 @@ from .final_product import (
 )
 from .production import ProductionBatch, PackingRecord, SamplingRule
 from .quality_batch import QualityBatch
+from .repack import RepackRecord
 from .production_proxy import ProductionSection
 from .plant_proxy import FactoryPlant
 from .dynamic_fields import FieldDefinition, PackingTypeField
@@ -22,7 +23,7 @@ __all__ = [
     "QualityConformityResult", "PackingEvent", "PackingConversion",
     "PlantLotSetting", "Ton", "RepresentativeSample", "TonPhysicalResult",
     "SampleChemicalResult", "TonGradeAssignment",
-    "FactoryPlant","GradeReason",
+    "FactoryPlant","GradeReason","RepackRecord",
     "RepresentativeGroupSize", "FieldDefinition", "PackingTypeField",
     "FloorStockBalance", "FloorStockMovement",
     "ProductionBatch", "PackingRecord", "SamplingRule", "ProductionSection", "QualityBatch",

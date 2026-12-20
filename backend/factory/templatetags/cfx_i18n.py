@@ -364,6 +364,23 @@ PROD_EN.update({
     "لا توجد مصانع.": "No plants.",
     "آخر ٣٠ يوم: نفس الأرقام لكل مصنع — الوارد، الإنتاج، الجودة، والشحن": "Last 30 days: the same numbers for every plant — received, produced, quality and shipping",
     "إنت اللي دخلت نتيجة التحليل دي. القاعدة إن اللي يدخل النتيجة ما يعتمدش القرار لوحده — القرار هنا يتسجّل من مستخدم تاني في مراقبة الجودة.": "You entered this sample's results. The person who enters results cannot approve the decision alone — another user in Quality Control records this decision.",
+    "إعادة تعبئة / تغيير درجة": "Repack / grade change",
+    "التغيير بيتسجل بالحالة القديمة والجديدة والسبب — الباتش بيوري سجله تحت. الباتش المتخصّص لطلبية ما بيتغيرش قبل فك التخصيص.": "The change is recorded with the old state, the new state and the reason, and the batch shows its history below. An allocated batch cannot change before the allocation is released.",
+    "الباتش": "Batch",
+    "التعبئة الجديدة": "New packing type",
+    "بدون تغيير": "No change",
+    "الدرجة الجديدة": "New grade",
+    "الكمية (طن)": "Quantity (t)",
+    "السبب": "Reason",
+    "سجّل التغيير": "Record the change",
+    "التغيير": "Change",
+    "التعبئة": "Packing",
+    "الدرجة": "Grade",
+    "الكمية": "Quantity",
+    "مين": "Who",
+    "امتى": "When",
+    "مفيش إعادة تعبئة أو تغيير درجة على أي باتش.": "No repack or grade change on any batch.",
+    "اختر الباتش أولًا": "Choose the batch first",
 })
 
 

@@ -177,6 +177,80 @@
     </table>
   </div>
 
+  <div class="form-card" style="margin-block:22px 14px;">
+    <h3>{% t "إعادة تعبئة / تغيير درجة" %}</h3>
+    <p class="cfx-muted" style="margin-block:0 10px;font-size:12.5px;">
+      {% t "التغيير بيتسجل بالحالة القديمة والجديدة والسبب — الباتش بيوري سجله تحت. الباتش المتخصّص لطلبية ما بيتغيرش قبل فك التخصيص." %}
+    </p>
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% t "الباتش" %}</label>
+        <select id="r-batch" style="min-width:240px;">
+          <option value="">—</option>
+          {% for b in batches_for_repack %}<option value="{{ b.id }}">{{ b.code }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "التعبئة الجديدة" %}</label>
+        <select id="r-packing" style="min-width:170px;">
+          <option value="">{% t "بدون تغيير" %}</option>
+          {% for p in packing_types %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الدرجة الجديدة" %}</label>
+        <select id="r-grade" style="min-width:150px;">
+          <option value="">{% t "بدون تغيير" %}</option>
+          {% for g in grades %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الكمية (طن)" %}</label>
+        <input type="number" step="any" id="r-qty" style="width:130px;">
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>{% t "السبب" %}</label>
+        <input type="text" id="r-reason" style="width:100%;">
+      </div>
+      <div class="form-group">
+        <button class="cfx-btn cfx-btn--primary" id="repack-btn" type="button">{% t "سجّل التغيير" %}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "الباتش" %}</th>
+          <th>{% t "التغيير" %}</th>
+          <th>{% t "التعبئة" %}</th>
+          <th>{% t "الدرجة" %}</th>
+          <th>{% t "الكمية" %}</th>
+          <th>{% t "السبب" %}</th>
+          <th>{% t "مين" %}</th>
+          <th>{% t "امتى" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in repacks %}
+        <tr>
+          <td><strong>{{ r.batch }}</strong></td>
+          <td>{{ r.kind }}</td>
+          <td>{{ r.old_packing }} ← {{ r.new_packing }}</td>
+          <td>{{ r.old_grade }} ← {{ r.new_grade }}</td>
+          <td class="cfx-stock__num">{{ r.old_tons|num:3 }} ← {{ r.new_tons|num:3 }}</td>
+          <td>{{ r.reason }}</td>
+          <td>{{ r.who }}</td>
+          <td class="cfx-stock__num">{{ r.when|date:"Y-m-d H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="cfx-emptycell">{% t "مفيش إعادة تعبئة أو تغيير درجة على أي باتش." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
   <div class="cfx-actions">
     <a class="cfx-btn" href="{% url 'factory:production_hub' %}">{% t "رجوع" %}</a>
   </div>
@@ -187,6 +261,28 @@ document.getElementById('f-lot').addEventListener('change', function() {
     const opt = this.options[this.selectedIndex];
     const tons = opt && opt.dataset ? opt.dataset.tons : '';
     if (tons) { document.getElementById('f-qty').value = tons; }
+});
+
+document.getElementById('repack-btn').addEventListener('click', function() {
+    const batchId = document.getElementById('r-batch').value;
+    if (!batchId) { alert('{% t "اختر الباتش أولًا" %}'); return; }
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]");
+    fetch(window.location.href, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf ? csrf.value : ''},
+        body: JSON.stringify({
+            action: 'repack',
+            batch_id: batchId,
+            packing_type_id: document.getElementById('r-packing').value,
+            grade_id: document.getElementById('r-grade').value,
+            quantity_tons: document.getElementById('r-qty').value,
+            reason: document.getElementById('r-reason').value,
+        }),
+    }).then(r => r.json()).then(d => {
+        const area = document.getElementById('msg-area');
+        area.innerHTML = '<div class="cf-hint' + (d.status === 'ok' ? '' : ' cf-hint--bad') + '">' + (d.message || d.status) + '</div>';
+        if (d.status === 'ok') { setTimeout(() => location.reload(), 800); }
+    });
 });
 
 document.getElementById('save-btn').addEventListener('click', function() {

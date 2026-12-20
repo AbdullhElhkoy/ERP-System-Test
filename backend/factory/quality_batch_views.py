@@ -15,7 +15,7 @@ from core.notify import notify, notify_stage, notify_stage_work
 from finished_products.models import Product
 
 from .models import (
-    Grade, PackingType, ProductionBatch, QualityBatch, Ton, TonGradeAssignment,
+    Grade, PackingType, ProductionBatch, QualityBatch, RepackRecord, Ton, TonGradeAssignment,
 )
 
 
@@ -39,6 +39,8 @@ def quality_batches(request):
 
         if payload.get("action") == "approve":
             return _approve(request, payload)
+        if payload.get("action") == "repack":
+            return _repack(request, payload)
         return JsonResponse({"status": "error", "message": _t("إجراء غير معروف", "Unknown action")}, status=400)
 
     batches = (
@@ -114,6 +116,31 @@ def quality_batches(request):
         free_total=sum((r["available"] for r in rows), Decimal("0")),
         allocated_total=sum((r["allocated"] for r in rows), Decimal("0")),
     )
+    context["repacks"] = [
+        {
+            "batch": r.batch.batch_code,
+            "kind": r.get_kind_display(),
+            "old_packing": r.old_packing_type.name if r.old_packing_type else "—",
+            "new_packing": r.new_packing_type.name if r.new_packing_type else "—",
+            "old_grade": r.old_grade.code if r.old_grade else "—",
+            "new_grade": r.new_grade.code if r.new_grade else "—",
+            "old_tons": r.old_quantity_tons,
+            "new_tons": r.new_quantity_tons,
+            "reason": r.reason,
+            "who": str(r.done_by) if r.done_by else "",
+            "when": r.done_at,
+        }
+        for r in RepackRecord.objects.select_related(
+            "batch", "old_packing_type", "new_packing_type", "old_grade", "new_grade", "done_by"
+        ).order_by("-done_at")[:20]
+    ]
+    context["batches_for_repack"] = [
+        {"id": b.pk, "code": b.batch_code, "packing": b.packing_type_id, "grade": b.grade_id}
+        for b in batches
+    ]
+    context["packing_types"] = PackingType.objects.all().order_by("name")
+    context["grades"] = Grade.objects.all().order_by("code")
+
     return render(request, "factory/quality_batches.html", context)
 
 
@@ -264,3 +291,73 @@ def quality_batch_coa(request, batch_id):
         print_doc_no=batch.batch_code,
     )
     return render(request, "factory/coa.html", context)
+
+
+def _repack(request, payload):
+    """إعادة تعبئة أو تغيير درجة: بتتسجل الحالة القديمة قبل ما الباتش يتغير."""
+    batch = (
+        QualityBatch.objects.filter(pk=payload.get("batch_id"))
+        .select_related("plant", "packing_type", "grade")
+        .first()
+    )
+    if not batch:
+        return JsonResponse({"status": "error", "message": _t("الباتش غير موجود", "Batch not found")}, status=404)
+    if batch.is_allocated:
+        return JsonResponse(
+            {"status": "error",
+             "message": _t("الباتش متخصّص لطلبية — ما ينفعش تتغير تعبئته أو درجته قبل ما التخصيص يتفك",
+                           "The batch is allocated to an order — its packing or grade cannot change until the allocation is released")},
+            status=400,
+        )
+
+    new_packing = PackingType.objects.filter(pk=payload.get("packing_type_id")).first() or batch.packing_type
+    new_grade = Grade.objects.filter(pk=payload.get("grade_id")).first() or batch.grade
+    raw_qty = payload.get("quantity_tons")
+    try:
+        new_tons = Decimal(str(raw_qty)) if raw_qty not in (None, "") else batch.quantity_tons
+    except (InvalidOperation, TypeError):
+        return JsonResponse({"status": "error", "message": _t("الكمية غير صحيحة", "Invalid quantity")}, status=400)
+    if new_tons is None or new_tons <= 0:
+        return JsonResponse({"status": "error", "message": _t("الكمية لازم تكون أكبر من صفر", "Quantity must be positive")}, status=400)
+
+    packing_changed = (new_packing.pk if new_packing else None) != batch.packing_type_id
+    grade_changed = (new_grade.pk if new_grade else None) != batch.grade_id
+    if not packing_changed and not grade_changed and new_tons == batch.quantity_tons:
+        return JsonResponse(
+            {"status": "error", "message": _t("مفيش أي تغيير — اختار تعبئة أو درجة مختلفة", "Nothing changed — choose a different packing type or grade")},
+            status=400,
+        )
+
+    kind = RepackRecord.KIND_GRADE if (grade_changed and not packing_changed) else RepackRecord.KIND_REPACK
+    reason = (payload.get("reason") or "").strip()
+    if not reason:
+        return JsonResponse(
+            {"status": "error", "message": _t("اكتب سبب التغيير — السجل بيحفظ السبب", "Write the reason — the history keeps it")},
+            status=400,
+        )
+
+    with transaction.atomic():
+        record = RepackRecord.objects.create(
+            batch=batch,
+            kind=kind,
+            old_packing_type=batch.packing_type,
+            new_packing_type=new_packing,
+            old_grade=batch.grade,
+            new_grade=new_grade,
+            old_quantity_tons=batch.quantity_tons,
+            new_quantity_tons=new_tons,
+            reason=reason,
+            done_by=request.user if request.user.is_authenticated else None,
+        )
+        batch.packing_type = new_packing
+        batch.grade = new_grade
+        batch.quantity_tons = new_tons
+        batch.save(update_fields=["packing_type", "grade", "quantity_tons"])
+
+    notify_stage_work(
+        "allocation",
+        f"{record.get_kind_display()} على الباتش {batch.batch_code}",
+        body=f"{record.old_packing_type or '—'} ← {record.new_packing_type or '—'} · {record.old_grade or '—'} ← {record.new_grade or '—'} · {reason}",
+        obj=batch,
+    )
+    return JsonResponse({"status": "ok", "message": _t("اتسجل التغيير في سجل الباتش", "The change is recorded in the batch history")})
