@@ -820,6 +820,9 @@ def delivery_entry(request):
     context = _admin_context(
         request,
         title="تسجيل وصول شاحنة",
+        materials=materials,
+        suppliers=suppliers,
+        storages=storages,
         materials_json=list(materials.values("id", "material_name")),
         suppliers_json=list(suppliers.values("id", "supplier_name")),
         storages_json=list(storages.values("id", "material_id", "storage_name")),

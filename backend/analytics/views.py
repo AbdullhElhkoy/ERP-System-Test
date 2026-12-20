@@ -152,13 +152,13 @@ def stock_issue_analysis(request):
 
     report = issued_in_period(date_from, date_to, plant=plant, material=material_name or None)
 
+    # كل خامة مضافة في إعدادات المخازن › المواد تظهر هنا، مش بس اللي ليه حركة صرف.
+    from warehousing.raw_materials.models import Material
+
     materials = (
-        InventoryTransaction.objects.filter(
-            movement_type=InventoryTransaction.MOVEMENT_OUT, plant__isnull=False
-        )
-        .values_list("material__material_name", flat=True)
-        .distinct()
-        .order_by("material__material_name")
+        Material.objects.filter(is_active=True)
+        .order_by("material_name")
+        .values_list("material_name", flat=True)
     )
 
     context = django_admin.site.each_context(request)
