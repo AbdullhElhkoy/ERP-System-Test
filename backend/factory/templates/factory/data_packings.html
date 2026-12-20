@@ -12,7 +12,6 @@
     <div class="title">🗄️ Data - {{ plant.plant_name }} - {{ packing_type.name }}</div>
     <a class="button" href="{% url 'admin:factory_data' plant.pk %}">← Select Another Type</a>
     <a class="button" href="{{ dashboard_url }}">← Factory Dashboard</a>
-    {% include "warehousing/includes/lang_toggle.html" %}
 </div>
 
 {% if reading_summaries %}

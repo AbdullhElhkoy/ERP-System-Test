@@ -50,8 +50,8 @@
           <th class="cfx-stock__num">النتيجة</th>
           <th>الحدود</th>
           <th>الحالة</th>
-          <th>المنتج</th>
-          <th>الدفعة</th>
+          <th>نوع الموضوع</th>
+          <th>الموضوع</th>
           <th>من قام بالتحليل</th>
         </tr>
       </thead>
@@ -63,8 +63,8 @@
           <td class="cfx-stock__num">{{ row.result|num:3 }}</td>
           <td>{% if row.spec_min is not None or row.spec_max is not None %}{% if row.spec_min is not None %}{{ row.spec_min|num:3 }}{% else %}—{% endif %} … {% if row.spec_max is not None %}{{ row.spec_max|num:3 }}{% else %}—{% endif %}{% else %}بدون مواصفة{% endif %}</td>
           <td>{% if row.verdict == "in" %}<span class="cfx-pill cfx-pill--ok">مطابق</span>{% elif row.verdict == "out" %}<span class="cfx-pill cfx-pill--bad">غير مطابق</span>{% else %}<span class="cfx-pill">بدون مواصفة</span>{% endif %}</td>
-          <td>{{ row.product.product_name|default:"—" }}</td>
-          <td>{{ row.ton|default:"—" }}</td>
+          <td>{{ row.get_subject_type_display }}</td>
+          <td>{{ row.subject_display }}</td>
           <td>{{ row.tested_by|default:"—" }}</td>
         </tr>
         {% empty %}

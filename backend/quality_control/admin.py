@@ -17,9 +17,9 @@ class QualityDecisionAdmin(admin.ModelAdmin):
 
 @admin.register(ProductPhysicalTest)
 class ProductPhysicalTestAdmin(admin.ModelAdmin):
-    list_display = ("tested_at", "test", "result", "verdict_label", "product", "ton", "plant", "tested_by")
-    list_filter = ("plant", "test")
-    search_fields = ("tested_by", "notes")
+    list_display = ("tested_at", "test", "result", "verdict_label", "subject_type", "subject_label", "plant", "tested_by")
+    list_filter = ("plant", "test", "subject_type")
+    search_fields = ("tested_by", "subject_label", "notes")
 
     def verdict_label(self, obj):
         return {"in": "مطابق", "out": "غير مطابق", "unknown": "بدون مواصفة"}[obj.verdict]
@@ -35,7 +35,7 @@ class ProductPhysicalTestAdmin(admin.ModelAdmin):
 
     def qc_data(self, request):
         """البيانات: كل تحليل فيزيائي سجّلته مراقبة الجودة، في ورقة واحدة."""
-        rows = ProductPhysicalTest.objects.select_related("test", "product", "ton", "plant").all()[:300]
+        rows = ProductPhysicalTest.objects.select_related("test", "subject_material", "subject_product", "plant").all()[:300]
         out_count = sum(1 for row in rows if row.verdict == "out")
         today_count = sum(1 for row in rows if row.tested_at and row.tested_at.date() == __import__("django.utils.timezone", fromlist=["timezone"]).localdate())
         context = {

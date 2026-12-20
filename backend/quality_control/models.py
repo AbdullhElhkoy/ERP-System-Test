@@ -51,18 +51,38 @@ class ProductPhysicalTest(models.Model):
     VERDICT_OUT = "out"
     VERDICT_UNKNOWN = "unknown"
 
+    SUBJECT_RAW_MATERIAL = "raw_material"
+    SUBJECT_PRODUCT = "product"
+    SUBJECT_WATER = "water"
+    SUBJECT_OTHER = "other"
+    SUBJECT_CHOICES = [
+        (SUBJECT_RAW_MATERIAL, "خامة"),
+        (SUBJECT_PRODUCT, "منتج"),
+        (SUBJECT_WATER, "مياه"),
+        (SUBJECT_OTHER, "أخرى"),
+    ]
+
     plant = models.ForeignKey(
         Plant, on_delete=models.CASCADE, related_name="qc_physical_tests",
         verbose_name=_("Plant"),
     )
-    product = models.ForeignKey(
+    subject_type = models.CharField(
+        max_length=20, choices=SUBJECT_CHOICES, default=SUBJECT_OTHER,
+        verbose_name=_("Subject type"),
+    )
+    subject_material = models.ForeignKey(
+        "raw_materials.Material", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="qc_physical_tests", verbose_name=_("Raw material"),
+        help_text=_("Pick it when the subject is a raw material that already has a record"),
+    )
+    subject_product = models.ForeignKey(
         "finished_products.Product", on_delete=models.PROTECT, null=True, blank=True,
         related_name="qc_physical_tests", verbose_name=_("Product"),
+        help_text=_("Pick it when the subject is a product that already has a record"),
     )
-    ton = models.ForeignKey(
-        "factory.Ton", on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="qc_physical_tests", verbose_name=_("Batch (ton)"),
-        help_text=_("Optional: the batch this test was run on, while it is still in production"),
+    subject_label = models.CharField(
+        max_length=150, blank=True, default="", verbose_name=_("Subject"),
+        help_text=_("Free text for anything without a record: water, a batch, a sample"),
     )
     test = models.ForeignKey(
         "factory.TestDefinition", on_delete=models.PROTECT,
@@ -106,6 +126,16 @@ class ProductPhysicalTest(models.Model):
                 self.spec_min = rule.min_value
                 self.spec_max = rule.max_value
         super().save(*args, **kwargs)
+
+    @property
+    def subject_display(self):
+        if self.subject_type == self.SUBJECT_RAW_MATERIAL and self.subject_material_id:
+            return self.subject_material.material_name
+        if self.subject_type == self.SUBJECT_PRODUCT and self.subject_product_id:
+            return self.subject_product.product_name
+        if self.subject_label:
+            return self.subject_label
+        return self.get_subject_type_display()
 
     @property
     def verdict(self):
