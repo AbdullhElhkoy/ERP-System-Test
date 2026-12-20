@@ -1,141 +1,76 @@
 {% extends "shell/base.html" %}
 {% load i18n cfx_i18n %}
 
-{% block title %}{% translate "Raw materials" %} | ChemFlow ERP{% endblock %}
-
+{% block title %}المواد الخام | ChemFlow ERP{% endblock %}
 {% block content_title %}{% endblock %}
 {% block breadcrumbs %}{% endblock %}
 
 {% block content %}
 <div class="cfx-page">
   <section class="cf-hero">
-    <nav class="cf-hero__crumbs" aria-label="{% translate 'Breadcrumbs' %}">
-      <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">الرئيسية</a>
       <span aria-hidden="true">›</span>
-      <span>{% translate "Raw materials" %}</span>
+      <span>المواد الخام</span>
     </nav>
     <div class="cf-hero__row">
       <div>
-        <h1 class="cf-hero__title">{% translate "Raw materials" %}</h1>
-        <p class="cf-hero__sub">{% translate "Stock is held at the warehouse; only an issue names a plant." %}</p>
+        <h1 class="cf-hero__title">المواد الخام</h1>
+        <p class="cf-hero__sub">المخزون في المخزن، والصرف وحده يحمل اسم المصنع — {{ available_tons|num:3 }} طن متاحة</p>
       </div>
     </div>
   </section>
 
   <div class="cfx-cards cfx-cards--actions">
-    <a class="cfx-card" href="{{ settings_url }}">
-      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="gear" %}</span>
-      <span class="cfx-card__title">{% translate "Settings" %}</span>
-      <span class="cfx-card__desc">{% translate "Materials, suppliers, tests, specifications and storages" %}</span>
-      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
-    </a>
-    <a class="cfx-card" href="{{ data_entry_url }}">
-      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="clipboard" %}</span>
-      <span class="cfx-card__title">{% translate "Data entry" %}</span>
-      <span class="cfx-card__desc">{% translate "Record raw material deliveries" %}</span>
-      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
-    </a>
-    <a class="cfx-card" href="{{ data_url }}">
+    <a class="cfx-card" href="{{ stock_url }}">
       <span class="cfx-card__icon">{% include "shell/appicon.html" with key="box" %}</span>
-      <span class="cfx-card__title">{% translate "Data" %}</span>
-      <span class="cfx-card__desc">{% translate "View deliveries, decisions and stock movements" %}</span>
+      <span class="cfx-card__title">المخزون</span>
+      <span class="cfx-card__desc">ما دخل، وما تحرك، وكل كمية متاحة الآن</span>
       <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
     </a>
-    <a class="cfx-card" href="{{ reports_url }}">
-      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="chart" %}</span>
-      <span class="cfx-card__title">{% translate "Reports" %}</span>
-      <span class="cfx-card__desc">{% translate "Reports (coming soon)" %}</span>
-      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
-    </a>
-    <a class="cfx-card" href="{{ data_analysis_url }}">
-      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="pie" %}</span>
-      <span class="cfx-card__title">{% translate "Data analysis" %}</span>
-      <span class="cfx-card__desc">{% translate "Data analysis (coming soon)" %}</span>
+    <a class="cfx-card" href="{{ suppliers_url }}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="users" %}</span>
+      <span class="cfx-card__title">الموردون حسب الجودة</span>
+      <span class="cfx-card__desc">لكل مورد وخامة: مرفوض، ومقبول بخصم، ومقبول بدون خصم</span>
       <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
     </a>
   </div>
 
-  <h2 class="cfx-secttitle">{% translate "Receipt flow" %}</h2>
-  <div class="cfx-cards cfx-cards--actions">
-    <a class="cfx-card" href="{{ data_entry_url }}">
-      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="lines" %}</span>
-      <span class="cfx-card__title">{% translate "1. Truck arrives" %}</span>
-      <span class="cfx-card__desc">{% translate "Delivery sheet: material, supplier, vehicle, weight" %}</span>
-      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
-    </a>
-    <a class="cfx-card" href="{% url 'warehousing:analysis1_entry' %}">
-      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="flask" %}</span>
-      <span class="cfx-card__title">{% translate "2. Lab sample" %}</span>
-      <span class="cfx-card__desc">{% translate "Sample the truck before weighing" %}</span>
-      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
-    </a>
-    <a class="cfx-card" href="{% url 'warehousing:chemical_analysis' %}">
-      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="shield" %}</span>
-      <span class="cfx-card__title">{% translate "3. Analysis result" %}</span>
-      <span class="cfx-card__desc">{% translate "Record the test results for the sample" %}</span>
-      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
-    </a>
-    <a class="cfx-card" href="{{ data_url }}">
-      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="clipboard" %}</span>
-      <span class="cfx-card__title">{% translate "4. Decision and stock" %}</span>
-      <span class="cfx-card__desc">{% translate "Accept, reject or accept with a discount; stock follows" %}</span>
-      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
-    </a>
-  </div>
+  <h2 class="cfx-secttitle">مراحل العملية</h2>
 
-  <h2 class="cfx-secttitle">{% translate "Other operations" %}</h2>
-  <div class="cfx-cards cfx-cards--actions">
-    <a class="cfx-card" href="{% url 'warehousing:weighing_entry' %}">
-      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="lines" %}</span>
-      <span class="cfx-card__title">{% translate "Weighing" %}</span>
-      <span class="cfx-card__desc">{% translate "Record weight and update inventory" %}</span>
-      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
-    </a>
-    <a class="cfx-card" href="{% url 'warehousing:issue_entry' %}">
-      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="box" %}</span>
-      <span class="cfx-card__title">{% translate "Issue and adjustment" %}</span>
-      <span class="cfx-card__desc">{% translate "Issue to factory or reconcile the balance" %}</span>
-      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
-    </a>
-    <a class="cfx-card" href="{% url 'warehousing:analysis2_entry' %}">
-      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="flask" %}</span>
-      <span class="cfx-card__title">{% translate "Analysis 2" %}</span>
-      <span class="cfx-card__desc">{% translate "Multi-stage samples" %}</span>
-      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
-    </a>
-  </div>
-  <h2 class="cfx-secttitle">{% translate "Warehouse stock" %}</h2>
-  <div class="cfx-stock">
-    <table class="cfx-stock__table">
-      <thead>
-        <tr>
-          <th>{% translate "Material" %}</th>
-          <th>{% translate "Storage" %}</th>
-          <th class="cfx-stock__num">{% translate "Balance (tons)" %}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in stock_rows %}
-        <tr>
-          <td>{{ row.material }}</td>
-          <td>{{ row.storage }}</td>
-          <td class="cfx-stock__num">{{ row.balance|num:3 }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="3" class="cfx-emptycell">{% translate "No storages yet." %}</td></tr>
-        {% endfor %}
-      </tbody>
-      {% if stock_totals %}
-      <tfoot>
-        {% for name, total in stock_totals %}
-        <tr>
-          <td colspan="2">{% translate "Total" %} - {{ name }}</td>
-          <td class="cfx-stock__num">{{ total|num:3 }}</td>
-        </tr>
-        {% endfor %}
-      </tfoot>
-      {% endif %}
-    </table>
+  {% for stage in stages_shown %}
+  <section class="cfx-stage{% if not stage.allowed %} cfx-stage--locked{% endif %}">
+    <div class="cfx-stage__head">
+      <span class="cfx-stage__num">{{ forloop.counter }}</span>
+      <div class="cfx-stage__titles">
+        <h3 class="cfx-stage__title">{{ stage.title }}</h3>
+        <p class="cfx-stage__desc">{{ stage.desc }}</p>
+      </div>
+      <span class="cfx-stage__owner">{{ stage.owner }}</span>
+    </div>
+
+    <div class="cfx-stage__stats">
+      {% for label, value in stage.stats %}
+      <div class="cfx-stage__stat"><span class="cfx-stage__statvalue">{{ value }}</span><span class="cfx-stage__statlabel">{{ label }}</span></div>
+      {% endfor %}
+    </div>
+
+    {% if stage.allowed %}
+    <div class="cfx-stage__links">
+      {% for link in stage.links %}
+      <a class="cfx-btn" href="{{ link.url }}">{{ link.title }}</a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="cf-hint">لا تملك صلاحية هذه المرحلة.</p>
+    {% endif %}
+  </section>
+  {% empty %}
+  <p class="cf-hint">لا تملك صلاحية أي مرحلة من مراحل المواد الخام. راجع مشرف المخازن لإسناد دورك.</p>
+  {% endfor %}
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{{ settings_url }}">الإعدادات</a>
   </div>
 </div>
 {% endblock %}

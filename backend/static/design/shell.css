@@ -591,3 +591,19 @@ html,body{max-width:100%;overflow-x:hidden;}
   .cfx-stock__table td{padding:9px 10px;font-size:12.5px;}
   .cfx-actions{flex-wrap:wrap;}
 }
+
+/* Stage blocks: the raw materials process, one block per stage */
+.cfx-stage{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-block-end:14px;}
+.cfx-stage--locked{opacity:.72;}
+.cfx-stage__head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+.cfx-stage__num{width:26px;height:26px;border-radius:8px;background:#eef4f2;color:#0e7a66;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
+.cfx-stage__titles{flex:1 1 240px;min-width:0;}
+.cfx-stage__title{margin:0 0 3px;font-size:16px;color:var(--ink);}
+.cfx-stage__desc{margin:0;font-size:13px;color:var(--muted);line-height:1.6;}
+.cfx-stage__owner{font-size:12px;color:#0e7a66;background:#eef4f2;border-radius:999px;padding:3px 10px;white-space:nowrap;}
+.cfx-stage__stats{display:flex;gap:22px;flex-wrap:wrap;margin:12px 0 4px;}
+.cfx-stage__stat{display:flex;flex-direction:column;}
+.cfx-stage__statvalue{font-size:18px;font-weight:700;color:var(--ink);}
+.cfx-stage__statlabel{font-size:12px;color:var(--muted);}
+.cfx-stage__links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.cfx-muted{color:var(--muted);font-size:12px;}

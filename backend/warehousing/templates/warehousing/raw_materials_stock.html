@@ -1,0 +1,102 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+
+{% block title %}المخزون | ChemFlow ERP{% endblock %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">المواد الخام</a>
+      <span aria-hidden="true">›</span>
+      <span>المخزون</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">المخزون</h1>
+        <p class="cf-hero__sub">ما دخل، وما تحرك، وكل كمية متاحة — {{ total_available|num:3 }} طن</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis" aria-label="نظرة سريعة">
+    {% for material, tons in material_totals %}
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{{ material }}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ tons|num:3 }}</span><span class="cf-kpi__unit">طن متاح</span></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2 class="cfx-secttitle">الكميات حسب المخزن</h2>
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>الخامة</th>
+          <th>المخزن</th>
+          <th class="cfx-stock__num">داخل</th>
+          <th class="cfx-stock__num">صرف</th>
+          <th class="cfx-stock__num">تسوية</th>
+          <th class="cfx-stock__num">المتاح</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in stock_rows %}
+        <tr>
+          <td>{{ row.material }}</td>
+          <td>{{ row.storage }}</td>
+          <td class="cfx-stock__num">{{ row.in|num:3 }}</td>
+          <td class="cfx-stock__num">{{ row.out|num:3 }}</td>
+          <td class="cfx-stock__num">{{ row.adjustment|num:3 }}</td>
+          <td class="cfx-stock__num">{{ row.available|num:3 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="cfx-emptycell">لا توجد مخازن مسجلة بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="cfx-secttitle">الحركة</h2>
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>التاريخ</th>
+          <th>الخامة</th>
+          <th>المخزن</th>
+          <th>النوع</th>
+          <th class="cfx-stock__num">الكمية</th>
+          <th>المصنع</th>
+          <th>ملاحظات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in movement_rows %}
+        <tr>
+          <td>{{ row.when|date:"Y-m-d H:i" }}</td>
+          <td>{{ row.material }}</td>
+          <td>{{ row.storage }}</td>
+          <td>{{ row.type }}</td>
+          <td class="cfx-stock__num">{{ row.quantity|num:3 }}</td>
+          <td>{{ row.plant|default:"—" }}</td>
+          <td>{{ row.notes|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="cfx-emptycell">لا توجد حركات مخزون بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn cfx-btn--primary" href="{{ issue_url }}">صرف إلى مصنع</a>
+    <a class="cfx-btn" href="{{ hub_url }}">رجوع</a>
+  </div>
+</div>
+{% endblock %}

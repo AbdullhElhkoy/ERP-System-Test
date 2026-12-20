@@ -1,7 +1,8 @@
 import json
 from decimal import Decimal
+from functools import wraps
 
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
@@ -76,23 +77,242 @@ def _warehouse_stock():
     return rows, sorted(totals.items())
 
 
+def stage_required(key):
+    """المرحلة تحتاج صلاحية دورها؛ من لا يملكها لا يدخل شاشتها."""
+    def decorator(view):
+        @wraps(view)
+        def _wrapped(request, *args, **kwargs):
+            if _stage_allowed(request.user, key):
+                return view(request, *args, **kwargs)
+            messages.error(request, "لا تملك صلاحية هذه المرحلة.")
+            return redirect("warehousing:raw_materials_hub")
+        return _wrapped
+    return decorator
+
+STAGE_PERMISSIONS = {
+    "security": "raw_materials.add_rawmaterialdelivery",
+    "lab": "raw_materials.add_rawmaterialsample",
+    "storage": "raw_materials.change_rawmaterialdelivery",
+    "plant": "raw_materials.add_inventorytransaction",
+}
+
+
+def _stage_allowed(user, key):
+    if not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    perm = STAGE_PERMISSIONS.get(key)
+    return bool(perm and user.has_perm(perm))
+
+
 @staff_member_required
 def raw_materials_hub(request):
-    """Raw Materials hub — 5-card layout matching Factory dashboard."""
+    """المواد الخام: العملية كما تجري — الأمن العام، المعمل والجودة، الاستلام والتخزين، الصرف."""
+    from django.db.models import Sum
+
+    today = timezone.localdate()
+    week_start = today - timezone.timedelta(days=6)
+
+    deliveries = RawMaterialDelivery.objects.all()
+    samples = RawMaterialSample.objects.all()
+    pending_samples = samples.filter(analyses__isnull=True).count()
+    issued = InventoryTransaction.objects.filter(movement_type=InventoryTransaction.MOVEMENT_OUT)
+
     stock_rows, stock_totals = _warehouse_stock()
+    available_tons = sum((total for _, total in stock_totals), Decimal("0"))
+
+    stages = [
+        {
+            "key": "security",
+            "title": "الأمن العام",
+            "owner": "الأمن العام",
+            "desc": "يسجّل وصول الشاحنة ويبلغ المعمل بأخذ العينة.",
+            "stats": [
+                ("شاحنات اليوم", deliveries.filter(arrived_at__date=today).count()),
+                ("إجمالي الشاحنات", deliveries.count()),
+            ],
+            "links": [
+                ("تسجيل وصول شاحنة", reverse("warehousing:delivery_entry")),
+                ("بيانات الاستلام", reverse("warehousing:deliveries_data")),
+            ],
+        },
+        {
+            "key": "lab",
+            "title": "المعمل والجودة",
+            "owner": "المعمل والجودة",
+            "desc": "يسحب العينة ويحلّلها ويقرّر: مقبولة، مقبولة بخصم، أو مرفوضة.",
+            "stats": [
+                ("عينات مسجلة", samples.count()),
+                ("بانتظار التحليل", pending_samples),
+                ("مرفوضة", deliveries.filter(decision=RawMaterialDelivery.DECISION_REJECTED).count()),
+            ],
+            "links": [
+                ("سحب عينة وتحليل", reverse("warehousing:analysis1_entry")),
+                ("التحليل الكيميائي", reverse("warehousing:chemical_analysis")),
+                ("قرار الاستلام", reverse("warehousing:analysis2_entry")),
+            ],
+        },
+        {
+            "key": "storage",
+            "title": "الاستلام والتخزين",
+            "owner": "أمين المخزن",
+            "desc": "يستلم المقبول ويزنه ويضيفه إلى المخزون.",
+            "stats": [
+                ("مقبولة", deliveries.filter(decision__in=[
+                    RawMaterialDelivery.DECISION_ACCEPTED,
+                    RawMaterialDelivery.DECISION_ACCEPTED_WITH_DEDUCTION,
+                ]).count()),
+                ("أطنان متاحة", f"{available_tons:,.3f}"),
+            ],
+            "links": [
+                ("الوزن والاستلام", reverse("warehousing:weighing_entry")),
+                ("المخزون والحركة", reverse("warehousing:raw_materials_stock")),
+            ],
+        },
+        {
+            "key": "plant",
+            "title": "الصرف للمصنع",
+            "owner": "أمين المخزن",
+            "desc": "يصرف من المخزون إلى المصنع؛ الصرف هو الذي يحمل اسم المصنع.",
+            "stats": [
+                ("صرف هذا الأسبوع", issued.filter(transaction_date__date__gte=week_start).count()),
+                ("أطنان مصروفة", f"{(issued.filter(transaction_date__date__gte=week_start).aggregate(t=Sum('quantity_tons'))['t'] or 0):,.3f}"),
+            ],
+            "links": [
+                ("صرف إلى مصنع", reverse("warehousing:issue_entry")),
+            ],
+        },
+    ]
+
+    for stage in stages:
+        stage["allowed"] = _stage_allowed(request.user, stage["key"])
+        stage["links"] = [{"title": title, "url": url} for title, url in stage["links"]]
+
+    is_overseer = request.user.is_superuser or request.user.groups.filter(name="مشرف المخازن").exists()
+    stages_shown = stages if is_overseer else [s for s in stages if s["allowed"]]
 
     context = _admin_context(
         request,
-        title="Raw Materials",
+        title="المواد الخام",
+        stages=stages,
+        stages_shown=stages_shown,
+        is_overseer=is_overseer,
         stock_rows=stock_rows,
         stock_totals=stock_totals,
+        available_tons=available_tons,
+        stock_url=reverse("warehousing:raw_materials_stock"),
+        suppliers_url=reverse("warehousing:suppliers_quality"),
         settings_url=reverse("warehousing:warehousing_settings"),
-        data_entry_url=reverse("warehousing:delivery_entry"),
-        data_url=reverse("warehousing:deliveries_data"),
-        reports_url=reverse("warehousing:deliveries_reports"),
-        data_analysis_url=reverse("warehousing:deliveries_analysis"),
     )
     return render(request, "warehousing/raw_materials_hub.html", context)
+
+
+@stage_required("storage")
+@staff_member_required
+def raw_materials_stock(request):
+    """المخزون: كل كمية — ما دخل، وما تحرك، وما هو متاح الآن."""
+    storages = (
+        MaterialStorage.objects.filter(is_active=True)
+        .select_related("material")
+        .order_by("material__material_name", "storage_name")
+    )
+
+    movements = InventoryTransaction.objects.select_related("material", "storage", "plant").all()
+    by_storage = {}
+    for tx in movements:
+        entry = by_storage.setdefault(tx.storage_id, {"in": Decimal("0"), "out": Decimal("0"), "adjustment": Decimal("0")})
+        entry[tx.movement_type] = entry.get(tx.movement_type, Decimal("0")) + tx.quantity_tons
+
+    stock_rows = []
+    material_totals = {}
+    for storage in storages:
+        sums = by_storage.get(storage.pk, {"in": Decimal("0"), "out": Decimal("0"), "adjustment": Decimal("0")})
+        available = sums["in"] - sums["out"] + sums["adjustment"]
+        stock_rows.append({
+            "material": storage.material.material_name,
+            "storage": storage.storage_name,
+            "in": sums["in"],
+            "out": sums["out"],
+            "adjustment": sums["adjustment"],
+            "available": available,
+        })
+        material_totals[storage.material.material_name] = (
+            material_totals.get(storage.material.material_name, Decimal("0")) + available
+        )
+
+    movement_rows = []
+    for tx in movements.order_by("-transaction_date")[:40]:
+        movement_rows.append({
+            "when": tx.transaction_date,
+            "material": tx.material.material_name,
+            "storage": tx.storage.storage_name,
+            "type": tx.get_movement_type_display(),
+            "quantity": tx.quantity_tons,
+            "plant": tx.plant.plant_name if tx.plant_id else "",
+            "notes": tx.notes,
+        })
+
+    context = _admin_context(
+        request,
+        title="المخزون",
+        stock_rows=stock_rows,
+        material_totals=sorted(material_totals.items()),
+        movement_rows=movement_rows,
+        total_available=sum(material_totals.values(), Decimal("0")),
+        hub_url=reverse("warehousing:raw_materials_hub"),
+        issue_url=reverse("warehousing:issue_entry"),
+    )
+    return render(request, "warehousing/raw_materials_stock.html", context)
+
+
+@stage_required("lab")
+@staff_member_required
+def suppliers_quality(request):
+    """الموردون حسب جودة الخامة: المرفوض، والمقبول بخصم، والمقبول بدون خصم."""
+    rows = {}
+    for delivery in RawMaterialDelivery.objects.select_related("material", "supplier"):
+        key = (delivery.supplier.supplier_name, delivery.material.material_name)
+        entry = rows.setdefault(key, {
+            "supplier": delivery.supplier.supplier_name,
+            "material": delivery.material.material_name,
+            "clean_tons": Decimal("0"),
+            "deduction_tons": Decimal("0"),
+            "rejected_tons": Decimal("0"),
+            "clean_count": 0,
+            "deduction_count": 0,
+            "rejected_count": 0,
+            "total_tons": Decimal("0"),
+        })
+        entry["total_tons"] += delivery.weight_tons
+        if delivery.decision == RawMaterialDelivery.DECISION_REJECTED:
+            entry["rejected_tons"] += delivery.weight_tons
+            entry["rejected_count"] += 1
+        elif delivery.decision == RawMaterialDelivery.DECISION_ACCEPTED_WITH_DEDUCTION:
+            effective = delivery.weight_tons
+            if delivery.deduction_percentage:
+                effective = delivery.weight_tons * (1 - delivery.deduction_percentage / Decimal("100"))
+            entry["deduction_tons"] += effective
+            entry["deduction_count"] += 1
+        else:
+            entry["clean_tons"] += delivery.weight_tons
+            entry["clean_count"] += 1
+
+    quality_rows = sorted(rows.values(), key=lambda r: (r["supplier"], r["material"]))
+    totals = {
+        "clean": sum((r["clean_tons"] for r in quality_rows), Decimal("0")),
+        "deduction": sum((r["deduction_tons"] for r in quality_rows), Decimal("0")),
+        "rejected": sum((r["rejected_tons"] for r in quality_rows), Decimal("0")),
+    }
+
+    context = _admin_context(
+        request,
+        title="الموردون حسب الجودة",
+        quality_rows=quality_rows,
+        totals=totals,
+        hub_url=reverse("warehousing:raw_materials_hub"),
+    )
+    return render(request, "warehousing/supplier_quality.html", context)
 
 
 @staff_member_required
@@ -136,6 +356,7 @@ def coming_soon(request, section_name):
     return render(request, "warehousing/coming_soon.html", context)
 
 
+@stage_required("security")
 @staff_member_required
 def delivery_entry(request):
     """Delivery entry sheet — receipts are warehouse-level, no plant involved."""
@@ -238,6 +459,7 @@ def deliveries_analysis(request):
 
 # ── Raw Materials — New Features ────────────────────────────
 
+@stage_required("lab")
 @staff_member_required
 def analysis1_entry(request):
     """تحليل أولي — قبل الوزن. المستخدم يدخل رقم الشاحنة ويشوف بيانات الشحنة."""
@@ -298,6 +520,7 @@ def analysis1_entry(request):
     return render(request, "warehousing/analysis1_entry.html", context)
 
 
+@stage_required("lab")
 @staff_member_required
 def chemical_analysis(request, sample_id=None):
     """تحليل كيميائي — إدخال نتائج الاختبارات لعينة."""
@@ -365,6 +588,7 @@ def chemical_analysis(request, sample_id=None):
     return render(request, "warehousing/chemical_analysis.html", context)
 
 
+@stage_required("storage")
 @staff_member_required
 def weighing_entry(request):
     """وزن الشحنة — تسجيل الوزن الفعلي واختيار المخزن وتحديث المخزون تلقائياً.
@@ -432,6 +656,7 @@ def weighing_entry(request):
     return render(request, "warehousing/weighing_entry.html", context)
 
 
+@stage_required("plant")
 @staff_member_required
 def issue_entry(request):
     """صرف وتسوية المواد الخام.
@@ -525,6 +750,7 @@ def issue_entry(request):
     return render(request, "warehousing/issue_entry.html", context)
 
 
+@stage_required("lab")
 @staff_member_required
 def analysis2_entry(request):
     """تحليل ثاني — عينات متعددة المراحل (قبل/بعد الطحن)."""

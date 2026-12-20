@@ -1,0 +1,76 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+
+{% block title %}الموردون حسب الجودة | ChemFlow ERP{% endblock %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">المواد الخام</a>
+      <span aria-hidden="true">›</span>
+      <span>الموردون حسب الجودة</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">الموردون حسب الجودة</h1>
+        <p class="cf-hero__sub">لكل مورد وخامة: ما دخل بدون خصم، وما دخل بخصم، وما رُفض</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis" aria-label="نظرة سريعة">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">دخل بدون خصم</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.clean|num:3 }}</span><span class="cf-kpi__unit">طن</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">دخل بخصم</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.deduction|num:3 }}</span><span class="cf-kpi__unit">طن</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">مرفوض</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.rejected|num:3 }}</span><span class="cf-kpi__unit">طن</span></div>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>المورد</th>
+          <th>الخامة</th>
+          <th class="cfx-stock__num">بدون خصم (طن)</th>
+          <th class="cfx-stock__num">بخصم (طن)</th>
+          <th class="cfx-stock__num">مرفوض (طن)</th>
+          <th class="cfx-stock__num">الشحنات</th>
+          <th class="cfx-stock__num">الإجمالي (طن)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in quality_rows %}
+        <tr>
+          <td>{{ row.supplier }}</td>
+          <td>{{ row.material }}</td>
+          <td class="cfx-stock__num">{{ row.clean_tons|num:3 }}{% if row.clean_count %} <span class="cfx-muted">({{ row.clean_count }})</span>{% endif %}</td>
+          <td class="cfx-stock__num">{{ row.deduction_tons|num:3 }}{% if row.deduction_count %} <span class="cfx-muted">({{ row.deduction_count }})</span>{% endif %}</td>
+          <td class="cfx-stock__num">{{ row.rejected_tons|num:3 }}{% if row.rejected_count %} <span class="cfx-muted">({{ row.rejected_count }})</span>{% endif %}</td>
+          <td class="cfx-stock__num">{{ row.clean_count|add:row.deduction_count|add:row.rejected_count }}</td>
+          <td class="cfx-stock__num">{{ row.total_tons|num:3 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="cfx-emptycell">لا توجد شحنات مسجلة بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{{ hub_url }}">رجوع</a>
+  </div>
+</div>
+{% endblock %}
