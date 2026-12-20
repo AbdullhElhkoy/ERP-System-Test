@@ -1,1 +1,3 @@
 {% extends "admin/base.html" %}
+{% load static %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'core/focus.js' %}" defer></script>{% endblock %}

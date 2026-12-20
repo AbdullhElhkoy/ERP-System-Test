@@ -26,6 +26,7 @@ from warehousing.raw_materials.models import (
 from warehousing.spare_parts.models import SparePartItem, SparePartStockBalance
 from warehousing.packaging.models import PackagingMaterial, PackagingStockBalance
 from finished_products.models import Product as FinishedProduct, StockBalance as FinishedStockBalance
+from core.notify import notify_next, notify_stage_work
 from .services import (
     save_delivery_rows,
     save_delivery_edits,
@@ -431,6 +432,11 @@ def store_intake(request):
             delivery.notes = (delivery.notes + "\n" + notes).strip() if delivery.notes else notes
         delivery.status = RawMaterialDelivery.STATUS_WRITTEN
         delivery.save(update_fields=["supplier", "vehicle_number", "material_form", "packing", "notes", "status"])
+        notify_next(
+            delivery,
+            title=f"شحنة {delivery.vehicle_number} استُلمت وكُتبت بياناتها — في انتظار العينة",
+            body=f"{delivery.material.material_name} من {delivery.supplier}",
+        )
         return JsonResponse({"status": "ok"})
 
     forms = {}
@@ -522,6 +528,11 @@ def weighbridge_data(request):
             delivery.status = RawMaterialDelivery.STATUS_WEIGHED
             delivery.weight_tons = ticket.net_weight
             delivery.save(update_fields=["status", "weight_tons"])
+            notify_next(
+                delivery,
+                title=f"قسيمة ميزان للشحنة {delivery.vehicle_number} — صافي {ticket.net_weight} طن — في انتظار الاستلام",
+                body=f"{delivery.material.material_name}",
+            )
         return JsonResponse({"status": "ok"})
 
     tickets = WeighbridgeTicket.objects.select_related("material").order_by("-weighed_at")[:300]
@@ -797,13 +808,21 @@ def delivery_entry(request):
                 )
             except Exception:
                 arrived_at = timezone.now()
-            RawMaterialDelivery.objects.create(
+            delivery = RawMaterialDelivery.objects.create(
                 material=material,
                 driver_name=(row.get("driver_name") or "").strip()[:100],
                 arrived_at=arrived_at,
                 notes=(row.get("notes") or "").strip(),
                 user=request.user,
                 status=RawMaterialDelivery.STATUS_ARRIVED,
+            )
+            # الإشعار بيروح لمرحلة الاستلام في المخزن، برابط الشحنة نفسها
+            notify_next(
+                delivery,
+                title=f"شاحنة وصلت — {delivery.material.material_name}"
+                      + (f" ({delivery.driver_name})" if delivery.driver_name else "")
+                      + " — في انتظار الاستلام وكتابة البيانات",
+                body=(delivery.notes or "")[:200],
             )
             saved += 1
         if errors:
@@ -978,6 +997,11 @@ def analysis1_entry(request):
         if delivery.status == RawMaterialDelivery.STATUS_WRITTEN:
             delivery.status = RawMaterialDelivery.STATUS_SAMPLED
             delivery.save(update_fields=["status"])
+        notify_next(
+            delivery,
+            title=f"العينة {sample.sample_number} للشحنة {delivery.vehicle_number} سُحبت وحُلّلت — في انتظار قرار مراقبة الجودة",
+            body=f"{delivery.material.material_name} — {len(test_results)} اختبار",
+        )
 
         for tr in test_results:
             test = MaterialTest.objects.filter(pk=tr.get("test_id")).first()
@@ -1139,6 +1163,12 @@ def weighing_entry(request):
             reference_delivery=delivery,
         )
 
+        notify_stage_work(
+            "plant_issue",
+            f"الشحنة {delivery.vehicle_number} دخلت المخزن ({actual_weight} طن) — جاهزة للصرف للمصنع",
+            body=f"{delivery.material.material_name} في {storage.storage_name}",
+            obj=delivery,
+        )
         return JsonResponse({"status": "ok"})
 
     deliveries_json = []
@@ -1209,13 +1239,20 @@ def issue_entry(request):
                 target_plant = Plant.objects.filter(pk=factory_plant_id).first()
                 if not target_plant:
                     return JsonResponse({"status": "error", "message": "المصنع غير موجود"}, status=404)
-                issue_inventory(
+                issue = issue_inventory(
                     user=request.user,
                     material=storage.material,
                     plant=target_plant,
                     storage=storage,
                     quantity_tons=quantity,
                     notes=notes,
+                )
+                notify_stage_work(
+                    "plant_receipt",
+                    f"صرف {quantity} طن {storage.material.material_name} إلى {target_plant.plant_name} — في انتظار استلام المصنع",
+                    body=notes[:200],
+                    obj=issue,
+                    plant=target_plant,
                 )
             elif movement_type == InventoryTransaction.MOVEMENT_ADJUSTMENT:
                 adjust_inventory(

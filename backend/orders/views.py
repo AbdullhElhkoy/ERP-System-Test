@@ -151,12 +151,15 @@ def _allocate(request, payload):
         order=order, batch=batch, quantity=quantity, allocated_by=request.user,
         notes=(payload.get("notes") or "").strip(),
     )
-    notify(
-        Notification.KIND_ALLOCATION,
+    from core.notify import notify_stage_work
+
+    notify_stage_work(
+        "allocation",
         f"اتخصّص باتش {batch.batch_code} لطلبية {order.order_number} — {quantity} طن",
         body=f"المتاح من الباتش بقى {batch.available_tons} طن.",
-        url=f"/orders/batch-allocation/",
-        obj=order,
+        obj=batch,
+        plant=batch.plant,
+        kind=Notification.KIND_ALLOCATION,
     )
     return JsonResponse({"status": "ok", "allocation_id": allocation.pk})
 

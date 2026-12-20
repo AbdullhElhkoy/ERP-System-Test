@@ -30,6 +30,12 @@ AR = {
     "Core": "صور المراحل",
     "Stage photos": "صور المراحل",
     "Stage photo": "صورة مرحلة",
+    "notification": "إشعار",
+    "notifications": "الإشعارات",
+    "stage department": "إسناد مرحلة",
+    "stage departments": "إسناد المراحل",
+    "notification recipient": "مستلم إشعار",
+    "notification recipients": "مستلمو الإشعارات",
 }
 
 

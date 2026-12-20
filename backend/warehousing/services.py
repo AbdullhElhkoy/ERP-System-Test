@@ -238,5 +238,28 @@ def save_delivery_edits(rows, user=None):
             "arrived_at", "decision", "deduction_percentage", "notes", "status",
         ])
         delivery.post_receipt()
+        _notify_after_decision(delivery)
 
     return errors
+
+
+def _notify_after_decision(delivery):
+    """قرار مراقبة الجودة: إشعار للمرحلة اللي بعدها، والمرفوض بيروح لمراقبة الجودة كمان."""
+    from core.notify import notify_next, notify_stage_work
+
+    if delivery.decision == RawMaterialDelivery.DECISION_REJECTED:
+        notify_stage_work(
+            "qc_decision",
+            f"شحنة مرفوضة: {delivery.vehicle_number or 'بدون رقم'} — "
+            f"{delivery.material.material_name} من {delivery.supplier}",
+            body=(delivery.notes or "")[:200],
+            obj=delivery,
+            level="warning",
+        )
+        return
+    notify_next(
+        delivery,
+        title=f"قرار مراقبة الجودة: {delivery.get_decision_display()} — "
+              f"الشحنة {delivery.vehicle_number or 'بدون رقم'} جاهزة للميزان",
+        body=f"{delivery.material.material_name}",
+    )

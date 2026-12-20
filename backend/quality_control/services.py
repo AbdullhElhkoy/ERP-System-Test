@@ -64,13 +64,17 @@ def approve_decision(sample, user, final_decision, reason=""):
 
     # نتيجة خارج الحدود أو قرار بالرفض/الحجز → تنبيه فوري
     if final_decision in (QualityDecision.DECISION_REJECT, QualityDecision.DECISION_HOLD) or suggested == QualityDecision.REJECT:
-        from core.notify import notify_out_of_limit
+        from core.notify import notify_stage_work
 
-        notify_out_of_limit(
-            sample,
+        # تنبيه فوري لمراقبة الجودة، وللإدارة اللي يملك السجل (المعمل) في نفس الوقت
+        notify_stage_work(
+            "qc_decision",
             f"نتيجة خارج الحدود على العينة {sample.sample_code} — القرار: {decision.get_final_decision_display()}",
             body=(reason or "راجع نتائج التحليل والحدود القياسية.")[:200],
-            url=f"/admin/quality_control/qualitydecision/{decision.pk}/change/",
+            obj=sample,
+            level="warning",
+            kind="out_of_limit",
+            also_stage="lab_sample",
         )
 
     return decision

@@ -15,7 +15,7 @@
       <div>
         <h1 class="cf-hero__title">{% t "الإشعارات" %}</h1>
         {% include "shell/pageaction.html" %}
-        <p class="cf-hero__sub">{% t "كل مرحلة بتنتهي، وكل نتيجة خارج الحدود، وكل رسالة داخلية — بتظهر هنا فورًا" %}</p>
+        <p class="cf-hero__sub">{% t "كل مرحلة بتنتهي بيوصل إشعار لمستولي المرحلة اللي بعدها، في مصنعهم وإدارتهم — وكل واحد شايف اللي يخصه" %}</p>
       </div>
     </div>
   </section>
@@ -39,6 +39,8 @@
         <tr>
           <th>{% t "النوع" %}</th>
           <th>{% t "الإشعار" %}</th>
+          <th>{% t "المرحلة" %}</th>
+          <th>{% t "الإدارة / المصنع" %}</th>
           <th>{% t "التاريخ" %}</th>
           <th>{% t "الحالة" %}</th>
         </tr>
@@ -51,11 +53,19 @@
             {% if n.url %}<a href="{{ n.url }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}
             {% if n.body %}<div class="cfx-muted" style="font-size:12px;">{{ n.body }}</div>{% endif %}
           </td>
+          <td class="cfx-muted">
+            {% if n.stage_key %}{{ n.stage_key }}{% else %}—{% endif %}
+            {% if n.unassigned %}<div><span class="cfx-badge cfx-badge--rejected">{% t "المرحلة غير مسندة لأحد" %}</span></div>{% endif %}
+          </td>
+          <td class="cfx-muted">
+            {% if n.department %}{{ n.department.department_name }}{% else %}{% if n.unassigned %}<span>{% t "لا توجد إدارة مسندة" %}</span>{% else %}—{% endif %}{% endif %}
+            {% if n.plant %}<div style="font-size:12px;">{{ n.plant.plant_name }}</div>{% endif %}
+          </td>
           <td class="cfx-muted">{{ n.created_at|date:"Y-m-d H:i" }}</td>
-          <td>{% if n.read_at %}<span class="cfx-muted">{% t "مقروء" %}</span>{% else %}<span class="cfx-badge cfx-badge--accepted">{% t "جديد" %}</span>{% endif %}</td>
+          <td>{% if n.mine_read_at %}<span class="cfx-muted">{% t "مقروء" %}</span>{% else %}<span class="cfx-badge cfx-badge--accepted">{% t "جديد" %}</span>{% endif %}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="4" class="cfx-emptycell">{% t "لا توجد إشعارات بعد." %}</td></tr>
+        <tr><td colspan="6" class="cfx-emptycell">{% t "لا توجد إشعارات بعد." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

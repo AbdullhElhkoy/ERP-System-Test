@@ -68,15 +68,16 @@ def ncr_list(request):
             disposition=(payload.get("disposition") or "").strip(),
             opened_by=request.user,
         )
-        from core.notify import notify
-        from core.models import Notification
+        from core.notify import notify_unassigned_stage, notify_stage_work
 
-        notify(
-            Notification.KIND_OUT_OF_LIMIT,
+        notify_stage_work(
+            "ncr",
             f"تقرير عدم مطابقة جديد {ncr.ncr_number}" + (f" على باتش {batch.batch_code}" if batch else ""),
             body=description[:200],
-            url="/quality/ncr/",
-            obj=batch or ncr,
+            obj=ncr,
+            plant=getattr(batch, "plant", None),
+            level="warning",
+            kind="out_of_limit",
         )
         return JsonResponse({"status": "ok", "ncr": ncr.ncr_number})
 

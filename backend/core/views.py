@@ -6,7 +6,7 @@ from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import render
 from django.utils.translation import get_language
 
-from .models import StagePhoto
+from .models import Notification, NotificationRecipient, StagePhoto
 
 KINDS = {
     "lot": ("factory", "productionbatch", "اللوط"),
@@ -19,6 +19,16 @@ KINDS = {
 
 def _t(ar, en=None):
     return ar if get_language() == "ar" else (en or ar)
+
+
+def _notify_record_owner(obj, kind, title, body="", author=None, fallback_url=""):
+    """إشعار أصحاب الخطوة الجاية على السجل — مش اللي كتب الرسالة ولا رفع الصورة."""
+    from .notify import notify, notify_next
+
+    note = notify_next(obj, title=title, body=body, kind=kind, exclude=author)
+    if note is not None:
+        return note
+    return notify(kind, title, body=body, url=fallback_url, obj=obj)
 
 
 def _resolve(kind, object_id):
@@ -46,12 +56,19 @@ def photo_gallery(request):
         image = request.FILES.get("image")
         if not image:
             return HttpResponseBadRequest(_t("اختر صورة", "Choose an image"))
-        StagePhoto.objects.create(
+        photo = StagePhoto.objects.create(
             stage=request.POST.get("stage") or StagePhoto.STAGE_OTHER,
             image=image,
             caption=(request.POST.get("caption") or "").strip()[:200],
             content_object=obj,
             uploaded_by=request.user if request.user.is_authenticated else None,
+        )
+        _notify_record_owner(
+            obj,
+            Notification.KIND_MESSAGE,
+            _t("صورة جديدة على ", "New photo on ") + str(obj),
+            body=(photo.caption or photo.get_stage_display() or "")[:200],
+            author=request.user,
         )
         # رجوع لنفس الصفحة بعد الرفع
         from django.shortcuts import redirect
@@ -76,21 +93,29 @@ def photo_gallery(request):
 
 @staff_member_required
 def notifications_page(request):
-    from django.utils import timezone
-
-    from .models import Notification
 
     if request.method == "POST":
-        Notification.unread_for(request.user).update(read_at=timezone.now())
+        Notification.mark_all_read(request.user)
         from django.shortcuts import redirect
         return redirect(request.path)
 
-    qs = Notification.for_user(request.user)[:200]
+    qs = list(
+        Notification.for_user(request.user)
+        .select_related("department", "plant")[:200]
+    )
+    read_ids = set(
+        NotificationRecipient.objects.filter(
+            user=request.user, read_at__isnull=False, notification__in=qs,
+        ).values_list("notification_id", flat=True)
+    )
+    for note in qs:
+        note.mine_read_at = note.created_at if note.pk in read_ids else None
     context = {
         **admin.site.each_context(request),
         "title": _t("الإشعارات", "Notifications"),
         "notifications": qs,
         "unread_count": Notification.unread_for(request.user).count(),
+        "sees_everything": Notification.sees_everything(request.user),
     }
     return render(request, "core/notifications.html", context)
 
@@ -113,12 +138,13 @@ def work_messages(request):
         message = WorkMessage.objects.create(
             body=body, content_object=obj, author=request.user if request.user.is_authenticated else None,
         )
-        notify(
+        _notify_record_owner(
+            obj,
             Notification.KIND_MESSAGE,
             _t("رسالة جديدة على ", "New message on ") + str(obj),
             body=body[:200],
-            url=f"/messages/?kind={request.POST.get('kind')}&id={request.POST.get('id')}",
-            obj=obj,
+            author=request.user,
+            fallback_url=f"/messages/?kind={request.POST.get('kind')}&id={request.POST.get('id')}",
         )
         from django.shortcuts import redirect
         return redirect(f"{request.path}?kind={request.POST.get('kind')}&id={request.POST.get('id')}")

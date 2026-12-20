@@ -11,7 +11,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.utils.translation import get_language
 
-from core.notify import notify, notify_stage
+from core.notify import notify, notify_stage, notify_stage_work
 from finished_products.models import Product
 
 from .models import (
@@ -156,12 +156,12 @@ def _approve(request, payload):
     except IntegrityError:
         return JsonResponse({"status": "error", "message": _t("اللوط ده اتعمله باتش خلاص", "This lot already has a batch")}, status=400)
 
-    notify_stage(
-        batch,
+    notify_stage_work(
+        "allocation",
         f"باتش جودة جديد {batch.batch_code} — {batch.quantity_tons} طن من اللوط {lot.pk}",
         body="الباتش معتمد وجاهز للتخصيص لطلبية." if batch.status == QualityBatch.STATUS_APPROVED else "الباتش موقوف.",
-        url="/orders/batch-allocation/",
         obj=batch,
+        plant=batch.plant,
     )
     return JsonResponse({"status": "ok", "batch_code": batch.batch_code, "batch_id": batch.pk})
 
