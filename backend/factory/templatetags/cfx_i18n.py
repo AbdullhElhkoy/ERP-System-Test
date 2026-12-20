@@ -195,6 +195,108 @@ def _card_url(name):
         return ""
 
 
+# الشاشات كلها في صفحة واحدة: مربعات صغيرة، والاسم جواها.
+# (المجموعة، اسمها عربي/إنجليزي، [(أيقونة، الاسم العربي، الاسم الإنجليزي، اسم الرابط، وسائط الرابط)])
+HOME_TILES = [
+    ("warehouse", "المخزن والمراحل", "Store and stages", [
+        ("box", "وصول شاحنة", "Truck arrival", "warehousing:delivery_entry"),
+        ("warehouse", "الاستلام", "Receive", "warehousing:store_intake"),
+        ("flask", "سحب العينة", "Sample", "warehousing:analysis1_entry"),
+        ("shield", "قرار الجودة", "QC decision", "warehousing:deliveries_data"),
+        ("sliders", "قسيمة الميزان", "Weighbridge", "warehousing:weighbridge_data"),
+        ("warehouse", "بعد الوزن", "After weighing", "warehousing:weighing_entry"),
+        ("box", "الصرف", "Issue", "warehousing:issue_entry"),
+    ]),
+    ("factory", "المصنع", "Factory", [
+        ("factory", "الإنتاج", "Production", "factory:production_hub"),
+        ("box", "استلام الخام", "Raw receipt", "factory:plant_receipt"),
+        ("flask", "التفاعل", "Reaction", "factory:reaction_entry"),
+        ("box", "المنتج", "Product", "factory:product_entry"),
+        ("box", "التعبئة", "Packing", "factory:packing_entry"),
+        ("clipboard", "باتشات الجودة", "Quality batches", "factory:quality_batches"),
+        ("clipboard", "قواعد العينات", "Sampling rules", "factory:sampling_rules"),
+    ]),
+    ("lab", "المعمل والجودة", "Lab and quality", [
+        ("flask", "سحب العينات", "Sampling", "lab:lab_sampling"),
+        ("shield", "قرارات الجودة", "Decisions", "quality_control:quality_decisions"),
+        ("clipboard", "عدم المطابقة", "NCR", "quality_control:ncr_list"),
+        ("chart", "تقارير الجودة", "Quality reports", "quality_control:quality_report"),
+    ]),
+    ("orders", "الطلبات والتحميل", "Orders and loading", [
+        ("cart", "طلبيات البيع", "Sales orders", "orders:sales_orders"),
+        ("cart", "طلبيات التصدير", "Export orders", "orders:export_orders"),
+        ("box", "تخصيص الباتشات", "Allocation", "orders:batch_allocation"),
+        ("clipboard", "التحضير", "Preparation", "orders:shipment_preparation"),
+        ("cart", "التحميل", "Loading", "orders:shipment_loading"),
+        ("clipboard", "المستندات", "Documents", "orders:shipment_documents"),
+        ("chart", "تقارير التحميل", "Loading reports", "orders:shipping_report"),
+    ]),
+    ("stores", "المخازن", "Stores", [
+        ("warehouse", "المخازن", "Warehouses", "warehousing:warehousing_hub"),
+        ("box", "المواد الخام", "Raw materials", "warehousing:raw_materials_hub"),
+        ("box", "مخزون الخام", "Raw stock", "warehousing:raw_materials_stock"),
+        ("box", "مواد التعبئة", "Packaging", "warehousing:packaging_materials"),
+        ("wrench", "قطع الغيار", "Spare parts", "warehousing:spare_parts"),
+        ("box", "المنتج النهائي", "Final products", "warehousing:final_product"),
+        ("chart", "تقارير المخزن", "Store reports", "warehousing:deliveries_reports"),
+    ]),
+    ("boards", "اللوحات والتقارير", "Dashboards and reports", [
+        ("chart", "لوحات الإدارات", "Departments", "analytics:departments"),
+        ("warehouse", "لوحة المخزن", "Store board", "analytics:department", ["store"]),
+        ("sliders", "لوحة الميزان", "Weighbridge board", "analytics:department", ["scale"]),
+        ("flask", "لوحة المعمل", "Lab board", "analytics:department", ["lab"]),
+        ("shield", "لوحة الجودة", "Quality board", "analytics:department", ["quality"]),
+        ("factory", "لوحة الإنتاج", "Production board", "analytics:department", ["production"]),
+        ("cart", "لوحة التحميل", "Loading board", "analytics:department", ["loading"]),
+        ("chart", "مقارنة المصانع", "Plant comparison", "analytics:cross_plant"),
+        ("chart", "تقارير الإنتاج", "Production reports", "factory:production_report"),
+        ("pie", "نظرة عامة", "Overview", "analytics:dashboard"),
+    ]),
+    ("settings", "الإعدادات", "Settings", [
+        ("users", "الهيكل التنظيمي", "Org tree", "org_tree"),
+        ("building", "المصانع", "Plants", "admin:plants_plant_changelist"),
+        ("users", "المستخدمون", "Users", "admin:auth_user_changelist"),
+        ("key", "الأذونات", "Permissions", "admin:app_list", ["custom_permissions"]),
+        ("gear", "إعدادات المخازن", "Store settings", "warehousing:warehousing_settings"),
+        ("monitor", "الإشعارات", "Notifications", "core:notifications"),
+        ("lines", "الصور", "Photos", "core:photo_gallery"),
+        ("help", "المساعدة", "Help", "help"),
+    ]),
+]
+
+
+@register.simple_tag(name="home_tiles")
+def home_tiles():
+    """مجموعات المربعات: كل شاشة في مربع، والاسم جواه."""
+    from django.urls import NoReverseMatch, reverse
+
+    arabic = get_language() == "ar"
+    groups = []
+    for key, ar_name, en_name, items in HOME_TILES:
+        tiles = []
+        for item in items:
+            icon, ar_label, en_label, url_name = item[:4]
+            args = item[4] if len(item) > 4 else []
+            try:
+                url = reverse(url_name, args=args)
+            except NoReverseMatch:
+                continue
+            tiles.append({
+                "icon": icon,
+                "label": ar_label if arabic else en_label,
+                "alt": en_label if arabic else ar_label,
+                "url": url,
+            })
+        if tiles:
+            groups.append({
+                "key": key,
+                "name": ar_name if arabic else en_name,
+                "tiles": tiles,
+                "count": len(tiles),
+            })
+    return groups
+
+
 @register.simple_tag(name="home_cards")
 def home_cards():
     """Module cards for the admin home, labels resolved for the active language."""

@@ -6,110 +6,48 @@
 {% block bodyclass %}cfx-home-page{% endblock %}
 
 {% block content %}
-{% home_cards as cards %}
-{% home_stats as stats %}
-<div class="cfx-page cfx-home">
+{% home_tiles as groups %}
+<div class="cfx-page cfx-home cfx-home--tiles">
 
-  <section class="cfx-hero">
-    <div class="cfx-hero__panel">
-      <span class="cfx-hero__leaf cfx-hero__leaf--a" aria-hidden="true"></span>
-      <span class="cfx-hero__leaf cfx-hero__leaf--b" aria-hidden="true"></span>
-      <div class="cfx-hero__copy">
-        <p class="cfx-hero__eyebrow">{% if LANGUAGE_CODE == "ar" %}مرحباً بك في{% else %}Welcome to{% endif %}</p>
-        <h1 class="cfx-hero__title">{{ product_name }}</h1>
-        <span class="cfx-hero__rule" aria-hidden="true"></span>
-        <p class="cfx-hero__sub">{% if LANGUAGE_CODE == "ar" %}إدارة أكثر .. لمستقبل أكثر إنتاجية{% else %}More control .. a more productive future{% endif %}</p>
-      </div>
+  <div class="cfx-homebar">
+    <h1 class="cfx-homebar__title">{{ product_name }}</h1>
+    <p class="cfx-homebar__sub">{% if LANGUAGE_CODE == "ar" %}كل الشاشات في صفحة واحدة — اضغط المربع اللي تحتاجه{% else %}Every screen on one page — press the tile you need{% endif %}</p>
+  </div>
+
+  {% for g in groups %}
+  <section class="cfx-tilegroup" data-group="{{ g.key }}">
+    <h2 class="cfx-tilegroup__name">{{ g.name }}</h2>
+    <div class="cfx-tiles">
+      {% for t in g.tiles %}
+      <a class="cfx-tile" href="{{ t.url }}" data-name="{{ t.label }} {{ t.alt }}">
+        <span class="cfx-tile__icon">{% include "shell/appicon.html" with key=t.icon %}</span>
+        <span class="cfx-tile__label">{{ t.label }}</span>
+      </a>
+      {% endfor %}
     </div>
-    <div class="cfx-hero__photo" aria-hidden="true"></div>
   </section>
+  {% endfor %}
 
-  <div class="cfx-stats">
-    {% for s in stats %}
-    <div class="cfx-stat">
-      <span class="cfx-stat__body">
-        <span class="cfx-stat__value">{{ s.value }}</span>
-        <span class="cfx-stat__label">{{ s.label }}</span>
-      </span>
-      <span class="cfx-stat__divider" aria-hidden="true"></span>
-      <span class="cfx-stat__icon cfx-stat__icon--{{ s.tone }}">{% include "shell/appicon.html" with key=s.icon %}</span>
-    </div>
-    {% endfor %}
-  </div>
-
-  <div class="cfx-mods" id="cfx-mods">
-    {% for c in cards %}{% if c.primary %}
-      {% if c.soon %}
-      <div class="cfx-mod cfx-mod--soon" data-name="{{ c.name }} {{ c.alt }}">
-        <span class="cfx-mod__icon">{% include "shell/appicon.html" with key=c.icon %}</span>
-        <span class="cfx-mod__name">{{ c.name }}</span>
-        <span class="cfx-mod__desc">{{ c.desc }}</span>
-        <span class="cfx-mod__soon">{% if LANGUAGE_CODE == "ar" %}قريباً{% else %}Coming soon{% endif %}</span>
-      </div>
-      {% else %}
-      <a class="cfx-mod" href="{{ c.url }}" data-name="{{ c.name }} {{ c.alt }}">
-        <span class="cfx-mod__icon">{% include "shell/appicon.html" with key=c.icon %}</span>
-        <span class="cfx-mod__name">{{ c.name }}</span>
-        <span class="cfx-mod__desc">{{ c.desc }}</span>
-        <span class="cfx-mod__go" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg>
-        </span>
-      </a>
-      {% endif %}
-    {% endif %}{% endfor %}
-  </div>
-
-  <button type="button" class="cfx-more" id="cfx-more" aria-expanded="false" aria-controls="cfx-mods-more">
-    <span>{% if LANGUAGE_CODE == "ar" %}كل الأدوات{% else %}All tools{% endif %}</span>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-  </button>
-
-  <div class="cfx-mods cfx-mods--more" id="cfx-mods-more" hidden>
-    {% for c in cards %}{% if not c.primary %}
-      {% if c.soon %}
-      <div class="cfx-mod cfx-mod--soon" data-name="{{ c.name }} {{ c.alt }}">
-        <span class="cfx-mod__icon">{% include "shell/appicon.html" with key=c.icon %}</span>
-        <span class="cfx-mod__name">{{ c.name }}</span>
-        <span class="cfx-mod__desc">{{ c.desc }}</span>
-        <span class="cfx-mod__soon">{% if LANGUAGE_CODE == "ar" %}قريباً{% else %}Coming soon{% endif %}</span>
-      </div>
-      {% else %}
-      <a class="cfx-mod" href="{{ c.url }}" data-name="{{ c.name }} {{ c.alt }}">
-        <span class="cfx-mod__icon">{% include "shell/appicon.html" with key=c.icon %}</span>
-        <span class="cfx-mod__name">{{ c.name }}</span>
-        <span class="cfx-mod__desc">{{ c.desc }}</span>
-        <span class="cfx-mod__go" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg>
-        </span>
-      </a>
-      {% endif %}
-    {% endif %}{% endfor %}
-  </div>
-  <p class="cfx-mods__empty" id="cfx-mods-empty" hidden>{% if LANGUAGE_CODE == "ar" %}لا توجد نتائج مطابقة{% else %}No matching modules{% endif %}</p>
+  <p class="cfx-mods__empty" id="cfx-mods-empty" hidden>{% if LANGUAGE_CODE == "ar" %}لا توجد نتائج مطابقة{% else %}No matching screens{% endif %}</p>
 </div>
 {% endblock %}
 
 {% block extrahead %}{{ block.super }}
 <script>
 document.addEventListener("DOMContentLoaded", function(){
-  var q = document.getElementById("cfx-q"), grid = document.getElementById("cfx-mods"),
-      empty = document.getElementById("cfx-mods-empty");
-  if(!q || !grid) return;
-  var more = document.getElementById("cfx-more"), moreGrid = document.getElementById("cfx-mods-more");
-  if(more && moreGrid){
-    more.addEventListener("click", function(){
-      var open = moreGrid.hidden;
-      moreGrid.hidden = !open;
-      more.setAttribute("aria-expanded", open ? "true" : "false");
-      more.classList.toggle("is-open", open);
-    });
-  }
-  var cards = Array.prototype.slice.call(document.querySelectorAll(".cfx-mod"));
+  var q = document.getElementById("cfx-q"), empty = document.getElementById("cfx-mods-empty");
+  if(!q) return;
+  var tiles = Array.prototype.slice.call(document.querySelectorAll(".cfx-tile"));
+  var groups = Array.prototype.slice.call(document.querySelectorAll(".cfx-tilegroup"));
   function apply(v){
     var needle = (v || "").trim().toLowerCase(), shown = 0;
-    cards.forEach(function(c){
-      var hit = !needle || (c.getAttribute("data-name") || "").toLowerCase().indexOf(needle) > -1;
-      c.hidden = !hit; if(hit) shown++;
+    tiles.forEach(function(t){
+      var hit = !needle || (t.getAttribute("data-name") || "").toLowerCase().indexOf(needle) > -1;
+      t.hidden = !hit; if(hit) shown++;
+    });
+    groups.forEach(function(g){
+      var any = Array.prototype.some.call(g.querySelectorAll(".cfx-tile"), function(t){ return !t.hidden; });
+      g.hidden = !any;
     });
     if(empty) empty.hidden = shown > 0;
   }
