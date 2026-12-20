@@ -1141,3 +1141,15 @@ body{position:relative;}
 .cfx-filters__row .cfx-field{flex:0 0 auto;}
 .cfx-filters__row .cfx-field select{width:200px !important;min-width:200px !important;}
 .cfx-filters__row .cfx-field input[type="date"]{width:170px !important;min-width:170px !important;}
+
+/* a screen that belongs to one section hangs under it, indented */
+.cfx-rail__sub--child{
+  padding-inline-start:26px !important;font-size:12.5px;
+  position:relative;
+}
+.cfx-rail__sub--child::before{
+  content:"";position:absolute;inset-inline-start:14px;inset-block-start:50%;
+  inline-size:6px;block-size:6px;border-radius:999px;background:currentColor;opacity:.45;
+  transform:translateY(-50%);
+}
+.cfx-rail__sub--child.is-active::before{opacity:1;}

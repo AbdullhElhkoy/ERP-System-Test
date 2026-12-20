@@ -18,7 +18,7 @@
     </a>
 
     {% for app in available_apps %}
-    <section class="cfx-rail__grp" data-open="{% for m in app.models %}{% if m.admin_url and request.path == m.admin_url %}1{% endif %}{% endfor %}">
+    <section class="cfx-rail__grp" data-open="{% for m in app.models %}{% if m.admin_url and request.path == m.admin_url %}1{% endif %}{% endfor %}{% if request.path == '/analytics/stock-issues/' %}1{% endif %}">
       <button type="button" class="cfx-rail__grphead" aria-expanded="false" aria-controls="cfx-grp-{{ forloop.counter }}">
         <span class="cfx-rail__icon">{% include "shell/appicon.html" with key=app.app_label|app_icon %}</span>
         <span class="cfx-rail__grpname">{{ app.name|ar }}</span>
@@ -31,6 +31,9 @@
         <li>
           {% if m.admin_url %}
           <a class="cfx-rail__sub{% if request.path == m.admin_url %} is-active{% endif %}" href="{{ m.admin_url }}">{{ m.name|ar }}</a>
+          {% if m.object_name == "RawMaterials" %}
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/analytics/stock-issues/' %} is-active{% endif %}" href="{% url 'analytics:stock_issues' %}">{% if CUR_LANG == "ar" %}تحليل صرف مخزون المواد الخام{% else %}Raw material issue analysis{% endif %}</a>
+          {% endif %}
           {% else %}
           <span class="cfx-rail__sub cfx-rail__sub--flat">{{ m.name|ar }}</span>
           {% endif %}

@@ -1,7 +1,7 @@
 {% extends "shell/base.html" %}
 {% load i18n cfx_i18n %}
 
-{% block title %}تحليل صرف المخزون | ChemFlow ERP{% endblock %}
+{% block title %}تحليل صرف مخزون المواد الخام | ChemFlow ERP{% endblock %}
 {% block content_title %}{% endblock %}
 {% block breadcrumbs %}{% endblock %}
 
@@ -11,11 +11,13 @@
     <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
       <a href="{% url 'admin:index' %}">الرئيسية</a>
       <span aria-hidden="true">›</span>
-      <span>تحليل صرف المخزون</span>
+      <a href="{% url 'warehousing:raw_materials_hub' %}">المواد الخام</a>
+      <span aria-hidden="true">›</span>
+      <span>تحليل صرف مخزون المواد الخام</span>
     </nav>
     <div class="cf-hero__row">
       <div>
-        <h1 class="cf-hero__title">تحليل صرف المخزون</h1>
+        <h1 class="cf-hero__title">تحليل صرف مخزون المواد الخام</h1>
         {% include "shell/pageaction.html" %}
         <p class="cf-hero__sub">
           من {{ date_from|date:"Y-m-d" }} إلى {{ date_to|date:"Y-m-d" }} — إجمالي المصروف

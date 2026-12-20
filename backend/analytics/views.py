@@ -164,7 +164,7 @@ def stock_issue_analysis(request):
     context = django_admin.site.each_context(request)
     context.update(
         {
-            "title": "تحليل صرف المخزون",
+            "title": "تحليل صرف مخزون المواد الخام",
             "plants": Plant.objects.order_by("plant_name"),
             "materials": list(materials),
             "selected_plant": plant.pk if plant else "",
