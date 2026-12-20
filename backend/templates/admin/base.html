@@ -3,7 +3,9 @@
 
 {% block title %}{% if title %}{{ title }} | {% endif %}ChemFlow ERP{% endblock %}
 
-{% block extrastyle %}
+{% block extrastyle %}{% endblock %}
+
+{% block responsive %}{{ block.super }}
 <link rel="stylesheet" href="{% static 'design/chemflow.css' %}">
 <link rel="stylesheet" href="{% static 'design/shell.css' %}">
 {% endblock %}

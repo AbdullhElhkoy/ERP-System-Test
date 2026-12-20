@@ -901,3 +901,9 @@ msgstr "لوحة التحكم"
 
 msgid "Models in the %(name)s application"
 msgstr "النماذج في تطبيق %(name)s"
+
+msgid "Show counts"
+msgstr "إظهار الأعداد"
+
+msgid "Overview"
+msgstr "نظرة عامة"

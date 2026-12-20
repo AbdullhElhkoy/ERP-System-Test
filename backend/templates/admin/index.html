@@ -1,2 +1,30 @@
-{% extends "admin/index.html" %}
-{% block nav-sidebar %}{% include "shell/nav.html" %}{% endblock %}
+{% extends "admin/base.html" %}
+{% load i18n cfx_i18n %}
+
+{% block title %}{% translate "Site administration" %} | ChemFlow ERP{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <div class="cfx-pagehead">
+    <div>
+      <p class="cf-eyebrow">{% translate "Overview" %}</p>
+      <h1 class="cf-h2">{{ title|ar }}</h1>
+    </div>
+  </div>
+  <div class="cfx-appgrid">
+    {% for app in app_list %}
+    <section class="cfx-appcard">
+      <h2 class="cfx-appcard__title">{{ app.name|ar }}</h2>
+      <ul class="cfx-appcard__list">
+        {% for model in app.models %}
+          {% if model.admin_url %}
+          <li><a href="{{ model.admin_url }}">{{ model.name|ar }}</a></li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

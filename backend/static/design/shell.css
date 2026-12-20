@@ -132,3 +132,37 @@ body{background:var(--canvas);}
 #changelist-filter{background:var(--surface);border-radius:var(--r-md);padding:var(--s-3);}
 #changelist-filter h3{font-size:12px;color:var(--muted);}
 #changelist .paginator{background:transparent !important;}
+
+/* admin index: app cards instead of Django's module tables */
+.cfx-appgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--s-4);}
+.cfx-appcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:var(--s-4);}
+.cfx-appcard__title{margin:0 0 var(--s-2);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);}
+.cfx-appcard__list{list-style:none;margin:0;padding:0;}
+.cfx-appcard__list li{margin:0;}
+.cfx-appcard__list a{display:block;padding:6px 8px;border-radius:var(--r-sm);color:var(--ink);font-size:13.5px;text-decoration:none;}
+.cfx-appcard__list a:hover{background:var(--surface-2);color:var(--accent-ink);}
+
+/* changelist: filters column tidy, aligned with the results */
+#changelist{display:flex;gap:var(--s-4);align-items:flex-start;}
+#changelist .results{flex:1 1 auto;min-inline-size:0;}
+#changelist-filter{flex:0 0 240px;inline-size:240px;margin:0 !important;align-self:flex-start;}
+#changelist-filter h2{margin-block-start:0;}
+@media (max-width:1000px){#changelist{display:block;}#changelist-filter{inline-size:auto;flex:1 1 auto;margin-block-start:var(--s-4) !important;}}
+@media (max-width:760px){.cfx-appgrid{grid-template-columns:1fr;gap:var(--s-3);}}
+
+#content.colMS{margin:0 !important;}
+.cfx-appcard__list{list-style:none !important;}
+.cfx-appcard__list li{list-style:none !important;}
+.cfx-page{max-inline-size:none !important;}
+
+/* decisive layout override: admin's own float/margin rules must not shift the shell */
+html,body{margin:0;padding:0;}
+#container{display:flex;flex-direction:column;width:100% !important;min-width:0 !important;margin:0 !important;padding:0 !important;float:none !important;}
+#container > .main{display:flex;width:100% !important;margin:0 !important;padding:0 !important;align-items:flex-start;}
+.main > .cfx-side{order:1;flex:0 0 248px;}
+.main > .content{order:2;flex:1 1 auto;min-width:0;width:auto !important;max-width:100%;padding:var(--s-5) var(--s-6) !important;float:none !important;margin:0 !important;}
+#content,.dashboard #content,#content.colMS{float:none !important;margin:0 !important;padding:0 !important;width:100% !important;max-width:100% !important;min-width:0 !important;}
+.cfx-top{width:100%;box-sizing:border-box;}
+.main > .content{flex:1 1 0 !important;width:0 !important;min-width:0 !important;}
+.cfx-page,.cfx-appgrid{max-width:100%;}
+.cfx-appgrid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));}

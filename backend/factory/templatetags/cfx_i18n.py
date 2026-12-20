@@ -24,7 +24,7 @@ AR = {
     "Org positions": "الوظائف التنظيمية", "Roles": "الأدوار", "Quality decisions": "قرارات الجودة",
     "Quality grades": "درجات الجودة", "Raw Materials": "المواد الخام", "Spare Parts": "قطع الغيار",
     "Final Products": "المنتجات النهائية", "Packaging Materials": "مواد التعبئة والتغليف",
-    "New Factory": "مصنع جديد", "Authentication and Authorization": "المصادقة والتفويض",
+    "New Factory": "مصنع جديد", "Site administration": "إدارة الموقع", "Overview": "نظرة عامة", "Show counts": "إظهار الأعداد", "Authentication and Authorization": "المصادقة والتفويض",
 }
 
 
