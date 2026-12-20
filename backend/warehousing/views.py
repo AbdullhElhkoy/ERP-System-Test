@@ -299,6 +299,9 @@ def weighbridge_data(request):
             weighed_by=(payload.get("weighed_by") or str(request.user))[:100],
             notes=payload.get("notes") or "",
         )
+        if delivery is not None:
+            delivery.status = RawMaterialDelivery.STATUS_WEIGHED
+            delivery.save(update_fields=["status"])
         return JsonResponse({"status": "ok"})
 
     tickets = WeighbridgeTicket.objects.select_related("material").order_by("-weighed_at")[:300]
@@ -502,6 +505,11 @@ def deliveries_data(request):
     """List of previous deliveries — warehouse-level (same layout as Factory data page)."""
     deliveries = (
         RawMaterialDelivery.objects.select_related("material", "supplier", "storage")
+        .filter(status__in=[
+            RawMaterialDelivery.STATUS_SAMPLED,
+            RawMaterialDelivery.STATUS_DECIDED,
+            RawMaterialDelivery.STATUS_WEIGHED,
+        ])
         .order_by("-arrived_at")
     )
     context = _admin_context(
@@ -574,9 +582,9 @@ def deliveries_analysis(request):
 @stage_required("lab")
 @staff_member_required
 def analysis1_entry(request):
-    """تحليل أولي — قبل الوزن. المستخدم يدخل رقم الشاحنة ويشوف بيانات الشحنة."""
+    """تحليل أولي — الشاحنات التي وصلت وتنتظر العينة (لا تظهر قبل وصولها)."""
     deliveries = RawMaterialDelivery.objects.filter(
-        decision=RawMaterialDelivery.DECISION_ACCEPTED
+        status=RawMaterialDelivery.STATUS_ARRIVED
     ).select_related("material", "supplier", "storage").order_by("-arrived_at")
 
     if request.method == "POST":
@@ -711,7 +719,7 @@ def weighing_entry(request):
     الوزن جزء من الاستلام، فالمخزون على مستوى المخزن وليس المصنع.
     """
     deliveries = RawMaterialDelivery.objects.filter(
-        decision=RawMaterialDelivery.DECISION_ACCEPTED
+        status=RawMaterialDelivery.STATUS_WEIGHED
     ).select_related("material", "storage").order_by("-arrived_at")
 
     if request.method == "POST":

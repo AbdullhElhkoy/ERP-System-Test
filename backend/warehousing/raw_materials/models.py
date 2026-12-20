@@ -117,10 +117,12 @@ class RawMaterialDelivery(models.Model):
     STATUS_ARRIVED = "arrived"
     STATUS_SAMPLED = "sampled"
     STATUS_DECIDED = "decided"
+    STATUS_WEIGHED = "weighed"
     STATUS_CHOICES = [
         (STATUS_ARRIVED, "وصلت"),
         (STATUS_SAMPLED, "اتعملها عينة"),
         (STATUS_DECIDED, "اتقرر"),
+        (STATUS_WEIGHED, "اتوزنت"),
     ]
 
     DECISION_CHOICES = [
