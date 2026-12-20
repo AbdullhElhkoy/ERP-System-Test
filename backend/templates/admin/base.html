@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% load i18n static %}
+{% load i18n static cfx_i18n %}
 
 {% block title %}{% if title %}{{ title }} | {% endif %}ChemFlow ERP{% endblock %}
 
@@ -14,39 +14,57 @@
 
 {% block header %}
 {% get_current_language as CUR_LANG %}
-<header class="cfx-top">
-  <button type="button" class="cfx-burger" id="cfx-burger" aria-controls="cfx-side" aria-expanded="false" aria-label="{% translate 'Menu' %}">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+{% pending_decisions as pending %}
+{% user_role user as role_name %}
+<header class="cfx-topbar">
+  <button type="button" class="cfx-topbar__burger" id="cfx-mob-burger" aria-label="{% translate 'Menu' %}" aria-expanded="false" aria-controls="cfx-rail">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
   </button>
-  <a class="cfx-brand" href="{% url 'admin:index' %}">
+
+  <a class="cfx-topbar__brand" href="{% url 'admin:index' %}" aria-label="{{ brand.name|default:'ChemFlow ERP' }}">
     {% if brand.logo_wide_url %}
-    <img class="cfx-brand__logo" src="{{ brand.logo_wide_url }}" alt="{{ brand.name }}" height="28">
-    <span class="cfx-brand__name">{{ brand.name }}</span>
+    <img class="cfx-topbar__logo" src="{{ brand.logo_wide_url }}" alt="{{ brand.name }}">
     {% else %}
-    <span class="cfx-brand__mark" aria-hidden="true">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V8l7-4 7 4v12"/><path d="M9 20v-6h6v6"/></svg>
+    <span class="cfx-topbar__brandmark" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M5 20V8l7-4 7 4v12"/><path d="M9 20v-6h6v6"/></svg>
     </span>
-    <span class="cfx-brand__name">{% if brand.name %}{{ brand.name }}{% else %}ChemFlow <span>ERP</span>{% endif %}</span>
+    <span class="cfx-topbar__brandname">{% if brand.name %}{{ brand.name }}{% else %}ChemFlow <span>ERP</span>{% endif %}</span>
     {% endif %}
   </a>
 
-  <form class="cfx-search" method="get" action="{% url 'admin:index' %}" role="search">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
-    <input type="search" id="cfx-q" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{% if LANGUAGE_CODE == 'ar' %}ابحث في النظام...{% else %}Search the system...{% endif %}" aria-label="{% translate 'Search' %}">
+  <span class="cfx-topbar__sep" aria-hidden="true"></span>
+
+  <form class="cfx-topbar__search" method="get" action="{% url 'admin:index' %}" role="search">
+    <button type="submit" class="cfx-topbar__searchbtn" aria-label="{% translate 'Search' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+    </button>
+    <input type="search" id="cfx-q" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{% if CUR_LANG == 'ar' %}البحث في النظام...{% else %}Search the system...{% endif %}" aria-label="{% translate 'Search' %}">
   </form>
 
-  <div class="cfx-top__end">
-    <form class="admin-lang" method="post" action="{% url 'set_language' %}">
+  <div class="cfx-topbar__end">
+    <form class="cfx-lang" method="post" action="{% url 'set_language' %}">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button type="submit" name="language" value="en" aria-pressed="{% if CUR_LANG == 'en' %}true{% else %}false{% endif %}">EN</button>
       <button type="submit" name="language" value="ar" aria-pressed="{% if CUR_LANG == 'ar' %}true{% else %}false{% endif %}">عربي</button>
+      <button type="submit" name="language" value="en" aria-pressed="{% if CUR_LANG == 'en' %}true{% else %}false{% endif %}">EN</button>
     </form>
-    <span class="cfx-user" title="{{ user.get_full_name|default:user.username }}">{{ user.get_short_name|default:user.username|slice:":2"|upper }}</span>
-    <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
-      {% csrf_token %}
-      <button type="submit" class="cfx-logout">{% translate 'Log out' %}</button>
-    </form>
+
+    <a class="cfx-bell" href="{% url 'admin:lab_sample_changelist' %}?status__exact=ready_for_decision" title="{% if CUR_LANG == 'ar' %}عينات في انتظار قرار الجودة{% else %}Samples awaiting a quality decision{% endif %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15z"/><path d="M10 21h4"/></svg>
+      {% if pending %}<span class="cfx-bell__count">{{ pending }}</span>{% endif %}
+    </a>
+
+    <span class="cfx-topbar__sep cfx-topbar__sep--end" aria-hidden="true"></span>
+
+    <div class="cfx-userchip">
+      <span class="cfx-avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg>
+      </span>
+      <span class="cfx-userchip__text">
+        <span class="cfx-userchip__name">{{ user.get_full_name|default:user.username }}</span>
+        {% if role_name %}<span class="cfx-userchip__role">{{ role_name }}</span>{% endif %}
+      </span>
+    </div>
   </div>
 </header>
 {% endblock %}

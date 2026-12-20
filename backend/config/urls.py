@@ -19,6 +19,7 @@ urlpatterns = [
     path('', config_views.home, name='home'),
     path('i18n/', include('django.conf.urls.i18n')),
     path('i18n/language/', config_views.language_settings, name='language_settings'),
+    path('help/', config_views.help_page, name='help'),
     path('admin/', admin.site.urls),
     path('warehousing/', include('warehousing.urls')),
     path('factory/', include('factory.urls')),

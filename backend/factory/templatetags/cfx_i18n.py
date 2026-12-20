@@ -20,7 +20,7 @@ AR = {
     "Sample test results": "نتائج اختبارات العينات", "Samples": "العينات", "Customers": "العملاء",
     "Order movements": "حركات الطلبات", "Order plant allocation change logs": "سجل تغييرات تخصيص المصانع",
     "Order plant allocations": "تخصيص الطلبات للمصانع", "Quotations": "عروض الأسعار",
-    "Sales orders": "أوامر البيع", "Sales price lists": "قوائم أسعار البيع", "Departments": "الأقسام",
+    "Sales orders": "أوامر البيع", "Sales price lists": "قوائم أسعار البيع", "Departments": "الأقسام", "Organisation structure": "الهيكل التنظيمي",
     "Org positions": "الوظائف التنظيمية", "Roles": "الأدوار", "Quality decisions": "قرارات الجودة", "Product physical tests": "التحاليل الفيزيائية", "Tank": "تنك", "Tanks": "التناكات", "Tank samples": "عينات التناكات", "Tank sample results": "نتائج عينات التناكات", "Tank sample": "عينة تنك", "Tank sample result": "نتيجة عينة تنك", "Material form": "شكل خامة", "Material forms": "أشكال الخامات", "Product physical test": "تحليل فيزيائي",
     "Quality grades": "درجات الجودة", "Raw Materials": "المواد الخام", "Spare Parts": "قطع الغيار",
     "Final Products": "المنتجات النهائية", "Packaging Materials": "مواد التعبئة والتغليف",
@@ -314,3 +314,166 @@ def t(value):
     if get_language() == "ar":
         return value
     return PROD_EN.get(str(value), str(value))
+
+
+# ---------------------------------------------------------------- app rail (2026-12 shell)
+# The rail is the primary navigation of the new shell: one entry per working area,
+# each opening a panel that lists the real screens of that area. Every model the
+# user can reach keeps its own link, so nothing is lost by the narrow rail.
+RAIL_GROUPS = [
+    ("plants", {"ar": "المصانع", "en": "Plants"}, "factory",
+     ["plants", "factory", "finished_products", "raw_materials", "packaging", "spare_parts"]),
+    ("lab", {"ar": "التحاليل", "en": "Analysis"}, "flask",
+     ["lab", "quality_control", "shared_definitions"]),
+    ("reports", {"ar": "التقارير", "en": "Reports"}, "chart",
+     ["analytics", "orders"]),
+    ("settings", {"ar": "الإعدادات", "en": "Settings"}, "gear",
+     ["user_account", "auth", "custom_permissions", "employees", "hr", "it"]),
+]
+RAIL_APP_SECTION = {
+    "raw_materials": {"ar": "المخازن — المواد الخام", "en": "Stores — raw materials"},
+    "packaging": {"ar": "المخازن — مواد التعبئة", "en": "Stores — packaging"},
+    "spare_parts": {"ar": "المخازن — قطع الغيار", "en": "Stores — spare parts"},
+    "factory": {"ar": "الإنتاج", "en": "Production"},
+    "finished_products": {"ar": "المنتجات النهائية", "en": "Finished products"},
+    "plants": {"ar": "المصانع والهيكل التنظيمي", "en": "Plants and organisation"},
+    "auth": {"ar": "المستخدمون والصلاحيات", "en": "Users and permissions"},
+    "analytics": {"ar": "لوحات التقارير", "en": "Report dashboards"},
+}
+
+
+@register.simple_tag(name="rail_groups")
+def rail_groups(available_apps, path):
+    """Rail entries + their panels, built from the apps the user may open."""
+    arabic = get_language() == "ar"
+    apps = {a["app_label"]: a for a in (available_apps or [])}
+    groups = []
+    for key, labels, icon, app_labels in RAIL_GROUPS:
+        sections, active = [], False
+        for label in app_labels:
+            app = apps.get(label)
+            if not app:
+                continue
+            links = []
+            for model in app.get("models", []):
+                url = model.get("admin_url")
+                if not url:
+                    continue
+                links.append({
+                    "name": model["name"] if not arabic else AR.get(model["name"], model["name"]),
+                    "url": url,
+                    "active": path.startswith(url),
+                })
+                if path.startswith(url):
+                    active = True
+            if not links:
+                continue
+            name = RAIL_APP_SECTION.get(label)
+            if name:
+                name = name["ar" if arabic else "en"]
+            else:
+                name = app["name"]
+                name = AR.get(name, name.replace("_", " ")) if arabic else name.replace("_", " ")
+            sections.append({"name": name, "models": links})
+        if key == "reports" and not sections:
+            continue
+        if key == "reports":
+            extra = []
+            for label, url_name in (
+                ("نظرة عامة", "analytics:dashboard"),
+                ("تقارير الإنتاج", "analytics:production"),
+                ("تقارير المخزون", "analytics:stock"),
+                ("تقارير الجودة", "analytics:quality"),
+                ("ضبط العملية (SPC)", "analytics:spc"),
+            ):
+                try:
+                    from django.urls import reverse
+                    extra.append({
+                        "name": label if arabic else {
+                            "نظرة عامة": "Overview",
+                            "تقارير الإنتاج": "Production reports",
+                            "تقارير المخزون": "Stock reports",
+                            "تقارير الجودة": "Quality reports",
+                            "ضبط العملية (SPC)": "Process control (SPC)",
+                        }[label],
+                        "url": reverse(url_name),
+                        "active": path == reverse(url_name),
+                    })
+                except Exception:
+                    pass
+            if extra:
+                sections.insert(0, {"name": "لوحات التقارير" if arabic else "Report dashboards", "models": extra})
+                if any(x["active"] for x in extra):
+                    active = True
+        groups.append({
+            "key": key,
+            "label": labels["ar" if arabic else "en"],
+            "icon": icon,
+            "sections": sections,
+            "active": active,
+        })
+    return groups
+
+
+@register.simple_tag(name="home_stats")
+def home_stats():
+    """The four headline numbers on the home page, read live from the database."""
+    from django.db.models import Sum
+    from lab.models import Sample
+    from plants.models import Plant
+    from quality_control.models import QualityDecision
+    from factory.models.production import PackingRecord
+
+    arabic = get_language() == "ar"
+    done = Sample.objects.filter(
+        status__in=["results_entered", "ready_for_decision", "decided"]
+    ).count()
+    plants = Plant.objects.count()
+    total_decisions = QualityDecision.objects.count()
+    accepted = QualityDecision.objects.filter(
+        final_decision__in=["conform", "conform_with_deduction"]
+    ).count()
+    if total_decisions:
+        quality = "%.1f%%" % (accepted * 100.0 / total_decisions)
+    else:
+        quality = "—"
+    packed = PackingRecord.objects.aggregate(total=Sum("weight_tons"))["total"] or 0
+    tons = "{:,.0f}".format(float(packed))
+
+    return [
+        {"key": "analyses", "tone": "green", "icon": "flask", "value": "{:,}".format(done),
+         "label": "التحاليل المكتملة" if arabic else "Completed analyses"},
+        {"key": "plants", "tone": "blue", "icon": "factory", "value": "{:,}".format(plants),
+         "label": "المصانع" if arabic else "Plants"},
+        {"key": "quality", "tone": "amber", "icon": "chart", "value": quality,
+         "label": "معدل الجودة" if arabic else "Quality rate"},
+        {"key": "tons", "tone": "solid", "icon": "check", "value": tons,
+         "label": "إجمالي الإنتاج (طن)" if arabic else "Total production (tons)"},
+    ]
+
+
+@register.simple_tag(name="pending_decisions")
+def pending_decisions():
+    """Bell badge: samples waiting for a quality decision."""
+    from lab.models import Sample
+    return Sample.objects.filter(status="ready_for_decision").count()
+
+
+@register.simple_tag(name="user_role")
+def user_role(user):
+    """The job title shown under the name in the top bar."""
+    if not user or not getattr(user, "is_authenticated", False):
+        return ""
+    try:
+        position = user.profile.org_position
+    except Exception:
+        position = None
+    if position and getattr(position, "role", None):
+        return str(position.role.role_name)
+    try:
+        group = user.groups.first()
+    except Exception:
+        group = None
+    if group:
+        return group.name
+    return "مستخدم" if get_language() == "ar" else "User"

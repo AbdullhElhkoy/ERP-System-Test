@@ -30,3 +30,14 @@ def language_settings(request):
     return render(request, 'language_settings.html', {
         'current_language': current,
     })
+
+
+def help_page(request):
+    """How the system is laid out: the same rail groups, plus the plant flow."""
+    from django.contrib import admin as _admin
+    from django.shortcuts import render
+    from factory.templatetags.cfx_i18n import rail_groups
+
+    context = _admin.site.each_context(request)
+    context["groups"] = rail_groups(context.get("available_apps"), request.path)
+    return render(request, "admin/help.html", context)

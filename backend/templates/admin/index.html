@@ -1,25 +1,41 @@
 {% extends "admin/base.html" %}
-{% load i18n cfx_i18n %}
+{% load i18n static cfx_i18n %}
 
 {% block title %}{% translate "Site administration" %} | ChemFlow ERP{% endblock %}
 {% block content_title %}{% endblock %}
 
 {% block content %}
 {% home_cards as cards %}
+{% home_stats as stats %}
 <div class="cfx-page cfx-home">
 
   <section class="cfx-hero">
-    <div class="cfx-hero__copy">
-      <p class="cfx-hero__eyebrow">{% if LANGUAGE_CODE == "ar" %}مرحباً بك في{% else %}Welcome to{% endif %}</p>
-      <h1 class="cfx-hero__title">ChemFlow ERP</h1>
-      <p class="cfx-hero__sub">{% if LANGUAGE_CODE == "ar" %}إدارة أذكى .. لمستقبل أكثر إنتاجية{% else %}Smarter operations for a more productive future{% endif %}</p>
+    <div class="cfx-hero__panel">
+      <span class="cfx-hero__leaf cfx-hero__leaf--a" aria-hidden="true"></span>
+      <span class="cfx-hero__leaf cfx-hero__leaf--b" aria-hidden="true"></span>
+      <div class="cfx-hero__copy">
+        {% if brand.logo_wide_url %}<img class="cfx-hero__logo" src="{{ brand.logo_wide_url }}" alt="{{ brand.name }}">{% endif %}
+        <p class="cfx-hero__eyebrow">{% if LANGUAGE_CODE == "ar" %}مرحباً بك في{% else %}Welcome to{% endif %}</p>
+        <h1 class="cfx-hero__title">ChemFlow ERP</h1>
+        <span class="cfx-hero__rule" aria-hidden="true"></span>
+        <p class="cfx-hero__sub">{% if LANGUAGE_CODE == "ar" %}إدارة أكثر .. لمستقبل أكثر إنتاجية{% else %}More control .. a more productive future{% endif %}</p>
+      </div>
     </div>
-    {% if brand.logo_wide_url %}
-    <div class="cfx-hero__brand">
-      <img class="cfx-hero__logo" src="{{ brand.logo_wide_url }}" alt="{{ brand.name|default:'ChemFlow ERP' }}">
-    </div>
-    {% endif %}
+    <div class="cfx-hero__photo" aria-hidden="true"></div>
   </section>
+
+  <div class="cfx-stats">
+    {% for s in stats %}
+    <div class="cfx-stat">
+      <span class="cfx-stat__body">
+        <span class="cfx-stat__value">{{ s.value }}</span>
+        <span class="cfx-stat__label">{{ s.label }}</span>
+      </span>
+      <span class="cfx-stat__divider" aria-hidden="true"></span>
+      <span class="cfx-stat__icon cfx-stat__icon--{{ s.tone }}">{% include "shell/appicon.html" with key=s.icon %}</span>
+    </div>
+    {% endfor %}
+  </div>
 
   <div class="cfx-mods" id="cfx-mods">
     {% for c in cards %}{% if c.primary %}

@@ -1,0 +1,47 @@
+{% extends "admin/base.html" %}
+{% load i18n cfx_i18n %}
+
+{% block title %}{% translate "Help" %} | ChemFlow ERP{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <h1 class="cfx-help__title">{% if LANGUAGE_CODE == "ar" %}كيف يعمل النظام{% else %}How the system works{% endif %}</h1>
+  <p class="cfx-help__lead">
+    {% if LANGUAGE_CODE == "ar" %}كل شاشة في النظام لها مكان واحد في الشريط الجانبي. اضغط على أي قسم ليظهر لك كل شاشاته.{% else %}Every screen sits under one entry in the rail. Open an entry to see all of its screens.{% endif %}
+  </p>
+
+  <div class="cfx-help__grid">
+    {% for g in groups %}
+    <section class="cfx-help__card">
+      <h2 class="cfx-help__head">{{ g.label }}</h2>
+      {% for sec in g.sections %}
+        {% if sec.name %}<p class="cfx-help__sec">{{ sec.name }}</p>{% endif %}
+        <ul class="cfx-help__list">
+          {% for m in sec.models %}<li><a href="{{ m.url }}">{{ m.name }}</a></li>{% endfor %}
+        </ul>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+
+  <section class="cfx-help__card cfx-help__card--wide">
+    <h2 class="cfx-help__head">{% if LANGUAGE_CODE == "ar" %}مسار العمل في المصنع{% else %}The plant flow{% endif %}</h2>
+    <ol class="cfx-help__steps">
+      {% if LANGUAGE_CODE == "ar" %}
+      <li>المخزن: استلام الخامة الخام من المورد وتسجيلها في المخزون.</li>
+      <li>المعمل: سحب عينة من الخامة وتسجيل التحاليل المطلوبة.</li>
+      <li>الجودة: قرار قبول أو رفض أو قبول بخصم، مع سبب مكتوب.</li>
+      <li>المصنع: استلام الخامة المصروفة، تسجيل التفاعل، ثم المنتج النهائي، ثم التعبئة.</li>
+      <li>التقارير: أرقام الإنتاج والمخزون والجودة في مكان واحد.</li>
+      {% else %}
+      <li>Stores: receive the raw material from the supplier and record it in stock.</li>
+      <li>Lab: take a sample of the material and record the required tests.</li>
+      <li>Quality: accept, reject or accept with a deduction, with a written reason.</li>
+      <li>Plant: receive the issued material, record the reaction, then the finished product, then packing.</li>
+      <li>Reports: production, stock and quality numbers in one place.</li>
+      {% endif %}
+    </ol>
+  </section>
+</div>
+{% endblock %}
