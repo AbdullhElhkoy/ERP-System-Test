@@ -56,8 +56,9 @@
     </div>
   </div>
 
+  {% if current_company %}
   <div class="form-card">
-    <h3>إضافة قطاع</h3>
+    <h3>إضافة قطاع في {{ current_company.name }}</h3>
     <div class="form-row">
       <div class="form-group"><label>اسم القطاع</label><input type="text" id="sec-name" style="min-width:220px;"></div>
       <div class="form-group"><label>الكود</label><input type="text" id="sec-code" style="width:120px;" placeholder="SEC1"></div>
@@ -75,6 +76,7 @@
     </div>
     <div class="cfx-actions" style="justify-content:flex-start"><button class="cfx-btn cfx-btn--primary" id="add-sector" type="button">إضافة القطاع</button></div>
   </div>
+  {% endif %}
 
   {% for node in tree %}
   <section class="cfx-stage">
