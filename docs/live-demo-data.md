@@ -266,3 +266,21 @@ Abdoo asked for them to be removed. They came from the app's own seed, `plants/0
 
 Verified on live after the deploy: the three rows are gone from `departments`, the eight foreign keys that
 point at `departments` are still empty, and the raw materials, production and admin screens still load.
+
+## Demo reference data so the production walk works (factory migration 0033)
+
+The production stages read each plant's own setup, and no plant had any. So that the walk can happen,
+migration 0033 seeds reference data on **TEST-DCP only** (matched by plant name, case-insensitive;
+nothing on a real plant):
+
+| What | Rows on TEST-DCP |
+|---|---|
+| reaction stages | TEST-مرحلة التفاعل (order 1), TEST-مرحلة النضج (order 2) |
+| reaction tests | Temperature (°C), P2O5 % (%), Density (g/cm3), all with the reaction scope |
+| grades | TEST-G1 (primary) |
+| packing types | TEST-شيكارة 50 |
+| packing locations | TEST-صالة التعبئة |
+
+All of it is demo data and goes at cleanup, together with the TEST-DCP plant, its tanks, its conformity
+rules and the TEST raw materials. Nothing was seeded on any real plant, and the migration does nothing
+if TEST-DCP is not there.
