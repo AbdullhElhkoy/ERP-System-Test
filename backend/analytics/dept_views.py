@@ -47,6 +47,14 @@ def _row(text, meta, when, url, tag=""):
     return {"text": text, "meta": meta, "age": _age(when), "url": url, "tag": tag}
 
 
+def _unit(order):
+    """وحدة الطلبية بالعربي: tons تتكتب طن."""
+    unit = (order.unit or "").strip()
+    if unit.lower() in ("tons", "ton", "طن"):
+        return _t("طن", "t")
+    return unit
+
+
 def _delivery_row(delivery, stage):
     supplier = delivery.supplier.supplier_name if delivery.supplier else _t("بدون مورد", "no supplier")
     return _row(
@@ -339,7 +347,7 @@ def _loading(since):
                 [
                     _row(
                         f"{o.order_number} — {o.customer_name}",
-                        f"{o.total_quantity} {o.unit}",
+                        f"{o.total_quantity} {_unit(o)}",
                         o.created_at,
                         reverse("orders:batch_allocation") + f"?focus={o.pk}",
                         o.get_status_display(),
