@@ -1,0 +1,79 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="/admin/">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ data_url }}">البيانات</a>
+      <span aria-hidden="true">›</span>
+      <span>التناكات</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">التناكات</h1>
+        <p class="cf-hero__sub">{{ plant.plant_name }} — {{ tank_count }} تنك</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="form-card">
+    <h3>إضافة تنك</h3>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-row">
+        <div class="form-group">
+          <label>رقم التنك</label>
+          <input type="text" name="code" maxlength="20" placeholder="T102" required>
+        </div>
+        <div class="form-group">
+          <label>اسم التنك</label>
+          <input type="text" name="name" maxlength="100" placeholder="اختياري">
+        </div>
+        <div class="form-group form-group--action">
+          <button type="submit" class="cfx-btn cfx-btn--primary">إضافة</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>رقم التنك</th>
+          <th>الاسم</th>
+          <th class="cfx-stock__num">القراءات</th>
+          <th class="cfx-stock__num">العينات</th>
+          <th>آخر عينة</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.tank.code }}</td>
+          <td>{{ row.tank.name|default:"—" }}</td>
+          <td class="cfx-stock__num">{{ row.readings_count }}</td>
+          <td class="cfx-stock__num">{{ row.samples_count }}</td>
+          <td>{% if row.last_sample %}{{ row.last_sample.sampled_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+          <td><a class="cfx-linkbtn" href="{% url 'admin:factory_tank_detail' row.tank.pk %}">فتح</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="cfx-emptycell">لا توجد تناكات لهذا المصنع بعد — أضف أول تنك من الأعلى.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{{ data_url }}">رجوع</a>
+    <a class="cfx-btn" href="{{ dashboard_url }}">لوحة المصنع</a>
+  </div>
+</div>
+{% endblock %}

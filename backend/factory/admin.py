@@ -1,8 +1,10 @@
 import json
 
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
+from django.db.models import Count, Max
+from django.utils import timezone
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import path
@@ -26,6 +28,9 @@ ProcessStage = getattr(models, "ProcessStage", None)
 ProcessStageTest = getattr(models, "ProcessStageTest", None)
 ProcessReading = getattr(models, "ProcessReading", None)
 ProcessAnalysisResult = getattr(models, "ProcessAnalysisResult", None)
+Tank = getattr(models, "Tank", None)
+TankSample = getattr(models, "TankSample", None)
+TankSampleResult = getattr(models, "TankSampleResult", None)
 OutputPoint = getattr(models, "OutputPoint", None)
 OutputPointTest = getattr(models, "OutputPointTest", None)
 OutputReading = getattr(models, "OutputReading", None)
@@ -74,6 +79,8 @@ class FactoryPlantAdmin(admin.ModelAdmin):
             path("data-reaction-reading/<int:reading_id>/", self.admin_site.admin_view(self.data_reaction_reading), name="factory_data_reaction_reading"),
             path("reports/<int:plant_id>/", self.admin_site.admin_view(self.reports), name="factory_reports"),
             path("data-analysis/<int:plant_id>/", self.admin_site.admin_view(self.data_analysis), name="factory_data_analysis"),
+            path("tanks/<int:plant_id>/", self.admin_site.admin_view(self.plant_tanks), name="factory_plant_tanks"),
+            path("tank/<int:tank_id>/", self.admin_site.admin_view(self.tank_detail), name="factory_tank_detail"),
         ]
         return custom + urls
 
@@ -194,6 +201,7 @@ class FactoryPlantAdmin(admin.ModelAdmin):
 
         reaction_groups = [
             admin_url("processstage", _("Reaction Stages")),
+            admin_url("tank", _("Tanks")),
         ]
         final_product_groups = [
             admin_url("packingtype", _("Packing Types")),
@@ -388,6 +396,136 @@ class FactoryPlantAdmin(admin.ModelAdmin):
         }
         return render(request, "factory/data_analysis.html", context)
 
+    def plant_tanks(self, request, plant_id):
+        """التناكات: كل تناكات المصنع الحالي، وإضافة تنك جديد."""
+        plant, error = self._get_plant_or_redirect(request, plant_id)
+        if error:
+            return error
+
+        if request.method == "POST":
+            code = (request.POST.get("code") or "").strip()
+            name = (request.POST.get("name") or "").strip()
+            if not code:
+                self.message_user(request, _("Tank number is required"), level=messages.ERROR)
+            elif Tank.objects.filter(plant=plant, code=code).exists():
+                self.message_user(request, _("A tank with this number already exists"), level=messages.ERROR)
+            else:
+                Tank.objects.create(plant=plant, code=code, name=name)
+                self.message_user(request, _("Tank added"))
+            return redirect("admin:factory_plant_tanks", plant_id=plant.pk)
+
+        tanks = Tank.objects.filter(plant=plant).annotate(
+            readings_count=Count("readings", distinct=True),
+            samples_count=Count("samples", distinct=True),
+        ).order_by("code")
+
+        rows = []
+        for tank in tanks:
+            last_sample = tank.samples.order_by("-sampled_at").first()
+            rows.append({
+                "tank": tank,
+                "readings_count": tank.readings_count,
+                "samples_count": tank.samples_count,
+                "last_sample": last_sample,
+            })
+
+        context = {
+            **self.admin_site.each_context(request),
+            "plant": plant,
+            "rows": rows,
+            "tank_count": len(rows),
+            "dashboard_url": f"/admin/factory/factoryplant/dashboard/{plant.pk}/",
+            "data_url": f"/admin/factory/factoryplant/data/{plant.pk}/",
+        }
+        return render(request, "factory/tanks.html", context)
+
+    def tank_detail(self, request, tank_id):
+        """تنك واحد: قراءاته وعيناته، وتسجيل عينة جديدة مع نتائجها."""
+        plant = self._current_plant(request)
+        if not plant:
+            self.message_user(request, _("You must enter a factory first"))
+            return redirect("admin:factory_factoryplant_changelist")
+
+        tank = Tank.objects.filter(pk=tank_id, plant=plant).first()
+        if not tank:
+            self.message_user(request, _("Tank not found for this factory"))
+            return redirect("admin:factory_plant_tanks", plant_id=plant.pk)
+
+        tests = TestDefinition.objects.filter(
+            plant=plant, scopes__contains=[TestDefinition.SCOPE_REACTION]
+        ).order_by("id")
+
+        if request.method == "POST":
+            try:
+                payload = json.loads(request.body)
+            except json.JSONDecodeError:
+                return JsonResponse({"status": "error", "message": _("Invalid data")}, status=400)
+
+            from django.utils.dateparse import parse_datetime
+            from .shift_resolver import resolve_shift_type
+
+            sampled_at = parse_datetime(payload.get("sampled_at") or "") or timezone.now()
+            if timezone.is_naive(sampled_at):
+                sampled_at = timezone.make_aware(sampled_at, timezone.get_current_timezone())
+            next_number = (tank.samples.aggregate(m=Max("sample_number"))["m"] or 0) + 1
+            sample = TankSample.objects.create(
+                tank=tank,
+                sample_number=next_number,
+                sampled_at=sampled_at,
+                shift=resolve_shift_type(payload.get("shift"), sampled_at.date()),
+                sampled_by=(payload.get("sampled_by") or "")[:100],
+                notes=payload.get("notes") or "",
+            )
+
+            result_map = payload.get("results", {})
+            for test in tests:
+                val_raw = result_map.get(str(test.pk))
+                if val_raw in (None, ""):
+                    continue
+                try:
+                    from decimal import Decimal, InvalidOperation
+                    val = Decimal(str(val_raw))
+                except (InvalidOperation, ValueError):
+                    continue
+                TankSampleResult.objects.update_or_create(
+                    sample=sample, test=test, defaults={"result": val}
+                )
+            return JsonResponse({"status": "ok", "sample_id": sample.pk, "sample_number": sample.sample_number})
+
+        readings = (
+            ProcessReading.objects.filter(tank=tank)
+            .select_related("stage")
+            .prefetch_related("results__test")
+            .order_by("-sampled_at")[:20]
+        )
+        reading_rows = []
+        for reading in readings:
+            reading_rows.append({
+                "reading": reading,
+                "results_text": ", ".join(f"{r.test.name}: {r.result}" for r in reading.results.all()),
+            })
+
+        samples = tank.samples.prefetch_related("results__test").order_by("-sampled_at")[:20]
+        sample_rows = []
+        for sample in samples:
+            sample_rows.append({
+                "sample": sample,
+                "results_text": ", ".join(f"{r.test.name}: {r.result}" for r in sample.results.all()),
+            })
+
+        context = {
+            **self.admin_site.each_context(request),
+            "plant": plant,
+            "tank": tank,
+            "tests": tests,
+            "reading_rows": reading_rows,
+            "sample_rows": sample_rows,
+            "shift_choices": ["A", "B", "C", "D"],
+            "tanks_url": f"/admin/factory/factoryplant/tanks/{plant.pk}/",
+            "dashboard_url": f"/admin/factory/factoryplant/dashboard/{plant.pk}/",
+        }
+        return render(request, "factory/tank_detail.html", context)
+
     def data_reaction_readings(self, request, stage_id):
         plant = self._current_plant(request)
         if not plant:
@@ -410,6 +548,7 @@ class FactoryPlantAdmin(admin.ModelAdmin):
                 "reading": reading,
                 "results_text": results_text,
                 "shift_letter": self._reading_shift_letter(reading),
+                "tank_code": reading.tank.code if reading.tank_id else "",
             })
 
         context = {
@@ -451,6 +590,12 @@ class FactoryPlantAdmin(admin.ModelAdmin):
             if "shift" in payload:
                 from .shift_resolver import resolve_shift_type
                 reading.shift = resolve_shift_type(payload.get("shift"), reading.sampled_at.date())
+            if "tank_id" in payload:
+                tank_id = payload.get("tank_id")
+                if tank_id in (None, ""):
+                    reading.tank = None
+                else:
+                    reading.tank = Tank.objects.filter(pk=tank_id, plant=plant).first()
             reading.save()
 
             result_map = payload.get("results", {})
@@ -486,6 +631,7 @@ class FactoryPlantAdmin(admin.ModelAdmin):
             "results": results,
             "shift_choices": ["A", "B", "C", "D"],
             "current_shift": self._reading_shift_letter(reading),
+            "tanks": Tank.objects.filter(plant=plant, is_active=True).order_by("code"),
             "tests_json": json.dumps([{"id": t.id, "name": t.name, "unit": t.unit or ""} for t in tests], ensure_ascii=False),
         }
         return render(request, "factory/data_reaction_reading.html", context)
@@ -713,9 +859,35 @@ class ProcessAnalysisResultInline(admin.TabularInline):
 @admin.register(ProcessReading)
 class ProcessReadingAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
     plant_lookup_field = "plant"
-    list_display = ("stage", "plant", "sampled_at")
-    list_filter = ("plant", "stage")
+    list_display = ("stage", "tank", "plant", "sampled_at")
+    list_filter = ("plant", "stage", "tank")
     inlines = [ProcessAnalysisResultInline]
+
+
+class TankSampleResultInline(admin.TabularInline):
+    model = TankSampleResult
+    extra = 0
+
+
+@admin.register(Tank)
+class TankAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
+    plant_lookup_field = "plant"
+    list_display = ("code", "name", "plant", "is_active")
+    list_filter = ("plant", "is_active")
+    search_fields = ("code", "name")
+
+
+@admin.register(TankSample)
+class TankSampleAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
+    plant_lookup_field = "tank__plant"
+    list_display = ("tank", "sample_number", "sampled_at", "shift", "sampled_by")
+    list_filter = ("tank__plant", "tank")
+    inlines = [TankSampleResultInline]
+
+
+@admin.register(TankSampleResult)
+class TankSampleResultAdmin(admin.ModelAdmin):
+    list_display = ("sample", "test", "result")
 
 
 class OutputPointTestInline(admin.TabularInline):

@@ -37,6 +37,10 @@ class ProcessStageTest(models.Model):
 class ProcessReading(models.Model):
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, related_name="factory_process_readings")
     stage = models.ForeignKey(ProcessStage, on_delete=models.PROTECT, related_name="readings")
+    tank = models.ForeignKey(
+        "factory.Tank", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="readings", verbose_name=_("Tank"),
+    )
     sampled_at = models.DateTimeField()
     notes = models.TextField(blank=True)
     shift = models.ForeignKey(

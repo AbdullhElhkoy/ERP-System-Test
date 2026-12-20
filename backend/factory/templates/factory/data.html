@@ -39,6 +39,11 @@
     <p class="cf-empty">لا توجد أنواع تعبئة — أضفها من إعدادات المصنع ← إعدادات المنتج النهائي.</p>
     {% endfor %}
 </div>
+<h2 class="cfx-secttitle">التناكات</h2>
+<p class="cf-hint">تنكات المصنع، وقراءات كل تنك وعيناته المرسلة للمعمل.</p>
+<div class="cfx-links">
+    <a class="button" href="{% url 'admin:factory_plant_tanks' plant.pk %}">🛢️ التناكات</a>
+</div>
   </div>
 </div>
 {% endblock %}

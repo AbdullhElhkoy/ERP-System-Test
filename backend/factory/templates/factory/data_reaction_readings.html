@@ -26,6 +26,7 @@
       <thead>
         <tr>
           <th>المرحلة</th>
+          <th>التنك</th>
           <th>تاريخ العينة</th>
           <th>الوردية</th>
           <th>النتائج</th>
@@ -37,6 +38,7 @@
         {% for item in reading_summaries %}
         <tr>
           <td>{{ item.reading.stage.name }}</td>
+          <td>{{ item.tank_code|default:"—" }}</td>
           <td>{{ item.reading.sampled_at|date:"Y-m-d H:i" }}</td>
           <td>{{ item.shift_letter|default:"—" }}</td>
           <td>{{ item.results_text|default:"—" }}</td>
@@ -44,7 +46,7 @@
           <td><a class="cfx-linkbtn" href="{% url 'admin:factory_data_reaction_reading' item.reading.pk %}">فتح</a></td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="cfx-emptycell">لا توجد قراءات مسجلة لهذه المرحلة بعد.</td></tr>
+        <tr><td colspan="7" class="cfx-emptycell">لا توجد قراءات مسجلة لهذه المرحلة بعد.</td></tr>
         {% endfor %}
       </tbody>
     </table>

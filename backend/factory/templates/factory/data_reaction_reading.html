@@ -32,6 +32,13 @@
         <input type="text" value="{{ reading.stage.name }}" readonly>
       </div>
       <div class="form-group">
+        <label>التنك</label>
+        <select id="f-tank">
+          <option value="">— بدون تنك —</option>
+          {% for tank in tanks %}<option value="{{ tank.pk }}" {% if reading.tank_id == tank.pk %}selected{% endif %}>{% if tank.name %}{{ tank.code }} — {{ tank.name }}{% else %}{{ tank.code }}{% endif %}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
         <label>تاريخ العينة</label>
         <input type="datetime-local" id="f-sampled-at" value="{{ reading.sampled_at|date:'Y-m-d\TH:i' }}">
       </div>
@@ -84,6 +91,7 @@ document.getElementById("save-all").addEventListener("click", function() {
     if (inp.value !== "") results[inp.dataset.testId] = inp.value;
   });
   const payload = {
+    tank_id: document.getElementById("f-tank").value,
     sampled_at: document.getElementById("f-sampled-at").value,
     shift: document.getElementById("f-shift").value,
     notes: document.getElementById("f-notes").value,

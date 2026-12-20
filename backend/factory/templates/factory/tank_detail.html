@@ -1,0 +1,154 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="/admin/">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ tanks_url }}">التناكات</a>
+      <span aria-hidden="true">›</span>
+      <span>{{ tank.code }}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">تنك {{ tank.code }}</h1>
+        <p class="cf-hero__sub">{{ plant.plant_name }}{% if tank.name %} — {{ tank.name }}{% endif %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="form-card">
+    <h3>عينة جديدة من التنك</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>تاريخ العينة</label>
+        <input type="datetime-local" id="f-sampled-at" title="اتركه فارغاً لوقت الآن">
+      </div>
+      <div class="form-group">
+        <label>الوردية</label>
+        <select id="f-shift">{% for s in shift_choices %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select>
+      </div>
+      <div class="form-group">
+        <label>اسم من أخذ العينة</label>
+        <input type="text" id="f-sampled-by" maxlength="100" placeholder="اختياري">
+      </div>
+      <div class="form-group">
+        <label>ملاحظات</label>
+        <input type="text" id="f-notes" placeholder="اختياري">
+      </div>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>الاختبار</th>
+          <th>الوحدة</th>
+          <th class="cfx-stock__num">النتيجة</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tests %}
+        <tr>
+          <td>{{ t.name }}</td>
+          <td>{{ t.unit|default:"—" }}</td>
+          <td class="cfx-stock__num"><input class="result-input cfx-cell" type="number" step="any" data-test-id="{{ t.id }}"></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="cfx-emptycell">لا توجد اختبارات تفاعل معرّفة لهذا المصنع.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <button id="save-sample" type="button" class="cfx-btn cfx-btn--primary">تسجيل العينة</button>
+    <a class="cfx-btn" href="{{ tanks_url }}">رجوع</a>
+    <a class="cfx-btn" href="{{ dashboard_url }}">لوحة المصنع</a>
+  </div>
+  <div id="msg-area"></div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>عينة</th>
+          <th>التاريخ</th>
+          <th>الوردية</th>
+          <th>النتائج</th>
+          <th>ملاحظات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sample_rows %}
+        <tr>
+          <td>#{{ row.sample.sample_number }}</td>
+          <td>{{ row.sample.sampled_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ row.sample.shift|default:"—" }}</td>
+          <td>{{ row.results_text|default:"—" }}</td>
+          <td>{{ row.sample.notes|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="cfx-emptycell">لا توجد عينات مسجلة من هذا التنك بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>المرحلة</th>
+          <th>تاريخ القراءة</th>
+          <th>النتائج</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in reading_rows %}
+        <tr>
+          <td>{{ row.reading.stage.name }}</td>
+          <td>{{ row.reading.sampled_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ row.results_text|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="cfx-emptycell">لا توجد قراءات مسجلة على هذا التنك بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+document.getElementById("save-sample").addEventListener("click", function() {
+  const results = {};
+  document.querySelectorAll(".result-input").forEach(inp => {
+    if (inp.value !== "") results[inp.dataset.testId] = inp.value;
+  });
+  const payload = {
+    sampled_at: document.getElementById("f-sampled-at").value,
+    shift: document.getElementById("f-shift").value,
+    sampled_by: document.getElementById("f-sampled-by").value,
+    notes: document.getElementById("f-notes").value,
+    results: results,
+  };
+  fetch(window.location.pathname, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value,
+    },
+    body: JSON.stringify(payload),
+  }).then(r => r.json()).then(data => {
+    if (data.status === "ok") window.location.reload();
+    else alert("خطأ: " + (data.message || "تعذر الحفظ"));
+  }).catch(() => alert("تعذر الاتصال"));
+});
+</script>
+{% endblock %}
