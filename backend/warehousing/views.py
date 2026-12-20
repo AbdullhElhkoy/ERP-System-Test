@@ -92,8 +92,9 @@ def stage_required(key):
 STAGE_PERMISSIONS = {
     "security": "raw_materials.add_rawmaterialdelivery",
     "lab": "raw_materials.add_rawmaterialsample",
-    "storage": "raw_materials.change_rawmaterialdelivery",
-    "plant": "raw_materials.add_inventorytransaction",
+    "qc": "raw_materials.change_rawmaterialdelivery",
+    "storage": "raw_materials.receive_stock",
+    "plant": "raw_materials.issue_stock",
 }
 
 
@@ -139,18 +140,32 @@ def raw_materials_hub(request):
         },
         {
             "key": "lab",
-            "title": "المعمل والجودة",
-            "owner": "المعمل والجودة",
-            "desc": "يسحب العينة ويحلّلها ويقرّر: مقبولة، مقبولة بخصم، أو مرفوضة.",
+            "title": "المعمل",
+            "owner": "المعمل",
+            "desc": "يسحب العينة ويحلّلها ويسجّل نتائجها.",
             "stats": [
+                ("شاحنات بانتظار عينة", deliveries.filter(status=RawMaterialDelivery.STATUS_ARRIVED).count()),
                 ("عينات مسجلة", samples.count()),
                 ("بانتظار التحليل", pending_samples),
-                ("مرفوضة", deliveries.filter(decision=RawMaterialDelivery.DECISION_REJECTED).count()),
             ],
             "links": [
                 ("سحب عينة وتحليل", reverse("warehousing:analysis1_entry")),
                 ("التحليل الكيميائي", reverse("warehousing:chemical_analysis")),
+            ],
+        },
+        {
+            "key": "qc",
+            "title": "مراقبة الجودة",
+            "owner": "مراقبة الجودة",
+            "desc": "تقرّر بناءً على التحليل: قبول كامل، أو خصم بنسبة، أو رفض.",
+            "stats": [
+                ("عينات بانتظار قرار", deliveries.filter(status=RawMaterialDelivery.STATUS_SAMPLED).count()),
+                ("مرفوضة", deliveries.filter(decision=RawMaterialDelivery.DECISION_REJECTED).count()),
+                ("مقبولة بخصم", deliveries.filter(decision=RawMaterialDelivery.DECISION_ACCEPTED_WITH_DEDUCTION).count()),
+            ],
+            "links": [
                 ("قرار الاستلام", reverse("warehousing:analysis2_entry")),
+                ("بيانات الاستلام", reverse("warehousing:deliveries_data")),
             ],
         },
         {
@@ -159,10 +174,14 @@ def raw_materials_hub(request):
             "owner": "أمين المخزن",
             "desc": "يستلم المقبول ويزنه ويضيفه إلى المخزون.",
             "stats": [
-                ("مقبولة", deliveries.filter(decision__in=[
-                    RawMaterialDelivery.DECISION_ACCEPTED,
-                    RawMaterialDelivery.DECISION_ACCEPTED_WITH_DEDUCTION,
-                ]).count()),
+                ("قرارات بانتظار الاستلام", deliveries.filter(
+                    status=RawMaterialDelivery.STATUS_DECIDED,
+                    decision__in=[
+                        RawMaterialDelivery.DECISION_ACCEPTED,
+                        RawMaterialDelivery.DECISION_ACCEPTED_WITH_DEDUCTION,
+                    ],
+                    inventory_transactions__isnull=True,
+                ).distinct().count()),
                 ("أطنان متاحة", f"{available_tons:,.3f}"),
             ],
             "links": [
@@ -492,6 +511,9 @@ def analysis1_entry(request):
             user=request.user,
             notes=payload.get("notes", ""),
         )
+        if delivery.status == RawMaterialDelivery.STATUS_ARRIVED:
+            delivery.status = RawMaterialDelivery.STATUS_SAMPLED
+            delivery.save(update_fields=["status"])
 
         for tr in test_results:
             test = MaterialTest.objects.filter(pk=tr.get("test_id")).first()
@@ -750,7 +772,7 @@ def issue_entry(request):
     return render(request, "warehousing/issue_entry.html", context)
 
 
-@stage_required("lab")
+@stage_required("qc")
 @staff_member_required
 def analysis2_entry(request):
     """تحليل ثاني — عينات متعددة المراحل (قبل/بعد الطحن)."""

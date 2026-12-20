@@ -191,3 +191,24 @@ materials, suppliers, tests and specifications can be recovered if needed.
 The reaction-stage demo data used for the design work (stages, a reading with three results)
 lives only in the local development database, not on live. Nothing was created in the factory
 tables on live, so there is nothing to remove there.
+
+## Schema and configuration changes made on live (not demo data)
+
+These are deliberate product changes that the live deploy applies. They are recorded here so a
+later cleanup step does not mistake them for demo rows, and does not drop them.
+
+| What | Where | State |
+|---|---|---|
+| `factory_tanks`, `factory_tank_samples`, `factory_tank_sample_results` | new tables (factory migration 0028) | created empty, no rows |
+| `raw_material_deliveries.status` | new column, choices وصلت / اتعملها عينة / اتقرر, default `arrived` (raw_materials migration 0009) | backfilled from existing rows: a row that already carries a decision became `decided`, one with a sample and no decision became `sampled`, everything else `arrived`. On live every delivery already carried a decision, so all four demo rows are `decided` |
+| `auth_group` roles: الأمن العام، المعمل، مراقبة الجودة، الاستلام والتخزين، الصرف للمصنع، مشرف المخازن | created by raw_materials migrations 0006 and 0008 | these are the roles the user asked for, not demo data - keep them |
+| two permissions `raw_materials.receive_stock`, `raw_materials.issue_stock` | created with the InventoryTransaction model options (raw_materials migration 0007) | part of the role scheme, keep |
+
+No demo row was added to live by any of these. The four demo deliveries keep the values they had;
+only their new `status` column was filled in.
+
+## Added later on live, still demo data
+
+- Three TEST conformity rules on TEST-DCP (temperature 70-85, P2O5 28-32, density 1.20-1.30),
+  created for the tank-sample analytics. They live in `factory_conformity_rules` and go with the
+  rest of the demo data at cleanup.

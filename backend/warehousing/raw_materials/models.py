@@ -114,6 +114,15 @@ class RawMaterialDelivery(models.Model):
     DECISION_REJECTED              = "rejected"
     DECISION_ACCEPTED_WITH_DEDUCTION = "accepted_with_deduction"
 
+    STATUS_ARRIVED = "arrived"
+    STATUS_SAMPLED = "sampled"
+    STATUS_DECIDED = "decided"
+    STATUS_CHOICES = [
+        (STATUS_ARRIVED, "وصلت"),
+        (STATUS_SAMPLED, "اتعملها عينة"),
+        (STATUS_DECIDED, "اتقرر"),
+    ]
+
     DECISION_CHOICES = [
         (DECISION_ACCEPTED,               "مقبولة"),
         (DECISION_REJECTED,               "مرفوضة"),
@@ -127,6 +136,10 @@ class RawMaterialDelivery(models.Model):
     weight_tons          = models.DecimalField(max_digits=8, decimal_places=3)
     arrived_at           = models.DateTimeField()
     decision             = models.CharField(max_length=25, choices=DECISION_CHOICES)
+    status               = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default=STATUS_ARRIVED,
+        help_text="وصلت / اتعملها عينة / اتقرر — أين وصلت الشحنة في العملية",
+    )
     deduction_percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     notes                = models.TextField(blank=True)
     user                 = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="raw_material_deliveries")
@@ -221,6 +234,10 @@ class InventoryTransaction(models.Model):
     class Meta:
         db_table = "inventory_transactions"
         ordering = ["-transaction_date"]
+        permissions = [
+            ("receive_stock", "Can receive stock into the warehouse"),
+            ("issue_stock", "Can issue stock to a plant"),
+        ]
 
     def __str__(self):
         return f"{self.material.material_name} - {self.get_movement_type_display()} - {self.quantity_tons} طن"

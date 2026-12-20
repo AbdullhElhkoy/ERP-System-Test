@@ -143,6 +143,7 @@ def save_delivery_rows(rows, user=None):
                 weight_tons=weight,
                 arrived_at=arrived_at,
                 decision=decision,
+                status="decided" if decision else "arrived",
                 deduction_percentage=deduction,
                 notes=row.get("notes", "") or "",
             )
@@ -230,9 +231,11 @@ def save_delivery_edits(rows, user=None):
         delivery.decision = decision
         delivery.deduction_percentage = _as_decimal(row.get("deduction_percentage"))
         delivery.notes = row.get("notes", delivery.notes)
+        if decision:
+            delivery.status = "decided"
         delivery.save(update_fields=[
             "material", "supplier", "storage", "vehicle_number", "weight_tons",
-            "arrived_at", "decision", "deduction_percentage", "notes",
+            "arrived_at", "decision", "deduction_percentage", "notes", "status",
         ])
 
     return errors
