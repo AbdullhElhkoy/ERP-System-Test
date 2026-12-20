@@ -1,54 +1,83 @@
-{% extends "admin/base_site.html" %}
+{% extends "shell/base.html" %}
+{% load i18n %}
+
+{% block title %}{{ plant.plant_name }} | {{ block.super }}{% endblock %}
+
 {% block content %}
+<div class="cfx-page">
+  <div class="cfx-pagehead">
+    <div>
+      <p class="cf-eyebrow">{% translate "Plant workspace" %}</p>
+      <h1 class="cf-h2">{{ plant.plant_name }}</h1>
+      <p class="cf-meta cfx-context">{% translate "Everything on this page belongs to this plant only." %}</p>
+    </div>
+    <a class="cf-btn cf-btn--ghost cfx-back" href="{% url 'admin:factory_factoryplant_changelist' %}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      {% translate "All plants" %}
+    </a>
+  </div>
+
+  <div class="cfx-cards">
+    <a class="cfx-card" href="{{ settings_url }}">
+      <span class="cfx-card__icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+      </span>
+      <span class="cfx-card__title">{% translate "Factory settings" %}</span>
+      <span class="cfx-card__desc">{% translate "Reaction and final product settings" %}</span>
+    </a>
+
+    <a class="cfx-card" href="{{ data_entry_url }}">
+      <span class="cfx-card__icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+      </span>
+      <span class="cfx-card__title">{% translate "Data entry" %}</span>
+      <span class="cfx-card__desc">{% translate "Record reaction and final product data" %}</span>
+    </a>
+
+    <a class="cfx-card" href="{{ data_url }}">
+      <span class="cfx-card__icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+      </span>
+      <span class="cfx-card__title">{% translate "Data" %}</span>
+      <span class="cfx-card__desc">{% translate "View and edit previously recorded data" %}</span>
+    </a>
+
+    <a class="cfx-card" href="{{ reports_url }}">
+      <span class="cfx-card__icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v3"/><path d="M12 10v8"/><path d="M17 6v12"/></svg>
+      </span>
+      <span class="cfx-card__title">{% translate "Reports" %}</span>
+      <span class="cfx-card__desc">{% translate "Reports (coming soon)" %}</span>
+    </a>
+
+    <a class="cfx-card" href="{{ data_analysis_url }}">
+      <span class="cfx-card__icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/></svg>
+      </span>
+      <span class="cfx-card__title">{% translate "Data analysis" %}</span>
+      <span class="cfx-card__desc">{% translate "Data analysis (coming soon)" %}</span>
+    </a>
+  </div>
+</div>
+
 <style>
-    .plant-header { display: flex; align-items: center; gap: 15px; margin-bottom: 10px; }
-    .plant-header .title { font-size: 22px; font-weight: bold; }
-    .back-btn { font-size: 13px; }
-    .section-grid { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 20px; }
-    .section-card {
-        flex: 1 1 220px; max-width: 240px;
-        border: 1px solid #ccc; border-radius: 8px;
-        padding: 20px; text-align: center; background: #f9f9f9;
-        cursor: pointer; text-decoration: none; color: inherit; display: block;
-        transition: box-shadow .2s, background .2s;
-    }
-    .section-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,.15); background: #fff; }
-    .section-card .icon { font-size: 34px; display: block; margin-bottom: 10px; }
-    .section-card .label { font-size: 16px; font-weight: bold; }
+  .cfx-page{max-inline-size:1100px;}
+  .cfx-pagehead{display:flex;align-items:flex-end;gap:var(--s-4);flex-wrap:wrap;margin-block-end:var(--s-5);}
+  .cfx-context{margin-block-start:6px;}
+  .cfx-back{margin-inline-start:auto;text-decoration:none;}
+  .cfx-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--s-4);}
+  .cfx-card{
+    display:flex;flex-direction:column;gap:8px;padding:var(--s-4) var(--s-4) var(--s-5);
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+    box-shadow:var(--sh-1);text-decoration:none;color:var(--ink);transition:box-shadow .16s ease,transform .16s ease,border-color .16s ease;
+  }
+  .cfx-card:hover{box-shadow:var(--sh-2);border-color:#dcd7cf;transform:translateY(-1px);}
+  .cfx-card__icon{display:inline-flex;align-items:center;justify-content:center;inline-size:34px;block-size:34px;border-radius:10px;background:var(--accent-tint);color:var(--accent-ink);margin-block-end:4px;}
+  .cfx-card__title{font-size:15.5px;font-weight:650;}
+  .cfx-card__desc{font-size:12.5px;color:var(--muted);line-height:1.45;}
+  @media (max-width:760px){
+    .cfx-cards{grid-template-columns:1fr;gap:var(--s-3);}
+    .cfx-back{margin-inline-start:0;}
+  }
 </style>
-
-<div class="plant-header">
-    <div class="title">🏭 {{ plant.plant_name }}</div>
-    <a class="button back-btn" href="{% url 'admin:factory_factoryplant_changelist' %}">← Back to Plant List</a>
-    {% include "warehousing/includes/lang_toggle.html" %}
-</div>
-<p style="margin: 0;">Current context: <strong>{{ plant.plant_name }}</strong> — all pages here are specific to this plant only.</p>
-
-<div class="section-grid">
-    <a class="section-card" href="{{ settings_url }}">
-        <span class="icon">⚙️</span>
-        <span class="label">Factory Settings</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Reaction and Final Product settings</div>
-    </a>
-    <a class="section-card" href="{{ data_entry_url }}">
-        <span class="icon">📝</span>
-        <span class="label">Data Entry</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Record reaction and final product data</div>
-    </a>
-    <a class="section-card" href="{{ data_url }}">
-        <span class="icon">🗄️</span>
-        <span class="label">Data</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">View and edit previously recorded data</div>
-    </a>
-    <a class="section-card" href="{{ reports_url }}">
-        <span class="icon">📊</span>
-        <span class="label">Reports</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Reports (coming soon)</div>
-    </a>
-    <a class="section-card" href="{{ data_analysis_url }}">
-        <span class="icon">📈</span>
-        <span class="label">Data Analysis</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Data Analysis (coming soon)</div>
-    </a>
-</div>
 {% endblock %}

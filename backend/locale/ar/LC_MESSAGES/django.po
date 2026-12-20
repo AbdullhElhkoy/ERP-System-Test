@@ -697,3 +697,42 @@ msgstr "تحت الفحص"
 
 msgid "Please check the data"
 msgstr "تحقّق من البيانات"
+
+msgid "Plant workspace"
+msgstr "مساحة المصنع"
+
+msgid "Everything on this page belongs to this plant only."
+msgstr "كل ما في هذه الصفحة يخص هذا المصنع فقط."
+
+msgid "All plants"
+msgstr "كل المصانع"
+
+msgid "Factory settings"
+msgstr "إعدادات المصنع"
+
+msgid "Reaction and final product settings"
+msgstr "إعدادات التفاعل والمنتج النهائي"
+
+msgid "Record reaction and final product data"
+msgstr "تسجيل بيانات التفاعل والمنتج النهائي"
+
+msgid "View and edit previously recorded data"
+msgstr "عرض وتعديل البيانات المسجلة"
+
+msgid "Reports (coming soon)"
+msgstr "التقارير (قريبًا)"
+
+msgid "Data analysis"
+msgstr "تحليل البيانات"
+
+msgid "Data analysis (coming soon)"
+msgstr "تحليل البيانات (قريبًا)"
+
+msgid "Filter…"
+msgstr "تصفية…"
+
+msgid "Menu"
+msgstr "القائمة"
+
+msgid "Sidebar"
+msgstr "الشريط الجانبي"
