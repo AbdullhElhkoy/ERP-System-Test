@@ -93,6 +93,10 @@ class OutputReading(models.Model):
         db_column="shift_id", related_name="factory_output_readings",
     )
     product_name = models.CharField(max_length=100, blank=True, default="")
+    batch = models.ForeignKey(
+        "factory.ProductionBatch", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="output_readings", verbose_name="Production batch",
+    )
     sampled_at = models.DateTimeField()
 
     # عمود مخزّن فعليًا - يُملأ تلقائيًا من كود الطن (S-<ton_code>) في services.py

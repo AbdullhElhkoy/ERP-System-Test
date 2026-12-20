@@ -41,6 +41,10 @@ class ProcessReading(models.Model):
         "factory.Tank", on_delete=models.PROTECT, null=True, blank=True,
         related_name="readings", verbose_name=_("Tank"),
     )
+    batch = models.ForeignKey(
+        "factory.ProductionBatch", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="reaction_readings", verbose_name="Production batch",
+    )
     sampled_at = models.DateTimeField()
     notes = models.TextField(blank=True)
     shift = models.ForeignKey(

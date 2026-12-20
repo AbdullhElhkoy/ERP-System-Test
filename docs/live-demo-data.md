@@ -251,3 +251,18 @@ One more note on the phosphate forms: on live the only phosphate material that e
 seeds مطحون and مجروش on that demo material so the store's pick list is not empty. Those two rows are
 demo data and go with the rest at cleanup; when the real phosphate material is created, add its forms
 from الإعدادات › أشكال الخامات والتعبئة.
+
+## The three seeded departments were deleted on request (plants migration 0009)
+
+Abdoo asked for them to be removed. They came from the app's own seed, `plants/0002_phase_and_org_updates.py`
+(QC_ECOPHOS / QC ECOPHOS, QC_SOP / QC SOP, EXEC / Executive Office), not from anything he typed.
+
+| What | Where | State |
+|---|---|---|
+| the three seeded departments | `departments` | deleted by `plants/0009_remove_seeded_departments`, which runs on every deploy and is idempotent, so a later deploy cannot put them back |
+| positions attached to them | `org_positions` | deleted by the same migration (live had none; a fresh database would have had six on Executive Office) |
+| department scopes | `department_plant_scope`, `org_position_department_scope` | deleted by the same migration (live had none) |
+| the six executive roles (CEO, Deputy CEO, Head of Quality Sector, Head of ECOPHOS / SOP / SA Production Sector) | `roles` | kept. Same migration created them, but nobody has asked to remove them; they are not departments and nothing points at them |
+
+Verified on live after the deploy: the three rows are gone from `departments`, the eight foreign keys that
+point at `departments` are still empty, and the raw materials, production and admin screens still load.

@@ -52,6 +52,23 @@ FloorStockMovement = getattr(models, "FloorStockMovement", None)
 User = get_user_model()
 
 
+@admin.register(models.ProductionSection)
+class ProductionSectionAdmin(admin.ModelAdmin):
+    """يفتح لوحة الإنتاج مباشرة."""
+
+    def changelist_view(self, request, extra_context=None):
+        return redirect("factory:production_hub")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(FactoryPlant)
 class FactoryPlantAdmin(admin.ModelAdmin):
     list_display = ("plant_name", "enter_button")

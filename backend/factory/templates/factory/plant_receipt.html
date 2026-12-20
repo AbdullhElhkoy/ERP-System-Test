@@ -1,0 +1,92 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a><span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">{% t "الإنتاج" %}</a><span aria-hidden="true">›</span>
+      <span>{% t "استلام المصنع" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "استلام المصنع" %}</h1>
+        <p class="cf-hero__sub">{% t "يستلم الخام الذي صرفه المخزن للمصنع ويفتح به دفعة إنتاج." %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="msg-area"></div>
+
+  <div class="form-card">
+    <h3>{% t "استلام صرف جديد" %}</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% t "الصرف" %}</label>
+        <select id="f-issue" style="min-width: 320px;"></select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الكمية المستلمة (طن)" %}</label>
+        <input type="number" step="any" id="f-qty" style="width:140px;">
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>{% t "ملاحظات" %}</label>
+        <input type="text" id="f-notes" style="width:100%;">
+      </div>
+    </div>
+    <div class="cfx-actions" style="justify-content:flex-start">
+      <button class="cfx-btn cfx-btn--primary" id="save-btn" type="button">{% t "استلام وفتح دفعة" %}</button>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th>{% t "الخامة" %}</th><th class="cfx-stock__num">{% t "الكمية (طن)" %}</th><th>{% t "تاريخ الاستلام" %}</th><th>{% t "الحالة" %}</th></tr></thead>
+      <tbody>
+        {% for d in chain_rows %}
+        <tr>
+          <td>{{ d.material }}</td>
+          <td class="cfx-stock__num">{{ d.quantity }}</td>
+          <td>{{ d.received_at }}</td>
+          <td>{% if d.locked %}<span class="cfx-muted">{{ d.wait }}</span>{% else %}<span class="cfx-badge cfx-badge--accepted">{% t "جاهزة" %}</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="cfx-emptycell">{% t "لا توجد دفعات بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions"><a class="cfx-btn" href="{{ hub_url }}">{% t "رجوع" %}</a></div>
+</div>
+
+{{ issues_json|json_script:"issues-data" }}
+<script>
+const ISSUES = JSON.parse(document.getElementById('issues-data').textContent || '[]');
+const sel = document.getElementById('f-issue');
+ISSUES.forEach(i => {
+    const o = document.createElement('option');
+    o.value = i.id;
+    o.textContent = `${i.material} — ${i.quantity} طن — ${i.date}`;
+    sel.appendChild(o);
+});
+sel.addEventListener('change', function() {
+    const i = ISSUES.find(x => String(x.id) === String(this.value));
+    if (i) document.getElementById('f-qty').value = i.quantity;
+});
+document.getElementById('save-btn').addEventListener('click', function() {
+    if (!sel.value) { alert('اختر الصرف'); return; }
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+    fetch(window.location.href, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf},
+      body: JSON.stringify({issue_id: parseInt(sel.value), quantity_tons: document.getElementById('f-qty').value, notes: document.getElementById('f-notes').value})})
+      .then(r => r.json()).then(d => {
+        document.getElementById('msg-area').innerHTML = `<div class="cf-hint">${d.status === 'ok' ? 'تم استلام الدفعة، والتفاعل يشوفها الآن.' : d.message}</div>`;
+        if (d.status === 'ok') setTimeout(() => location.reload(), 1000);
+      }).catch(() => { document.getElementById('msg-area').innerHTML = '<div class="cf-hint">{% t "تعذر الاتصال" %}</div>'; });
+});
+</script>
+{% endblock %}

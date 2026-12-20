@@ -1,0 +1,122 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a><span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">{% t "الإنتاج" %}</a><span aria-hidden="true">›</span>
+      <span>{% t "قراءة التفاعل" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "قراءة التفاعل" %}</h1>
+        <p class="cf-hero__sub">{% t "قراءة على التنك لكل دفعة استلمها المصنع، بنتائج اختبارات التفاعل." %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="msg-area"></div>
+
+  <div class="form-card">
+    <h3>{% t "الدفعة والقراءة" %}</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% t "الدفعة" %}</label>
+        <select id="f-batch" style="min-width: 300px;"></select>
+      </div>
+      <div class="form-group">
+        <label>{% t "المرحلة" %}</label>
+        <select id="f-stage" style="min-width: 160px;"></select>
+      </div>
+      <div class="form-group">
+        <label>{% t "التنك" %}</label>
+        <select id="f-tank" style="min-width: 160px;"><option value="">{% t "— بدون —" %}</option></select>
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>{% t "ملاحظات" %}</label>
+        <input type="text" id="f-notes" style="width:100%;">
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <h3>{% t "نتائج التفاعل" %}</h3>
+    <table class="results-table">
+      <thead><tr><th>{% t "الاختبار" %}</th><th>{% t "الوحدة" %}</th><th>{% t "النتيجة" %}</th></tr></thead>
+      <tbody id="tests-tbody"></tbody>
+    </table>
+    <div class="cfx-actions" style="justify-content:flex-start; margin-top:14px;">
+      <button class="cfx-btn cfx-btn--primary" id="save-btn" type="button">{% t "حفظ القراءة" %}</button>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th>{% t "الخامة" %}</th><th class="cfx-stock__num">{% t "الكمية (طن)" %}</th><th>{% t "تاريخ الاستلام" %}</th><th>{% t "الحالة" %}</th></tr></thead>
+      <tbody>
+        {% for d in chain_rows %}
+        <tr>
+          <td>{{ d.material }}</td>
+          <td class="cfx-stock__num">{{ d.quantity }}</td>
+          <td>{{ d.received_at }}</td>
+          <td>{% if d.locked %}<span class="cfx-muted">{{ d.wait }}</span>{% else %}<span class="cfx-badge cfx-badge--accepted">{% t "جاهزة للقراءة" %}</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="cfx-emptycell">{% t "لا توجد دفعات في الطريق الآن." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions"><a class="cfx-btn" href="{{ hub_url }}">{% t "رجوع" %}</a></div>
+</div>
+
+{{ batches_json|json_script:"batches-data" }}
+{{ stages_json|json_script:"stages-data" }}
+{{ tanks_json|json_script:"tanks-data" }}
+{{ tests_json|json_script:"tests-data" }}
+<script>
+const BATCHES = JSON.parse(document.getElementById('batches-data').textContent || '[]');
+const STAGES = JSON.parse(document.getElementById('stages-data').textContent || '[]');
+const TANKS = JSON.parse(document.getElementById('tanks-data').textContent || '[]');
+const TESTS = JSON.parse(document.getElementById('tests-data').textContent || '[]');
+const sel = document.getElementById('f-batch');
+BATCHES.forEach(b => {
+    const o = document.createElement('option');
+    o.value = b.id;
+    o.textContent = `${b.material} | ${b.quantity} طن | ${b.received_at}` + (b.locked ? ` — ${b.wait}` : '');
+    if (b.locked) { o.disabled = true; o.className = 'cfx-opt-locked'; }
+    sel.appendChild(o);
+});
+const stageSel = document.getElementById('f-stage');
+STAGES.forEach(s => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; stageSel.appendChild(o); });
+const tankSel = document.getElementById('f-tank');
+TANKS.forEach(t => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.name; tankSel.appendChild(o); });
+const tbody = document.getElementById('tests-tbody');
+TESTS.forEach(t => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${t.name}</td><td>${t.unit || ''}</td><td><input type="number" step="any" class="test-result" data-test-id="${t.id}" style="width:110px;"></td>`;
+    tbody.appendChild(tr);
+});
+document.getElementById('save-btn').addEventListener('click', function() {
+    if (!sel.value) { alert('اختر الدفعة'); return; }
+    const results = {};
+    tbody.querySelectorAll('tr').forEach(tr => {
+        const input = tr.querySelector('.test-result');
+        if (input.value !== '') results[input.dataset.testId] = input.value;
+    });
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+    fetch(window.location.href, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf},
+      body: JSON.stringify({batch_id: parseInt(sel.value), stage_id: stageSel.value, tank_id: tankSel.value || null, notes: document.getElementById('f-notes').value, results: results})})
+      .then(r => r.json()).then(d => {
+        document.getElementById('msg-area').innerHTML = `<div class="cf-hint">${d.status === 'ok' ? 'تم حفظ القراءة، والمنتج النهائي شايف الدفعة.' : d.message}</div>`;
+        if (d.status === 'ok') setTimeout(() => location.reload(), 1000);
+      }).catch(() => { document.getElementById('msg-area').innerHTML = '<div class="cf-hint">{% t "تعذر الاتصال" %}</div>'; });
+});
+</script>
+{% endblock %}

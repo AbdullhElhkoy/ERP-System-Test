@@ -8,6 +8,8 @@ from .final_product import (
     SampleChemicalResult, TonGradeAssignment, GradeReason, RepresentativeGroupSize,
     FloorStockBalance, FloorStockMovement,
 )
+from .production import ProductionBatch, PackingRecord
+from .production_proxy import ProductionSection
 from .plant_proxy import FactoryPlant
 from .dynamic_fields import FieldDefinition, PackingTypeField
 
@@ -22,4 +24,5 @@ __all__ = [
     "FactoryPlant","GradeReason",
     "RepresentativeGroupSize", "FieldDefinition", "PackingTypeField",
     "FloorStockBalance", "FloorStockMovement",
+    "ProductionBatch", "PackingRecord", "ProductionSection",
 ]

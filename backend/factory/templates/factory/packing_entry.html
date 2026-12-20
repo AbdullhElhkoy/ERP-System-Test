@@ -1,0 +1,111 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a><span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">{% t "الإنتاج" %}</a><span aria-hidden="true">›</span>
+      <span>{% t "التعبئة" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "تسجيل التعبئة" %}</h1>
+        <p class="cf-hero__sub">{% t "نوع التعبئة ومكانها وعدد الشكاير والوزن، بعد تسجيل المنتج النهائي." %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="msg-area"></div>
+
+  <div class="form-card">
+    <h3>{% t "التعبئة" %}</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% t "الدفعة" %}</label>
+        <select id="f-batch" style="min-width: 300px;"></select>
+      </div>
+      <div class="form-group">
+        <label>{% t "نوع التعبئة" %}</label>
+        <select id="f-type" style="min-width: 160px;"></select>
+      </div>
+      <div class="form-group">
+        <label>{% t "مكان التعبئة" %}</label>
+        <select id="f-location" style="min-width: 160px;"><option value="">{% t "— بدون —" %}</option></select>
+      </div>
+      <div class="form-group">
+        <label>{% t "عدد الشكاير" %}</label>
+        <input type="number" id="f-bags" style="width:120px;">
+      </div>
+      <div class="form-group">
+        <label>{% t "الوزن (طن)" %}</label>
+        <input type="number" step="any" id="f-weight" style="width:140px;">
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>{% t "ملاحظات" %}</label>
+        <input type="text" id="f-notes" style="width:100%;">
+      </div>
+    </div>
+    <div class="cfx-actions" style="justify-content:flex-start">
+      <button class="cfx-btn cfx-btn--primary" id="save-btn" type="button">{% t "تسجيل التعبئة" %}</button>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th>{% t "الخامة" %}</th><th class="cfx-stock__num">{% t "الكمية (طن)" %}</th><th>{% t "تاريخ الاستلام" %}</th><th>{% t "الحالة" %}</th></tr></thead>
+      <tbody>
+        {% for d in chain_rows %}
+        <tr>
+          <td>{{ d.material }}</td>
+          <td class="cfx-stock__num">{{ d.quantity }}</td>
+          <td>{{ d.received_at }}</td>
+          <td>{% if d.locked %}<span class="cfx-muted">{{ d.wait }}</span>{% else %}<span class="cfx-badge cfx-badge--accepted">{% t "جاهزة للتعبئة" %}</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="cfx-emptycell">{% t "لا توجد دفعات في الطريق الآن." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions"><a class="cfx-btn" href="{{ hub_url }}">{% t "رجوع" %}</a></div>
+</div>
+
+{{ batches_json|json_script:"batches-data" }}
+{{ packing_types_json|json_script:"ptypes-data" }}
+{{ packing_locations_json|json_script:"ploc-data" }}
+<script>
+const BATCHES = JSON.parse(document.getElementById('batches-data').textContent || '[]');
+const PTYPES = JSON.parse(document.getElementById('ptypes-data').textContent || '[]');
+const PLOCS = JSON.parse(document.getElementById('ploc-data').textContent || '[]');
+const sel = document.getElementById('f-batch');
+BATCHES.forEach(b => {
+    const o = document.createElement('option');
+    o.value = b.id;
+    o.textContent = `${b.material} | ${b.quantity} طن | ${b.received_at}` + (b.locked ? ` — ${b.wait}` : '');
+    if (b.locked) { o.disabled = true; o.className = 'cfx-opt-locked'; }
+    sel.appendChild(o);
+});
+const typeSel = document.getElementById('f-type');
+if (!PTYPES.length) { typeSel.innerHTML = '<option value="">{% t "— أضف أنواع التعبئة من إعدادات المصنع —" %}</option>'; }
+PTYPES.forEach(t => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.name; typeSel.appendChild(o); });
+const locSel = document.getElementById('f-location');
+PLOCS.forEach(l => { const o = document.createElement('option'); o.value = l.id; o.textContent = l.name; locSel.appendChild(o); });
+document.getElementById('save-btn').addEventListener('click', function() {
+    if (!sel.value) { alert('اختر الدفعة'); return; }
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+    fetch(window.location.href, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf},
+      body: JSON.stringify({batch_id: parseInt(sel.value), packing_type_id: typeSel.value, packing_location_id: locSel.value || null,
+        bags: document.getElementById('f-bags').value || null, weight_tons: document.getElementById('f-weight').value, notes: document.getElementById('f-notes').value})})
+      .then(r => r.json()).then(d => {
+        document.getElementById('msg-area').innerHTML = `<div class="cf-hint">${d.status === 'ok' ? 'تم تسجيل التعبئة.' : d.message}</div>`;
+        if (d.status === 'ok') setTimeout(() => location.reload(), 1000);
+      }).catch(() => { document.getElementById('msg-area').innerHTML = '<div class="cf-hint">{% t "تعذر الاتصال" %}</div>'; });
+});
+</script>
+{% endblock %}

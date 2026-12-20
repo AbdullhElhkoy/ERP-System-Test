@@ -1,0 +1,97 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a><span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">{% t "الإنتاج" %}</a><span aria-hidden="true">›</span>
+      <span>{% t "المنتج النهائي" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "تسجيل المنتج النهائي" %}</h1>
+        <p class="cf-hero__sub">{% t "المنتج من السيلو بوزنه وبدرجته الموحّدة، بعد قراءة التفاعل." %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="msg-area"></div>
+
+  <div class="form-card">
+    <h3>{% t "المنتج" %}</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% t "الدفعة" %}</label>
+        <select id="f-batch" style="min-width: 300px;"></select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الوزن (طن)" %}</label>
+        <input type="number" step="any" id="f-weight" style="width:140px;">
+      </div>
+      <div class="form-group">
+        <label>{% t "الدرجة الموحّدة" %}</label>
+        <select id="f-grade" style="min-width: 160px;"></select>
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>{% t "ملاحظات" %}</label>
+        <input type="text" id="f-notes" style="width:100%;">
+      </div>
+    </div>
+    <div class="cfx-actions" style="justify-content:flex-start">
+      <button class="cfx-btn cfx-btn--primary" id="save-btn" type="button">{% t "تسجيل المنتج" %}</button>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th>{% t "الخامة" %}</th><th class="cfx-stock__num">{% t "الكمية (طن)" %}</th><th>{% t "تاريخ الاستلام" %}</th><th>{% t "الحالة" %}</th></tr></thead>
+      <tbody>
+        {% for d in chain_rows %}
+        <tr>
+          <td>{{ d.material }}</td>
+          <td class="cfx-stock__num">{{ d.quantity }}</td>
+          <td>{{ d.received_at }}</td>
+          <td>{% if d.locked %}<span class="cfx-muted">{{ d.wait }}</span>{% else %}<span class="cfx-badge cfx-badge--accepted">{% t "جاهزة للتسجيل" %}</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="cfx-emptycell">{% t "لا توجد دفعات في الطريق الآن." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions"><a class="cfx-btn" href="{{ hub_url }}">{% t "رجوع" %}</a></div>
+</div>
+
+{{ batches_json|json_script:"batches-data" }}
+{{ grades_json|json_script:"grades-data" }}
+<script>
+const BATCHES = JSON.parse(document.getElementById('batches-data').textContent || '[]');
+const GRADES = JSON.parse(document.getElementById('grades-data').textContent || '[]');
+const sel = document.getElementById('f-batch');
+BATCHES.forEach(b => {
+    const o = document.createElement('option');
+    o.value = b.id;
+    o.textContent = `${b.material} | ${b.quantity} طن | ${b.received_at}` + (b.locked ? ` — ${b.wait}` : '');
+    if (b.locked) { o.disabled = true; o.className = 'cfx-opt-locked'; }
+    sel.appendChild(o);
+});
+const gradeSel = document.getElementById('f-grade');
+GRADES.forEach(g => { const o = document.createElement('option'); o.value = g.id; o.textContent = g.code; gradeSel.appendChild(o); });
+document.getElementById('save-btn').addEventListener('click', function() {
+    if (!sel.value) { alert('اختر الدفعة'); return; }
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+    fetch(window.location.href, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf},
+      body: JSON.stringify({batch_id: parseInt(sel.value), weight_tons: document.getElementById('f-weight').value, grade_id: gradeSel.value, notes: document.getElementById('f-notes').value})})
+      .then(r => r.json()).then(d => {
+        document.getElementById('msg-area').innerHTML = `<div class="cf-hint">${d.status === 'ok' ? 'تم تسجيل المنتج: ' + (d.ton_code || '') : d.message}</div>`;
+        if (d.status === 'ok') setTimeout(() => location.reload(), 1200);
+      }).catch(() => { document.getElementById('msg-area').innerHTML = '<div class="cf-hint">{% t "تعذر الاتصال" %}</div>'; });
+});
+</script>
+{% endblock %}

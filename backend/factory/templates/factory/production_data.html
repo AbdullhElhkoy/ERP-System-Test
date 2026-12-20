@@ -1,0 +1,89 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a><span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">{% t "الإنتاج" %}</a><span aria-hidden="true">›</span>
+      <span>{% t "بيانات الإنتاج" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "بيانات الإنتاج" %}</h1>
+        <p class="cf-hero__sub">كل دفعة بتاريخها وكميتها وقراءاتها ودرجة منتجها وتعبئتها{% if plant %} — {{ plant.plant_name }}{% endif %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis" aria-label="نظرة سريعة">
+    <div class="cf-kpi"><p class="cf-kpi__label">{% t "دفعات" %}</p><div class="cf-kpi__row"><span class="cf-kpi__value">{{ batch_count }}</span><span class="cf-kpi__unit">{% t "دفعة" %}</span></div></div>
+    <div class="cf-kpi"><p class="cf-kpi__label">{% t "منتج نهائي" %}</p><div class="cf-kpi__row"><span class="cf-kpi__value">{{ produced_tons|num:3 }}</span><span class="cf-kpi__unit">{% t "طن" %}</span></div></div>
+    <div class="cf-kpi"><p class="cf-kpi__label">{% t "معبأ" %}</p><div class="cf-kpi__row"><span class="cf-kpi__value">{{ packed_tons|num:3 }}</span><span class="cf-kpi__unit">{% t "طن" %}</span></div></div>
+  </div>
+
+  <div class="form-card">
+    <h3>{% t "التحليل" %}</h3>
+    <div class="form-row" style="gap:40px;">
+      <div class="form-group">
+        <label>{% t "أطنان لكل درجة" %}</label>
+        {% for grade, tons in by_grade.items %}
+        <span class="cfx-chip">{{ grade }} <b>{{ tons|num:3 }}</b> طن</span>
+        {% empty %}
+        <span class="cfx-muted">{% t "لا توجد درجات مسجلة بعد." %}</span>
+        {% endfor %}
+      </div>
+      <div class="form-group">
+        <label>{% t "أطنان لكل نوع تعبئة" %}</label>
+        {% for kind, tons in by_packing.items %}
+        <span class="cfx-chip">{{ kind }} <b>{{ tons|num:3 }}</b> طن</span>
+        {% empty %}
+        <span class="cfx-muted">{% t "لا توجد تعبئة مسجلة بعد." %}</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "تاريخ الاستلام" %}</th>
+          <th>{% t "الخامة" %}</th>
+          <th class="cfx-stock__num">{% t "الكمية (طن)" %}</th>
+          <th class="cfx-stock__num">{% t "قراءات" %}</th>
+          <th>{% t "كود الطن" %}</th>
+          <th class="cfx-stock__num">{% t "المنتج (طن)" %}</th>
+          <th>{% t "الدرجة" %}</th>
+          <th>{% t "التعبئة" %}</th>
+          <th class="cfx-stock__num">{% t "معبأ (طن)" %}</th>
+          <th>{% t "الحالة" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.batch.received_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ r.batch.material.material_name }}</td>
+          <td class="cfx-stock__num">{{ r.batch.quantity_tons|num:3 }}</td>
+          <td class="cfx-stock__num">{{ r.readings }}</td>
+          <td>{{ r.ton.code|default:"—" }}</td>
+          <td class="cfx-stock__num">{% if r.ton %}{{ r.ton.weight|num:3 }}{% else %}—{% endif %}</td>
+          <td>{% if r.grade %}{{ r.grade.code }}{% else %}—{% endif %}</td>
+          <td>{% if r.packing and r.packing.packing_type %}{{ r.packing.packing_type.name }}{% else %}—{% endif %}</td>
+          <td class="cfx-stock__num">{% if r.packing %}{{ r.packing.weight_tons|num:3 }}{% else %}—{% endif %}</td>
+          <td><span class="cfx-muted">{{ r.wait }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10" class="cfx-emptycell">{% t "لا توجد دفعات إنتاج بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions"><a class="cfx-btn" href="{{ hub_url }}">{% t "رجوع" %}</a></div>
+</div>
+{% endblock %}
