@@ -23,6 +23,26 @@ OPEN_ORDER_STATUSES = [
 ]
 SHIPPED_STATUSES = [SalesOrder.STATUS_FULL_DELIVERY, SalesOrder.STATUS_CLOSED]
 
+# أسماء قصيرة بالعربي لاختيارات الطلبية — النص الإنجليزي الطويل كان بيتقص جوه القائمة
+GRADE_POLICY_AR = {
+    "any": "أي درجة داخل نفس التصنيف",
+    "fixed": "درجة محددة",
+    "open_at_packing": "تُحدَّد عند التعبئة",
+}
+BATCH_SOURCE_AR = {
+    "production": "إنتاج المصنع",
+    "warehouse": "من المخزن",
+}
+
+
+def _labeled_choices(choices, arabic_map):
+    """(value, label) بالعربي لو الواجهة عربية، وبالإنجليزي الأصلي غير كده."""
+    from django.utils.translation import get_language
+
+    if get_language() != "ar":
+        return list(choices)
+    return [(value, arabic_map.get(value, label)) for value, label in choices]
+
 
 def _t(ar, en=None):
     return ar if get_language() == "ar" else (en or ar)
@@ -646,8 +666,8 @@ def _orders_page(request, export_only):
         products=[{"id": p.pk, "name": p.product_name} for p in Product.objects.all()[:200]],
         plants=[{"id": p.pk, "name": p.plant_name} for p in Plant.objects.all()],
         packings=[{"id": p.pk, "name": p.name} for p in PackingType.objects.all()[:200]],
-        grade_policies=list(SalesOrder.GRADE_POLICY_CHOICES),
-        batch_sources=list(SalesOrder.BATCH_SOURCE_CHOICES),
+        grade_policies=_labeled_choices(SalesOrder.GRADE_POLICY_CHOICES, GRADE_POLICY_AR),
+        batch_sources=_labeled_choices(SalesOrder.BATCH_SOURCE_CHOICES, BATCH_SOURCE_AR),
     )
     return render(request, "orders/sales_orders.html", context)
 
