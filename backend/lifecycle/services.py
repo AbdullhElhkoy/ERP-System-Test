@@ -14,6 +14,7 @@ from .models import (
     EmployeeDayAssignment,
     EmployeeLifecycle,
     EmployeePlantScope,
+    EmployeeShiftAssignment,
     LifecyclePolicy,
 )
 
@@ -111,16 +112,60 @@ def set_plant_scope(employee, plants, by=None, replace=True):
     return plant_scope(employee)[0]
 
 
+def home_shift(employee):
+    """الوردية الأساسية: يملكها HR وحده، وتُقرأ من سجل HR."""
+    profile = getattr(employee, "hr_profile", None)
+    return getattr(profile, "shift", None)
+
+
+def shifts_on(employee, day):
+    """كل ورديات الشخص في يوم معيّن: الأساسية + الإضافية التي تغطيه.
+
+    يمكن أن يكون في أكثر من وردية في نفس اليوم (تغطية/عمل إضافي)، وهذا مقصود:
+    النماذج والتوقيعات تحتاج أن تعرف من كان على أي وردية في أي يوم.
+    """
+    result = []
+    home = home_shift(employee)
+    if home is not None:
+        result.append({"shift_type": home, "source": "home", "assignment": None})
+    extra = EmployeeShiftAssignment.objects.filter(
+        employee=employee, start_date__lte=day,
+    ).filter(Q(end_date__isnull=True, start_date=day) | Q(end_date__gte=day)).select_related("shift_type", "shift_group")
+    for assignment in extra:
+        result.append({
+            "shift_type": assignment.shift_type,
+            "shift_group": assignment.shift_group,
+            "source": assignment.kind,
+            "assignment": assignment,
+        })
+    return result
+
+
+def who_was_on_shift(shift_type, day):
+    """من كان على وردية معيّنة في يوم معيّن — الأساسية أو الإضافية."""
+    from employees.models import Employee
+
+    home = Employee.objects.filter(hr_profile__shift=shift_type)
+    extra = Employee.objects.filter(
+        extra_shifts__shift_type=shift_type,
+        extra_shifts__start_date__lte=day,
+    ).filter(
+        Q(extra_shifts__end_date__isnull=True, extra_shifts__start_date=day)
+        | Q(extra_shifts__end_date__gte=day)
+    )
+    return (home | extra).distinct()
+
+
 def operational_layer(employee, on_date):
-    """وردية اليوم ومجال العمل: بيانات يومية لكل شخص."""
+    """ما تملكه الإدارة التشغيلية: ورديات اليوم الإضافية، المصانع، العمل، النتائج."""
     day = EmployeeDayAssignment.objects.filter(
         employee=employee, work_date=on_date,
-    ).select_related("shift_type", "shift_group").first()
+    ).first()
     plants, boundary_open = plant_scope(employee)
     return {
+        "home_shift": home_shift(employee),
+        "shifts": shifts_on(employee, on_date),
         "day": day,
-        "shift_type": getattr(day, "shift_type", None),
-        "shift_group": getattr(day, "shift_group", None),
         "work_area": getattr(day, "work_area", ""),
         "enters_results": getattr(day, "enters_results", True),
         "plants": plants,
@@ -147,11 +192,14 @@ def lifecycle_state(employee):
     return state
 
 
-def can_change_shift(user):
-    """من يحق له تغيير وردية شخص — الدور قابل للضبط، والسؤال ما زال مفتوحًا."""
+def can_add_extra_shift(user):
+    """الوردية الأساسية عند HR. الوردية الإضافية يضيفها القسم.
+
+    الإعداد قابل للضبط: لو حُدد دور، فلا يضيف إلا من هو فيه. فارغ = أي موظف قسم.
+    """
     policy = LifecyclePolicy.get()
     if policy.shift_change_group is None:
-        return None  # غير محسوم: لا نسمح ولا نمنع من عندنا
+        return True
     if not user or not user.is_authenticated:
         return False
     return user.groups.filter(pk=policy.shift_change_group_id).exists()

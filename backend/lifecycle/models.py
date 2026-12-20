@@ -134,11 +134,78 @@ class EmployeePlantScope(models.Model):
         return f"{self.employee} — {self.plant}"
 
 
-class EmployeeDayAssignment(models.Model):
-    """طبقة الإدارة التشغيلية: يوم واحد لشخص واحد.
+class EmployeeShiftAssignment(models.Model):
+    """طبقة الإدارة التشغيلية: وردية إضافية (تغطية أو عمل إضافي) لفترة محددة.
 
-    الوردية حقل مستقل، وليست إعادة تسمية للإدارة، لأن الشخص ينتقل بين الورديات
-    بدون أن يتغير انتماؤه. هذا السجل ليس جزءًا من الشجرة التنظيمية.
+    وردية الشخص الأساسية (home shift) يملكها HR وحده في سجل HR، ولا يغيّرها
+    القسم. القسم يضيف هنا وردية أخرى فوقها، ليوم أو لفترة، وتنتهي وحدها.
+    الشخص يمكن أن يظهر في ورديتين في نفس الفترة، وهذا مسموح بلا تعارض، لأن
+    النظم الرسمية (نماذج الجودة والتوقيعات) تسأل: من كان على أي وردية في أي يوم.
+    """
+
+    KIND_COVER = "cover"
+    KIND_OVERTIME = "overtime"
+    KIND_CHOICES = [
+        (KIND_COVER, "تغطية وردية"),
+        (KIND_OVERTIME, "عمل إضافي"),
+    ]
+
+    employee = models.ForeignKey(
+        "employees.Employee", on_delete=models.CASCADE,
+        related_name="extra_shifts", db_column="employee_id",
+    )
+    shift_type = models.ForeignKey(
+        "employees.ShiftType", on_delete=models.PROTECT,
+        related_name="extra_assignments",
+        help_text="الوردية الإضافية (أولى/ثانية/ثالثة)",
+    )
+    shift_group = models.ForeignKey(
+        "employees.ShiftGroup", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="extra_assignments",
+        help_text="مجموعة التدوير A/B/C/D إن كانت الوردية دوّارة",
+    )
+    start_date = models.DateField()
+    end_date = models.DateField(
+        null=True, blank=True,
+        help_text="فارغ = يوم واحد فقط (start_date)",
+    )
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, default=KIND_COVER)
+    notes = models.TextField(blank=True, default="")
+    set_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="extra_shifts_set",
+        help_text="من القسم الذي أضاف الوردية",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "lifecycle_employee_shift_extra"
+        ordering = ["-start_date"]
+        verbose_name = "Additional shift assignment"
+        verbose_name_plural = "Additional shift assignments"
+
+    def __str__(self):
+        return f"{self.employee} — {self.shift_type} ({self.start_date} → {self.effective_end})"
+
+    @property
+    def effective_end(self):
+        return self.end_date or self.start_date
+
+    def covers(self, day):
+        return self.start_date <= day <= self.effective_end
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.end_date and self.end_date < self.start_date:
+            raise ValidationError({"end_date": "نهاية الفترة قبل بدايتها"})
+
+
+class EmployeeDayAssignment(models.Model):
+    """طبقة الإدارة التشغيلية: عمل اليوم — ما يعمله وهل يدخل نتائج.
+
+    الوردية ليست هنا: الأساسية عند HR، والإضافية في EmployeeShiftAssignment.
     """
 
     employee = models.ForeignKey(
@@ -146,16 +213,6 @@ class EmployeeDayAssignment(models.Model):
         related_name="day_assignments", db_column="employee_id",
     )
     work_date = models.DateField()
-    shift_type = models.ForeignKey(
-        "employees.ShiftType", on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="day_assignments",
-        help_text="وردية اليوم (أولى/ثانية/ثالثة/إجازة)",
-    )
-    shift_group = models.ForeignKey(
-        "employees.ShiftGroup", on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="day_assignments",
-        help_text="مجموعة التدوير A/B/C/D إن كان دوّارًا",
-    )
     work_area = models.CharField(
         max_length=120, blank=True, default="",
         help_text="ما يعمل عليه اليوم — وصف حر يكتبه القسم",
@@ -175,8 +232,8 @@ class EmployeeDayAssignment(models.Model):
         db_table = "lifecycle_employee_day"
         unique_together = (("employee", "work_date"),)
         ordering = ["-work_date"]
-        verbose_name = "Employee day assignment"
-        verbose_name_plural = "Employee day assignments"
+        verbose_name = "Employee day work"
+        verbose_name_plural = "Employee day work"
 
     def __str__(self):
         return f"{self.employee} — {self.work_date}"
@@ -202,7 +259,8 @@ class LifecyclePolicy(models.Model):
     shift_change_group = models.ForeignKey(
         "auth.Group", on_delete=models.SET_NULL, null=True, blank=True,
         related_name="+",
-        help_text="الدور المسموح له بتغيير وردية شخص — يُضبط بعد الإجابة، لا يُخمّن",
+        help_text="الوردية الأساسية يملكها HR. هذا الحقل للدور الذي يجوز له إضافة "
+                  "وردية تغطية/إضافي إن قرر صاحب العمل تقييدها لاحقًا؛ فارغ = أي موظف قسم.",
     )
     updated_at = models.DateTimeField(auto_now=True)
 
