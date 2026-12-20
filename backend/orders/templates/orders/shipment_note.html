@@ -23,7 +23,7 @@
         <tr><th>{% t "الوزن المخطط (طن)" %}</th><td>{{ shipment.planned_tons|num:3 }}</td><th>{% t "الوزن الفعلي (طن)" %}</th><td>{% if shipment.actual_tons %}{{ shipment.actual_tons|num:3 }}{% else %}—{% endif %}</td></tr>
         <tr>
           <th>{% t "الفرق" %}</th>
-          <td>{% if shipment.difference_tons %}{{ shipment.difference_tons|num:3 }} {% t "طن" %} ({{ shipment.difference_percent|floatformat:2 }}%){% else %}—{% endif %}</td>
+          <td>{% if shipment.difference_tons %}{{ shipment.difference_tons|num:3 }} {% t "طن" %} ({{ shipment.difference_percent|num:2 }}%){% else %}—{% endif %}</td>
           <th>{% t "هامش السماحية" %}</th>
           <td>{% if shipment.tolerance_percent %}{{ shipment.tolerance_percent|num:2 }}%{% else %}—{% endif %}</td>
         </tr>

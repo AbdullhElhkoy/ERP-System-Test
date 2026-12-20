@@ -88,3 +88,34 @@ def resolve_group_letter(shift_type, target_date):
             return row[0] or ""
     except Exception:
         return ""
+
+def shift_for_user(user, when=None):
+    """وردية المستخدم في الوقت ده: الثابتة من تعيينه، أو من مجموعة التدوير.
+
+    ترجّع (ShiftType أو None، حرف المجموعة أو ""). تُستخدم لتعبئة وردية اللوط
+    تلقائيًا وقت الاستلام، ويقدر المستخدم يغيّرها.
+    """
+    from django.utils import timezone
+
+    from lifecycle.models import EmployeeAccount
+
+    if user is None or not getattr(user, "is_authenticated", False):
+        return None, ""
+    day = timezone.localtime(when or timezone.now()).date()
+    account = EmployeeAccount.objects.filter(user=user, is_active=True).select_related("employee").first()
+    if account is None:
+        return None, ""
+    from employees.models import EmployeeAssignment
+
+    assignment = (
+        EmployeeAssignment.objects.filter(employee=account.employee, is_current=True)
+        .select_related("fixed_shift_type", "group").first()
+    )
+    if assignment is None:
+        return None, ""
+    if assignment.shift_mode == "fixed" and assignment.fixed_shift_type_id:
+        return assignment.fixed_shift_type, ""
+    if assignment.group_id:
+        letter = assignment.group.group_name
+        return resolve_shift_type(letter, day), letter
+    return None, ""

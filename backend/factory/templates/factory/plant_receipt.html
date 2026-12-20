@@ -39,6 +39,10 @@
         <label>{% t "الكمية المستلمة (طن)" %}</label>
         <input type="number" step="any" id="f-qty" style="width:140px;">
       </div>
+      <div class="form-group">
+        <label>{% t "الوردية" %}</label>
+        <select id="f-shift" style="min-width:150px;"></select>
+      </div>
       <div class="form-group" style="flex:1;">
         <label>{% t "ملاحظات" %}</label>
         <input type="text" id="f-notes" style="width:100%;">
@@ -51,17 +55,18 @@
 
   <div class="cfx-stock">
     <table class="cfx-stock__table">
-      <thead><tr><th>{% t "الخامة" %}</th><th class="cfx-stock__num">{% t "الكمية (طن)" %}</th><th>{% t "تاريخ الاستلام" %}</th><th>{% t "الحالة" %}</th></tr></thead>
+      <thead><tr><th>{% t "الخامة" %}</th><th class="cfx-stock__num">{% t "الكمية (طن)" %}</th><th>{% t "الوردية" %}</th><th>{% t "تاريخ الاستلام" %}</th><th>{% t "الحالة" %}</th></tr></thead>
       <tbody>
         {% for d in chain_rows %}
         <tr>
           <td>{{ d.material }}</td>
           <td class="cfx-stock__num">{{ d.quantity }}</td>
+          <td>{{ d.shift }}</td>
           <td>{{ d.received_at }}</td>
           <td>{% if d.locked %}<span class="cfx-muted">{{ d.wait }}</span>{% else %}<span class="cfx-badge cfx-badge--accepted">{% t "جاهزة" %}</span>{% endif %}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="4" class="cfx-emptycell">{% t "لا توجد دفعات بعد." %}</td></tr>
+        <tr><td colspan="5" class="cfx-emptycell">{% t "لا توجد دفعات بعد." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -71,8 +76,13 @@
 </div>
 
 {{ issues_json|json_script:"issues-data" }}
+{{ shifts_json|json_script:"shifts-data" }}
 <script>
 const ISSUES = JSON.parse(document.getElementById('issues-data').textContent || '[]');
+const SHIFTS = JSON.parse(document.getElementById('shifts-data').textContent || '[]');
+const DEFAULT_SHIFT = '{{ default_shift_id }}';
+const shiftSel = document.getElementById('f-shift');
+SHIFTS.forEach(s => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; if (String(s.id) === String(DEFAULT_SHIFT)) o.selected = true; shiftSel.appendChild(o); });
 const sel = document.getElementById('f-issue');
 ISSUES.forEach(i => {
     const o = document.createElement('option');
@@ -88,7 +98,7 @@ document.getElementById('save-btn').addEventListener('click', function() {
     if (!sel.value) { alert('اختر الصرف'); return; }
     const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
     fetch(window.location.href, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf},
-      body: JSON.stringify({issue_id: parseInt(sel.value), quantity_tons: document.getElementById('f-qty').value, notes: document.getElementById('f-notes').value})})
+      body: JSON.stringify({issue_id: parseInt(sel.value), quantity_tons: document.getElementById('f-qty').value, shift_id: shiftSel.value || null, notes: document.getElementById('f-notes').value})})
       .then(r => r.json()).then(d => {
         document.getElementById('msg-area').innerHTML = `<div class="cf-hint">${d.status === 'ok' ? 'تم استلام الدفعة، والتفاعل يشوفها الآن.' : d.message}</div>`;
         if (d.status === 'ok') setTimeout(() => location.reload(), 1000);

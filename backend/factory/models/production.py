@@ -31,6 +31,11 @@ class ProductionBatch(models.Model):
     quantity_tons = models.DecimalField(max_digits=12, decimal_places=3, default=0)
     received_at = models.DateTimeField()
     received_by = models.CharField(max_length=100, blank=True)
+    shift = models.ForeignKey(
+        "employees.ShiftType", on_delete=models.SET_NULL, null=True, blank=True,
+        db_column="shift_id", related_name="production_batches",
+        help_text="الوردية التي استلمت الخام وفتحت اللوط — أساس تتبع اللوط في تقارير الوردية",
+    )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_RECEIVED)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

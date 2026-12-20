@@ -16,6 +16,7 @@ from django.utils import timezone
 from django.utils.translation import get_language, gettext_lazy as _
 
 from core.notify import notify_next, notify_stage_work
+from employees.models import ShiftType
 from plants.models import Plant
 from warehousing.raw_materials.models import InventoryTransaction
 
@@ -25,6 +26,7 @@ from .models import (
     Grade, PackingType, PackingLocation,
 )
 from .plant_material import plant_material_movements, plant_material_rows, plant_material_total
+from .shift_resolver import shift_for_user
 
 STAGE_PERMS = {
     "plant_receipt": "factory.plant_receipt",
@@ -97,6 +99,7 @@ def batch_row(batch, stage_key):
         "material": batch.material.material_name,
         "quantity": str(batch.quantity_tons),
         "received_at": timezone.localtime(batch.received_at).strftime("%Y-%m-%d %H:%M"),
+        "shift": batch.shift.shift_type_name if batch.shift_id else "—",
         "locked": turn != stage_key,
         "wait": _pick(label) if turn != stage_key else "",
     }
@@ -222,11 +225,16 @@ def plant_receipt(request):
         if quantity <= 0:
             return JsonResponse({"status": "error", "message": "الكمية لازم تكون أكبر من صفر"}, status=400)
 
+        shift = ShiftType.objects.filter(pk=payload.get("shift_id")).first()
+        if shift is None:
+            shift, _letter = shift_for_user(request.user)
+
         batch = ProductionBatch.objects.create(
             plant=plant,
             material=issue.material,
             issue=issue,
             quantity_tons=quantity,
+            shift=shift,
             received_at=timezone.now(),
             received_by=(payload.get("received_by") or str(request.user))[:100],
             notes=(payload.get("notes") or "").strip(),
@@ -254,6 +262,11 @@ def plant_receipt(request):
             for i in issues
         ],
         chain_rows=[batch_row(b, "plant_receipt") for b in batches],
+        shifts_json=[
+            {"id": st.shift_type_id, "name": st.shift_type_name}
+            for st in ShiftType.objects.all()
+        ],
+        default_shift_id=(shift_for_user(request.user)[0].pk if shift_for_user(request.user)[0] else ""),
         material_rows=plant_material_rows(plant),
         material_total=plant_material_total(plant),
         hub_url=reverse("factory:production_hub"),

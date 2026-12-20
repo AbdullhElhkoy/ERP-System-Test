@@ -21,6 +21,7 @@
         <tr><th>المنتج</th><td>{{ batch.product.product_name|default:"—" }}</td><th>الدرجة</th><td>{{ batch.grade|default:"—" }}</td></tr>
         <tr><th>التعبئة</th><td>{{ batch.packing_type.name|default:"—" }}</td><th>الكمية</th><td>{{ batch.quantity_tons|num:3 }} طن</td></tr>
         <tr><th>اللوط</th><td>{{ batch.production_batch_id }}</td><th>حالة الباتش</th><td>{{ batch.get_status_display }}</td></tr>
+        <tr><th>الوردية</th><td>{% if batch.production_batch.shift %}{{ batch.production_batch.shift.shift_type_name }}{% else %}—{% endif %}</td><th>تاريخ الاستلام</th><td>{{ batch.production_batch.received_at|date:"Y-m-d H:i" }}</td></tr>
         <tr><th>اعتمده</th><td>{% if batch.approved_by %}{{ batch.approved_by.get_full_name|default:batch.approved_by.username }}{% else %}—{% endif %}</td><th>تاريخ الاعتماد</th><td>{{ batch.approved_at|date:"Y-m-d H:i"|default:"—" }}</td></tr>
         <tr><th>العينة</th><td>{{ sample.sample_code|default:"—" }}</td><th>قرار الجودة</th><td>{% if decision %}{{ decision.get_final_decision_display }}{% else %}—{% endif %}</td></tr>
       </tbody>
