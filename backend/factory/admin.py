@@ -89,6 +89,74 @@ class FactoryPlantAdmin(admin.ModelAdmin):
         plant, error = self._get_plant_or_redirect(request, plant_id)
         if error:
             return error
+
+        from datetime import timedelta
+        from decimal import Decimal
+        from django.db.models import Sum
+        from django.utils import timezone
+        from factory.models import (
+            ConformityRule, ProcessAnalysisResult, ProcessReading, Ton,
+        )
+
+        today = timezone.localdate()
+        week_start = today - timedelta(days=6)
+
+        readings_today = ProcessReading.objects.filter(plant=plant, sampled_at__date=today)
+        tons_today_qs = Ton.objects.filter(plant=plant, production_date=today)
+
+        kpi_readings_today = readings_today.count()
+        kpi_tons_today = tons_today_qs.aggregate(total=Sum("weight"))["total"]
+
+        # quality: every analysis result recorded today that has a conformity rule
+        rules = {
+            r.test_id: r
+            for r in ConformityRule.objects.filter(plant=plant, test__isnull=False)
+        }
+        in_spec = warn = alert = 0
+        for res in ProcessAnalysisResult.objects.filter(
+            reading__plant=plant, reading__sampled_at__date=today, result__isnull=False
+        ).only("test_id", "result"):
+            rule = rules.get(res.test_id)
+            if not rule:
+                continue
+            low, high = rule.min_value, rule.max_value
+            if (low is not None and res.result < low) or (high is not None and res.result > high):
+                alert += 1
+            elif low is not None and high is not None and high > low:
+                margin = (high - low) * Decimal("0.1")
+                if res.result - low <= margin or high - res.result <= margin:
+                    warn += 1
+                else:
+                    in_spec += 1
+            else:
+                in_spec += 1
+
+        judged = in_spec + warn + alert
+        kpi_out_of_spec = alert
+        quality_pct = round(in_spec * 100 / judged) if judged else None
+        ring_r = 52
+        circumference = round(2 * 3.141592653589793 * ring_r, 1)
+        ring_dash = round(circumference * (quality_pct or 0) / 100, 1)
+
+        # production: tonnage per day for the last seven days
+        totals = {
+            row["production_date"]: row["total"]
+            for row in Ton.objects.filter(
+                plant=plant, production_date__gte=week_start, production_date__lte=today
+            ).values("production_date").annotate(total=Sum("weight"))
+        }
+        peak = max([v for v in totals.values() if v] or [Decimal("0")])
+        bars = []
+        for i in range(7):
+            day = week_start + timedelta(days=i)
+            weight = totals.get(day)
+            bars.append({
+                "date": day,
+                "weight": weight,
+                "height": round(float(weight) * 100 / float(peak)) if weight and peak else 0,
+                "label": day.strftime("%a"),
+            })
+
         context = {
             **self.admin_site.each_context(request),
             "plant": plant,
@@ -98,6 +166,20 @@ class FactoryPlantAdmin(admin.ModelAdmin):
             "data_url": f"/admin/factory/factoryplant/data/{plant.pk}/",
             "reports_url": f"/admin/factory/factoryplant/reports/{plant.pk}/",
             "data_analysis_url": f"/admin/factory/factoryplant/data-analysis/{plant.pk}/",
+            "today": today,
+            "kpi_readings_today": kpi_readings_today,
+            "kpi_tons_today": kpi_tons_today,
+            "kpi_out_of_spec": kpi_out_of_spec,
+            "quality_pct": quality_pct,
+            "quality_in_spec": in_spec,
+            "quality_warn": warn,
+            "quality_alert": alert,
+            "quality_judged": judged,
+            "ring_r": ring_r,
+            "ring_circumference": circumference,
+            "ring_dash": ring_dash,
+            "bars": bars,
+            "tons_today": kpi_tons_today,
         }
         return render(request, "factory/plant_dashboard.html", context)
 

@@ -907,3 +907,48 @@ msgstr "إظهار الأعداد"
 
 msgid "Overview"
 msgstr "نظرة عامة"
+
+msgid "Tonnage today"
+msgstr "أطنان اليوم"
+
+msgid "Out of spec today"
+msgstr "خارج المواصفات اليوم"
+
+msgid "No data yet"
+msgstr "لا توجد بيانات"
+
+msgid "ton"
+msgstr "طن"
+
+msgid "Quality today"
+msgstr "الجودة اليوم"
+
+msgid "inside spec"
+msgstr "داخل المواصفات"
+
+msgid "Inside spec"
+msgstr "داخل المواصفات"
+
+msgid "Near limit"
+msgstr "قريب من الحد"
+
+msgid "Tonnage, last 7 days"
+msgstr "الأطنان آخر ٧ أيام"
+
+msgid "Tonnage per day for the last seven days"
+msgstr "الأطنان لكل يوم في آخر سبعة أيام"
+
+msgid "Plant info"
+msgstr "بيانات المصنع"
+
+msgid "Current product"
+msgstr "المنتج الحالي"
+
+msgid "Today's quantity"
+msgstr "كمية اليوم"
+
+msgid "Today's target"
+msgstr "هدف اليوم"
+
+msgid "Share of readings inside spec"
+msgstr "نسبة القراءات داخل المواصفات"

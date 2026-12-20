@@ -1,29 +1,66 @@
 {% extends "shell/base.html" %}
-{% load i18n %}
+{% load i18n l10n %}
 
-{% block title %}{{ plant.plant_name }} | {{ block.super }}{% endblock %}
+{% block title %}{{ plant.plant_name }} | ChemFlow ERP{% endblock %}
 
 {% block content %}
 <div class="cfx-page">
-  <div class="cfx-pagehead">
-    <div>
-      <p class="cf-eyebrow">{% translate "Plant workspace" %}</p>
-      <h1 class="cf-h2">{{ plant.plant_name }}</h1>
-      <p class="cf-meta cfx-context">{% translate "Everything on this page belongs to this plant only." %}</p>
+
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="{% translate 'Breadcrumbs' %}">
+      <a href="{% url 'admin:factory_factoryplant_changelist' %}">{% translate "All plants" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{{ plant.plant_name }}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{{ plant.plant_name }}</h1>
+        {% if plant.product_type %}
+        <p class="cf-hero__sub">{{ plant.product_type }}</p>
+        {% endif %}
+      </div>
+      <p class="cf-hero__date">{% now "j F Y" %}</p>
     </div>
-    <a class="cf-btn cf-btn--ghost cfx-back" href="{% url 'admin:factory_factoryplant_changelist' %}">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-      {% translate "All plants" %}
-    </a>
+  </section>
+
+  <div class="cf-kpis cf-kpis--plant">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% translate "Readings today" %}</p>
+      {% if kpi_readings_today %}
+      <p class="cf-kpi__value">{{ kpi_readings_today }}</p>
+      {% else %}
+      <p class="cf-kpi__value cf-kpi__value--empty">—</p>
+      <p class="cf-kpi__hint">{% translate "No data yet" %}</p>
+      {% endif %}
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% translate "Tonnage today" %}</p>
+      {% if kpi_tons_today %}
+      <p class="cf-kpi__value">{{ kpi_tons_today|floatformat:1 }} <span class="cf-kpi__unit">{% translate "ton" %}</span></p>
+      {% else %}
+      <p class="cf-kpi__value cf-kpi__value--empty">—</p>
+      <p class="cf-kpi__hint">{% translate "No data yet" %}</p>
+      {% endif %}
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% translate "Out of spec today" %}</p>
+      {% if quality_judged %}
+      <p class="cf-kpi__value">{{ kpi_out_of_spec }}</p>
+      {% else %}
+      <p class="cf-kpi__value cf-kpi__value--empty">—</p>
+      <p class="cf-kpi__hint">{% translate "No data yet" %}</p>
+      {% endif %}
+    </div>
   </div>
 
-  <div class="cfx-cards">
+  <div class="cfx-cards cfx-cards--actions">
     <a class="cfx-card" href="{{ settings_url }}">
       <span class="cfx-card__icon">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
       </span>
       <span class="cfx-card__title">{% translate "Factory settings" %}</span>
       <span class="cfx-card__desc">{% translate "Reaction and final product settings" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true">→</span>
     </a>
 
     <a class="cfx-card" href="{{ data_entry_url }}">
@@ -32,6 +69,7 @@
       </span>
       <span class="cfx-card__title">{% translate "Data entry" %}</span>
       <span class="cfx-card__desc">{% translate "Record reaction and final product data" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true">→</span>
     </a>
 
     <a class="cfx-card" href="{{ data_url }}">
@@ -40,6 +78,7 @@
       </span>
       <span class="cfx-card__title">{% translate "Data" %}</span>
       <span class="cfx-card__desc">{% translate "View and edit previously recorded data" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true">→</span>
     </a>
 
     <a class="cfx-card" href="{{ reports_url }}">
@@ -48,6 +87,7 @@
       </span>
       <span class="cfx-card__title">{% translate "Reports" %}</span>
       <span class="cfx-card__desc">{% translate "Reports (coming soon)" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true">→</span>
     </a>
 
     <a class="cfx-card" href="{{ data_analysis_url }}">
@@ -56,28 +96,59 @@
       </span>
       <span class="cfx-card__title">{% translate "Data analysis" %}</span>
       <span class="cfx-card__desc">{% translate "Data analysis (coming soon)" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true">→</span>
     </a>
   </div>
-</div>
 
-<style>
-  .cfx-page{max-inline-size:1100px;}
-  .cfx-pagehead{display:flex;align-items:flex-end;gap:var(--s-4);flex-wrap:wrap;margin-block-end:var(--s-5);}
-  .cfx-context{margin-block-start:6px;}
-  .cfx-back{margin-inline-start:auto;text-decoration:none;}
-  .cfx-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--s-4);}
-  .cfx-card{
-    display:flex;flex-direction:column;gap:8px;padding:var(--s-4) var(--s-4) var(--s-5);
-    background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
-    box-shadow:var(--sh-1);text-decoration:none;color:var(--ink);transition:box-shadow .16s ease,transform .16s ease,border-color .16s ease;
-  }
-  .cfx-card:hover{box-shadow:var(--sh-2);border-color:#dcd7cf;transform:translateY(-1px);}
-  .cfx-card__icon{display:inline-flex;align-items:center;justify-content:center;inline-size:34px;block-size:34px;border-radius:10px;background:var(--accent-tint);color:var(--accent-ink);margin-block-end:4px;}
-  .cfx-card__title{font-size:15.5px;font-weight:650;}
-  .cfx-card__desc{font-size:12.5px;color:var(--muted);line-height:1.45;}
-  @media (max-width:760px){
-    .cfx-cards{grid-template-columns:1fr;gap:var(--s-3);}
-    .cfx-back{margin-inline-start:0;}
-  }
-</style>
+  <div class="cf-panels">
+    <section class="cf-panel cf-panel--quality">
+      <h2 class="cf-panel__title">{% translate "Quality today" %}</h2>
+      {% if quality_pct is not None %}
+      <div class="cf-quality">
+        <svg class="cf-ring" viewBox="0 0 128 128" role="img" aria-label="{% translate 'Share of readings inside spec' %}">
+          <circle cx="64" cy="64" r="{{ ring_r }}" class="cf-ring__track"></circle>
+          <circle cx="64" cy="64" r="{{ ring_r }}" class="cf-ring__value"
+                  stroke-dasharray="{{ ring_dash }} {{ ring_circumference }}"
+                  transform="rotate(-90 64 64)"></circle>
+          <text x="64" y="62" text-anchor="middle" class="cf-ring__pct">{{ quality_pct }}%</text>
+          <text x="64" y="80" text-anchor="middle" class="cf-ring__cap">{% translate "inside spec" %}</text>
+        </svg>
+        <ul class="cf-legend">
+          <li><span class="cf-dot cf-dot--ok"></span>{% translate "Inside spec" %}<b>{{ quality_in_spec }}</b></li>
+          <li><span class="cf-dot cf-dot--warn"></span>{% translate "Near limit" %}<b>{{ quality_warn }}</b></li>
+          <li><span class="cf-dot cf-dot--bad"></span>{% translate "Out of spec" %}<b>{{ quality_alert }}</b></li>
+        </ul>
+      </div>
+      {% else %}
+      <p class="cf-empty">{% translate "No data yet" %}</p>
+      {% endif %}
+    </section>
+
+    <section class="cf-panel cf-panel--production">
+      <h2 class="cf-panel__title">{% translate "Tonnage, last 7 days" %}</h2>
+      {% if bars %}
+      <div class="cf-bars" role="img" aria-label="{% translate 'Tonnage per day for the last seven days' %}">
+        {% for b in bars %}
+        <div class="cf-bar">
+          <span class="cf-bar__value">{% if b.weight %}{{ b.weight|floatformat:1 }}{% endif %}</span>
+          <span class="cf-bar__col"><span class="cf-bar__fill{% if not b.weight %} cf-bar__fill--empty{% endif %}" style="height:{{ b.height }}%"></span></span>
+          <span class="cf-bar__label">{{ b.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="cf-empty">{% translate "No data yet" %}</p>
+      {% endif %}
+    </section>
+
+    <section class="cf-panel cf-panel--info">
+      <h2 class="cf-panel__title">{% translate "Plant info" %}</h2>
+      <dl class="cf-facts">
+        <div><dt>{% translate "Current product" %}</dt><dd>{% if plant.product_type %}{{ plant.product_type }}{% else %}—{% endif %}</dd></div>
+        <div><dt>{% translate "Today's quantity" %}</dt><dd>{% if kpi_tons_today %}{{ kpi_tons_today|floatformat:1 }} {% translate "ton" %}{% else %}—{% endif %}</dd></div>
+        <div><dt>{% translate "Today's target" %}</dt><dd>—</dd></div>
+      </dl>
+    </section>
+  </div>
+</div>
 {% endblock %}
