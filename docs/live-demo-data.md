@@ -245,3 +245,9 @@ Both are reference lists the storekeeper maintains from raw materials settings, 
 | `material_forms` rows for phosphate | migration 0017 | adds مطحون and مجروش to the real phosphate material only (material name contains فوسفات and the code does not start with TEST). No other material gets a form: nothing is invented for materials he has not named forms for |
 
 The settings screen is `الإعدادات › أشكال الخامات والتعبئة` (`/warehousing/raw-materials/settings/forms/`): add, rename and remove a form per material, and add, rename and remove packing types. Nothing there needs a deploy.
+
+One more note on the phosphate forms: on live the only phosphate material that exists is the demo
+`حجر فوسفات (TEST)`, because the real materials have not been entered yet. Migration 0018 therefore
+seeds مطحون and مجروش on that demo material so the store's pick list is not empty. Those two rows are
+demo data and go with the rest at cleanup; when the real phosphate material is created, add its forms
+from الإعدادات › أشكال الخامات والتعبئة.
