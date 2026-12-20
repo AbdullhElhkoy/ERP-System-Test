@@ -57,12 +57,12 @@
     <span class="cfx-topbar__sep cfx-topbar__sep--end" aria-hidden="true"></span>
 
     <div class="cfx-userchip">
-      <span class="cfx-avatar" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg>
-      </span>
       <span class="cfx-userchip__text">
         <span class="cfx-userchip__name">{{ user.get_full_name|default:user.username }}</span>
         {% if role_name %}<span class="cfx-userchip__role">{{ role_name }}</span>{% endif %}
+      </span>
+      <span class="cfx-avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg>
       </span>
     </div>
   </div>

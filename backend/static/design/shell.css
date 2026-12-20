@@ -865,3 +865,54 @@ body{background:var(--page) !important;}
 .cfx-stat__icon--solid{background:#4e9a34;color:#fff;}
 .cfx-stat__icon--solid svg{stroke-width:2.2;}
 .cfx-stat__divider{block-size:52px;}
+
+/* one continuous top bar, measured against the mockup: taller, wider, logo inside */
+.cfx-topbar{
+  margin:12px 12px 0;padding:14px 22px;min-block-size:92px;border-radius:26px;
+  gap:16px;background:#fff;
+}
+.cfx-topbar__logo{block-size:62px;max-inline-size:250px;}
+.cfx-topbar__brandname{font-size:17px;}
+.cfx-topbar__sep{block-size:46px;}
+.cfx-topbar__search{block-size:50px;max-inline-size:560px;}
+.cfx-lang{padding:5px;}
+.cfx-lang button{block-size:38px;font-size:13px;padding-inline:16px;}
+.cfx-bell{inline-size:44px;block-size:44px;}
+.cfx-bell svg{inline-size:25px;block-size:25px;}
+.cfx-avatar{inline-size:48px;block-size:48px;}
+.cfx-avatar svg{inline-size:26px;block-size:26px;}
+.cfx-userchip{gap:12px;}
+.cfx-userchip__name{font-size:14.5px;}
+.cfx-userchip__role{font-size:12px;}
+/* the name and the role stay beside the avatar at every width */
+.cfx-userchip__text{display:flex !important;}
+/* home page: no breadcrumb between the bar and the hero */
+body.cfx-home-page .breadcrumbs{display:none !important;}
+/* hero: one merged surface — photo bleeds to the card's inline-start edge and bottom */
+.cfx-hero{grid-template-columns:minmax(0,1fr) 58%;gap:0;align-items:stretch;}
+.cfx-hero__photo{border-radius:0;background-size:cover;background-position:center;}
+.cfx-hero__panel{border-radius:0;}
+@media (max-width:1080px){.cfx-topbar__logo{block-size:46px;}}
+@media (max-width:900px){.cfx-topbar{min-block-size:70px;padding:10px 12px;}.cfx-topbar__logo{block-size:38px;}}
+
+/* hero photo: the user's own Evergrow plant shot (450x330). One path, one focal point:
+   swapping in a larger file later needs no layout change. */
+.cfx-hero__photo{background-image:url("img/plant-hero.jpg");background-position:50% 46%;background-size:cover;}
+.cfx-hero__photo::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to left,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 22%);}
+.cfx-hero__photo{position:relative;}
+
+/* narrow screens: the bar keeps logo, language, bell and avatar; the hero stacks */
+@media (max-width:900px){
+  .cfx-topbar{gap:10px;padding:9px 14px;min-block-size:64px;}
+  .cfx-userchip__text{display:none !important;}
+  .cfx-topbar__logo{block-size:40px;max-inline-size:170px;}
+  .cfx-topbar__sep{display:none;}
+  .cfx-avatar{inline-size:38px;block-size:38px;}
+}
+@media (max-width:760px){
+  .cfx-hero{grid-template-columns:1fr !important;min-block-size:0;}
+  .cfx-hero__photo{min-block-size:170px;order:-1;}
+  .cfx-hero__panel{padding:22px 20px 24px;}
+  .cfx-hero__title{font-size:27px;}
+}

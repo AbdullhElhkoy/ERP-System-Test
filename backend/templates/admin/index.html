@@ -3,6 +3,7 @@
 
 {% block title %}{% translate "Site administration" %} | ChemFlow ERP{% endblock %}
 {% block content_title %}{% endblock %}
+{% block bodyclass %}cfx-home-page{% endblock %}
 
 {% block content %}
 {% home_cards as cards %}
@@ -14,7 +15,6 @@
       <span class="cfx-hero__leaf cfx-hero__leaf--a" aria-hidden="true"></span>
       <span class="cfx-hero__leaf cfx-hero__leaf--b" aria-hidden="true"></span>
       <div class="cfx-hero__copy">
-        {% if brand.logo_wide_url %}<img class="cfx-hero__logo" src="{{ brand.logo_wide_url }}" alt="{{ brand.name }}">{% endif %}
         <p class="cfx-hero__eyebrow">{% if LANGUAGE_CODE == "ar" %}مرحباً بك في{% else %}Welcome to{% endif %}</p>
         <h1 class="cfx-hero__title">ChemFlow ERP</h1>
         <span class="cfx-hero__rule" aria-hidden="true"></span>
