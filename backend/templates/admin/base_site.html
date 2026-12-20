@@ -1,28 +1,32 @@
 {% extends "admin/base_site.html" %}
 {% load i18n %}
 
-{% block extrahead %}
+{% block extrastyle %}
 {{ block.super }}
 <style>
-  #lang-toggle-wrap {
-    position: fixed; top: 8px; right: 16px; z-index: 10000;
+  /* language switch, inline in the admin header (no separate page) */
+  #header .admin-lang{
+    display:inline-flex;align-items:center;gap:2px;padding:2px;margin-inline-end:12px;
+    border-radius:999px;background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.34);vertical-align:middle;
   }
-  #lang-toggle-wrap a {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 5px 10px; font-size: 13px; font-weight: 600;
-    border: 1px solid #cbd5e1; border-radius: 6px;
-    background: #fff; text-decoration: none; color: #333;
-    box-shadow: 0 1px 3px rgba(0,0,0,.12); transition: background .15s;
+  #header .admin-lang button{
+    border:0;background:transparent;color:#fff;font-family:inherit;font-size:11px;font-weight:600;
+    line-height:1;padding:4px 9px;border-radius:999px;cursor:pointer;
   }
-  #lang-toggle-wrap a:hover { background: #f0f4f8; }
+  #header .admin-lang button:hover{background:rgba(255,255,255,.16);}
+  #header .admin-lang button[aria-pressed="true"]{background:#fff;color:#0e7a66;}
+  @media (max-width:767px){#header .admin-lang{margin-inline-end:8px;}}
 </style>
 {% endblock %}
 
-{% block nav-global %}
+{% block userlinks %}
+  {% get_current_language as CUR_LANG %}
+  <form class="admin-lang" method="post" action="{% url 'set_language' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" name="language" value="en" aria-pressed="{% if CUR_LANG == 'en' %}true{% else %}false{% endif %}">EN</button>
+    <button type="submit" name="language" value="ar" aria-pressed="{% if CUR_LANG == 'ar' %}true{% else %}false{% endif %}">عربي</button>
+  </form>
   {{ block.super }}
-  <div id="lang-toggle-wrap">
-    <a href="{% url 'language_settings' %}?next={{ request.path }}">
-      🌐 {% trans "Language" %}
-    </a>
-  </div>
 {% endblock %}
