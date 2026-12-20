@@ -108,7 +108,7 @@ class SampleAdmin(admin.ModelAdmin):
                     "test_count": len(analyses),
                     "shift": None,
                     "conformity": conformity,
-                    "url": f"/admin/warehousing/rawmaterialsample/{sample.pk}/change/",
+                    "url": f"/warehousing/raw-materials/chemical-analysis/{sample.pk}/",
                     "taken_by": sample.sampled_by,
                 })
 

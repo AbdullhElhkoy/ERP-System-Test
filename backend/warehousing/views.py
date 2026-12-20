@@ -167,8 +167,7 @@ def raw_materials_hub(request):
                 ("بانتظار التحليل", pending_samples),
             ],
             "links": [
-                ("سحب عينة وتحليل", reverse("warehousing:analysis1_entry")),
-                ("التحليل الكيميائي", reverse("warehousing:chemical_analysis")),
+                ("سحب وتحليل", reverse("warehousing:analysis1_entry")),
                 ("تحليل ثاني", reverse("warehousing:analysis2_entry")),
             ],
         },
