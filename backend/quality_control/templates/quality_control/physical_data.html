@@ -1,0 +1,77 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="/admin/">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <span>مراقبة الجودة</span>
+      <span aria-hidden="true">›</span>
+      <span>البيانات</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">البيانات</h1>
+        <p class="cf-hero__sub">التحاليل الفيزيائية للمنتج — كل تحليل بتاريخه ونتيجته وحالته</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis" aria-label="نظرة سريعة">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">تحاليل اليوم</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ kpi_today }}</span><span class="cf-kpi__unit">من {{ kpi_total }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">إجمالي التحاليل</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ kpi_total }}</span><span class="cf-kpi__unit">تحليل</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">خارج المواصفات</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ kpi_out }}</span>{% if kpi_out %}<span class="cf-badge cf-badge--warn">تحتاج مراجعة</span>{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="cfx-actions" style="justify-content:flex-start;gap:8px;margin-bottom:10px">
+    <a class="cfx-btn cfx-btn--primary" href="/admin/quality_control/productphysicaltest/add/">تحليل فيزيائي جديد</a>
+    <a class="cfx-btn" href="{% url 'admin:qc_physical_analytics' %}">تحليل البيانات</a>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>التاريخ</th>
+          <th>الاختبار</th>
+          <th class="cfx-stock__num">النتيجة</th>
+          <th>الحدود</th>
+          <th>الحالة</th>
+          <th>المنتج</th>
+          <th>الدفعة</th>
+          <th>من قام بالتحليل</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.tested_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ row.test.name }}</td>
+          <td class="cfx-stock__num">{{ row.result|num:3 }}</td>
+          <td>{% if row.spec_min is not None or row.spec_max is not None %}{% if row.spec_min is not None %}{{ row.spec_min|num:3 }}{% else %}—{% endif %} … {% if row.spec_max is not None %}{{ row.spec_max|num:3 }}{% else %}—{% endif %}{% else %}بدون مواصفة{% endif %}</td>
+          <td>{% if row.verdict == "in" %}<span class="cfx-pill cfx-pill--ok">مطابق</span>{% elif row.verdict == "out" %}<span class="cfx-pill cfx-pill--bad">غير مطابق</span>{% else %}<span class="cfx-pill">بدون مواصفة</span>{% endif %}</td>
+          <td>{{ row.product.product_name|default:"—" }}</td>
+          <td>{{ row.ton|default:"—" }}</td>
+          <td>{{ row.tested_by|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="cfx-emptycell">لا توجد تحاليل فيزيائية مسجلة بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="/admin/">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'admin:qc_physical_data' %}">البيانات</a>
+      <span aria-hidden="true">›</span>
+      <span>تحليل البيانات</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">تحليل البيانات</h1>
+        <p class="cf-hero__sub">إحصاءات التحاليل الفيزيائية مقابل حدود المواصفة</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis" aria-label="نظرة سريعة">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">تحاليل مسجلة</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ total_tests }}</span><span class="cf-kpi__unit">تحليل</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">اختبارات محللة</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ stats_count }}</span><span class="cf-kpi__unit">اختبار</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">خارج المواصفات</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ total_out }}</span><span class="cf-kpi__unit">تحليل</span></div>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>الاختبار</th>
+          <th>الوحدة</th>
+          <th class="cfx-stock__num">العدد</th>
+          <th class="cfx-stock__num">المتوسط</th>
+          <th class="cfx-stock__num">الوسيط</th>
+          <th class="cfx-stock__num">أقل</th>
+          <th class="cfx-stock__num">أعلى</th>
+          <th class="cfx-stock__num">الانحراف المعياري</th>
+          <th class="cfx-stock__num">الحدود</th>
+          <th class="cfx-stock__num">داخل / خارج</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in stats_rows %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td>{{ row.unit|default:"—" }}</td>
+          <td class="cfx-stock__num">{{ row.n }}</td>
+          <td class="cfx-stock__num">{{ row.mean|num:3 }}</td>
+          <td class="cfx-stock__num">{{ row.median|num:3 }}</td>
+          <td class="cfx-stock__num">{{ row.min|num:3 }}</td>
+          <td class="cfx-stock__num">{{ row.max|num:3 }}</td>
+          <td class="cfx-stock__num">{% if row.stdev is not None %}{{ row.stdev|num:3 }}{% else %}—{% endif %}</td>
+          <td class="cfx-stock__num">{% if row.low is not None or row.high is not None %}{% if row.low is not None %}{{ row.low|num:3 }}{% else %}—{% endif %} … {% if row.high is not None %}{{ row.high|num:3 }}{% else %}—{% endif %}{% else %}بدون مواصفة{% endif %}</td>
+          <td class="cfx-stock__num">{{ row.in }} / {{ row.out }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10" class="cfx-emptycell">لا توجد تحاليل فيزيائية مسجلة بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn cfx-btn--primary" href="{% url 'admin:qc_physical_data' %}">البيانات</a>
+  </div>
+</div>
+{% endblock %}
