@@ -18,12 +18,15 @@
     </a>
 
     {% for app in available_apps %}
-    <section class="cfx-rail__grp">
-      <p class="cfx-rail__grphead">
+    <section class="cfx-rail__grp" data-open="{% for m in app.models %}{% if m.admin_url and request.path == m.admin_url %}1{% endif %}{% endfor %}">
+      <button type="button" class="cfx-rail__grphead" aria-expanded="false" aria-controls="cfx-grp-{{ forloop.counter }}">
         <span class="cfx-rail__icon">{% include "shell/appicon.html" with key=app.app_label|app_icon %}</span>
-        <span>{{ app.name|ar }}</span>
-      </p>
-      <ul class="cfx-rail__subs">
+        <span class="cfx-rail__grpname">{{ app.name|ar }}</span>
+        <span class="cfx-rail__grpchev" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </span>
+      </button>
+      <ul class="cfx-rail__subs" id="cfx-grp-{{ forloop.counter }}">
         {% for m in app.models %}
         <li>
           {% if m.admin_url %}
@@ -76,5 +79,20 @@
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !mq.matches) apply(false); });
   mq.addEventListener('change', function(e){ apply(e.matches); });
   apply(mq.matches || location.hash === '#menu');
+
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.cfx-rail__grp'));
+  groups.forEach(function(g){
+    var head = g.querySelector('.cfx-rail__grphead');
+    var subs = g.querySelector('.cfx-rail__subs');
+    if(!head || !subs) return;
+    var open = g.getAttribute('data-open') === '1';
+    function setOpen(v){
+      subs.hidden = !v;
+      head.setAttribute('aria-expanded', v ? 'true' : 'false');
+      g.classList.toggle('is-open', v);
+    }
+    setOpen(open);
+    head.addEventListener('click', function(){ setOpen(subs.hidden); });
+  });
 })();
 </script>
