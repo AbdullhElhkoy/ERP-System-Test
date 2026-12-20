@@ -143,20 +143,6 @@ def raw_materials_hub(request):
             ],
         },
         {
-            "key": "weighbridge",
-            "title": "الميزان",
-            "owner": "إدارة المخازن — الميزان",
-            "desc": "يوزن كل شحنة داخلة وخارجة ويسجّل قسيمة الميزان: الوزن محمّل وفارغ والصافي.",
-            "stats": [
-                ("قسائم اليوم", weigh_tickets.filter(weighed_at__date=today).count()),
-                ("داخلة (طن)", f"{(weigh_tickets.filter(direction='in').aggregate(t=Sum('net_weight'))['t'] or 0):,.3f}"),
-                ("خارجة (طن)", f"{(weigh_tickets.filter(direction='out').aggregate(t=Sum('net_weight'))['t'] or 0):,.3f}"),
-            ],
-            "links": [
-                ("شاشة الميزان", reverse("warehousing:weighbridge_data")),
-            ],
-        },
-        {
             "key": "lab",
             "title": "المعمل",
             "owner": "المعمل",
@@ -184,6 +170,20 @@ def raw_materials_hub(request):
             "links": [
                 ("بيانات الاستلام والقرار", reverse("warehousing:deliveries_data")),
                 ("التحاليل الفيزيائية", "/admin/quality_control/productphysicaltest/data/"),
+            ],
+        },
+        {
+            "key": "weighbridge",
+            "title": "الميزان",
+            "owner": "إدارة المخازن — الميزان",
+            "desc": "يوزن الشحنة بعد قبولها من المعمل ومراقبة الجودة، ويسجّل قسيمة الميزان: الوزن محمّل وفارغ والصافي.",
+            "stats": [
+                ("قسائم اليوم", weigh_tickets.filter(weighed_at__date=today).count()),
+                ("داخلة (طن)", f"{(weigh_tickets.filter(direction='in').aggregate(t=Sum('net_weight'))['t'] or 0):,.3f}"),
+                ("خارجة (طن)", f"{(weigh_tickets.filter(direction='out').aggregate(t=Sum('net_weight'))['t'] or 0):,.3f}"),
+            ],
+            "links": [
+                ("شاشة الميزان", reverse("warehousing:weighbridge_data")),
             ],
         },
         {
@@ -251,15 +251,35 @@ def weighbridge_data(request):
     """الميزان: تسجيل قسيمة وزن لكل شحنة داخلة أو خارجة، وورقة بيانات بكل القسائم."""
     from warehousing.raw_materials.models import WeighbridgeTicket
 
+    eligible = RawMaterialDelivery.objects.filter(
+        status=RawMaterialDelivery.STATUS_DECIDED,
+        decision__in=[
+            RawMaterialDelivery.DECISION_ACCEPTED,
+            RawMaterialDelivery.DECISION_ACCEPTED_WITH_DEDUCTION,
+        ],
+        weighbridge_tickets__isnull=True,
+    ).select_related("material").order_by("-arrived_at")
+
     if request.method == "POST":
         try:
             payload = json.loads(request.body)
         except json.JSONDecodeError:
             return JsonResponse({"status": "error", "message": "بيانات غير صحيحة"}, status=400)
 
-        material = Material.objects.filter(pk=payload.get("material_id")).first()
-        if not material:
-            return JsonResponse({"status": "error", "message": "لازم تختار الخامة"}, status=400)
+        direction = payload.get("direction") or WeighbridgeTicket.DIRECTION_IN
+        delivery = None
+        if direction == WeighbridgeTicket.DIRECTION_IN:
+            delivery = eligible.filter(pk=payload.get("delivery_id")).first()
+            if not delivery:
+                return JsonResponse(
+                    {"status": "error", "message": "الشحنة غير مقبولة أو لم يُقرَّر فيها بعد، أو لها قسيمة بالفعل"},
+                    status=400,
+                )
+            material = delivery.material
+        else:
+            material = Material.objects.filter(pk=payload.get("material_id")).first()
+            if not material:
+                return JsonResponse({"status": "error", "message": "لازم تختار الخامة"}, status=400)
         try:
             loaded = Decimal(str(payload.get("loaded_weight") or "0"))
             empty = Decimal(str(payload.get("empty_weight") or "0"))
@@ -269,9 +289,10 @@ def weighbridge_data(request):
             return JsonResponse({"status": "error", "message": "الوزن المحمّل لازم يكون أكبر من الفارغ"}, status=400)
 
         WeighbridgeTicket.objects.create(
-            direction=payload.get("direction") or WeighbridgeTicket.DIRECTION_IN,
+            direction=direction,
+            delivery=delivery,
             material=material,
-            vehicle_number=(payload.get("vehicle_number") or "")[:30],
+            vehicle_number=((delivery.vehicle_number if delivery else payload.get("vehicle_number")) or "")[:30],
             loaded_weight=loaded,
             empty_weight=empty,
             weighed_at=timezone.now(),
@@ -293,6 +314,7 @@ def weighbridge_data(request):
         in_tons=in_tons,
         out_tons=out_tons,
         materials=Material.objects.filter(is_active=True).order_by("material_name"),
+        eligible_deliveries=eligible,
         hub_url=reverse("warehousing:raw_materials_hub"),
     )
     return render(request, "warehousing/weighbridge_data.html", context)

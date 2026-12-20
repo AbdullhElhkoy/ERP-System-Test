@@ -44,11 +44,18 @@
         <label>الاتجاه</label>
         <select id="f-direction"><option value="in">داخلة</option><option value="out">خارجة</option></select>
       </div>
-      <div class="form-group">
+      <div class="form-group" id="g-delivery">
+        <label>الشحنة المقبولة</label>
+        <select id="f-delivery">
+          <option value="">— اختر شحنة —</option>
+          {% for d in eligible_deliveries %}<option value="{{ d.pk }}">{{ d.vehicle_number }} — {{ d.material.material_name }} ({{ d.get_decision_display }})</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" id="g-material" hidden>
         <label>الخامة</label>
         <select id="f-material">{% for m in materials %}<option value="{{ m.pk }}">{{ m.material_name }}</option>{% endfor %}</select>
       </div>
-      <div class="form-group">
+      <div class="form-group" id="g-vehicle" hidden>
         <label>رقم السيارة</label>
         <input type="text" id="f-vehicle" maxlength="30" placeholder="TEST-1234">
       </div>
@@ -110,9 +117,20 @@
 </div>
 
 <script>
+function syncDirection() {
+  const out = document.getElementById("f-direction").value === "out";
+  document.getElementById("g-delivery").hidden = out;
+  document.getElementById("g-material").hidden = !out;
+  document.getElementById("g-vehicle").hidden = !out;
+}
+document.getElementById("f-direction").addEventListener("change", syncDirection);
+syncDirection();
+
 document.getElementById("save-ticket").addEventListener("click", function() {
+  const direction = document.getElementById("f-direction").value;
   const payload = {
-    direction: document.getElementById("f-direction").value,
+    direction: direction,
+    delivery_id: document.getElementById("f-delivery").value,
     material_id: document.getElementById("f-material").value,
     vehicle_number: document.getElementById("f-vehicle").value,
     loaded_weight: document.getElementById("f-loaded").value,
