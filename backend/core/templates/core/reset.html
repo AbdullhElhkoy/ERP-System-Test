@@ -1,0 +1,104 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero cf-hero--danger">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "الإعدادات" %}</span>
+      <span aria-hidden="true">›</span>
+      <span>{% t "تصفير النظام" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "تصفير النظام" %}</h1>
+        <p class="cf-hero__sub">{% t "يمسح كل المصانع وكل اللي معلّق عليها، ويسيب المستخدمين والصلاحيات والهيكل التنظيمي." %}</p>
+      </div>
+    </div>
+  </section>
+
+  {% if done %}
+  <div class="cf-hint cf-hint--ok" style="margin-block-end:16px;">
+    {% t "اتنفذ التصفير. النظام دلوقتي فاضي وجاهز تضيف المصانع من الأول، والسجل مكتوب تحت." %}
+  </div>
+  {% endif %}
+
+  {% if error %}
+  <div class="cf-hint cf-hint--bad" style="margin-block-end:16px;">{{ error }}</div>
+  {% endif %}
+
+  <div class="cfx-danger">
+    <h2 class="cfx-danger__title">{% t "اللي هيتمسح" %}</h2>
+    <p class="cfx-danger__sub">
+      {% t "العدّادات دي من قاعدة البيانات دلوقتي، مش تقديرات. مفيش تراجع بعد التنفيذ." %}
+    </p>
+    <div class="cfx-stock">
+      <table class="cfx-stock__table">
+        <thead>
+          <tr>
+            <th>{% t "الصنف" %}</th>
+            <th>{% t "التفاصيل" %}</th>
+            <th class="cfx-stock__num">{% t "صفوف" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+          <tr>
+            <td><strong>{{ r.ar }}</strong></td>
+            <td class="cfx-muted" style="font-size:12px;">
+              {% for i in r.items %}{{ i.label }} {{ i.count }}{% if not forloop.last %} · {% endif %}{% endfor %}
+            </td>
+            <td class="cfx-stock__num">{{ r.total }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>{% t "الإجمالي" %}</td>
+            <td></td>
+            <td class="cfx-stock__num">{{ total }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <h2 class="cfx-danger__title">{% t "اللي هيفضل" %}</h2>
+    <p class="cfx-danger__sub">
+      {% t "المستخدمون والمجموعات والصلاحيات، والقطاعات والإدارات والأقسام والوظائف التنظيمية — مفيش حد هيتقفل بره النظام." %}
+    </p>
+
+    <form method="post" class="cfx-danger__form">
+      {% csrf_token %}
+      <label for="confirm" class="cfx-danger__label">
+        {% t "اكتب العبارة دي بالظبط للتأكيد" %}: <b>{{ phrase }}</b>
+      </label>
+      <div class="cfx-danger__row">
+        <input id="confirm" name="confirm" type="text" autocomplete="off" class="cfx-danger__input" placeholder="{{ phrase }}">
+        <button type="submit" class="cfx-btn cfx-danger__btn">{% t "امسح كل البيانات" %}</button>
+      </div>
+    </form>
+
+    {% if last_runs %}
+    <h2 class="cfx-danger__title">{% t "آخر عمليات التصفير" %}</h2>
+    <div class="cfx-stock">
+      <table class="cfx-stock__table">
+        <thead><tr><th>{% t "امتى" %}</th><th>{% t "مين" %}</th><th class="cfx-stock__num">{% t "مصانع" %}</th><th class="cfx-stock__num">{% t "صفوف" %}</th></tr></thead>
+        <tbody>
+          {% for r in last_runs %}
+          <tr><td>{{ r.run_at|date:"Y-m-d H:i" }}</td><td>{{ r.run_by_label }}</td><td class="cfx-stock__num">{{ r.plants_removed }}</td><td class="cfx-stock__num">{{ r.rows_removed }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+{% endblock %}

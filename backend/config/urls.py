@@ -9,6 +9,7 @@ from django.conf.urls.i18n import i18n_patterns
 
 import config.admin  # noqa: F401  - بيفعّل تقسيم صفحة الأدمن بتاعة factory
 from config import views as config_views
+from core import reset_views
 
 urlpatterns = [
     path("org/structure/", org_tree, name="org_tree"),
@@ -20,6 +21,7 @@ urlpatterns = [
     path('i18n/', include('django.conf.urls.i18n')),
     path('i18n/language/', config_views.language_settings, name='language_settings'),
     path('help/', config_views.help_page, name='help'),
+    path('settings/reset/', reset_views.system_reset, name='system_reset'),
     path('', include('core.urls')),
     path('admin/', admin.site.urls),
     path('warehousing/', include('warehousing.urls')),

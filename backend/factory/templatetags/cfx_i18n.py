@@ -555,6 +555,20 @@ def rail_groups(available_apps, path):
             sections.append({"name": name, "models": links})
         if key == "reports" and not sections:
             continue
+        if key == "settings":
+            try:
+                from django.urls import reverse as _rev
+
+                sections.append({
+                    "name": "منطقة الخطر" if arabic else "Danger zone",
+                    "models": [{
+                        "name": "تصفير النظام" if arabic else "Reset the system",
+                        "url": _rev("system_reset"),
+                        "active": path.startswith(_rev("system_reset")),
+                    }],
+                })
+            except Exception:
+                pass
         if key == "reports":
             extra = []
             for label, url_name in (

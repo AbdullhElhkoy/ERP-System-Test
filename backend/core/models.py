@@ -244,3 +244,24 @@ class StageDepartment(models.Model):
 
     def __str__(self):
         return f"{self.stage_key} → {self.department or 'غير مسندة'}"
+
+
+class ResetAudit(models.Model):
+    """سجل واحد لكل تصفير — في جدول بره الجداول اللي بتتمسح."""
+
+    run_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="reset_runs",
+    )
+    run_by_label = models.CharField(max_length=150, blank=True, default="")
+    run_at = models.DateTimeField(auto_now_add=True)
+    plants_removed = models.PositiveIntegerField(default=0)
+    rows_removed = models.PositiveIntegerField(default=0)
+    detail = models.TextField(blank=True, default="")
+
+    class Meta:
+        db_table = "core_reset_audit"
+        ordering = ["-run_at"]
+
+    def __str__(self):
+        return f"تصفير {self.run_at:%Y-%m-%d %H:%M} — {self.run_by_label}"
