@@ -1,0 +1,96 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">{% t "المواد الخام" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "تقارير المخزن" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "تقارير المخزن" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "آخر" %} {{ days }} {% t "يوم: الوارد لكل خامة ومورد، قرارات الجودة، وقسائم الميزان" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "شحنات" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.deliveries }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "أطنان واردة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.tons|num:3 }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "قسائم ميزان" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.tickets }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "أطنان الميزان" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.ticket_tons|num:3 }}</span></div>
+    </div>
+  </div>
+
+  <div class="cf-kpis">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "مقبولة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ decisions.accepted }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "بخصم" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ decisions.deduction }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "مرفوضة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ decisions.rejected }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "بدون قرار" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ decisions.pending }}</span></div>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th>{% t "الخامة" %}</th><th>{% t "شحنات" %}</th><th>{% t "أطنان" %}</th></tr></thead>
+      <tbody>
+        {% for r in by_material %}
+        <tr><td>{{ r.material }}</td><td>{{ r.count }}</td><td>{{ r.tons|num:3 }}</td></tr>
+        {% empty %}
+        <tr><td colspan="3" class="cfx-emptycell">{% t "لا توجد شحنات في الفترة دي." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th>{% t "المورد" %}</th><th>{% t "شحنات" %}</th><th>{% t "أطنان" %}</th></tr></thead>
+      <tbody>
+        {% for r in by_supplier %}
+        <tr><td>{{ r.supplier }}</td><td>{{ r.count }}</td><td>{{ r.tons|num:3 }}</td></tr>
+        {% empty %}
+        <tr><td colspan="3" class="cfx-emptycell">{% t "لا توجد بيانات موردين في الفترة دي." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="?days=7">{% t "٧ أيام" %}</a>
+    <a class="cfx-btn" href="?days=30">{% t "٣٠ يوم" %}</a>
+    <a class="cfx-btn" href="?days=90">{% t "٩٠ يوم" %}</a>
+    <a class="cfx-btn" href="{{ hub_url }}">{% t "رجوع" %}</a>
+  </div>
+</div>
+{% endblock %}

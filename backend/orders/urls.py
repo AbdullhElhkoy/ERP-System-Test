@@ -1,5 +1,7 @@
 from django.urls import path
 
+from .report_views import shipping_report
+
 from .views import (
     batch_allocation, shipment_loading, shipment_note,
     shipment_preparation, shipment_documents, shipment_packing_list,
@@ -16,5 +18,6 @@ urlpatterns = [
     path("shipments/<int:shipment_id>/note/", shipment_note, name="shipment_note"),
     path("preparation/", shipment_preparation, name="shipment_preparation"),
     path("documents/", shipment_documents, name="shipment_documents"),
+    path("reports/", shipping_report, name="shipping_report"),
     path("shipments/<int:shipment_id>/packing-list/", shipment_packing_list, name="shipment_packing_list"),
 ]

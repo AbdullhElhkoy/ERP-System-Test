@@ -1,0 +1,98 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'orders:sales_orders' %}">{% t "طلبيات البيع" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "تقارير التحميل والعملاء" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "تقارير التحميل والعملاء" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "آخر" %} {{ days }} {% t "يوم: الشحنات لكل مصنع، الانحراف عن الوزن المخطط، ومبيعات كل عميل" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "شحنات" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.shipments }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "مقفولة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.locked }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "أطنان مشحونة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.tons|num:3 }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "خارج السماحية" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.breaches }}</span><span class="cf-kpi__unit">{% t "معتمد" %} {{ totals.approved }}</span></div>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th>{% t "المصنع" %}</th><th>{% t "شحنات" %}</th><th>{% t "مقفولة" %}</th><th>{% t "مخطط" %}</th><th>{% t "فعلي" %}</th><th>{% t "خارج السماحية" %}</th></tr></thead>
+      <tbody>
+        {% for r in by_plant %}
+        <tr><td>{{ r.plant }}</td><td>{{ r.shipments }}</td><td>{{ r.locked }}</td><td>{{ r.planned|num:3 }}</td><td>{{ r.actual|num:3 }}</td><td>{{ r.breaches }}</td></tr>
+        {% empty %}
+        <tr><td colspan="6" class="cfx-emptycell">{% t "لا توجد شحنات في الفترة دي." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th>{% t "العميل" %}</th><th>{% t "طلبيات" %}</th><th>{% t "مطلوب" %}</th><th>{% t "مخصّص" %}</th><th>{% t "مشحون" %}</th></tr></thead>
+      <tbody>
+        {% for r in by_customer %}
+        <tr><td>{{ r.customer }}</td><td>{{ r.orders }}</td><td>{{ r.ordered|num:3 }}</td><td>{{ r.allocated|num:3 }}</td><td>{{ r.shipped|num:3 }}</td></tr>
+        {% empty %}
+        <tr><td colspan="5" class="cfx-emptycell">{% t "لا توجد طلبيات في الفترة دي." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th>{% t "الطلبية" %}</th><th>{% t "المصنع" %}</th><th>{% t "الشاحنة" %}</th><th>{% t "مخطط" %}</th><th>{% t "فعلي" %}</th><th>{% t "السيل" %}</th><th>{% t "الحالة" %}</th></tr></thead>
+      <tbody>
+        {% for r in recent %}
+        <tr>
+          <td>{{ r.order }}</td>
+          <td>{{ r.plant }}</td>
+          <td>{{ r.truck|default:"—" }}</td>
+          <td>{{ r.planned|num:3 }}</td>
+          <td>{% if r.actual %}{{ r.actual|num:3 }}{% if r.breach %} <span class="cfx-badge cfx-badge--rejected">{% t "خارج السماحية" %}</span>{% endif %}{% else %}—{% endif %}</td>
+          <td>{{ r.seal|default:"—" }}</td>
+          <td>{{ r.status }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="cfx-emptycell">{% t "لا توجد شحنات." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="?days=7">{% t "٧ أيام" %}</a>
+    <a class="cfx-btn" href="?days=30">{% t "٣٠ يوم" %}</a>
+    <a class="cfx-btn" href="?days=90">{% t "٩٠ يوم" %}</a>
+    <a class="cfx-btn" href="{% url 'orders:shipment_loading' %}">{% t "شاشة التحميل" %}</a>
+  </div>
+</div>
+{% endblock %}

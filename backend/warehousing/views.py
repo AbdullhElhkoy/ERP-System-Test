@@ -929,13 +929,68 @@ def delivery_note(request, delivery_id):
 
 @staff_member_required
 def deliveries_reports(request):
-    """Reports — ready for future implementation."""
+    """تقارير المخزن: الوارد لكل خامة ومورد، والقرارات، وحركة المخزون — في فترة."""
+    from django.db.models import Count, Sum
+
+    from warehousing.raw_materials.models import WeighbridgeTicket
+
+    try:
+        days = int(request.GET.get("days") or 30)
+    except (TypeError, ValueError):
+        days = 30
+    since = timezone.now() - timezone.timedelta(days=days)
+
+    deliveries = RawMaterialDelivery.objects.filter(arrived_at__gte=since).select_related("material", "supplier")
+
+    by_material = []
+    for row in (
+        deliveries.values("material__material_name")
+        .annotate(count=Count("id"), tons=Sum("weight_tons"))
+        .order_by("-tons")
+    ):
+        by_material.append({
+            "material": row["material__material_name"],
+            "count": row["count"],
+            "tons": row["tons"] or 0,
+        })
+
+    by_supplier = []
+    for row in (
+        deliveries.exclude(supplier__isnull=True)
+        .values("supplier__supplier_name")
+        .annotate(count=Count("id"), tons=Sum("weight_tons"))
+        .order_by("-count")
+    ):
+        by_supplier.append({
+            "supplier": row["supplier__supplier_name"],
+            "count": row["count"],
+            "tons": row["tons"] or 0,
+        })
+
+    tickets = WeighbridgeTicket.objects.filter(weighed_at__gte=since, direction=WeighbridgeTicket.DIRECTION_IN)
+    decisions = {
+        "accepted": deliveries.filter(decision=RawMaterialDelivery.DECISION_ACCEPTED).count(),
+        "deduction": deliveries.filter(decision=RawMaterialDelivery.DECISION_ACCEPTED_WITH_DEDUCTION).count(),
+        "rejected": deliveries.filter(decision=RawMaterialDelivery.DECISION_REJECTED).count(),
+        "pending": deliveries.filter(decision__isnull=True).count(),
+    }
+
     context = _admin_context(
         request,
-        title="Delivery Reports",
+        title="تقارير المخزن",
+        by_material=by_material,
+        by_supplier=by_supplier,
+        decisions=decisions,
+        totals={
+            "deliveries": deliveries.count(),
+            "tons": deliveries.aggregate(t=Sum("weight_tons"))["t"] or 0,
+            "tickets": tickets.count(),
+            "ticket_tons": sum((t.net_weight for t in tickets), Decimal("0")),
+        },
+        days=days,
         hub_url=reverse("warehousing:raw_materials_hub"),
     )
-    return render(request, "warehousing/coming_soon.html", context)
+    return render(request, "warehousing/delivery_reports.html", context)
 
 
 @staff_member_required

@@ -18,7 +18,7 @@
     </a>
 
     {% for app in available_apps %}
-    <section class="cfx-rail__grp" data-open="{% for m in app.models %}{% if m.admin_url and request.path == m.admin_url %}1{% endif %}{% endfor %}{% if request.path == '/analytics/stock-issues/' or request.path == '/factory/quality-batches/' or request.path == '/factory/sampling-rules/' or request.path == '/lab/sampling/' or request.path == '/orders/batch-allocation/' or request.path == '/orders/loading/' or request.path == '/orders/preparation/' or request.path == '/orders/documents/' or request.path == '/orders/sales/' or request.path == '/orders/export/' or request.path == '/quality/ncr/' or request.path == '/quality/decisions/' %}1{% endif %}">
+    <section class="cfx-rail__grp" data-open="{% for m in app.models %}{% if m.admin_url and request.path == m.admin_url %}1{% endif %}{% endfor %}{% if request.path == '/analytics/stock-issues/' or request.path == '/factory/quality-batches/' or request.path == '/factory/sampling-rules/' or request.path == '/lab/sampling/' or request.path == '/orders/batch-allocation/' or request.path == '/orders/loading/' or request.path == '/orders/preparation/' or request.path == '/orders/documents/' or request.path == '/orders/reports/' or request.path == '/orders/sales/' or request.path == '/orders/export/' or request.path == '/quality/ncr/' or request.path == '/quality/decisions/' %}1{% endif %}">
       <button type="button" class="cfx-rail__grphead" aria-expanded="false" aria-controls="cfx-grp-{{ forloop.counter }}">
         <span class="cfx-rail__icon">{% include "shell/appicon.html" with key=app.app_label|app_icon %}</span>
         <span class="cfx-rail__grpname">{{ app.name|ar }}</span>
@@ -66,6 +66,7 @@
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/loading/' %} is-active{% endif %}" href="{% url 'orders:shipment_loading' %}">{% if CUR_LANG == "ar" %}التحميل{% else %}Loading{% endif %}</a>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/preparation/' %} is-active{% endif %}" href="{% url 'orders:shipment_preparation' %}">{% if CUR_LANG == "ar" %}التحضير{% else %}Order preparation{% endif %}</a>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/documents/' %} is-active{% endif %}" href="{% url 'orders:shipment_documents' %}">{% if CUR_LANG == "ar" %}المستندات{% else %}Documents{% endif %}</a>
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/reports/' %} is-active{% endif %}" href="{% url 'orders:shipping_report' %}">{% if CUR_LANG == "ar" %}تقارير التحميل والعملاء{% else %}Loading and customer reports{% endif %}</a>
         </li>
         {% endif %}
       </ul>
