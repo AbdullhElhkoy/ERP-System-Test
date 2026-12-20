@@ -515,6 +515,8 @@ html,body{margin:0;padding:0;}
 
 .cfx-stock--tight .cfx-stock__table{font-size:12px;}
 .cfx-stock--tight .cfx-stock__table th,.cfx-stock--tight .cfx-stock__table td{padding:7px 9px;white-space:nowrap;}
+.cfx-stock--tight .cfx-stock__table td .cfx-muted{white-space:normal;display:block;max-inline-size:150px;line-height:1.5;}
+.cfx-stock--tight .cfx-stock__table td[style*="min-width"]{min-width:0 !important;}
 .cfx-stock__table tbody tr:last-child td{border-bottom:none;}
 .cfx-stock__table tfoot td{padding:11px 16px;font-weight:650;background:#f8fafc;border-top:1px solid var(--line);}
 .cfx-stock__num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap;}
