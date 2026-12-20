@@ -27,9 +27,9 @@ def compute_suggested_decision(sample):
 
         value = result.result
         if rule.min_value is not None and value < rule.min_value:
-            return (QualityDecision.REJECT, rule)
+            return (QualityDecision.DECISION_REJECT, rule)
         if rule.max_value is not None and value > rule.max_value:
-            return (QualityDecision.REJECT, rule)
+            return (QualityDecision.DECISION_REJECT, rule)
 
     return (None, None)
 
@@ -63,7 +63,7 @@ def approve_decision(sample, user, final_decision, reason=""):
     sample.save(update_fields=["status"])
 
     # نتيجة خارج الحدود أو قرار بالرفض/الحجز → تنبيه فوري
-    if final_decision in (QualityDecision.DECISION_REJECT, QualityDecision.DECISION_HOLD) or suggested == QualityDecision.REJECT:
+    if final_decision in (QualityDecision.DECISION_REJECT, QualityDecision.DECISION_HOLD) or suggested == QualityDecision.DECISION_REJECT:
         from core.notify import notify_stage_work
 
         # تنبيه فوري لمراقبة الجودة، وللإدارة اللي يملك السجل (المعمل) في نفس الوقت

@@ -1,0 +1,59 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "مراقبة الجودة" %}</span>
+      <span aria-hidden="true">›</span>
+      <span>{% t "قرارات الجودة" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "قرارات الجودة" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "العينات اللي نتائجها اتسجلت وفي انتظار القرار — القرار بيتسجل باسم صاحبه وسببه، ومنه يتحرر الباتش أو يتوقف" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "العينة" %}</th>
+          <th>{% t "المصنع" %}</th>
+          <th>{% t "التعبئة" %}</th>
+          <th>{% t "من كام وحدة" %}</th>
+          <th>{% t "الحالة" %}</th>
+          <th>{% t "القرار" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in samples %}
+        <tr data-id="{{ s.id }}">
+          <td>{{ s.code }}</td>
+          <td>{{ s.plant }}</td>
+          <td>{{ s.packing|default:"—" }}</td>
+          <td>{{ s.units|default:"—" }}</td>
+          <td>{{ s.status }}</td>
+          <td><a class="cfx-btn cfx-btn--primary" href="{% url 'quality_control:quality_decision' s.id %}">{% t "اتخاذ القرار" %}</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="cfx-emptycell">{% t "لا توجد عينات في انتظار القرار." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'quality_control:ncr_list' %}">{% t "تقارير عدم المطابقة" %}</a>
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+{% endblock %}

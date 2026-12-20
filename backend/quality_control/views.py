@@ -92,3 +92,86 @@ def ncr_list(request):
         closed_count=sum(1 for r in reports if r.status == NonConformanceReport.STATUS_CLOSED),
     )
     return render(request, "quality_control/ncr_list.html", context)
+
+
+# ── قرار مراقبة الجودة على العينة ───────────────────────────────────────────
+
+@staff_member_required
+def quality_decisions(request):
+    """العينات اللي جاهزة للقرار: نتائجها اتسجلت ومراقبة الجودة لسه ما قررتش."""
+    from lab.models import Sample
+
+    samples = (
+        Sample.objects.filter(status__in=[Sample.STATUS_RESULTS_ENTERED, Sample.STATUS_READY_FOR_DECISION])
+        .select_related("plant", "packing_type")
+        .order_by("-created_at")[:200]
+    )
+    rows = [
+        {
+            "id": s.pk,
+            "code": s.sample_code,
+            "plant": s.plant.plant_name,
+            "packing": s.packing_type.name if s.packing_type_id else "",
+            "units": s.units_drawn or "",
+            "status": s.get_status_display(),
+        }
+        for s in samples
+    ]
+    context = _ctx(
+        request,
+        title=_t("قرارات الجودة", "Quality decisions"),
+        samples=rows,
+    )
+    return render(request, "quality_control/decisions.html", context)
+
+
+@staff_member_required
+def quality_decision(request, sample_id):
+    """شاشة القرار: النتائج وحدودها، القرار المقترح من القواعد، والقرار النهائي بمبرره."""
+    from lab.models import Sample, SampleTestResult
+
+    from .models import QualityDecision
+    from .services import approve_decision, compute_suggested_decision
+
+    sample = Sample.objects.filter(pk=sample_id).select_related("plant", "packing_type").first()
+    if sample is None:
+        from django.shortcuts import redirect
+
+        return redirect("quality_control:quality_decisions")
+
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": _t("بيانات غير صحيحة", "Invalid data")}, status=400)
+
+        decision = payload.get("final_decision")
+        if decision not in dict(QualityDecision.DECISION_CHOICES):
+            return JsonResponse({"status": "error", "message": _t("قرار غير معروف", "Unknown decision")}, status=400)
+        reason = (payload.get("reason") or "").strip()
+        if decision in (QualityDecision.DECISION_REJECT, QualityDecision.DECISION_HOLD) and not reason:
+            return JsonResponse({"status": "error", "message": _t("الرفض أو الحجز لازم يكون مكتوب فيه السبب", "A rejection or hold needs a written reason")}, status=400)
+        try:
+            approve_decision(sample, request.user, decision, reason)
+        except PermissionError:
+            return JsonResponse({"status": "error", "message": _t("مش من صلاحيتك اعتماد القرار", "You cannot approve decisions")}, status=403)
+        return JsonResponse({"status": "ok"})
+
+    results = []
+    for row in SampleTestResult.objects.filter(sample=sample):
+        results.append({"test_name": row.test_name, "result": row.result})
+    suggested, rule = compute_suggested_decision(sample)
+    existing = getattr(sample, "quality_decision", None)
+
+    context = _ctx(
+        request,
+        title=_t("قرار الجودة", "Quality decision"),
+        sample=sample,
+        lot=sample.source_object,
+        results=results,
+        suggested=suggested,
+        suggested_rule=str(rule) if rule else "",
+        existing=existing,
+        decisions=list(QualityDecision.DECISION_CHOICES),
+    )
+    return render(request, "quality_control/decision.html", context)
