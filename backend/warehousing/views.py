@@ -8,7 +8,7 @@ from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import get_language, gettext_lazy as _
 
 from plants.models import Plant
 
@@ -110,10 +110,16 @@ def _stage_allowed(user, key):
 
 # --- سلسلة الشحنة: كل مرحلة شايفة كل العربيات اللي في الطريق، بس بتعمل بس اللي دورها ---
 CHAIN_WAIT_LABELS = {
-    RawMaterialDelivery.STATUS_ARRIVED: "في انتظار عينة",
-    RawMaterialDelivery.STATUS_SAMPLED: "في انتظار قرار مراقبة الجودة",
-    RawMaterialDelivery.STATUS_WEIGHED: "في انتظار الاستلام",
+    RawMaterialDelivery.STATUS_ARRIVED: ("في انتظار عينة", "waiting for a sample"),
+    RawMaterialDelivery.STATUS_SAMPLED: ("في انتظار قرار مراقبة الجودة", "waiting for the Quality Control decision"),
+    RawMaterialDelivery.STATUS_WEIGHED: ("في انتظار الاستلام", "waiting for receipt at the store"),
 }
+REJECTED_LABEL = ("مرفوضة — انتهت عند مراقبة الجودة", "rejected — stopped at Quality Control")
+WAITING_FOR_WEIGHING = ("في انتظار الوزن", "waiting for weighing")
+
+
+def _pick(pair):
+    return pair[0] if get_language() == "ar" else pair[1]
 
 
 def chain_turn(delivery):
@@ -124,11 +130,11 @@ def chain_turn(delivery):
         return "qc", CHAIN_WAIT_LABELS[RawMaterialDelivery.STATUS_SAMPLED]
     if delivery.status == RawMaterialDelivery.STATUS_DECIDED:
         if delivery.decision == RawMaterialDelivery.DECISION_REJECTED:
-            return None, "مرفوضة — انتهت عند مراقبة الجودة"
-        return "weighbridge", "في انتظار الوزن"
+            return None, REJECTED_LABEL
+        return "weighbridge", WAITING_FOR_WEIGHING
     if delivery.status == RawMaterialDelivery.STATUS_WEIGHED:
         return "storage", CHAIN_WAIT_LABELS[RawMaterialDelivery.STATUS_WEIGHED]
-    return None, ""
+    return None, ("", "")
 
 
 def chain_row(delivery, stage_key):
@@ -141,7 +147,7 @@ def chain_row(delivery, stage_key):
         "supplier__supplier_name": getattr(delivery.supplier, "supplier_name", "") if delivery.supplier_id else "",
         "weight_tons": str(delivery.weight_tons),
         "locked": turn != stage_key,
-        "wait": label if turn != stage_key else "",
+        "wait": _pick(label) if turn != stage_key else "",
     }
 
 
@@ -577,7 +583,7 @@ def deliveries_data(request):
         .order_by("-arrived_at")
     )
     for d in deliveries:
-        d.wait_label = chain_turn(d)[1]
+        d.wait_label = _pick(chain_turn(d)[1])
     context = _admin_context(
         request,
         title="Deliveries Data",
