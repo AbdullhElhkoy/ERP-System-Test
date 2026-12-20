@@ -17,15 +17,27 @@
     <div class="cf-hero__row">
       <div>
         <h1 class="cf-hero__title">تحليل أولي</h1>
+        <p class="cf-hero__sub">يسحب عينة الشاحنة الواصلة ويسجّل نتائج تحليلها.</p>
       </div>
     </div>
   </section>
 
 
+<div class="cf-kpis" aria-label="نظرة سريعة">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">جاهز لسحب العينة</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ ready_count }}</span><span class="cf-kpi__unit">شحنة</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">في انتظار مرحلة قبلها</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ waiting_count }}</span><span class="cf-kpi__unit">شحنة</span></div>
+    </div>
+  </div>
+
 <div id="msg-area"></div>
 
 <div class="form-card">
-    <h3 style="margin:0 0 12px 0; font-size:15px;">اختيار الشحنة</h3>
+    <h3>اختيار الشحنة</h3>
     <div class="form-row">
         <div class="form-group">
             <label>رقم الشاحنة</label>
@@ -41,7 +53,7 @@
 </div>
 
 <div class="form-card" id="tests-card" style="display:none;">
-    <h3 style="margin:0 0 12px 0; font-size:15px;">نتائج الاختبارات</h3>
+    <h3>نتائج الاختبارات</h3>
     <table class="results-table">
         <thead>
             <tr>
@@ -53,14 +65,14 @@
         </thead>
         <tbody id="tests-tbody"></tbody>
     </table>
-    <div style="margin-top:10px;">
-        <div class="form-group">
+    <div class="form-row" style="margin-top:10px;">
+        <div class="form-group" style="flex:1;">
             <label>ملاحظات عامة</label>
             <textarea id="general-notes" rows="2" style="width:100%;"></textarea>
         </div>
     </div>
-    <div style="margin-top:12px;">
-        <button class="btn btn-primary" id="save-btn">حفظ النتائج</button>
+    <div class="cfx-actions" style="justify-content:flex-start; margin-top:12px;">
+        <button class="cfx-btn cfx-btn--primary" id="save-btn" type="button">حفظ النتائج</button>
     </div>
 </div>
 
@@ -153,5 +165,9 @@ document.getElementById('save-btn').addEventListener('click', function() {
     .catch(() => { document.getElementById('msg-area').innerHTML = `<div class="msg msg-err">خطأ في الاتصال</div>`; });
 });
 </script>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{{ hub_url }}">رجوع</a>
+  </div>
 </div>
 {% endblock %}

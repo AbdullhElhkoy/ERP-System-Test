@@ -607,3 +607,7 @@ html,body{max-width:100%;overflow-x:hidden;}
 .cfx-stage__statlabel{font-size:12px;color:var(--muted);}
 .cfx-stage__links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
 .cfx-muted{color:var(--muted);font-size:12px;}
+
+/* شاشات السحب والاستلام */
+.info-box{padding:12px 16px;background:#f2f7f5;border:1px solid var(--line);border-radius:10px;font-size:13px;margin-block-end:12px;color:var(--ink);}
+.cfx-opt-locked{color:#9a9a92;}

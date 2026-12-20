@@ -49,7 +49,7 @@
           <td>{% if d.supplier %}{{ d.supplier.supplier_name }}{% else %}—{% endif %}</td>
           <td>{{ d.vehicle_number }}</td>
           <td class="cfx-num">{{ d.weight_tons|num:1 }}</td>
-          <td><span class="cfx-badge cfx-badge--{{ d.decision }}">{{ d.get_decision_display }}</span></td>
+          <td>{% if d.decision %}<span class="cfx-badge cfx-badge--{{ d.decision }}">{{ d.get_decision_display }}</span>{% else %}<span class="cfx-muted">—</span>{% endif %}</td>
           <td class="cfx-nowrap">{% if d.wait_label %}<span class="cfx-muted">{{ d.wait_label }}</span>{% else %}—{% endif %}</td>
           <td class="cfx-num">{% if d.deduction_percentage %}{{ d.deduction_percentage|num:1 }}%{% else %}—{% endif %}</td>
           <td>{% if d.storage %}{{ d.storage.storage_name }}{% else %}—{% endif %}</td>

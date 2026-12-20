@@ -336,7 +336,10 @@ def raw_materials_hub(request):
             stage["owner"] = HUB_EN.get(stage["owner"], stage["owner"])
             stage["desc"] = HUB_EN.get(stage["desc"], stage["desc"])
             stage["stats"] = [(HUB_EN.get(label, label), value) for label, value in stage["stats"]]
-            stage["links"] = [(HUB_EN.get(label, label), url) for label, url in stage["links"]]
+            stage["links"] = [
+                {"title": HUB_EN.get(link["title"], link["title"]), "url": link["url"]}
+                for link in stage["links"]
+            ]
 
     stages_shown = stages if is_overseer else [s for s in stages if s["allowed"]]
 
@@ -768,6 +771,8 @@ def analysis1_entry(request):
         request,
         title="تحليل أولي",
         deliveries_json=delivery_json,
+        ready_count=sum(1 for d in deliveries if d.status == RawMaterialDelivery.STATUS_ARRIVED),
+        waiting_count=sum(1 for d in deliveries if d.status != RawMaterialDelivery.STATUS_ARRIVED),
         tests_json=tests_json,
         hub_url=reverse("warehousing:raw_materials_hub"),
     )
@@ -915,9 +920,17 @@ def weighing_entry(request):
 
     context = _admin_context(
         request,
-        title="وزن الشحنات",
+        title="الوزن والاستلام",
         deliveries_json=deliveries_json,
         storages_json=storages_json,
+        chain_rows=[chain_row(d, "storage") for d in chain],
+        ready_count=sum(1 for d in chain if d.status == RawMaterialDelivery.STATUS_WEIGHED),
+        waiting_count=sum(
+            1
+            for d in chain
+            if d.status == RawMaterialDelivery.STATUS_DECIDED
+            and d.decision != RawMaterialDelivery.DECISION_REJECTED
+        ),
         hub_url=reverse("warehousing:raw_materials_hub"),
     )
     return render(request, "warehousing/weighing_entry.html", context)
