@@ -126,14 +126,21 @@ _PG_URL_OPTIONS = {
 }
 
 
+# A database on the same machine as the app is normally a plain Postgres with no
+# TLS, so SSL is only assumed for a remote host.
+_LOOPBACK_HOSTS = {'localhost', '127.0.0.1', '::1', ''}
+
+
 def _database_from_url(url):
     """Turn a postgres://user:pass@host:port/db?sslmode=require URL into a Django
-    DATABASES['default'] entry. Small on purpose: no extra dependency, and SSL is
-    on by default because a managed Postgres (Neon) refuses plain connections."""
+    DATABASES['default'] entry. Small on purpose: no extra dependency. SSL is
+    required for a remote host, because a managed Postgres (Neon, RDS) refuses
+    plain connections, and left alone for a database on this machine."""
     parsed = urlparse(url)
     query = dict(parse_qsl(parsed.query))
     options = {k: v for k, v in query.items() if k in _PG_URL_OPTIONS}
-    options.setdefault('sslmode', 'require')
+    if parsed.hostname not in _LOOPBACK_HOSTS:
+        options.setdefault('sslmode', 'require')
     return {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': unquote(parsed.path.lstrip('/')),
@@ -208,6 +215,10 @@ USE_TZ = True
 
 # Absolute so admin CSS/JS still resolve on nested URLs such as /admin/plants/.
 STATIC_URL = '/static/'
+# Project-wide static files (vendored libraries such as Chart.js) live in
+# backend/static/; collectstatic copies them into STATIC_ROOT next to the
+# admin's own files.
+STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
