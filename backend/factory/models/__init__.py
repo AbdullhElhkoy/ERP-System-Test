@@ -8,7 +8,7 @@ from .final_product import (
     SampleChemicalResult, TonGradeAssignment, GradeReason, RepresentativeGroupSize,
     FloorStockBalance, FloorStockMovement,
 )
-from .production import ProductionBatch, PackingRecord
+from .production import ProductionBatch, PackingRecord, SamplingRule
 from .quality_batch import QualityBatch
 from .production_proxy import ProductionSection
 from .plant_proxy import FactoryPlant
@@ -25,5 +25,5 @@ __all__ = [
     "FactoryPlant","GradeReason",
     "RepresentativeGroupSize", "FieldDefinition", "PackingTypeField",
     "FloorStockBalance", "FloorStockMovement",
-    "ProductionBatch", "PackingRecord", "ProductionSection", "QualityBatch",
+    "ProductionBatch", "PackingRecord", "SamplingRule", "ProductionSection", "QualityBatch",
 ]

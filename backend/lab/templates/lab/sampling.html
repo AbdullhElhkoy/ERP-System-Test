@@ -1,0 +1,126 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "المعمل" %}</span>
+      <span aria-hidden="true">›</span>
+      <span>{% t "سحب العينات" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "سحب العينات" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "لكل لوط: عدد العينات المطلوبة من قواعد المصنع، وكل عينة مسجّلة بمصدرها — نوع التعبئة وعدد الوحدات التي سُحبت منها" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="msg-area"></div>
+  <form id="csrf-holder" style="display:none">{% csrf_token %}</form>
+
+  <div class="cfx-actions" style="justify-content:flex-start">
+    <label style="margin-inline-end:8px;">{% t "المصنع" %}</label>
+    <select id="plant-select" style="min-width:200px;">
+      {% for p in plants %}
+      <option value="{{ p.id }}" {% if plant and p.id == plant.id %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+    <a class="cfx-btn" href="{% url 'factory:sampling_rules' %}{% if plant %}?plant={{ plant.id }}{% endif %}">{% t "قواعد العينات" %}</a>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "اللوط" %}</th>
+          <th>{% t "الخامة" %}</th>
+          <th>{% t "الكمية" %}</th>
+          <th>{% t "الوردية" %}</th>
+          <th>{% t "العات المطلوبة" %}</th>
+          <th>{% t "مسحوبة" %}</th>
+          <th>{% t "التفصيل" %}</th>
+          <th>{% t "تجاوز العدد" %}</th>
+          <th>{% t "تسجيل عينة" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lot in lots %}
+        <tr data-id="{{ lot.id }}">
+          <td>{{ lot.id }}</td>
+          <td>{{ lot.material }}</td>
+          <td>{{ lot.quantity|num:3 }}</td>
+          <td>{{ lot.shift|default:"—" }}</td>
+          <td>
+            <strong>{{ lot.required }}</strong>
+            {% if lot.override %}<span class="cfx-badge">{% t "متجاوز" %}</span>{% endif %}
+          </td>
+          <td>{% if lot.drawn >= lot.required %}<span class="cfx-badge cfx-badge--accepted">{{ lot.drawn }}</span>{% else %}<span class="cfx-badge">{{ lot.drawn }}</span>{% endif %}</td>
+          <td class="cfx-muted" style="font-size:12px;">
+            {% for b in lot.breakdown %}{{ b.packing_type }}: {{ b.units }} وحدة ÷ {{ b.per_sample }} = {{ b.samples }} عينة{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}
+          </td>
+          <td><input class="js-override" type="number" min="0" placeholder="{{ lot.required }}" value="{% if lot.override != None %}{{ lot.override }}{% endif %}" style="max-width:80px;"></td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <select class="js-packing" style="min-width:110px;">
+                {% for p in packings %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+              </select>
+              <input class="js-units" type="number" min="1" value="1" style="max-width:80px;" title="{% t "عدد الوحدات" %}">
+              <button class="cfx-btn cfx-btn--primary" type="button" data-action="sample">{% t "سحب" %}</button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="cfx-emptycell">{% t "لا توجد لوطات لهذا المصنع." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+
+<script>
+const CSRF = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+const MSG = document.getElementById('msg-area');
+function say(text, bad) { MSG.innerHTML = '<div class="cf-hint' + (bad ? ' cf-hint--bad' : '') + '">' + text + '</div>'; }
+function post(body) {
+  return fetch(window.location.href, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':CSRF}, body: JSON.stringify(body)}).then(r => r.json());
+}
+document.getElementById('plant-select').addEventListener('change', function () {
+  location.href = '?plant=' + this.value;
+});
+document.querySelectorAll('tbody tr[data-id]').forEach(tr => {
+  const id = tr.dataset.id;
+  const override = tr.querySelector('.js-override');
+  if (override) {
+    override.addEventListener('change', function () {
+      post({action: 'override', batch_id: id, required_samples: this.value}).then(d => {
+        if (d.status === 'ok') { say('{% t "اتحفظ تجاوز العدد" %}'); setTimeout(() => location.reload(), 700); }
+        else { say(d.message || '{% t "تعذر الحفظ" %}', true); }
+      });
+    });
+  }
+  const btn = tr.querySelector('[data-action="sample"]');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      const packing = tr.querySelector('.js-packing').value;
+      const units = tr.querySelector('.js-units').value || 1;
+      if (!packing) { say('{% t "اختر نوع التعبئة" %}', true); return; }
+      post({action: 'sample', batch_id: id, packing_type_id: packing, units_drawn: units}).then(d => {
+        if (d.status === 'ok') { say('{% t "اتسجلت العينة" %} ' + d.sample_code); setTimeout(() => location.reload(), 800); }
+        else { say(d.message || '{% t "تعذر التسجيل" %}', true); }
+      });
+    });
+  }
+});
+</script>
+{% endblock %}

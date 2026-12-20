@@ -70,6 +70,15 @@ class Sample(models.Model):
     group = models.ForeignKey(
         SampleGroup, on_delete=models.SET_NULL, null=True, blank=True, related_name="samples"
     )
+    packing_type = models.ForeignKey(
+        "factory.PackingType", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="lab_samples",
+        help_text="نوع التعبئة الذي سُحبت منه العينة",
+    )
+    units_drawn = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text="عدد الوحدات التي سُحبت منها العينة الواحدة",
+    )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_DRAFT)
 
     collected_at = models.DateTimeField(null=True, blank=True)

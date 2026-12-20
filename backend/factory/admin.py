@@ -23,6 +23,7 @@ TestDefinition = getattr(models, "TestDefinition", None)
 PackingLocation = getattr(models, "PackingLocation", None)
 PackingType = getattr(models, "PackingType", None)
 ConformityRule = getattr(models, "ConformityRule", None)
+SamplingRule = getattr(models, "SamplingRule", None)
 Grade = getattr(models, "Grade", None)
 ProcessStage = getattr(models, "ProcessStage", None)
 ProcessStageTest = getattr(models, "ProcessStageTest", None)
@@ -1122,3 +1123,10 @@ class QualityBatchAdmin(admin.ModelAdmin):
     @admin.display(description="متاح (طن)")
     def available_tons_display(self, obj):
         return obj.available_tons if obj.pk else 0
+
+
+@admin.register(SamplingRule)
+class SamplingRuleAdmin(admin.ModelAdmin):
+    list_display = ("plant", "packing_type", "units_per_sample", "updated_at")
+    list_filter = ("plant",)
+    list_editable = ("units_per_sample",)

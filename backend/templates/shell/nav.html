@@ -18,7 +18,7 @@
     </a>
 
     {% for app in available_apps %}
-    <section class="cfx-rail__grp" data-open="{% for m in app.models %}{% if m.admin_url and request.path == m.admin_url %}1{% endif %}{% endfor %}{% if request.path == '/analytics/stock-issues/' or request.path == '/factory/quality-batches/' or request.path == '/orders/batch-allocation/' or request.path == '/quality/ncr/' %}1{% endif %}">
+    <section class="cfx-rail__grp" data-open="{% for m in app.models %}{% if m.admin_url and request.path == m.admin_url %}1{% endif %}{% endfor %}{% if request.path == '/analytics/stock-issues/' or request.path == '/factory/quality-batches/' or request.path == '/factory/sampling-rules/' or request.path == '/lab/sampling/' or request.path == '/orders/batch-allocation/' or request.path == '/orders/loading/' or request.path == '/orders/preparation/' or request.path == '/orders/documents/' or request.path == '/orders/sales/' or request.path == '/orders/export/' or request.path == '/quality/ncr/' %}1{% endif %}">
       <button type="button" class="cfx-rail__grphead" aria-expanded="false" aria-controls="cfx-grp-{{ forloop.counter }}">
         <span class="cfx-rail__icon">{% include "shell/appicon.html" with key=app.app_label|app_icon %}</span>
         <span class="cfx-rail__grpname">{{ app.name|ar }}</span>
@@ -42,6 +42,12 @@
         {% if app.app_label == "factory" %}
         <li>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/factory/quality-batches/' %} is-active{% endif %}" href="{% url 'factory:quality_batches' %}">{% if CUR_LANG == "ar" %}باتشات الجودة{% else %}Quality batches{% endif %}</a>
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/factory/sampling-rules/' %} is-active{% endif %}" href="{% url 'factory:sampling_rules' %}">{% if CUR_LANG == "ar" %}قواعد سحب العينات{% else %}Sampling rules{% endif %}</a>
+        </li>
+        {% endif %}
+        {% if app.app_label == "lab" %}
+        <li>
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/lab/sampling/' %} is-active{% endif %}" href="{% url 'lab:lab_sampling' %}">{% if CUR_LANG == "ar" %}سحب العينات{% else %}Sampling{% endif %}</a>
         </li>
         {% endif %}
         {% if app.app_label == "quality_control" %}

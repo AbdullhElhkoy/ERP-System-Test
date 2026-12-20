@@ -1,0 +1,87 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'factory:production_hub' %}">{% t "المصنع" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "قواعد سحب العينات" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "قواعد سحب العينات" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "العينة مش من وحدة واحدة: لكل نوع تعبئة في المصنع، اكتب من كام وحدة تُسحب العينة الواحدة — ومنها تُحسب عينات اللوط" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="msg-area"></div>
+  <form id="csrf-holder" style="display:none">{% csrf_token %}</form>
+
+  <div class="cfx-actions" style="justify-content:flex-start">
+    <label style="margin-inline-end:8px;">{% t "المصنع" %}</label>
+    <select id="plant-select" style="min-width:200px;">
+      {% for p in plants %}
+      <option value="{{ p.id }}" {% if plant and p.id == plant.id %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "نوع التعبئة" %}</th>
+          <th>{% t "العينة الواحدة من كام وحدة" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr data-id="{{ r.id }}">
+          <td>{{ r.name }}</td>
+          <td><input class="js-units" type="number" min="1" value="{{ r.units_per_sample }}" style="max-width:110px;"></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2" class="cfx-emptycell">{% t "المصنع ده ملوش أنواع تعبئة بعد — أضفها من إعدادات المصنع." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions" style="justify-content:flex-start">
+    <button class="cfx-btn cfx-btn--primary" type="button" id="save-btn">{% t "حفظ القواعد" %}</button>
+    <a class="cfx-btn" href="{% url 'lab:lab_sampling' %}">{% t "شاشة سحب العينات" %}</a>
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+
+<script>
+const CSRF = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+const MSG = document.getElementById('msg-area');
+function say(text, bad) { MSG.innerHTML = '<div class="cf-hint' + (bad ? ' cf-hint--bad' : '') + '">' + text + '</div>'; }
+document.getElementById('plant-select').addEventListener('change', function () {
+  location.href = '?plant=' + this.value;
+});
+document.getElementById('save-btn').addEventListener('click', function () {
+  const rows = [...document.querySelectorAll('tbody tr[data-id]')].map(tr => ({
+    packing_type_id: tr.dataset.id,
+    units_per_sample: tr.querySelector('.js-units').value,
+  }));
+  fetch(window.location.href, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+    body: JSON.stringify({plant_id: document.getElementById('plant-select').value, rows: rows}),
+  }).then(r => r.json()).then(d => {
+    if (d.status === 'ok') { say('{% t "القواعد اتحفظت" %} — ' + d.saved); setTimeout(() => location.reload(), 800); }
+    else { say(d.message || '{% t "تعذر الحفظ" %}', true); }
+  });
+});
+</script>
+{% endblock %}

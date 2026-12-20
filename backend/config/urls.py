@@ -26,6 +26,7 @@ urlpatterns = [
     path('factory/', include('factory.urls')),
     path('orders/', include('orders.urls')),
     path('quality/', include('quality_control.urls')),
+    path('lab/', include('lab.urls')),
     path('hr/', include('hr.urls')),
     path('it/', include('it.urls')),
     path('api/analytics/', include('analytics.api_urls')),

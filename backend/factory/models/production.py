@@ -31,6 +31,10 @@ class ProductionBatch(models.Model):
     quantity_tons = models.DecimalField(max_digits=12, decimal_places=3, default=0)
     received_at = models.DateTimeField()
     received_by = models.CharField(max_length=100, blank=True)
+    required_samples_override = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text="تجاوز عدد العينات المطلوبة على اللوط ده — فارغ = يُحسب من قواعد المصنع",
+    )
     shift = models.ForeignKey(
         "employees.ShiftType", on_delete=models.SET_NULL, null=True, blank=True,
         db_column="shift_id", related_name="production_batches",
@@ -79,3 +83,24 @@ class PackingRecord(models.Model):
 
     def __str__(self):
         return f"{self.batch} — {self.weight_tons} طن"
+
+
+class SamplingRule(models.Model):
+    """كم وحدة تُسحب منها العينة الواحدة، لكل مصنع ونوع تعبئة."""
+
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, related_name="sampling_rules")
+    packing_type = models.ForeignKey(
+        "factory.PackingType", on_delete=models.CASCADE, related_name="sampling_rules",
+    )
+    units_per_sample = models.PositiveIntegerField(
+        default=1, help_text="عدد الوحدات التي تُسحب منها العينة الواحدة",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "factory_sampling_rules"
+        unique_together = (("plant", "packing_type"),)
+        ordering = ["plant_id", "packing_type_id"]
+
+    def __str__(self):
+        return f"{self.plant.plant_name} — {self.packing_type.name}: عينة لكل {self.units_per_sample} وحدة"
