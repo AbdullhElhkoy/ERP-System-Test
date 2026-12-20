@@ -62,7 +62,7 @@
       </div>
       <div class="form-group">
         <label>التعبئة</label>
-        <input type="text" id="f-packing" maxlength="80" placeholder="بجزات / سايب">
+        <select id="f-packing" style="min-width: 150px;"></select>
       </div>
       <div class="form-group" style="flex:1;">
         <label>ملاحظات</label>
@@ -111,11 +111,13 @@
 {{ deliveries_json|json_script:"deliveries-data" }}
 {{ suppliers_json|json_script:"suppliers-data" }}
 {{ forms_json|json_script:"forms-data" }}
+{{ packing_json|json_script:"packing-data" }}
 
 <script>
 const DELIVERIES = JSON.parse(document.getElementById('deliveries-data').textContent || '[]');
 const SUPPLIERS = JSON.parse(document.getElementById('suppliers-data').textContent || '[]');
 const FORMS = JSON.parse(document.getElementById('forms-data').textContent || '{}');
+const PACKINGS = JSON.parse(document.getElementById('packing-data').textContent || '[]');
 const sel = document.getElementById('delivery-select');
 const supplierSel = document.getElementById('f-supplier');
 const formSel = document.getElementById('f-form');
@@ -127,6 +129,15 @@ DELIVERIES.forEach(d => {
     opt.textContent = `${d.vehicle_number || 'بدون رقم'} | ${d.material__material_name}` + (d.locked ? ` — ${d.wait}` : '');
     if (d.locked) { opt.disabled = true; opt.className = 'cfx-opt-locked'; }
     sel.appendChild(opt);
+});
+
+const packingSel = document.getElementById('f-packing');
+packingSel.innerHTML = PACKINGS.length ? '<option value="">— بدون —</option>' : '<option value="">— أضف أنواع التعبئة من الإعدادات —</option>';
+PACKINGS.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.name;
+    opt.textContent = p.name;
+    packingSel.appendChild(opt);
 });
 
 SUPPLIERS.forEach(s => {
@@ -163,7 +174,7 @@ document.getElementById('save-btn').addEventListener('click', function() {
             vehicle_number: document.getElementById('f-vehicle').value,
             weight_tons: document.getElementById('f-weight').value,
             material_form: formSel.value,
-            packing: document.getElementById('f-packing').value,
+            packing: packingSel.value,
             notes: document.getElementById('f-notes').value,
         }),
     })

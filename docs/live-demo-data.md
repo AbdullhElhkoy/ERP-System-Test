@@ -234,3 +234,14 @@ What that changed on live, none of it demo data:
 
 The four live demo deliveries were all `decided` before this change and stay `decided`; their
 supplier, vehicle and weight are untouched. The backfill only moves rows that were still `arrived`.
+
+## Material forms and packing types (raw_materials migrations 0016 and 0017)
+
+Both are reference lists the storekeeper maintains from raw materials settings, not demo data.
+
+| What | Where | State |
+|---|---|---|
+| `packing_types` | new table (migration 0016) | created empty. He adds the packing types from الإعدادات › أشكال الخامات والتعبئة |
+| `material_forms` rows for phosphate | migration 0017 | adds مطحون and مجروش to the real phosphate material only (material name contains فوسفات and the code does not start with TEST). No other material gets a form: nothing is invented for materials he has not named forms for |
+
+The settings screen is `الإعدادات › أشكال الخامات والتعبئة` (`/warehousing/raw-materials/settings/forms/`): add, rename and remove a form per material, and add, rename and remove packing types. Nothing there needs a deploy.

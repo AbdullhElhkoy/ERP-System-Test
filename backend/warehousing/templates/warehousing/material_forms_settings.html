@@ -1,0 +1,173 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">المواد الخام</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ settings_url }}">الإعدادات</a>
+      <span aria-hidden="true">›</span>
+      <span>أشكال الخامات والتعبئة</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">أشكال الخامات والتعبئة</h1>
+        <p class="cf-hero__sub">القوائم التي يختار منها المخزن عند استلام الشحنة. أي إضافة هنا تظهر للمخزن فورًا بدون نشر جديد.</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="msg-area"></div>
+
+  <div class="form-card">
+    <h3>أشكال كل خامة</h3>
+    <div class="cfx-stock">
+      <table class="cfx-stock__table">
+        <thead>
+          <tr>
+            <th>الخامة</th>
+            <th>أشكالها</th>
+            <th>إضافة شكل</th>
+          </tr>
+        </thead>
+        <tbody id="forms-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <h3>أنواع التعبئة</h3>
+    <div class="form-row">
+      <div class="form-group" style="flex:1;">
+        <label>نوع جديد</label>
+        <input type="text" id="new-packing" placeholder="بجزات / سايب ..." style="width:100%;">
+      </div>
+      <div class="form-group">
+        <label>&nbsp;</label>
+        <button class="cfx-btn cfx-btn--primary" id="add-packing" type="button">إضافة نوع تعبئة</button>
+      </div>
+    </div>
+    <div class="cfx-stock">
+      <table class="cfx-stock__table">
+        <thead><tr><th>النوع</th><th></th></tr></thead>
+        <tbody id="packing-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{{ settings_url }}">رجوع للإعدادات</a>
+  </div>
+</div>
+
+{{ materials_json|json_script:"materials-data" }}
+{{ packing_json|json_script:"packing-data" }}
+
+<script>
+const MATERIALS = JSON.parse(document.getElementById('materials-data').textContent || '[]');
+const PACKING = JSON.parse(document.getElementById('packing-data').textContent || '[]');
+const csrf = () => document.querySelector("[name=csrfmiddlewaretoken]").value;
+
+function post(payload) {
+    return fetch(window.location.href, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+        body: JSON.stringify(payload),
+    }).then(r => r.json());
+}
+function say(text) {
+    document.getElementById('msg-area').innerHTML = `<div class="cf-hint">${text}</div>`;
+}
+
+function renderForms() {
+    const tbody = document.getElementById('forms-tbody');
+    tbody.innerHTML = '';
+    MATERIALS.forEach(m => {
+        const tr = document.createElement('tr');
+        const chips = (m.forms || []).map(f => `
+            <span class="cfx-chip" data-form="${f.id}">
+              <span class="cfx-chip__name" contenteditable="true" data-id="${f.id}">${f.name}</span>
+              <button type="button" class="cfx-chip__btn" data-act="rename" data-id="${f.id}">حفظ</button>
+              <button type="button" class="cfx-chip__btn cfx-chip__btn--del" data-act="delete" data-id="${f.id}">حذف</button>
+            </span>`).join(' ') || '<span class="cfx-muted">لا توجد أشكال مسجلة</span>';
+        tr.innerHTML = `
+          <td>${m.name}</td>
+          <td>${chips}</td>
+          <td>
+            <input type="text" class="new-form" data-material="${m.id}" placeholder="مطحون / مجروش ..." style="width:140px;">
+            <button type="button" class="cfx-btn" data-act="add" data-material="${m.id}">إضافة</button>
+          </td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+function renderPacking() {
+    const tbody = document.getElementById('packing-tbody');
+    tbody.innerHTML = '';
+    if (!PACKING.length) {
+        tbody.innerHTML = '<tr><td colspan="2" class="cfx-emptycell">لا توجد أنواع تعبئة مسجلة بعد.</td></tr>';
+        return;
+    }
+    PACKING.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><span class="cfx-chip__name" contenteditable="true" data-id="${p.id}">${p.name}</span></td>
+          <td>
+            <button type="button" class="cfx-btn" data-act="rename-packing" data-id="${p.id}">حفظ</button>
+            <button type="button" class="cfx-btn" data-act="delete-packing" data-id="${p.id}">حذف</button>
+          </td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+document.getElementById('forms-tbody').addEventListener('click', function(ev) {
+    const btn = ev.target.closest('button');
+    if (!btn) return;
+    const act = btn.dataset.act;
+    if (act === 'add') {
+        const input = document.querySelector(`.new-form[data-material="${btn.dataset.material}"]`);
+        post({action: 'add_form', material_id: parseInt(btn.dataset.material), name: input.value})
+            .then(d => { say(d.status === 'ok' ? 'تمت الإضافة.' : d.message); if (d.status === 'ok') location.reload(); });
+        return;
+    }
+    const nameEl = document.querySelector(`.cfx-chip__name[data-id="${btn.dataset.id}"]`);
+    if (act === 'rename') {
+        post({action: 'rename_form', form_id: parseInt(btn.dataset.id), name: nameEl.textContent.trim()})
+            .then(d => { say(d.status === 'ok' ? 'تم الحفظ.' : d.message); if (d.status === 'ok') location.reload(); });
+    } else if (act === 'delete') {
+        if (!confirm('حذف الشكل من القائمة؟')) return;
+        post({action: 'delete_form', form_id: parseInt(btn.dataset.id)})
+            .then(d => { say(d.status === 'ok' ? 'تم الحذف.' : d.message); if (d.status === 'ok') location.reload(); });
+    }
+});
+
+document.getElementById('packing-tbody').addEventListener('click', function(ev) {
+    const btn = ev.target.closest('button');
+    if (!btn) return;
+    const nameEl = document.querySelector(`.cfx-chip__name[data-id="${btn.dataset.id}"]`);
+    if (btn.dataset.act === 'rename-packing') {
+        post({action: 'rename_packing', packing_id: parseInt(btn.dataset.id), name: nameEl.textContent.trim()})
+            .then(d => { say(d.status === 'ok' ? 'تم الحفظ.' : d.message); if (d.status === 'ok') location.reload(); });
+    } else {
+        if (!confirm('حذف نوع التعبئة؟')) return;
+        post({action: 'delete_packing', packing_id: parseInt(btn.dataset.id)})
+            .then(d => { say(d.status === 'ok' ? 'تم الحذف.' : d.message); if (d.status === 'ok') location.reload(); });
+    }
+});
+
+document.getElementById('add-packing').addEventListener('click', function() {
+    post({action: 'add_packing', name: document.getElementById('new-packing').value})
+        .then(d => { say(d.status === 'ok' ? 'تمت الإضافة.' : d.message); if (d.status === 'ok') location.reload(); });
+});
+
+renderForms();
+renderPacking();
+</script>
+{% endblock %}

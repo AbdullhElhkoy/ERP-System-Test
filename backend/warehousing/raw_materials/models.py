@@ -50,6 +50,20 @@ class MaterialForm(models.Model):
         return f"{self.material.material_name} — {self.name}"
 
 
+class PackingType(models.Model):
+    """أنواع التعبئة كما يكتبها المخزن: بجزات، سايب، وأي نوع آخر."""
+
+    name      = models.CharField(max_length=80, unique=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "packing_types"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
 class MaterialTest(models.Model):
     material  = models.ForeignKey(Material, on_delete=models.CASCADE, related_name="tests")
     test_code = models.CharField(max_length=30, unique=True)

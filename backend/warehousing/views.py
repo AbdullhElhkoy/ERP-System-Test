@@ -375,7 +375,7 @@ def raw_materials_hub(request):
 @staff_member_required
 def store_intake(request):
     """الاستلام وكتابة البيانات — المخزن يستلم الشحنة ويكتب المورد والسيارة والوزن والشكل والتعبئة."""
-    from warehousing.raw_materials.models import MaterialForm
+    from warehousing.raw_materials.models import MaterialForm, PackingType
 
     deliveries = (
         RawMaterialDelivery.objects.filter(
@@ -450,6 +450,7 @@ def store_intake(request):
         chain_rows=[chain_row(d, "store_intake") for d in deliveries],
         suppliers_json=list(Supplier.objects.filter(is_active=True).values("id", "supplier_name")),
         forms_json=forms,
+        packing_json=list(PackingType.objects.values("id", "name")),
         hub_url=reverse("warehousing:raw_materials_hub"),
         ready_count=sum(1 for d in deliveries if d.status == RawMaterialDelivery.STATUS_ARRIVED),
         waiting_count=sum(1 for d in deliveries if d.status != RawMaterialDelivery.STATUS_ARRIVED),
@@ -686,6 +687,83 @@ def warehousing_settings(request):
         company_groups=[],
     )
     return render(request, "warehousing/warehousing_settings.html", context)
+
+
+@staff_member_required
+def material_forms_settings(request):
+    """أشكال الخامات وأنواع التعبئة — القوائم التي يختار منها المخزن، يضيفها ويعدّلها من هنا."""
+    from warehousing.raw_materials.models import MaterialForm, PackingType
+
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": "بيانات غير صحيحة"}, status=400)
+
+        action = payload.get("action")
+        if action in ("add_form", "rename_form", "delete_form"):
+            name = (payload.get("name") or "").strip()
+            if action == "add_form":
+                material = Material.objects.filter(pk=payload.get("material_id")).first()
+                if not material:
+                    return JsonResponse({"status": "error", "message": "الخامة غير موجودة"}, status=404)
+                if not name:
+                    return JsonResponse({"status": "error", "message": "اكتب اسم الشكل"}, status=400)
+                if MaterialForm.objects.filter(material=material, name=name).exists():
+                    return JsonResponse({"status": "error", "message": "الشكل ده موجود للخامة دي بالفعل"}, status=400)
+                MaterialForm.objects.create(material=material, name=name[:60])
+                return JsonResponse({"status": "ok"})
+            form = MaterialForm.objects.filter(pk=payload.get("form_id")).first()
+            if not form:
+                return JsonResponse({"status": "error", "message": "الشكل غير موجود"}, status=404)
+            if action == "delete_form":
+                form.delete()
+                return JsonResponse({"status": "ok"})
+            if not name:
+                return JsonResponse({"status": "error", "message": "اكتب الاسم الجديد"}, status=400)
+            form.name = name[:60]
+            form.save(update_fields=["name"])
+            return JsonResponse({"status": "ok"})
+
+        if action in ("add_packing", "rename_packing", "delete_packing"):
+            name = (payload.get("name") or "").strip()
+            if action == "add_packing":
+                if not name:
+                    return JsonResponse({"status": "error", "message": "اكتب نوع التعبئة"}, status=400)
+                if PackingType.objects.filter(name=name).exists():
+                    return JsonResponse({"status": "error", "message": "النوع ده موجود بالفعل"}, status=400)
+                PackingType.objects.create(name=name[:80])
+                return JsonResponse({"status": "ok"})
+            packing = PackingType.objects.filter(pk=payload.get("packing_id")).first()
+            if not packing:
+                return JsonResponse({"status": "error", "message": "النوع غير موجود"}, status=404)
+            if action == "delete_packing":
+                packing.delete()
+                return JsonResponse({"status": "ok"})
+            if not name:
+                return JsonResponse({"status": "error", "message": "اكتب الاسم الجديد"}, status=400)
+            packing.name = name[:80]
+            packing.save(update_fields=["name"])
+            return JsonResponse({"status": "ok"})
+
+        return JsonResponse({"status": "error", "message": "إجراء غير معروف"}, status=400)
+
+    forms = {}
+    for f in MaterialForm.objects.select_related("material").order_by("name"):
+        forms.setdefault(f.material_id, []).append({"id": f.pk, "name": f.name})
+    materials = [
+        {"id": m.pk, "name": m.material_name, "forms": forms.get(m.pk, [])}
+        for m in Material.objects.filter(is_active=True).order_by("material_name")
+    ]
+    context = _admin_context(
+        request,
+        title="أشكال الخامات والتعبئة",
+        materials_json=materials,
+        packing_json=list(PackingType.objects.values("id", "name")),
+        hub_url=reverse("warehousing:raw_materials_hub"),
+        settings_url=reverse("warehousing:warehousing_settings"),
+    )
+    return render(request, "warehousing/material_forms_settings.html", context)
 
 
 @staff_member_required

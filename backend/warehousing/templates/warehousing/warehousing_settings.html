@@ -23,6 +23,7 @@
 
 <div class="group-title">🧱 Material Forms</div>
 <div class="links-wrap">
+    <a class="button" href="{% url 'warehousing:material_forms_settings' %}">أشكال الخامات والتعبئة</a>
 {% for link in forms_groups %}
     <a class="button" href="{{ link.url }}">{{ link.title }}</a>
 {% endfor %}
