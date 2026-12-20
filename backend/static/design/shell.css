@@ -519,6 +519,7 @@ html,body{margin:0;padding:0;}
 .cfx-stock--tight .cfx-stock__table .js-actual,.cfx-stock--tight .cfx-stock__table .js-seal{max-inline-size:none !important;inline-size:84px !important;min-inline-size:0;padding:4px 6px;font-size:11.5px;}
 .cfx-stock--tight .cfx-stock__table{font-size:11.5px;}
 .cfx-stock--tight .cfx-stock__table .cfx-btn{padding:5px 8px;font-size:11.5px;}
+.cfx-stock--tight .cfx-stock__table .cfx-badge{white-space:normal;max-inline-size:132px;text-align:center;line-height:1.35;}
 .cfx-stock--tight .cfx-stock__table td .cfx-muted{white-space:normal;display:block;max-inline-size:150px;line-height:1.5;}
 .cfx-stock--tight .cfx-stock__table td[style*="min-width"]{min-width:0 !important;}
 .cfx-stock__table tbody tr:last-child td{border-bottom:none;}
