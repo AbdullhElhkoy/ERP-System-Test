@@ -1,8 +1,9 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
 {% load i18n %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+{% load static %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'vendor/chartjs/chartjs-plugin-annotation.min.js' %}"></script>
 <style>
     .analytics-nav { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
     .analytics-nav a { padding: 10px 18px; background: #1e40af; color: #fff; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600; }
@@ -60,7 +61,6 @@
             <option value="180" {% if days == 180 %}selected{% endif %}>6 months</option>
             <option value="365" {% if days == 365 %}selected{% endif %}>1 year</option>
         </select>
-        {% endif %}
     </form>
 </div>
 
