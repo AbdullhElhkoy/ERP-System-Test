@@ -390,7 +390,7 @@ DEPARTMENTS = [
     },
     {
         "code": "loading",
-        "name": _t("التحميل والمبيعات", "Loading and sales"),
+        "name": ("التحميل والمبيعات", "Loading and sales"),
         "desc": ("التحضير، التحميل، فرق الوزن، والمستندات", "Preparation, loading, weight difference and documents"),
         "icon": "cart",
         "build": _loading,
