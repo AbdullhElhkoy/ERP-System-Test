@@ -1,3 +1,17 @@
 {% extends "admin/base.html" %}
 {% load static %}
-{% block extrahead %}{{ block.super }}<script src="{% static 'core/focus.js' %}" defer></script>{% endblock %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'core/focus.js' %}" defer></script>
+<script>
+/* أي قائمة منسدلة: النص الكامل بيظهر في التلميح، فالاسم الطويل ما يبقاش مقصوص بصمت */
+document.addEventListener("DOMContentLoaded", function () {
+  function sync(sel) {
+    var opt = sel.options[sel.selectedIndex];
+    if (opt && opt.text) { sel.title = opt.text; }
+  }
+  document.querySelectorAll("select").forEach(function (sel) {
+    sync(sel);
+    sel.addEventListener("change", function () { sync(sel); });
+  });
+});
+</script>
+{% endblock %}
