@@ -102,10 +102,8 @@ class FactoryPlantAdmin(admin.ModelAdmin):
         week_start = today - timedelta(days=6)
 
         readings_today = ProcessReading.objects.filter(plant=plant, sampled_at__date=today)
-        tons_today_qs = Ton.objects.filter(plant=plant, production_date=today)
 
         kpi_readings_today = readings_today.count()
-        kpi_tons_today = tons_today_qs.aggregate(total=Sum("weight"))["total"]
 
         # quality: every analysis result recorded today that has a conformity rule
         rules = {
@@ -138,13 +136,15 @@ class FactoryPlantAdmin(admin.ModelAdmin):
         circumference = round(2 * 3.141592653589793 * ring_r, 1)
         ring_dash = round(circumference * (quality_pct or 0) / 100, 1)
 
-        # production: tonnage per day for the last seven days
+        # production: one query feeds both the KPI and the seven-day chart, so
+        # "tonnage today" can never disagree with today's bar.
         totals = {
             row["production_date"]: row["total"]
             for row in Ton.objects.filter(
                 plant=plant, production_date__gte=week_start, production_date__lte=today
             ).values("production_date").annotate(total=Sum("weight"))
         }
+        kpi_tons_today = totals.get(today)
         peak = max([v for v in totals.values() if v] or [Decimal("0")])
         bars = []
         for i in range(7):
@@ -155,6 +155,7 @@ class FactoryPlantAdmin(admin.ModelAdmin):
                 "weight": weight,
                 "height": round(float(weight) * 100 / float(peak)) if weight and peak else 0,
                 "label": day.strftime("%a"),
+                "is_today": day == today,
             })
 
         context = {

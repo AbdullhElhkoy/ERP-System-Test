@@ -221,7 +221,11 @@ html,body{margin:0;padding:0;}
 .cfx-side .cfx-filter::placeholder{color:#cfe6df;opacity:1;}
 .cfx-side .cfx-filter:focus{border-color:#9ed8c9;background:rgba(255,255,255,.14);outline:2px solid rgba(158,216,201,.35);}
 .cfx-side .cfx-group__title,.cfx-side p.cfx-group__title{color:#bcdcd3 !important;}
-.cfx-side .cfx-link,.cfx-side a.cfx-link{color:#f1f8f6 !important;font-weight:500;}
+.cfx-side a,.cfx-side .cfx-link,.cfx-side a.cfx-link,
+.cfx-side .module th a,.cfx-side .module th a:link,.cfx-side .module th a:visited,
+#nav-sidebar a{color:#f1f8f6 !important;font-weight:500;}
+.cfx-side .module caption,.cfx-side .module caption a,
+.cfx-side .module.current-app caption a{color:#bcdcd3 !important;}
 .cfx-side .cfx-link:hover,.cfx-side a.cfx-link:hover{background:#0e6154 !important;color:#fff !important;}
 .cfx-side .cfx-link.is-active,.cfx-side a.cfx-link.is-active{background:#12756a !important;color:#fff !important;font-weight:600;box-shadow:inset 3px 0 0 #9ed8c9;}
 [dir="rtl"] .cfx-side .cfx-link.is-active{box-shadow:inset -3px 0 0 #9ed8c9;}
@@ -387,3 +391,10 @@ html,body{margin:0;padding:0;}
 }
 .cfx-search svg{inline-size:16px;block-size:16px;fill:none;stroke:#8d938f;stroke-width:1.8;stroke-linecap:round;flex:0 0 auto;}
 @media (max-width:760px){.cfx-search{display:none;}}
+
+/* one arrow convention: the forward arrow is mirrored in RTL, same as the home cards */
+.cfx-card__arrow svg{inline-size:14px;block-size:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+[dir="rtl"] .cfx-card__arrow svg{transform:scaleX(-1);}
+/* today's bar is the one the KPI talks about */
+.cf-bar--today .cf-bar__fill{background:#0B5147;}
+.cf-bar--today .cf-bar__label{color:var(--ink);font-weight:700;}

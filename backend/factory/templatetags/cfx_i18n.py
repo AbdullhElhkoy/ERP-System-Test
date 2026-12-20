@@ -189,3 +189,14 @@ def home_cards():
             "soon": soon,
         })
     return cards
+
+
+@register.filter(name="num")
+def num(value, digits=1):
+    """Plain number with a dot decimal separator, whatever the active locale."""
+    if value in (None, ""):
+        return ""
+    try:
+        return ("%." + str(int(digits)) + "f") % float(value)
+    except (TypeError, ValueError):
+        return value
