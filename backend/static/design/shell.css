@@ -442,3 +442,6 @@ html,body{margin:0;padding:0;}
   .cfx-table{font-size:12.5px;}
   .cfx-table th,.cfx-table td{padding:10px;}
 }
+
+/* icon slot used inside the action cards on the warehousing screens */
+.cfx-card__icon svg{inline-size:18px;block-size:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
