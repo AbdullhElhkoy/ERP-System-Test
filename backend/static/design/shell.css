@@ -1070,16 +1070,30 @@ body{position:relative;}
 
 /* the settings action sits on the opposite side of the page title, in the band */
 .cf-hero{position:relative;}
-.cf-hero__action{
+.cf-hero__actions{
   position:absolute;inset-inline-end:26px;inset-block-start:50%;transform:translateY(-50%);
-  margin:0;z-index:3;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.42);
+  display:flex;gap:8px;align-items:center;z-index:3;
+}
+.cf-hero__actions .cf-hero__action{position:static;inset:auto;transform:none;margin:0;}
+.cf-hero__action{
+  background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.42);
   color:#fff !important;
 }
 .cf-hero__action span{color:#fff !important;}
 .cf-hero__action:hover{background:rgba(255,255,255,.30);border-color:rgba(255,255,255,.60);}
 @media (max-width:760px){
-  .cf-hero__action{inset-inline-end:14px;inset-block-start:14px;transform:none;}
+  .cf-hero__actions{inset-inline-end:14px;inset-block-start:14px;transform:none;}
 }
+
+/* pages without the navy band still carry the same two actions, in a light pill */
+.cf-hero__actions--light{
+  position:static;transform:none;justify-content:flex-start;margin:0 0 14px;
+}
+.cf-hero__actions--light .cf-hero__action{
+  background:#fff;border:1px solid #dbe3ef;color:#1e448d !important;
+}
+.cf-hero__actions--light .cf-hero__action span{color:#1e448d !important;}
+.cf-hero__actions--light .cf-hero__action:hover{background:#f3f7ff;border-color:#b9cbe8;color:#16336b !important;}
 
 /* admin app index (shared definitions and the like) uses the section band */
 .cfx-mods--app{margin-block-start:18px;}

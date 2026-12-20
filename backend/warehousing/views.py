@@ -667,22 +667,22 @@ def warehousing_settings(request):
         title="Warehousing Settings",
         hub_url=reverse("warehousing:raw_materials_hub"),
         materials_groups=[
-            _link("material", "Materials"),
-            _link("supplier", "Suppliers"),
+            _link("material", "المواد"),
+            _link("supplier", "الموردون"),
         ],
         forms_groups=[
-            _link("materialform", "Material Forms"),
+            _link("materialform", "أشكال الخامات"),
         ],
         tests_groups=[
-            _link("materialtest", "Material Tests"),
-            _link("materialspecification", "Material Specifications"),
+            _link("materialtest", "اختبارات الخامات"),
+            _link("materialspecification", "مواصفات الخامات"),
         ],
         storage_groups=[
-            _link("materialstorage", "Material Storages"),
-            _link("inventorytransaction", "Inventory Transactions"),
-            _link("rawmateriallot", "Raw Material Lots"),
-            _link("rawmaterialsample", "Raw Material Samples"),
-            _link("rawmaterialanalysis", "Raw Material Analysis"),
+            _link("materialstorage", "المخازن"),
+            _link("inventorytransaction", "حركات المخزون"),
+            _link("rawmateriallot", "لوطات الخامات"),
+            _link("rawmaterialsample", "عينات الخامات"),
+            _link("rawmaterialanalysis", "تحليلات الخامات"),
         ],
         company_groups=[],
     )

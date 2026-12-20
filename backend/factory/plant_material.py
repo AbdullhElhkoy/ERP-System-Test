@@ -145,3 +145,77 @@ def plant_material_movements(plant, limit=12):
 
     movements.sort(key=lambda row: row["when"], reverse=True)
     return movements[:limit]
+
+
+def issued_in_period(date_from, date_to, plant=None, material=None):
+    """What the store issued to each plant in a date range, per material.
+
+    Reads the same ledger as ``plant_material_rows``: only an issue carries a
+    plant, so ``movement_type="out"`` with a plant is exactly "material the
+    store handed to a plant". Returns the rows, the totals per plant and per
+    material, the grand total and the movements behind them.
+    """
+    from django.db.models import Count
+
+    issues = InventoryTransaction.objects.filter(
+        movement_type=InventoryTransaction.MOVEMENT_OUT,
+        plant__isnull=False,
+        transaction_date__date__gte=date_from,
+        transaction_date__date__lte=date_to,
+    )
+    if plant is not None:
+        issues = issues.filter(plant=plant)
+    if material:
+        issues = issues.filter(material__material_name=material)
+
+    grouped = (
+        issues.values(
+            "plant_id",
+            "plant__plant_name",
+            "material__material_name",
+        )
+        .annotate(issued=Sum("quantity_tons"), moves=Count("id"))
+        .order_by("plant__plant_name", "material__material_name")
+    )
+
+    plants = {}
+    material_totals = {}
+    grand_total = _zero(None)
+    for row in grouped:
+        tons = _zero(row["issued"])
+        key = row["plant_id"]
+        entry = plants.setdefault(
+            key,
+            {"plant": row["plant__plant_name"], "materials": [], "total": _zero(None), "moves": 0},
+        )
+        entry["materials"].append(
+            {"material": row["material__material_name"], "issued": tons, "moves": row["moves"]}
+        )
+        entry["total"] += tons
+        entry["moves"] += row["moves"]
+        material_totals[row["material__material_name"]] = (
+            material_totals.get(row["material__material_name"], _zero(None)) + tons
+        )
+        grand_total += tons
+
+    movements = [
+        {
+            "when": issue.transaction_date,
+            "plant": issue.plant.plant_name,
+            "material": issue.material.material_name,
+            "storage": issue.storage.storage_name if issue.storage_id else "",
+            "quantity": issue.quantity_tons,
+            "notes": issue.notes,
+        }
+        for issue in issues.select_related("plant", "material", "storage").order_by(
+            "-transaction_date"
+        )[:300]
+    ]
+
+    return {
+        "plants": sorted(plants.values(), key=lambda entry: entry["total"], reverse=True),
+        "material_totals": sorted(material_totals.items(), key=lambda pair: pair[1], reverse=True),
+        "grand_total": grand_total,
+        "movements": movements,
+        "count": sum(entry["moves"] for entry in plants.values()),
+    }

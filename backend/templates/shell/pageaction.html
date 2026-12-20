@@ -1,6 +1,12 @@
 {% load i18n %}
 {% get_current_language as CUR_LANG %}
-<a class="cf-hero__action" href="/admin/shared_definitions/" title="{% if CUR_LANG == 'ar' %}الإعدادات والتعريفات{% else %}Settings and definitions{% endif %}">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.5-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.5l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>
-  <span>{% if CUR_LANG == "ar" %}الإعدادات{% else %}Settings{% endif %}</span>
-</a>
+<div class="cf-hero__actions{% if light %} cf-hero__actions--light{% endif %}">
+  <a class="cf-hero__action" href="{% url 'help' %}" title="{% if CUR_LANG == 'ar' %}المساعدة{% else %}Help{% endif %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.4 2-2.4 3.6"/><path d="M12.2 17.2h.01"/></svg>
+    <span>{% if CUR_LANG == "ar" %}المساعدة{% else %}Help{% endif %}</span>
+  </a>
+  <a class="cf-hero__action" href="{% if '/warehousing/' in request.path %}{% url 'warehousing:warehousing_settings' %}{% else %}/admin/shared_definitions/{% endif %}" title="{% if CUR_LANG == 'ar' %}إعدادات القسم والتعريفات{% else %}Section settings and definitions{% endif %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.5-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.5l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>
+    <span>{% if CUR_LANG == "ar" %}الإعدادات{% else %}Settings{% endif %}</span>
+  </a>
+</div>

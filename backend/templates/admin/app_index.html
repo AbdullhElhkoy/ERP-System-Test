@@ -27,8 +27,8 @@
   {% for model in app_list.0.models %}
   <a class="cfx-mod" href="{% if model.admin_url %}{{ model.admin_url }}{% else %}#{% endif %}">
     <span class="cfx-mod__icon">{% include "shell/appicon.html" with key="sliders" %}</span>
-    <span class="cfx-mod__title">{{ model.name|ar }}</span>
-    <span class="cfx-mod__sub">{% if CUR_LANG == "ar" %}فتح{% else %}Open{% endif %}</span>
+    <span class="cfx-mod__name">{{ model.name|ar }}</span>
+    <span class="cfx-mod__desc">{% if CUR_LANG == "ar" %}فتح{% else %}Open{% endif %}</span>
   </a>
   {% endfor %}
 </div>

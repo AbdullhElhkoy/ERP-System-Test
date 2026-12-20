@@ -108,6 +108,76 @@ def stock_analytics(request):
     return render(request, "analytics/stock.html", context)
 
 
+def stock_issue_analysis(request):
+    """تحليل صرف المخزون: كل مصنع صرف كام من المخزن في فترة يحددها المستخدم."""
+    from datetime import date, datetime, timedelta
+
+    from django.contrib import admin as django_admin
+    from django.utils.dateparse import parse_date
+
+    from factory.plant_material import issued_in_period
+    from warehousing.raw_materials.models import InventoryTransaction
+
+    today = timezone.localdate()
+
+    def _range_for(preset):
+        if preset == "week":
+            start = today - timedelta(days=today.weekday())
+            return start, today
+        if preset == "last_month":
+            first = today.replace(day=1)
+            last_month_end = first - timedelta(days=1)
+            return last_month_end.replace(day=1), last_month_end
+        if preset == "year":
+            return today.replace(month=1, day=1), today
+        if preset == "all":
+            first = InventoryTransaction.objects.filter(
+                movement_type=InventoryTransaction.MOVEMENT_OUT, plant__isnull=False
+            ).order_by("transaction_date").values_list("transaction_date", flat=True).first()
+            return (first.date() if first else today), today
+        return today.replace(day=1), today
+
+    preset = request.GET.get("preset") or "month"
+    default_from, default_to = _range_for(preset)
+    date_from = parse_date(request.GET.get("from") or "") or default_from
+    date_to = parse_date(request.GET.get("to") or "") or default_to
+    if date_from > date_to:
+        date_from, date_to = date_to, date_from
+
+    plant_id = request.GET.get("plant") or ""
+    material_name = request.GET.get("material") or ""
+    plant = None
+    if plant_id.isdigit():
+        plant = Plant.objects.filter(pk=int(plant_id)).first()
+
+    report = issued_in_period(date_from, date_to, plant=plant, material=material_name or None)
+
+    materials = (
+        InventoryTransaction.objects.filter(
+            movement_type=InventoryTransaction.MOVEMENT_OUT, plant__isnull=False
+        )
+        .values_list("material__material_name", flat=True)
+        .distinct()
+        .order_by("material__material_name")
+    )
+
+    context = django_admin.site.each_context(request)
+    context.update(
+        {
+            "title": "تحليل صرف المخزون",
+            "plants": Plant.objects.order_by("plant_name"),
+            "materials": list(materials),
+            "selected_plant": plant.pk if plant else "",
+            "selected_material": material_name,
+            "preset": preset,
+            "date_from": date_from,
+            "date_to": date_to,
+            "report": report,
+        }
+    )
+    return render(request, "analytics/stock_issues.html", context)
+
+
 def spc_analytics(request):
     """SPC analytics: capability indices and Nelson Rules."""
     plants = Plant.objects.all()

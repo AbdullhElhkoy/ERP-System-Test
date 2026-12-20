@@ -1,52 +1,80 @@
-{% extends "admin/base_site.html" %}
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+
+{% block title %}إعدادات المخازن | ChemFlow ERP{% endblock %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
 {% block content %}
-<style>
-    .settings-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-    .settings-nav .title { font-size: 20px; font-weight: bold; }
-    .group-title { font-size: 15px; font-weight: bold; margin: 22px 0 8px; color: #333; border-bottom: 2px solid #1e448d; padding-bottom: 4px; }
-    .links-wrap { display: flex; flex-direction: column; gap: 8px; max-width: 480px; }
-    .links-wrap a { text-align: center; padding: 10px; font-size: 14px; }
-    .links-wrap a.locked { opacity: .55; cursor: not-allowed; pointer-events: none; background: #eee; color: #666; }
-</style>
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">المواد الخام</a>
+      <span aria-hidden="true">›</span>
+      <span>الإعدادات</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">إعدادات المخازن</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">كل قائمة يضبطها المخزن من مكان واحد</p>
+      </div>
+    </div>
+  </section>
 
-<div class="settings-nav">
-    <div class="title">⚙️ Warehousing Settings</div>
-    <a class="button" href="{{ hub_url }}">← Warehouse Hub</a>
-</div>
+  <h2 class="cfx-secttitle">المواد والموردون</h2>
+  <div class="cfx-mods">
+    {% for link in materials_groups %}
+    <a class="cfx-mod" href="{{ link.url }}">
+      <span class="cfx-mod__icon">{% include "shell/appicon.html" with key="box" %}</span>
+      <span class="cfx-mod__name">{{ link.title }}</span>
+      <span class="cfx-mod__desc">فتح</span>
+    </a>
+    {% endfor %}
+  </div>
 
-<div class="group-title">📦 Materials & Suppliers</div>
-<div class="links-wrap">
-{% for link in materials_groups %}
-    <a class="button" href="{{ link.url }}">{{ link.title }}</a>
-{% endfor %}
-</div>
+  <h2 class="cfx-secttitle">أشكال الخامات والتعبئة</h2>
+  <div class="cfx-mods">
+    <a class="cfx-mod" href="{% url 'warehousing:material_forms_settings' %}">
+      <span class="cfx-mod__icon">{% include "shell/appicon.html" with key="sliders" %}</span>
+      <span class="cfx-mod__name">أشكال الخامات والتعبئة</span>
+      <span class="cfx-mod__desc">فتح</span>
+    </a>
+    {% for link in forms_groups %}
+    <a class="cfx-mod" href="{{ link.url }}">
+      <span class="cfx-mod__icon">{% include "shell/appicon.html" with key="sliders" %}</span>
+      <span class="cfx-mod__name">{{ link.title }}</span>
+      <span class="cfx-mod__desc">فتح</span>
+    </a>
+    {% endfor %}
+  </div>
 
-<div class="group-title">🧱 Material Forms</div>
-<div class="links-wrap">
-    <a class="button" href="{% url 'warehousing:material_forms_settings' %}">أشكال الخامات والتعبئة</a>
-{% for link in forms_groups %}
-    <a class="button" href="{{ link.url }}">{{ link.title }}</a>
-{% endfor %}
-</div>
+  <h2 class="cfx-secttitle">الاختبارات والمواصفات</h2>
+  <div class="cfx-mods">
+    {% for link in tests_groups %}
+    <a class="cfx-mod" href="{{ link.url }}">
+      <span class="cfx-mod__icon">{% include "shell/appicon.html" with key="flask" %}</span>
+      <span class="cfx-mod__name">{{ link.title }}</span>
+      <span class="cfx-mod__desc">فتح</span>
+    </a>
+    {% endfor %}
+  </div>
 
-<div class="group-title">🧪 Tests & Specifications</div>
-<div class="links-wrap">
-{% for link in tests_groups %}
-    <a class="button{% if link.locked %} locked{% endif %}" href="{{ link.url }}">{{ link.title }}</a>
-{% endfor %}
-</div>
+  <h2 class="cfx-secttitle">المخازن والحركات</h2>
+  <div class="cfx-mods">
+    {% for link in storage_groups %}
+    <a class="cfx-mod" href="{{ link.url }}">
+      <span class="cfx-mod__icon">{% include "shell/appicon.html" with key="box" %}</span>
+      <span class="cfx-mod__name">{{ link.title }}</span>
+      <span class="cfx-mod__desc">فتح</span>
+    </a>
+    {% endfor %}
+  </div>
 
-<div class="group-title">🗄️ Storages & Inventory</div>
-<div class="links-wrap">
-{% for link in storage_groups %}
-    <a class="button" href="{{ link.url }}">{{ link.title }}</a>
-{% endfor %}
-</div>
-
-<div class="group-title">🏢 Company-wide Settings</div>
-<div class="links-wrap">
-{% for link in company_groups %}
-    <a class="button" href="{{ link.url }}">{{ link.title }}</a>
-{% endfor %}
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{{ hub_url }}">رجوع إلى المواد الخام</a>
+  </div>
 </div>
 {% endblock %}

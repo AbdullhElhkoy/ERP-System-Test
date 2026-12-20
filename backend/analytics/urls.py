@@ -7,6 +7,7 @@ urlpatterns = [
     path("", views.analytics_dashboard, name="dashboard"),
     path("production/", views.production_analytics, name="production"),
     path("stock/", views.stock_analytics, name="stock"),
+    path("stock-issues/", views.stock_issue_analysis, name="stock_issues"),
     path("spc/", views.spc_analytics, name="spc"),
     path("quality/", views.quality_analytics, name="quality"),
     # JSON API for AJAX charts

@@ -5,6 +5,7 @@
 {% block extrahead %}{{ block.super }}<link rel="stylesheet" href="/static/design/print.css">{% endblock %}
 
 {% block content %}
+{% include "shell/pageaction.html" with light=1 %}
 <div class="cf-page">
   <div class="cf-toolbar no-print" style="display:flex;align-items:center;gap:10px;margin-block-end:14px;">
     <a class="cfx-btn" href="{% url 'warehousing:delivery_edit' delivery.pk %}">→ رجوع لبيانات التسليم</a>
