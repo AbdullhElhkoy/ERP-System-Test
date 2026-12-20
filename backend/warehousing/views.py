@@ -151,6 +151,50 @@ def chain_row(delivery, stage_key):
     }
 
 
+# النصوص الإنجليزية للوحة المواد الخام (الشاشة عربية في الوضع العربي، وإنجليزي في الوضع الإنجليزي)
+HUB_EN = {
+    "الأمن العام": "Security",
+    "المعمل": "Laboratory",
+    "مراقبة الجودة": "Quality Control",
+    "الميزان": "Weighbridge",
+    "الاستلام والتخزين": "Receipt and storage",
+    "الصرف للمصنع": "Issue to the plant",
+    "إدارة المخازن — الميزان": "Warehouse management — weighbridge",
+    "أمين المخزن": "Storekeeper",
+    "يسجّل وصول الشاحنة ويبلغ المعمل بأخذ العينة.": "Records the truck's arrival and tells the lab to draw the sample.",
+    "يسحب العينة ويحلّلها ويسجّل نتائجها.": "Draws the sample, analyses it and records the results.",
+    "تقرّر بناءً على التحليل: قبول كامل، أو خصم بنسبة، أو رفض.": "Decides on the analysis: full acceptance, a percentage deduction, or rejection.",
+    "يوزن الشحنة بعد قبولها من المعمل ومراقبة الجودة، ويسجّل قسيمة الميزان: الوزن محمّل وفارغ والصافي.": "Weighs the shipment after the lab and Quality Control accept it, and records the weighbridge ticket: loaded, empty and net weight.",
+    "يستلم المقبول ويزنه ويضيفه إلى المخزون.": "Receives the accepted shipment, weighs it and adds it to stock.",
+    "يصرف من المخزون إلى المصنع؛ الصرف هو الذي يحمل اسم المصنع.": "Issues from stock to the plant; the issue is what carries the plant's name.",
+    "شاحنات اليوم": "Trucks today",
+    "إجمالي الشاحنات": "Total trucks",
+    "جاهز لسحب العينة": "Ready to sample",
+    "في انتظار مرحلة قبلها": "Waiting for an earlier stage",
+    "عينات مسجلة": "Samples recorded",
+    "جاهز للقرار": "Ready for the decision",
+    "في انتظار العينة": "Waiting for the sample",
+    "مرفوضة": "Rejected",
+    "جاهز للوزن": "Ready to weigh",
+    "في انتظار القرار": "Waiting for the decision",
+    "قسائم اليوم": "Tickets today",
+    "جاهز للاستلام": "Ready for receipt",
+    "في انتظار الوزن": "Waiting for weighing",
+    "أطنان متاحة": "Tons available",
+    "صرف هذا الأسبوع": "Issued this week",
+    "أطنان مصروفة": "Tons issued",
+    "تسجيل وصول شاحنة": "Record a truck arrival",
+    "بيانات الاستلام": "Receipt data",
+    "سحب وتحليل": "Sample and analyse",
+    "تحليل ثاني": "Second analysis",
+    "بيانات الاستلام والقرار": "Receipt and decision data",
+    "التحاليل الفيزيائية": "Physical tests",
+    "شاشة الميزان": "Weighbridge screen",
+    "الوزن والاستلام": "Weighing and receipt",
+    "المخزون والحركة": "Stock and movement",
+    "صرف إلى مصنع": "Issue to a plant",
+}
+
 @staff_member_required
 def raw_materials_hub(request):
     """المواد الخام: العملية كما تجري — الأمن العام، المعمل والجودة، الاستلام والتخزين، الصرف."""
@@ -286,6 +330,14 @@ def raw_materials_hub(request):
         stage["links"] = [{"title": title, "url": url} for title, url in stage["links"]]
 
     is_overseer = request.user.is_superuser or request.user.groups.filter(name="مشرف المخازن").exists()
+    if get_language() != "ar":
+        for stage in stages:
+            stage["title"] = HUB_EN.get(stage["title"], stage["title"])
+            stage["owner"] = HUB_EN.get(stage["owner"], stage["owner"])
+            stage["desc"] = HUB_EN.get(stage["desc"], stage["desc"])
+            stage["stats"] = [(HUB_EN.get(label, label), value) for label, value in stage["stats"]]
+            stage["links"] = [(HUB_EN.get(label, label), url) for label, url in stage["links"]]
+
     stages_shown = stages if is_overseer else [s for s in stages if s["allowed"]]
 
     context = _admin_context(
