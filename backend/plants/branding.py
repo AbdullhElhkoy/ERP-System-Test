@@ -87,9 +87,14 @@ def active_company(request):
 
 
 def brand_context(request):
-    """context processor: brand + company متاحين في كل قالب، ومنهم الهيدر والطباعة."""
+    """context processor: brand + company + اسم المنتج متاحين في كل قالب.
+
+    brand = براند الشركة اللي بتستخدم النظام (شعارها واسمها)،
+    product_name = اسم النظام نفسه. الاتنين منفصلين عن بعض.
+    """
+    product_name = getattr(settings, "PRODUCT_NAME", "Chem Flow ERP System")
     try:
         company = active_company(request)
-        return {"brand": brand_for(company), "brand_company": company}
+        return {"brand": brand_for(company), "brand_company": company, "product_name": product_name}
     except Exception:  # قاعدة البيانات لسه بتتبني وقت الـ migrate
-        return {"brand": brand_for(None), "brand_company": None}
+        return {"brand": brand_for(None), "brand_company": None, "product_name": product_name}

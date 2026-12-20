@@ -113,6 +113,9 @@ TEMPLATES = [
     },
 ]
 
+# اسم المنتج (النظام) — مش اسم الشركة اللي بتستخدمه
+PRODUCT_NAME = "Chem Flow ERP System"
+
 WSGI_APPLICATION = 'config.wsgi.application'
 
 

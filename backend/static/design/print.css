@@ -34,3 +34,7 @@
   .cf-print-signs{break-inside:avoid;}
   a[href]::after{content:"";}
 }
+
+/* اسم النظام تحت شعار الشركة في رأس المطبوع */
+.cf-print-head__brand{flex-wrap:wrap;}
+.cf-print-head__product{display:block;inline-size:100%;font-size:9.5px;color:#64748b;letter-spacing:.02em;}

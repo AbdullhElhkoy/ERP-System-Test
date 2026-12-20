@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% trans "Sign in" %} · {{ site_title|default:_('ChemFlow ERP') }}</title>
+<title>{% trans "Sign in" %} · {{ product_name }}</title>
 <link rel="stylesheet" href="{% static 'design/chemflow.css' %}">
 {% if brand.icon_url %}<link rel="icon" type="image/png" sizes="32x32" href="{{ brand.icon_url }}">
 <link rel="apple-touch-icon" href="{{ brand.icon_apple_url }}">{% endif %}
@@ -85,18 +85,18 @@
 </head>
 <body class="cf-login">
 
-<p class="login-note"><b>{% trans "ChemFlow ERP" %}</b> · {% trans "Plant network" %}</p>
+<p class="login-note"><b>{{ product_name }}</b> · {% trans "Plant network" %}</p>
 
 <div class="login-card">
   <aside class="login-panel">
     <div class="login-brand">
       {% if brand.logo_stacked_url %}
-      <span class="login-brand__chip"><img class="login-brand__stack" src="{{ brand.logo_stacked_url }}" alt="{{ brand.name|default:'ChemFlow ERP' }}"></span>
+      <span class="login-brand__chip"><img class="login-brand__stack" src="{{ brand.logo_stacked_url }}" alt="{{ brand.name|default:product_name }}"></span>
       {% else %}
       <div class="login-brand__mark" aria-hidden="true">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v6"/><path d="M8 9h8"/><rect x="5" y="9" width="14" height="11" rx="3"/><path d="M9 15h6"/></svg>
       </div>
-      <div class="login-brand__name">ChemFlow <span>ERP</span></div>
+      <div class="login-brand__name">{{ product_name }}</div>
       {% endif %}
     </div>
 
@@ -166,7 +166,7 @@
   </main>
 </div>
 
-<p class="login-legal">{% trans "ChemFlow ERP" %} · {% trans "Authorised plant personnel only" %}</p>
+<p class="login-legal">{{ product_name }} · {% trans "Authorised plant personnel only" %}</p>
 
 <script>
   (function(){

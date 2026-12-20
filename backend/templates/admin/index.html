@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}
 {% load i18n static cfx_i18n %}
 
-{% block title %}{% translate "Site administration" %} | ChemFlow ERP{% endblock %}
+{% block title %}{% translate "Site administration" %} | {{ product_name }}{% endblock %}
 {% block content_title %}{% endblock %}
 {% block bodyclass %}cfx-home-page{% endblock %}
 
@@ -16,7 +16,7 @@
       <span class="cfx-hero__leaf cfx-hero__leaf--b" aria-hidden="true"></span>
       <div class="cfx-hero__copy">
         <p class="cfx-hero__eyebrow">{% if LANGUAGE_CODE == "ar" %}مرحباً بك في{% else %}Welcome to{% endif %}</p>
-        <h1 class="cfx-hero__title">ChemFlow ERP</h1>
+        <h1 class="cfx-hero__title">{{ product_name }}</h1>
         <span class="cfx-hero__rule" aria-hidden="true"></span>
         <p class="cfx-hero__sub">{% if LANGUAGE_CODE == "ar" %}إدارة أكثر .. لمستقبل أكثر إنتاجية{% else %}More control .. a more productive future{% endif %}</p>
       </div>

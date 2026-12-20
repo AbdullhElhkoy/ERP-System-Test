@@ -4,8 +4,9 @@
     {% if brand.logo_print_url %}
     <img class="cf-print-head__logo" src="{{ brand.logo_print_url }}" alt="{{ brand.name }}">
     {% else %}
-    <span class="cf-print-head__name">{{ brand.name|default:"ChemFlow ERP" }}</span>
+    <span class="cf-print-head__name">{{ brand.name|default:product_name }}</span>
     {% endif %}
+    <span class="cf-print-head__product">{{ product_name }}</span>
   </div>
   <div class="cf-print-head__doc">
     <h1 class="cf-print-head__title">{{ print_title }}</h1>

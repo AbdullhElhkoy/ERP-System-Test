@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}
 {% load i18n static cfx_i18n %}
 
-{% block title %}{% if title %}{{ title }} | {% endif %}ChemFlow ERP{% endblock %}
+{% block title %}{% if title %}{{ title }} | {% endif %}{{ product_name }}{% endblock %}
 
 {% block extrastyle %}{% endblock %}
 
@@ -21,14 +21,14 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
   </button>
 
-  <a class="cfx-topbar__brand" href="{% url 'admin:index' %}" aria-label="{{ brand.name|default:'ChemFlow ERP' }}">
+  <a class="cfx-topbar__brand" href="{% url 'admin:index' %}" aria-label="{{ brand.name|default:product_name }}">
     {% if brand.logo_wide_url %}
     <img class="cfx-topbar__logo" src="{{ brand.logo_wide_url }}" alt="{{ brand.name }}">
     {% else %}
     <span class="cfx-topbar__brandmark" aria-hidden="true">
       <svg viewBox="0 0 24 24"><path d="M5 20V8l7-4 7 4v12"/><path d="M9 20v-6h6v6"/></svg>
     </span>
-    <span class="cfx-topbar__brandname">{% if brand.name %}{{ brand.name }}{% else %}ChemFlow <span>ERP</span>{% endif %}</span>
+    <span class="cfx-topbar__brandname">{% if brand.name %}{{ brand.name }}{% else %}{{ product_name }}{% endif %}</span>
     {% endif %}
   </a>
 
