@@ -1,0 +1,186 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% if export_only %}{% t "طلبيات التصدير" %}{% else %}{% t "طلبيات البيع" %}{% endif %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% if export_only %}{% t "طلبيات التصدير" %}{% else %}{% t "طلبيات البيع" %}{% endif %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "الطلبية بتتأكد، وباتشات الجودة بتتخصّص لها، والشحنات بتتحمّل وتتقفل — والشاشة دي بتوريك المتبقي من كل طلبية" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="msg-area"></div>
+  <form id="csrf-holder" style="display:none">{% csrf_token %}</form>
+
+  <div class="form-card">
+    <h3>{% if export_only %}{% t "طلبية تصدير جديدة" %}{% else %}{% t "طلبية بيع جديدة" %}{% endif %}</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% t "رقم الطلبية" %}</label>
+        <input id="f-number" type="text" style="max-width:150px;">
+      </div>
+      <div class="form-group">
+        <label>{% t "العميل" %}</label>
+        <input id="f-customer" type="text" style="max-width:200px;">
+      </div>
+      <div class="form-group">
+        <label>{% t "تصنيف الجودة" %}</label>
+        <select id="f-classification" style="min-width:170px;">
+          <option value="">{% t "— اختر —" %}</option>
+          {% for c in classifications %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الكمية (طن)" %}</label>
+        <input id="f-total" type="text" inputmode="decimal" style="max-width:110px;">
+      </div>
+      {% if export_only %}
+      <div class="form-group">
+        <label>{% t "جهة الوصول" %}</label>
+        <input id="f-destination" type="text" style="max-width:160px;">
+      </div>
+      {% endif %}
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% t "المنتج" %}</label>
+        <select id="f-product" style="min-width:170px;">
+          <option value="">{% t "— بدون سطر —" %}</option>
+          {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "المصنع" %}</label>
+        <select id="f-plant" style="min-width:130px;">
+          <option value="">—</option>
+          {% for p in plants %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "التعبئة" %}</label>
+        <select id="f-packing" style="min-width:140px;">
+          <option value="">—</option>
+          {% for p in packings %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "سعر الوحدة" %}</label>
+        <input id="f-price" type="text" inputmode="decimal" style="max-width:110px;">
+      </div>
+      <div class="form-group">
+        <label>{% t "سياسة الدرجة" %}</label>
+        <select id="f-policy" style="min-width:170px;">
+          {% for value, label in grade_policies %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "مصدر الباتش" %}</label>
+        <select id="f-source" style="min-width:150px;">
+          {% for value, label in batch_sources %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <button class="cfx-btn cfx-btn--primary" type="button" id="create-btn">{% t "إنشاء الطلبية" %}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "الطلبية" %}</th>
+          <th>{% t "العميل" %}</th>
+          {% if export_only %}<th>{% t "جهة الوصول" %}</th>{% endif %}
+          <th>{% t "الحالة" %}</th>
+          <th>{% t "الكمية" %}</th>
+          <th>{% t "مخصّص" %}</th>
+          <th>{% t "المتبقي للتخصيص" %}</th>
+          <th>{% t "مشحون" %}</th>
+          <th>{% t "إجراء" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+        <tr data-id="{{ o.id }}">
+          <td>{{ o.number }}</td>
+          <td>{{ o.customer }}</td>
+          {% if export_only %}<td>{{ o.destination|default:"—" }}</td>{% endif %}
+          <td><span class="cfx-badge{% if o.status == 'closed' %} cfx-badge--rejected{% endif %}">{{ o.status_label }}</span></td>
+          <td>{{ o.total|num:3 }}</td>
+          <td>{{ o.allocated|num:3 }}</td>
+          <td>{{ o.remaining|num:3 }}</td>
+          <td>{{ o.shipped|num:3 }}</td>
+          <td>
+            {% if o.status == 'draft' %}
+              <button class="cfx-btn cfx-btn--primary" type="button" data-action="confirm" data-id="{{ o.id }}">{% t "تأكيد" %}</button>
+            {% elif o.status != 'closed' %}
+              <button class="cfx-btn" type="button" data-action="close" data-id="{{ o.id }}">{% t "إقفال" %}</button>
+            {% endif %}
+            <a class="cfx-btn" href="{% url 'orders:batch_allocation' %}">{% t "تخصيص باتش" %}</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="cfx-emptycell">{% t "لا توجد طلبيات بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    {% if export_only %}<a class="cfx-btn" href="{% url 'orders:sales_orders' %}">{% t "طلبيات البيع" %}</a>
+    {% else %}<a class="cfx-btn" href="{% url 'orders:export_orders' %}">{% t "طلبيات التصدير" %}</a>{% endif %}
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+
+<script>
+const CSRF = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+const MSG = document.getElementById('msg-area');
+function say(text, bad) {
+  MSG.innerHTML = '<div class="cf-hint' + (bad ? ' cf-hint--bad' : '') + '">' + text + '</div>';
+}
+function post(body) {
+  return fetch(window.location.href, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':CSRF}, body: JSON.stringify(body)}).then(r => r.json());
+}
+document.getElementById('create-btn').addEventListener('click', function () {
+  const body = {
+    action: 'create',
+    order_number: document.getElementById('f-number').value,
+    customer_name: document.getElementById('f-customer').value,
+    classification_id: document.getElementById('f-classification').value,
+    total_quantity: document.getElementById('f-total').value,
+    destination: document.getElementById('f-destination') ? document.getElementById('f-destination').value : '',
+    product_id: document.getElementById('f-product').value,
+    plant_id: document.getElementById('f-plant').value,
+    packing_type_id: document.getElementById('f-packing').value,
+    unit_price: document.getElementById('f-price').value,
+    grade_policy: document.getElementById('f-policy').value,
+    batch_source: document.getElementById('f-source').value,
+  };
+  post(body).then(d => {
+    if (d.status === 'ok') { say('{% t "الطلبية اتسجلت" %}'); setTimeout(() => location.reload(), 900); }
+    else { say(d.message || '{% t "تعذر الحفظ" %}', true); }
+  });
+});
+document.querySelectorAll('[data-action]').forEach(btn => {
+  btn.addEventListener('click', function () {
+    post({action: this.dataset.action, order_id: this.dataset.id}).then(d => {
+      if (d.status === 'ok') { say('{% t "تم" %}'); setTimeout(() => location.reload(), 800); }
+      else { say(d.message || '{% t "تعذر التنفيذ" %}', true); }
+    });
+  });
+});
+</script>
+{% endblock %}

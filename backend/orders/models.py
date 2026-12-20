@@ -141,6 +141,9 @@ class SalesOrder(models.Model):
     batch_source = models.CharField(max_length=20, choices=BATCH_SOURCE_CHOICES)
     total_quantity = models.DecimalField(max_digits=12, decimal_places=3)
     unit = models.CharField(max_length=20, default="tons")
+    is_export = models.BooleanField(default=False, help_text="طلبية تصدير — مستنداتها ومتابعتها منفصلة")
+    export_destination = models.CharField(max_length=100, blank=True, default="",
+                                          help_text="دولة/ميناء الوصول لطلبيات التصدير")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

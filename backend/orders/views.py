@@ -525,3 +525,140 @@ def shipment_packing_list(request, shipment_id):
         print_doc_no=f"#{shipment.pk}",
     )
     return render(request, "orders/shipment_packing_list.html", context)
+
+
+# ── الطلبيات: شاشة تشغيلية للطلبيات المحلية والتصدير ────────────────────────
+
+def _order_row(order):
+    from .models import OrderBatchAllocation, Shipment
+
+    allocated = (
+        OrderBatchAllocation.objects.filter(order=order).aggregate(t=Sum("quantity"))["t"] or Decimal("0")
+    )
+    shipped = (
+        Shipment.objects.filter(order=order, status=Shipment.STATUS_LOCKED)
+        .aggregate(t=Sum("actual_tons"))["t"] or Decimal("0")
+    )
+    return {
+        "id": order.pk,
+        "number": order.order_number,
+        "customer": order.customer_name,
+        "status": order.status,
+        "status_label": order.get_status_display(),
+        "total": order.total_quantity,
+        "allocated": allocated,
+        "remaining": order.total_quantity - allocated,
+        "shipped": shipped,
+        "is_export": order.is_export,
+        "destination": order.export_destination,
+        "created_at": order.created_at.strftime("%Y-%m-%d"),
+    }
+
+
+def _orders_page(request, export_only):
+    from django.db.models import Sum as _Sum
+
+    from .models import SalesOrder
+
+    orders = SalesOrder.objects.filter(is_export=export_only).order_by("-created_at")
+
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": _t("بيانات غير صحيحة", "Invalid data")}, status=400)
+
+        action = payload.get("action")
+
+        if action == "create":
+            from factory.models import PackingType
+            from finished_products.models import Product
+            from plants.models import Plant
+            from shared_definitions.models import QualityGrade
+
+            number = (payload.get("order_number") or "").strip()
+            customer = (payload.get("customer_name") or "").strip()
+            if not number or not customer:
+                return JsonResponse({"status": "error", "message": _t("رقم الطلبية واسم العميل مطلوبين", "Order number and customer are required")}, status=400)
+            if SalesOrder.objects.filter(order_number=number).exists():
+                return JsonResponse({"status": "error", "message": _t("رقم الطلبية مستخدم", "Order number already used")}, status=400)
+            classification = QualityGrade.objects.filter(pk=payload.get("classification_id")).first()
+            if classification is None:
+                return JsonResponse({"status": "error", "message": _t("اختر تصنيف الجودة", "Pick the quality classification")}, status=400)
+            try:
+                total = Decimal(str(payload.get("total_quantity")))
+            except (InvalidOperation, TypeError):
+                return JsonResponse({"status": "error", "message": _t("الكمية غير صحيحة", "Invalid quantity")}, status=400)
+
+            order = SalesOrder.objects.create(
+                order_number=number[:50],
+                customer_name=customer[:150],
+                status=SalesOrder.STATUS_DRAFT,
+                product_classification=classification,
+                grade_policy=payload.get("grade_policy") or SalesOrder.GRADE_POLICY_ANY,
+                batch_source=payload.get("batch_source") or SalesOrder.BATCH_SOURCE_PRODUCTION,
+                total_quantity=total,
+                is_export=export_only,
+                export_destination=(payload.get("destination") or "").strip()[:100],
+            )
+
+            product = Product.objects.filter(pk=payload.get("product_id")).first()
+            plant = Plant.objects.filter(pk=payload.get("plant_id")).first()
+            packing = PackingType.objects.filter(pk=payload.get("packing_type_id")).first()
+            line_qty = payload.get("line_quantity") or total
+            if product and plant and packing:
+                from .models import SalesOrderLine
+
+                SalesOrderLine.objects.create(
+                    order=order,
+                    product=product,
+                    plant=plant,
+                    packaging_type=packing,
+                    quantity=Decimal(str(line_qty)),
+                    unit_price=Decimal(str(payload.get("unit_price") or "0")),
+                )
+            return JsonResponse({"status": "ok", "order_id": order.pk})
+
+        order = SalesOrder.objects.filter(pk=payload.get("order_id")).first()
+        if order is None:
+            return JsonResponse({"status": "error", "message": _t("الطلبية غير موجودة", "Order not found")}, status=404)
+        if action == "confirm":
+            order.status = SalesOrder.STATUS_CONFIRMED
+            order.save(update_fields=["status"])
+            return JsonResponse({"status": "ok"})
+        if action == "close":
+            order.status = SalesOrder.STATUS_CLOSED
+            order.save(update_fields=["status"])
+            return JsonResponse({"status": "ok"})
+        return JsonResponse({"status": "error", "message": _t("إجراء غير معروف", "Unknown action")}, status=400)
+
+    from factory.models import PackingType
+    from finished_products.models import Product
+    from plants.models import Plant
+    from shared_definitions.models import QualityGrade
+
+    context = _ctx(
+        request,
+        title=_t("طلبيات التصدير", "Export orders") if export_only else _t("طلبيات البيع", "Sales orders"),
+        orders=[_order_row(o) for o in orders[:200]],
+        export_only=export_only,
+        classifications=[{"id": g.pk, "name": str(g)} for g in QualityGrade.objects.all()[:200]],
+        products=[{"id": p.pk, "name": p.product_name} for p in Product.objects.all()[:200]],
+        plants=[{"id": p.pk, "name": p.plant_name} for p in Plant.objects.all()],
+        packings=[{"id": p.pk, "name": p.name} for p in PackingType.objects.all()[:200]],
+        grade_policies=list(SalesOrder.GRADE_POLICY_CHOICES),
+        batch_sources=list(SalesOrder.BATCH_SOURCE_CHOICES),
+    )
+    return render(request, "orders/sales_orders.html", context)
+
+
+@staff_member_required
+def sales_orders(request):
+    """طلبيات البيع المحلية: إنشاء، تأكيد، ومتابعة التخصيص والشحن."""
+    return _orders_page(request, export_only=False)
+
+
+@staff_member_required
+def export_orders(request):
+    """طلبيات التصدير: نفس الدورة بمستنداتها وميناء الوصول."""
+    return _orders_page(request, export_only=True)

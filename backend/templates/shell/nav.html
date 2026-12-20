@@ -51,6 +51,8 @@
         {% endif %}
         {% if app.app_label == "orders" %}
         <li>
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/sales/' %} is-active{% endif %}" href="{% url 'orders:sales_orders' %}">{% if CUR_LANG == "ar" %}طلبيات البيع{% else %}Sales orders{% endif %}</a>
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/export/' %} is-active{% endif %}" href="{% url 'orders:export_orders' %}">{% if CUR_LANG == "ar" %}طلبيات التصدير{% else %}Export orders{% endif %}</a>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/batch-allocation/' %} is-active{% endif %}" href="{% url 'orders:batch_allocation' %}">{% if CUR_LANG == "ar" %}تخصيص الباتشات للطلبيات{% else %}Batch allocation{% endif %}</a>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/loading/' %} is-active{% endif %}" href="{% url 'orders:shipment_loading' %}">{% if CUR_LANG == "ar" %}التحميل{% else %}Loading{% endif %}</a>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/preparation/' %} is-active{% endif %}" href="{% url 'orders:shipment_preparation' %}">{% if CUR_LANG == "ar" %}التحضير{% else %}Order preparation{% endif %}</a>
