@@ -477,3 +477,18 @@ def user_role(user):
     if group:
         return group.name
     return "مستخدم" if get_language() == "ar" else "User"
+
+
+APP_ICONS = {
+    "plants": "factory", "factory": "wrench", "lab": "flask", "warehousing": "warehouse",
+    "quality_control": "shield", "hr": "users", "it": "monitor", "orders": "cart",
+    "definitions": "sliders", "approvals": "check", "reports": "chart", "auth": "lock",
+    "admin": "gear", "companies": "building", "org": "building", "lifecycle": "briefcase",
+    "packing": "box", "production": "lines",
+}
+
+
+@register.filter
+def app_icon(label):
+    """Icon key for an admin app label, for the sidebar tree."""
+    return APP_ICONS.get((label or "").lower(), "box")

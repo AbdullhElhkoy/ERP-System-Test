@@ -916,3 +916,110 @@ body.cfx-home-page .breadcrumbs{display:none !important;}
   .cfx-hero__panel{padding:22px 20px 24px;}
   .cfx-hero__title{font-size:27px;}
 }
+
+/* ---------------------------------------------- sidebar: full module tree
+   The rail carries the whole navigation again (every app and its screens),
+   in the mockup's surface, with a chevron that folds it away so the page
+   keeps its width; on a phone it opens as a dropdown under the top bar. */
+:root{--rail-w:272px;}
+.cfx-rail{
+  inline-size:var(--rail-w);align-items:stretch;gap:0;padding:12px 10px 14px;
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+}
+.cfx-rail__head{display:flex;align-items:center;gap:8px;padding:2px 2px 12px;}
+.cfx-rail__tile{
+  margin:0;inline-size:42px;block-size:42px;border-radius:13px;flex:0 0 auto;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.20);
+}
+.cfx-rail__tile svg{inline-size:19px;block-size:19px;}
+.cfx-rail__headlabel{color:#fff;font-size:13.5px;font-weight:700;letter-spacing:.01em;}
+.cfx-rail__chev{
+  margin-inline-start:auto;inline-size:32px;block-size:32px;border-radius:10px;border:0;
+  background:rgba(255,255,255,.10);color:#fff;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;padding:0;transition:transform .18s ease,background .18s ease;
+}
+.cfx-rail__chev svg{inline-size:18px;block-size:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.cfx-rail__chev:hover{background:rgba(255,255,255,.20);}
+html:not(.nav-open) .cfx-rail__chev{transform:rotate(180deg);}
+.cfx-rail__tree{display:flex;flex-direction:column;gap:2px;}
+.cfx-rail__link{
+  display:flex;align-items:center;gap:11px;inline-size:100%;padding:10px 12px;border-radius:12px;
+  border:0;background:transparent;color:#fff;font-family:inherit;font-size:13.5px;font-weight:600;
+  text-decoration:none;cursor:pointer;text-align:start;
+}
+.cfx-rail__link:hover{background:rgba(255,255,255,.10);}
+.cfx-rail__link.is-active{background:#fff;color:var(--rail);box-shadow:0 10px 22px -16px rgba(0,0,0,.7);}
+.cfx-rail__link .cfx-rail__icon{display:inline-flex;inline-size:22px;block-size:22px;flex:0 0 auto;}
+.cfx-rail__link .cfx-rail__icon svg{inline-size:20px;block-size:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.cfx-rail__grp{margin-block:2px 4px;}
+.cfx-rail__grphead{
+  display:flex;align-items:center;gap:11px;margin:6px 0 2px;padding:9px 12px;
+  color:#fff;font-size:13px;font-weight:700;opacity:.95;
+}
+.cfx-rail__grphead .cfx-rail__icon{display:inline-flex;inline-size:22px;block-size:22px;flex:0 0 auto;}
+.cfx-rail__grphead .cfx-rail__icon svg{inline-size:20px;block-size:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.cfx-rail__subs{list-style:none;margin:0;padding:0 0 4px;}
+.cfx-rail__sub{
+  display:block;padding:7px 12px 7px 12px;margin-inline-start:33px;border-radius:10px;
+  color:rgba(255,255,255,.82);font-size:12.8px;line-height:1.35;text-decoration:none;
+  border-inline-start:1px solid rgba(255,255,255,.16);
+}
+.cfx-rail__sub:hover{background:rgba(255,255,255,.10);color:#fff;}
+.cfx-rail__sub.is-active{background:#fff;color:var(--rail);font-weight:700;border-inline-start-color:transparent;}
+.cfx-rail__sub--flat{opacity:.6;}
+.cfx-rail__form{margin:6px 0 0;inline-size:100%;}
+.cfx-rail__link--out{opacity:.92;}
+
+/* desktop: the chevron folds the rail away and the page takes the width back */
+@media (min-width:901px){
+  html:not(.nav-open) .cfx-rail{transform:translateX(-104%);}
+  [dir="rtl"] html:not(.nav-open) .cfx-rail{transform:translateX(104%);}
+  .cfx-rail{transition:transform .2s ease;}
+  html:not(.nav-open) #container{padding-inline-start:0 !important;}
+}
+
+/* phone: the whole navigation is a dropdown under the top bar */
+@media (max-width:900px){
+  :root{--rail-w:0px;}
+  #container{padding-inline-start:0 !important;}
+  .cfx-rail{
+    inset-block-start:84px;inset-block-end:auto;inset-inline:10px;inline-size:auto;
+    max-block-size:74vh;border-radius:20px;padding:12px 10px 14px;
+    box-shadow:0 28px 60px -24px rgba(15,23,42,.55);
+    transform:translateY(-10px);opacity:0;pointer-events:none;transition:transform .18s ease,opacity .18s ease;
+  }
+  [dir="rtl"] .cfx-rail{transform:translateY(-10px);}
+  html.nav-open .cfx-rail{transform:none;opacity:1;pointer-events:auto;}
+  .cfx-rail__chev{display:none;}
+}
+
+/* the rail is pinned to the window's inline-start edge */
+@media (min-width:901px){
+  html.nav-open .cfx-rail{
+    position:fixed !important;inset-block:0 !important;
+    inset-inline-start:0 !important;inset-inline-end:auto !important;
+    transform:none !important;margin:0 !important;
+  }
+  [dir="rtl"] html.nav-open .cfx-rail{right:0 !important;left:auto !important;}
+  html.nav-open #container{padding-inline-start:var(--rail-w) !important;}
+}
+
+/* anchor the rail to the document box (its fixed containing block is unreliable here) */
+body{position:relative;}
+@media (min-width:901px){
+  html.nav-open .cfx-rail{
+    position:absolute !important;block-size:100vh;inset-block-start:0;inset-block-end:auto;
+  }
+  [dir="rtl"] html.nav-open .cfx-rail{right:0 !important;left:auto !important;}
+  html:not([dir="rtl"]) html.nav-open .cfx-rail{left:0 !important;right:auto !important;}
+}
+
+/* dropdown affordances on a phone: a chevron in the head closes it, and the
+   screen list keeps enough contrast to read */
+.cfx-rail__sub{color:rgba(255,255,255,.92);}
+.cfx-rail__sub:hover{color:#fff;}
+@media (max-width:900px){
+  .cfx-rail__chev{display:flex;}
+  html.nav-open .cfx-rail__chev{transform:rotate(180deg);}
+  .cfx-rail__head{padding-block-end:10px;}
+}

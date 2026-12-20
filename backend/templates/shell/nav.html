@@ -1,108 +1,77 @@
 {% load i18n cfx_i18n %}
 {% get_current_language as CUR_LANG %}
-{% rail_groups available_apps request.path as rail %}
 <nav class="cfx-rail" id="cfx-rail" aria-label="{% translate 'Sidebar' %}">
-  <button type="button" class="cfx-rail__tile" id="cfx-burger" aria-label="{% translate 'Menu' %}" aria-expanded="false" aria-controls="cfx-rail">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
-  </button>
-
-  <a class="cfx-rail__item{% if request.path == "/admin/" %} is-active{% endif %}" href="{% url 'admin:index' %}">
-    <span class="cfx-rail__icon">{% include "shell/appicon.html" with key="home" %}</span>
-    <span class="cfx-rail__label">{% if CUR_LANG == "ar" %}الرئيسية{% else %}Home{% endif %}</span>
-  </a>
-
-  {% for g in rail %}
-  <button type="button" class="cfx-rail__item{% if g.active %} is-active{% endif %}" data-flyout="{{ g.key }}" aria-expanded="false" aria-controls="cfx-fly-{{ g.key }}">
-    <span class="cfx-rail__icon">{% include "shell/appicon.html" with key=g.icon %}</span>
-    <span class="cfx-rail__label">{{ g.label }}</span>
-  </button>
-  {% endfor %}
-
-  <a class="cfx-rail__item{% if request.path == "/help/" %} is-active{% endif %}" href="{% url 'help' %}">
-    <span class="cfx-rail__icon">{% include "shell/appicon.html" with key="help" %}</span>
-    <span class="cfx-rail__label">{% if CUR_LANG == "ar" %}المساعدة{% else %}Help{% endif %}</span>
-  </a>
-
-  <span class="cfx-rail__spacer" aria-hidden="true"></span>
-
-  <form class="cfx-rail__form" method="post" action="{% url 'admin:logout' %}">
-    {% csrf_token %}
-    <button type="submit" class="cfx-rail__item cfx-rail__item--out">
-      <span class="cfx-rail__icon">{% include "shell/appicon.html" with key="logout" %}</span>
-      <span class="cfx-rail__label">{% if CUR_LANG == "ar" %}تسجيل الخروج{% else %}Sign out{% endif %}</span>
+  <div class="cfx-rail__head">
+    <button type="button" class="cfx-rail__tile" id="cfx-rail-toggle" aria-expanded="true" aria-controls="cfx-rail-tree" aria-label="{% translate 'Navigation' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
     </button>
-  </form>
-</nav>
-
-{% for g in rail %}
-<div class="cfx-flyout" id="cfx-fly-{{ g.key }}" data-flyout-panel="{{ g.key }}" hidden>
-  <p class="cfx-flyout__title">{{ g.label }}</p>
-  {% for sec in g.sections %}
-  <div class="cfx-flyout__sec">
-    {% if sec.name %}<p class="cfx-flyout__head">{{ sec.name }}</p>{% endif %}
-    {% for m in sec.models %}
-    <a class="cfx-flyout__link{% if m.active %} is-active{% endif %}" href="{{ m.url }}">{{ m.name }}</a>
-    {% endfor %}
+    <span class="cfx-rail__headlabel">{% if CUR_LANG == "ar" %}القائمة{% else %}Menu{% endif %}</span>
+    <button type="button" class="cfx-rail__chev" id="cfx-rail-chev" aria-expanded="true" aria-controls="cfx-rail-tree" aria-label="{% translate 'Open menu' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
   </div>
-  {% endfor %}
-</div>
-{% endfor %}
+
+  <div class="cfx-rail__tree" id="cfx-rail-tree">
+    <a class="cfx-rail__link cfx-rail__link--home{% if request.path == '/admin/' %} is-active{% endif %}" href="{% url 'admin:index' %}">
+      <span class="cfx-rail__icon">{% include "shell/appicon.html" with key="home" %}</span>
+      <span>{% if CUR_LANG == "ar" %}الرئيسية{% else %}Home{% endif %}</span>
+    </a>
+
+    {% for app in available_apps %}
+    <section class="cfx-rail__grp">
+      <p class="cfx-rail__grphead">
+        <span class="cfx-rail__icon">{% include "shell/appicon.html" with key=app.app_label|app_icon %}</span>
+        <span>{{ app.name|ar }}</span>
+      </p>
+      <ul class="cfx-rail__subs">
+        {% for m in app.models %}
+        <li>
+          {% if m.admin_url %}
+          <a class="cfx-rail__sub{% if request.path == m.admin_url %} is-active{% endif %}" href="{{ m.admin_url }}">{{ m.name|ar }}</a>
+          {% else %}
+          <span class="cfx-rail__sub cfx-rail__sub--flat">{{ m.name|ar }}</span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+
+    <a class="cfx-rail__link{% if request.path == '/help/' %} is-active{% endif %}" href="{% url 'help' %}">
+      <span class="cfx-rail__icon">{% include "shell/appicon.html" with key="help" %}</span>
+      <span>{% if CUR_LANG == "ar" %}المساعدة{% else %}Help{% endif %}</span>
+    </a>
+
+    <form class="cfx-rail__form" method="post" action="{% url 'admin:logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="cfx-rail__link cfx-rail__link--out">
+        <span class="cfx-rail__icon">{% include "shell/appicon.html" with key="logout" %}</span>
+        <span>{% if CUR_LANG == "ar" %}تسجيل الخروج{% else %}Sign out{% endif %}</span>
+      </button>
+    </form>
+  </div>
+</nav>
 
 <div class="cfx-scrim" id="cfx-scrim" hidden></div>
 <script>
 (function(){
-  var rail = document.getElementById('cfx-rail');
+  var root = document.documentElement;
   var scrim = document.getElementById('cfx-scrim');
-  var burger = document.getElementById('cfx-burger');
-  var mobBurger = document.getElementById('cfx-mob-burger');
+  var toggles = [document.getElementById('cfx-rail-toggle'), document.getElementById('cfx-rail-chev'), document.getElementById('cfx-mob-burger')].filter(Boolean);
+  var mq = window.matchMedia('(min-width: 901px)');
 
-  function panels(){ return document.querySelectorAll('.cfx-flyout'); }
-  function triggers(){ return document.querySelectorAll('.cfx-rail__item[data-flyout]'); }
-  function closeFlyouts(keep){
-    panels().forEach(function(p){
-      if(p === keep) return;
-      p.classList.remove('is-open'); p.hidden = true;
-    });
-    triggers().forEach(function(b){
-      var target = document.getElementById('cfx-fly-' + b.getAttribute('data-flyout'));
-      if(target === keep) return;
-      b.setAttribute('aria-expanded','false'); b.classList.remove('is-open');
-    });
+  function isOpen(){ return root.classList.contains('nav-open'); }
+  function apply(open){
+    root.classList.toggle('nav-open', open);
+    toggles.forEach(function(b){ b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+    if(scrim) scrim.hidden = !(open && !mq.matches);
   }
-  function openFlyout(btn){
-    var panel = document.getElementById('cfx-fly-' + btn.getAttribute('data-flyout'));
-    if(!panel) return;
-    var open = !panel.classList.contains('is-open');
-    closeFlyouts(panel);
-    panel.classList.toggle('is-open', open);
-    panel.hidden = !open;
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    btn.classList.toggle('is-open', open);
-    if(open && window.matchMedia('(min-width: 901px)').matches){
-      var r = btn.getBoundingClientRect();
-      var top = Math.max(12, Math.min(r.top - 12, window.innerHeight - panel.offsetHeight - 12));
-      panel.style.top = top + 'px';
-    } else {
-      panel.style.top = '';
-    }
-  }
-  triggers().forEach(function(btn){
-    btn.addEventListener('click', function(e){ e.stopPropagation(); openFlyout(btn); });
+  toggles.forEach(function(b){
+    b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); apply(!isOpen()); });
   });
-  document.addEventListener('click', function(e){
-    if(e.target.closest('.cfx-flyout') || e.target.closest('.cfx-rail__item[data-flyout]')) return;
-    closeFlyouts(null);
-  });
-  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeFlyouts(null); });
-
-  function drawer(open){
-    document.body.classList.toggle('cfx-rail-open', open);
-    if(scrim) scrim.hidden = !open;
-    if(burger) burger.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if(mobBurger) mobBurger.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
-  if(burger) burger.addEventListener('click', function(){ drawer(!document.body.classList.contains('cfx-rail-open')); });
-  if(mobBurger) mobBurger.addEventListener('click', function(){ drawer(!document.body.classList.contains('cfx-rail-open')); });
-  if(scrim) scrim.addEventListener('click', function(){ drawer(false); });
+  if(scrim) scrim.addEventListener('click', function(){ apply(false); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !mq.matches) apply(false); });
+  mq.addEventListener('change', function(e){ apply(e.matches); });
+  apply(mq.matches || location.hash === '#menu');
 })();
 </script>
