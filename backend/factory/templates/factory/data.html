@@ -1,5 +1,5 @@
 {% extends "shell/base.html" %}
-{% load i18n %}
+{% load i18n cfx_i18n %}
 {% block content_title %}{% endblock %}
 {% block breadcrumbs %}{% endblock %}
 
@@ -14,36 +14,70 @@
     <div class="cf-hero__row">
       <div>
         <h1 class="cf-hero__title">البيانات</h1>
-        <p class="cf-hero__sub">{{ plant.plant_name }} — اختر مرحلة لعرض القراءات السابقة</p>
+        <p class="cf-hero__sub">{{ plant.plant_name }} — كل قراءات المصنع في ورقة واحدة</p>
       </div>
     </div>
   </section>
 
-  <div class="cfx-stage-pick">
-<h2 class="cfx-secttitle">مرحلة التفاعل — القراءات السابقة</h2>
-<p class="cf-hint">اختر مرحلة لعرض أو تعديل القراءات المسجلة. لا إدخال جديد من هنا.</p>
-<div class="cfx-links">
-    {% for stage in reaction_stages %}
-    <a class="button" href="{% url 'admin:factory_data_reaction_readings' stage.pk %}">⚗️ {{ stage.name }}</a>
-    {% empty %}
-    <p class="cf-empty">لا توجد مراحل تفاعل — أضفها من إعدادات المصنع ← إعدادات التفاعل.</p>
-    {% endfor %}
-</div>
+  <div class="cf-kpis" aria-label="نظرة سريعة">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">القراءات</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ reading_count }}</span><span class="cf-kpi__unit">قراءة</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">المراحل</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ reaction_stages|length }}</span><span class="cf-kpi__unit">مرحلة</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">خارج المواصفات</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ out_count }}</span>{% if out_count %}<span class="cf-badge cf-badge--warn">تحتاج مراجعة</span>{% endif %}</div>
+    </div>
+  </div>
 
-<h2 class="cfx-secttitle">المنتج النهائي — القراءات السابقة</h2>
-<p class="cf-hint">اختر نوع تعبئة لعرض أو تعديل القراءات المسجلة. لا إدخال جديد من هنا.</p>
-<div class="cfx-links">
-    {% for packing in final_product_packing %}
-    <a class="button" href="{% url 'admin:factory_data_packings' packing.pk %}">📦 {{ packing.name }}</a>
-    {% empty %}
-    <p class="cf-empty">لا توجد أنواع تعبئة — أضفها من إعدادات المصنع ← إعدادات المنتج النهائي.</p>
+  <div class="cfx-actions" style="justify-content:flex-start;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+    <a class="cfx-btn{% if not selected_stage %} cfx-btn--primary{% endif %}" href="{% url 'admin:factory_data' plant.pk %}">كل المراحل</a>
+    {% for stage in reaction_stages %}
+    <a class="cfx-btn{% if selected_stage == stage.pk %} cfx-btn--primary{% endif %}" href="?stage={{ stage.pk }}">{{ stage.name }}</a>
     {% endfor %}
-</div>
-<h2 class="cfx-secttitle">التناكات</h2>
-<p class="cf-hint">تنكات المصنع، وقراءات كل تنك وعيناته المرسلة للمعمل.</p>
-<div class="cfx-links">
-    <a class="button" href="{% url 'admin:factory_plant_tanks' plant.pk %}">🛢️ التناكات</a>
-</div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>التاريخ والوقت</th>
+          <th>المرحلة</th>
+          <th>التنك</th>
+          <th>الوردية</th>
+          <th>النتائج</th>
+          <th class="cfx-stock__num">عدد الاختبارات</th>
+          <th>الحالة</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in reading_rows %}
+        <tr>
+          <td>{{ row.reading.sampled_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ row.reading.stage.name }}</td>
+          <td>{{ row.tank_code|default:"—" }}</td>
+          <td>{{ row.shift_letter|default:"—" }}</td>
+          <td>{{ row.results_text|default:"—" }}</td>
+          <td class="cfx-stock__num">{{ row.test_count }}</td>
+          <td>{% if row.out_of_spec %}<span class="cfx-pill cfx-pill--bad">غير مطابق</span>{% else %}<span class="cfx-pill cfx-pill--ok">داخل المواصفات</span>{% endif %}</td>
+          <td><a class="cfx-linkbtn" href="{% url 'admin:factory_data_reaction_reading' row.reading.pk %}">فتح</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="cfx-emptycell">لا توجد قراءات مسجلة لهذا المصنع بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'admin:factory_plant_tanks' plant.pk %}">التناكات</a>
+    <a class="cfx-btn" href="{% url 'admin:factory_data_entry' plant.pk %}">الإدخال</a>
+    <a class="cfx-btn" href="{{ dashboard_url }}">لوحة المصنع</a>
   </div>
 </div>
 {% endblock %}

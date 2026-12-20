@@ -17,6 +17,14 @@
   </div>
 
   <div class="cfx-apps">
+    {% if app.app_label == "lab" %}
+      <a class="cfx-app cfx-app--name" href="{% url 'admin:lab_sample_data' %}">
+        <span class="cfx-app__tile cfx-app__tile--s7">
+          <span class="cfx-app__icon">{% include "shell/appicon.html" with key="chart" %}</span>
+          <span class="cfx-app__name">البيانات</span>
+        </span>
+      </a>
+    {% endif %}
     {% for model in app.models %}
       {% if model.admin_url %}
       <a class="cfx-app{% if app.app_label == 'factory' %} cfx-app--name{% endif %}" href="{{ model.admin_url }}">

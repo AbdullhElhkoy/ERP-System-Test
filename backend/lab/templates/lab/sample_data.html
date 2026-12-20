@@ -1,0 +1,82 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="/admin/">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <span>البيانات</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">البيانات</h1>
+        <p class="cf-hero__sub">كل العينات في مكان واحد — عينات التناكات وعينات استلام المواد الخام</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis" aria-label="نظرة سريعة">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">عينات اليوم</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ kpi_today }}</span><span class="cf-kpi__unit">من {{ kpi_total }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">عينات التناكات</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ kpi_tanks }}</span><span class="cf-kpi__unit">عينة</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">خارج المواصفات</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ kpi_out }}</span>{% if kpi_out %}<span class="cf-badge cf-badge--warn">تحتاج مراجعة</span>{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="cfx-actions" style="justify-content:flex-start;gap:8px;margin-bottom:10px">
+    <a class="cfx-btn{% if source == 'all' %} cfx-btn--primary{% endif %}" href="?src=all">الكل</a>
+    <a class="cfx-btn{% if source == 'tank' %} cfx-btn--primary{% endif %}" href="?src=tank">عينات التناكات</a>
+    <a class="cfx-btn{% if source == 'delivery' %} cfx-btn--primary{% endif %}" href="?src=delivery">عينات الاستلام</a>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>التاريخ والوقت</th>
+          <th>المصدر</th>
+          <th>من أين</th>
+          <th class="cfx-stock__num">#</th>
+          <th>التحاليل</th>
+          <th class="cfx-stock__num">عدد الاختبارات</th>
+          <th>الوردية</th>
+          <th>الحالة</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.when|date:"Y-m-d H:i" }}</td>
+          <td>{{ row.source_label }}</td>
+          <td>{{ row.origin }}</td>
+          <td class="cfx-stock__num">{{ row.number }}</td>
+          <td>{{ row.results_text|default:"—" }}</td>
+          <td class="cfx-stock__num">{{ row.test_count }}</td>
+          <td>{{ row.shift|default:"—" }}</td>
+          <td>
+            {% if row.conformity == "in" %}<span class="cfx-pill cfx-pill--ok">مطابق</span>
+            {% elif row.conformity == "out" %}<span class="cfx-pill cfx-pill--bad">غير مطابق</span>
+            {% else %}<span class="cfx-pill">بدون مواصفة</span>{% endif %}
+          </td>
+          <td><a class="cfx-linkbtn" href="{{ row.url }}">فتح</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="cfx-emptycell">لا توجد عينات مسجلة بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

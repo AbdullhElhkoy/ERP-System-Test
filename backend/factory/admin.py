@@ -279,18 +279,62 @@ class FactoryPlantAdmin(admin.ModelAdmin):
         return render(request, "factory/reports.html", context)
 
     def data(self, request, plant_id):
-        """صفحة داتا: اختيار مرحلة تفاعل أو نوع تعبئة (بنفس تقسيم الإدخال) لعرض/تعديل البيانات السابقة."""
+        """البيانات: ورقة واحدة لكل ما يسجله المصنع — قراءات المراحل وتعبئة المنتج النهائي."""
         plant, error = self._get_plant_or_redirect(request, plant_id)
         if error:
             return error
+
         reaction_stages = ProcessStage.objects.filter(plant=plant)
         final_product_packing = PackingType.objects.filter(plant=plant)
+
+        stage_id = request.GET.get("stage") or ""
+        readings = (
+            ProcessReading.objects.filter(plant=plant)
+            .select_related("stage", "tank")
+            .prefetch_related("results__test")
+            .order_by("-sampled_at")
+        )
+        if stage_id.isdigit():
+            readings = readings.filter(stage_id=int(stage_id))
+        readings = readings[:300]
+
+        rules = {
+            rule.test_id: (rule.min_value, rule.max_value)
+            for rule in ConformityRule.objects.filter(plant=plant, test__isnull=False)
+        }
+        reading_rows = []
+        out_count = 0
+        for reading in readings:
+            results = list(reading.results.all())
+            out_of_spec = False
+            for result in results:
+                low_high = rules.get(result.test_id)
+                if not low_high or result.result is None:
+                    continue
+                low, high = low_high
+                if (low is not None and result.result < low) or (high is not None and result.result > high):
+                    out_of_spec = True
+            if out_of_spec:
+                out_count += 1
+            reading_rows.append({
+                "reading": reading,
+                "results_text": ", ".join(f"{r.test.name}: {r.result}" for r in results),
+                "test_count": len(results),
+                "shift_letter": self._reading_shift_letter(reading),
+                "tank_code": reading.tank.code if reading.tank_id else "",
+                "out_of_spec": out_of_spec,
+            })
+
         context = {
             **self.admin_site.each_context(request),
             "plant": plant,
             "dashboard_url": f"/admin/factory/factoryplant/dashboard/{plant.pk}/",
             "reaction_stages": reaction_stages,
             "final_product_packing": final_product_packing,
+            "reading_rows": reading_rows,
+            "reading_count": len(reading_rows),
+            "out_count": out_count,
+            "selected_stage": int(stage_id) if stage_id.isdigit() else None,
         }
         return render(request, "factory/data.html", context)
 
