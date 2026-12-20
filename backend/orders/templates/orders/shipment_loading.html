@@ -102,10 +102,18 @@
             {% elif s.status == 'loaded' %}<span class="cfx-badge">{{ s.status_label }}</span>
             {% else %}<span class="cfx-badge">{{ s.status_label }}</span>{% endif %}
           </td>
-          <td>
+          <td style="min-width:230px;">
             {% if s.status == 'prepared' and can_load %}
-              <button class="cfx-btn" type="button" data-action="load" data-id="{{ s.id }}">{% t "تسجيل التحميل" %}</button>
+              <div style="display:flex;gap:6px;">
+                <input class="js-actual" type="text" inputmode="decimal" placeholder="{% t "وزن الميزان (طن)" %}" style="max-width:120px;">
+                <input class="js-seal" type="text" placeholder="{% t "رقم السيل الأمني" %}" style="max-width:130px;">
+              </div>
+              <label class="cfx-muted" style="font-size:12px;display:block;margin-block:4px;">
+                <input type="checkbox" class="js-intact" checked> {% t "السيل سليم" %}
+              </label>
+              <button class="cfx-btn cfx-btn--primary" type="button" data-action="load" data-id="{{ s.id }}">{% t "تسجيل التحميل" %}</button>
             {% elif s.needs_approval and can_approve %}
+              <input class="js-reason" type="text" placeholder="{% t "سبب اعتماد فرق الوزن" %}" style="max-width:210px;">
               <button class="cfx-btn cfx-btn--primary" type="button" data-action="approve" data-id="{{ s.id }}">{% t "اعتماد فرق الوزن" %}</button>
             {% elif s.can_lock and can_load %}
               <button class="cfx-btn cfx-btn--primary" type="button" data-action="lock" data-id="{{ s.id }}">{% t "قفل الشحنة" %}</button>
@@ -169,12 +177,13 @@ document.querySelectorAll('[data-action]').forEach(btn => {
   btn.addEventListener('click', function () {
     const id = this.dataset.id;
     const action = this.dataset.action;
+    const row = this.closest('tr');
     if (action === 'load') {
-      const actual = prompt('{% t "وزن ميزان البسيكول الفعلي (طن)" %}');
-      if (!actual) return;
-      const seal = prompt('{% t "رقم السيل الأمني" %}');
+      const actual = (row.querySelector('.js-actual')?.value || '').trim();
+      const seal = (row.querySelector('.js-seal')?.value || '').trim();
+      const intact = row.querySelector('.js-intact') ? row.querySelector('.js-intact').checked : true;
+      if (!actual) { say('{% t "اكتب وزن ميزان البسيكول" %}', true); return; }
       if (!seal) { say('{% t "رقم السيل الأمني مطلوب" %}', true); return; }
-      const intact = confirm('{% t "السيل سليم عند الخروج؟ (إلغاء = السيل غير سليم)" %}');
       post({action: 'load', shipment_id: id, actual_tons: actual, seal_number: seal, seal_intact: intact})
         .then(d => {
           if (d.status === 'ok') {
@@ -183,8 +192,8 @@ document.querySelectorAll('[data-action]').forEach(btn => {
           } else { say(d.message || '{% t "تعذر الحفظ" %}', true); }
         });
     } else if (action === 'approve') {
-      const note = prompt('{% t "سبب اعتماد فرق الوزن" %}');
-      if (!note) return;
+      const note = (row.querySelector('.js-reason')?.value || '').trim();
+      if (!note) { say('{% t "اكتب سبب اعتماد الفرق" %}', true); return; }
       post({action: 'approve', shipment_id: id, note: note}).then(d => {
         if (d.status === 'ok') { say('{% t "اتعتمد الفرق" %}'); setTimeout(() => location.reload(), 900); }
         else { say(d.message || '{% t "تعذر الاعتماد" %}', true); }
