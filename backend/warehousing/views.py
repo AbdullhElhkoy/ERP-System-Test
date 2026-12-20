@@ -366,6 +366,7 @@ def raw_materials_hub(request):
         available_tons=available_tons,
         stock_url=reverse("warehousing:raw_materials_stock"),
         suppliers_url=reverse("warehousing:suppliers_quality"),
+        analysis_url=reverse("analytics:stock_issues"),
         settings_url=reverse("warehousing:warehousing_settings"),
     )
     return render(request, "warehousing/raw_materials_hub.html", context)

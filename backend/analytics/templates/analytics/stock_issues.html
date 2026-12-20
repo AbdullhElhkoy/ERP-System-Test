@@ -1,0 +1,180 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+
+{% block title %}تحليل صرف المخزون | ChemFlow ERP{% endblock %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <span>تحليل صرف المخزون</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">تحليل صرف المخزون</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">
+          من {{ date_from|date:"Y-m-d" }} إلى {{ date_to|date:"Y-m-d" }} — إجمالي المصروف
+          {{ report.grand_total|num:3 }} طن في {{ report.count }} حركة صرف
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <form class="cfx-filters" method="get" action="">
+    <div class="cfx-filters__row">
+      <label class="cfx-field">
+        <span>من تاريخ</span>
+        <input type="date" name="from" value="{{ date_from|date:'Y-m-d' }}">
+      </label>
+      <label class="cfx-field">
+        <span>إلى تاريخ</span>
+        <input type="date" name="to" value="{{ date_to|date:'Y-m-d' }}">
+      </label>
+      <label class="cfx-field">
+        <span>المصنع</span>
+        <select name="plant" style="width:200px;min-width:200px;">
+          <option value="">كل المصانع</option>
+          {% for p in plants %}
+          <option value="{{ p.pk }}" {% if selected_plant == p.pk %}selected{% endif %}>{{ p.plant_name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="cfx-field">
+        <span>الخامة</span>
+        <select name="material" style="width:220px;min-width:220px;">
+          <option value="">كل الخامات</option>
+          {% for m in materials %}
+          <option value="{{ m }}" {% if selected_material == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit" class="cfx-btn cfx-btn--primary">عرض</button>
+    </div>
+    <div class="cfx-filters__presets">
+      <a class="cfx-chip{% if preset == 'month' %} is-active{% endif %}" href="?preset=month{% if selected_plant %}&plant={{ selected_plant }}{% endif %}{% if selected_material %}&material={{ selected_material }}{% endif %}">هذا الشهر</a>
+      <a class="cfx-chip{% if preset == 'last_month' %} is-active{% endif %}" href="?preset=last_month{% if selected_plant %}&plant={{ selected_plant }}{% endif %}{% if selected_material %}&material={{ selected_material }}{% endif %}">الشهر الماضي</a>
+      <a class="cfx-chip{% if preset == 'week' %} is-active{% endif %}" href="?preset=week{% if selected_plant %}&plant={{ selected_plant }}{% endif %}{% if selected_material %}&material={{ selected_material }}{% endif %}">هذا الأسبوع</a>
+      <a class="cfx-chip{% if preset == 'year' %} is-active{% endif %}" href="?preset=year{% if selected_plant %}&plant={{ selected_plant }}{% endif %}{% if selected_material %}&material={{ selected_material }}{% endif %}">هذه السنة</a>
+      <a class="cfx-chip{% if preset == 'all' %} is-active{% endif %}" href="?preset=all{% if selected_plant %}&plant={{ selected_plant }}{% endif %}{% if selected_material %}&material={{ selected_material }}{% endif %}">كل الفترة</a>
+    </div>
+  </form>
+
+  <div class="cf-kpis cf-kpis--4">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">إجمالي المصروف</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ report.grand_total|num:3 }}</span><span class="cf-kpi__unit">طن</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">حركات الصرف</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ report.count }}</span><span class="cf-kpi__unit">حركة</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">المصانع</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ report.plants|length }}</span><span class="cf-kpi__unit">مصنع</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">الخامات</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ report.material_totals|length }}</span><span class="cf-kpi__unit">خامة</span></div>
+    </div>
+  </div>
+
+  <h2 class="cfx-secttitle">الصرف لكل مصنع</h2>
+  {% if report.plants %}
+  <div class="cfx-tablewrap">
+    <table class="cfx-table">
+      <thead>
+        <tr>
+          <th>المصنع</th>
+          <th>الخامة</th>
+          <th>المصروف (طن)</th>
+          <th>الحركات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for plant in report.plants %}
+        {% for row in plant.materials %}
+        <tr>
+          {% if forloop.first %}
+          <td rowspan="{{ plant.materials|length }}"><strong>{{ plant.plant }}</strong></td>
+          {% endif %}
+          <td>{{ row.material }}</td>
+          <td>{{ row.issued|num:3 }}</td>
+          <td>{{ row.moves }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="cfx-table__total">
+          <td colspan="2">إجمالي {{ plant.plant }}</td>
+          <td>{{ plant.total|num:3 }}</td>
+          <td>{{ plant.moves }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="cfx-table__grand">
+          <td colspan="2">الإجمالي العام</td>
+          <td>{{ report.grand_total|num:3 }}</td>
+          <td>{{ report.count }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <p class="cf-hint">مفيش صرف في الفترة دي.</p>
+  {% endif %}
+
+  <h2 class="cfx-secttitle">الإجمالي لكل خامة</h2>
+  {% if report.material_totals %}
+  <div class="cfx-tablewrap">
+    <table class="cfx-table">
+      <thead>
+        <tr><th>الخامة</th><th>المصروف (طن)</th><th>النسبة من الإجمالي</th></tr>
+      </thead>
+      <tbody>
+        {% for name, tons in report.material_totals %}
+        <tr>
+          <td>{{ name }}</td>
+          <td>{{ tons|num:3 }}</td>
+          <td>{% widthratio tons report.grand_total 100 %}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="cfx-table__grand"><td>الإجمالي</td><td>{{ report.grand_total|num:3 }}</td><td>100%</td></tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <p class="cf-hint">مفيش خامات مصروفة في الفترة دي.</p>
+  {% endif %}
+
+  <h2 class="cfx-secttitle">حركات الصرف</h2>
+  {% if report.movements %}
+  <div class="cfx-tablewrap">
+    <table class="cfx-table">
+      <thead>
+        <tr><th>التاريخ</th><th>المصنع</th><th>الخامة</th><th>المخزن</th><th>الكمية (طن)</th><th>ملاحظات</th></tr>
+      </thead>
+      <tbody>
+        {% for mv in report.movements %}
+        <tr>
+          <td>{{ mv.when|date:"Y-m-d H:i" }}</td>
+          <td>{{ mv.plant }}</td>
+          <td>{{ mv.material }}</td>
+          <td>{{ mv.storage }}</td>
+          <td>{{ mv.quantity|num:3 }}</td>
+          <td>{{ mv.notes|default:"" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="cf-hint">مفيش حركات صرف في الفترة دي.</p>
+  {% endif %}
+</div>
+{% endblock %}
