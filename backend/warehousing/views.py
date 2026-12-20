@@ -1197,6 +1197,7 @@ def issue_entry(request):
             return JsonResponse({"status": "error", "message": "المخزن غير موجود"}, status=404)
 
         try:
+            target_plant = None
             if movement_type == InventoryTransaction.MOVEMENT_OUT:
                 if not factory_plant_id:
                     return JsonResponse({"status": "error", "message": "لازم تحدد المصنع المستلم"}, status=400)
@@ -1225,7 +1226,35 @@ def issue_entry(request):
         except ValueError as e:
             return JsonResponse({"status": "error", "message": str(e)}, status=400)
 
-        return JsonResponse({"status": "ok"})
+        # The screen has to show the effect where the numbers are: the storage's
+        # balance after the movement, and — for an issue — the plant's balance of
+        # that material, so nobody has to hunt for the change on another page.
+        from factory.plant_material import plant_material_rows
+
+        storage.refresh_from_db()
+        result = {
+            "status": "ok",
+            "storage_id": storage.pk,
+            "storage_name": storage.storage_name,
+            "storage_balance": str(storage.current_balance),
+            "material": storage.material.material_name,
+            "movement_type": movement_type,
+            "quantity_tons": str(quantity),
+            "when": timezone.localtime(timezone.now()).strftime("%Y-%m-%d %H:%M"),
+        }
+        if target_plant is not None:
+            plant_row = next(
+                (row for row in plant_material_rows(target_plant) if row["material"] == storage.material.material_name),
+                None,
+            )
+            result.update(
+                {
+                    "plant_id": target_plant.pk,
+                    "plant_name": target_plant.plant_name,
+                    "plant_balance": str(plant_row["on_hand"]) if plant_row else "0.000",
+                }
+            )
+        return JsonResponse(result)
 
     storages_json = [
         {

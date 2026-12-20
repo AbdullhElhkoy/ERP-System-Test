@@ -118,20 +118,17 @@ def get_stock_snapshot(user=None, plant: int | None = None) -> dict:
         summary["finished_products"]["qc_hold"] += float(fpb.qc_hold)
 
     # ── 3. Raw Materials ───────────────────────────────────────────────
-    rm_qs = MaterialStorage.objects.select_related("plant", "material").filter(is_active=True)
-    if plant_ids is not None:
-        rm_qs = rm_qs.filter(plant_id__in=plant_ids)
-    if plant:
-        rm_qs = rm_qs.filter(plant_id=plant)
+    # Stock sits in the warehouse, not in a plant: only an issue names a plant,
+    # so this belongs to the warehouse group and no plant filter applies.
+    _ensure_plant("Warehouse")
+    rm_qs = MaterialStorage.objects.select_related("material").filter(is_active=True)
 
     for ms in rm_qs:
-        pk = _plant_key(ms)
-        _ensure_plant(pk)
         entry = {
             "material": str(ms.material.material_name if ms.material else "—"),
             "balance": float(ms.current_balance),
         }
-        result[pk]["raw_materials"].append(entry)
+        result["Warehouse"]["raw_materials"].append(entry)
         summary["raw_materials"] += float(ms.current_balance)
 
     # ── 4. Packaging ───────────────────────────────────────────────────

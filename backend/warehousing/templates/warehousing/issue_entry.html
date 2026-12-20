@@ -104,7 +104,7 @@
           <th>{% translate "Date" %}</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody id="recent-issues-body">
         {% for mv in recent_issues %}
         <tr>
           <td>{{ mv.material.material_name }}</td>
@@ -167,7 +167,7 @@ document.getElementById('issue-storage').addEventListener('change', function() {
     const s = getStorageById(this.value);
     const box = document.getElementById('issue-balance');
     if (s) {
-        box.innerHTML = `<strong>المادة:</strong> ${s.material__material_name}`;
+        box.innerHTML = `<strong>المادة:</strong> ${s.material__material_name} — <strong>الرصيد المتاح:</strong> ${s.balance} طن`;
         box.style.display = 'block';
     } else {
         box.style.display = 'none';
@@ -178,12 +178,40 @@ document.getElementById('adjust-storage').addEventListener('change', function() 
     const s = getStorageById(this.value);
     const box = document.getElementById('adjust-balance');
     if (s) {
-        box.innerHTML = `<strong>المادة:</strong> ${s.material__material_name}`;
+        box.innerHTML = `<strong>المادة:</strong> ${s.material__material_name} — <strong>الرصيد المتاح:</strong> ${s.balance} طن`;
         box.style.display = 'block';
     } else {
         box.style.display = 'none';
     }
 });
+
+function refreshStorageBalance(storageId, balance) {
+    const s = getStorageById(storageId);
+    if (!s) { return; }
+    s.balance = balance;
+    const issueSel = document.getElementById('issue-storage');
+    const adjustSel = document.getElementById('adjust-storage');
+    [issueSel, adjustSel].forEach(sel => {
+        if (String(sel.value) !== String(storageId)) { return; }
+        const box = document.getElementById(sel.id === 'issue-storage' ? 'issue-balance' : 'adjust-balance');
+        box.innerHTML = `<strong>المادة:</strong> ${s.material__material_name} — <strong>الرصيد المتاح:</strong> ${balance} طن`;
+        box.style.display = 'block';
+    });
+}
+
+function prependIssueRow(data) {
+    const body = document.getElementById('recent-issues-body');
+    if (!body) { return; }
+    const empty = body.querySelector('.cfx-emptycell');
+    if (empty) { empty.parentElement.remove(); }
+    const tr = document.createElement('tr');
+    [data.material, data.storage_name, data.plant_name || '', Number(data.quantity_tons).toFixed(3), data.when].forEach(value => {
+        const td = document.createElement('td');
+        td.textContent = value;
+        tr.appendChild(td);
+    });
+    body.insertBefore(tr, body.firstChild);
+}
 
 function post(payload, btnEl) {
     const csrfInput = document.querySelector("[name=csrfmiddlewaretoken]");
@@ -199,7 +227,19 @@ function post(payload, btnEl) {
     .then(data => {
         btnEl.disabled = false;
         if (data.status === 'ok') {
-            document.getElementById('msg-area').innerHTML = `<div class="msg msg-ok">تم التنفيذ بنجاح</div>`;
+            refreshStorageBalance(data.storage_id, data.storage_balance);
+            if (data.movement_type === 'out') {
+                prependIssueRow(data);
+                document.getElementById('msg-area').innerHTML =
+                    `<div class="msg msg-ok">تم الصرف: ${data.material} — ${data.quantity_tons} طن. رصيد المخزن الآن ${data.storage_balance} طن، ورصيد المصنع (${data.plant_name}) ${data.plant_balance} طن.</div>`;
+            } else {
+                document.getElementById('msg-area').innerHTML =
+                    `<div class="msg msg-ok">تمت التسوية: ${data.material} — رصيد المخزن الآن ${data.storage_balance} طن.</div>`;
+            }
+            document.getElementById('issue-qty').value = '';
+            document.getElementById('issue-notes').value = '';
+            document.getElementById('adjust-qty').value = '';
+            document.getElementById('adjust-notes').value = '';
         } else {
             document.getElementById('msg-area').innerHTML = `<div class="msg msg-err">${data.message}</div>`;
         }

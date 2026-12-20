@@ -23,6 +23,11 @@
 
   <div id="msg-area"></div>
 
+  <p class="cfx-muted" style="margin:0 0 14px;">
+    {% t "رصيد المصنع الآن" %}: <strong>{{ material_total|num:3 }}</strong> {% t "طن" %}
+    {% for row in material_rows %}<span aria-hidden="true"> · </span>{{ row.material }} {{ row.on_hand|num:3 }}{% endfor %}
+  </p>
+
   <div class="form-card">
     <h3>{% t "استلام صرف جديد" %}</h3>
     <div class="form-row">

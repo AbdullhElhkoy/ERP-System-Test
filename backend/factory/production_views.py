@@ -23,6 +23,7 @@ from .models import (
     Tank, TestDefinition, OutputPoint, OutputReading, Ton, TonGradeAssignment,
     Grade, PackingType, PackingLocation,
 )
+from .plant_material import plant_material_movements, plant_material_rows, plant_material_total
 
 STAGE_PERMS = {
     "plant_receipt": "factory.plant_receipt",
@@ -188,6 +189,9 @@ def production_hub(request):
         data_url=reverse("factory:production_data"),
         hub_url=reverse("factory:production_hub"),
         available_tons=f"{batches.filter(status=ProductionBatch.STATUS_RECEIVED).aggregate(t=Sum('quantity_tons'))['t'] or 0:,.3f}",
+        material_rows=plant_material_rows(plant),
+        material_total=plant_material_total(plant),
+        material_movements=plant_material_movements(plant),
     )
     return render(request, "factory/production_hub.html", context)
 
@@ -243,6 +247,8 @@ def plant_receipt(request):
             for i in issues
         ],
         chain_rows=[batch_row(b, "plant_receipt") for b in batches],
+        material_rows=plant_material_rows(plant),
+        material_total=plant_material_total(plant),
         hub_url=reverse("factory:production_hub"),
     )
     return render(request, "factory/plant_receipt.html", context)

@@ -304,7 +304,21 @@ PROD_EN = {
 "في انتظار التفاعل": "Waiting for the reaction",
 "جاهز للتعبئة": "Ready for packing",
 "في انتظار المنتج": "Waiting for the product",
-"استلام الخام": "Receive the raw material"
+"استلام الخام": "Receive the raw material",
+"رصيد المصنع من المادة الخام": "Raw material at the plant",
+"صرف من المخزن": "Issued from the store",
+"اتسجل في دفعات": "Recorded in batches",
+"استُهلك في الإنتاج": "Consumed in production",
+"الرصيد في المصنع": "At the plant",
+"لا يوجد خام في المصنع. الصرف من المخزن يظهر هنا فور تسجيله.": "No raw material at the plant yet. An issue from the store shows here the moment it is recorded.",
+"الإجمالي": "Total",
+"حركة الخام": "Raw material movements",
+"الحركة": "Movement",
+"استهلاك الإنتاج": "Consumed by production",
+"لا حركة خام على المصنع بعد.": "No raw material movement at the plant yet.",
+"التاريخ": "Date",
+"الأطنان": "Tons",
+"المخزن": "Store"
 }
 
 
