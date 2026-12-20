@@ -21,6 +21,13 @@
 {% endfor %}
 </div>
 
+<div class="group-title">🧱 Material Forms</div>
+<div class="links-wrap">
+{% for link in forms_groups %}
+    <a class="button" href="{{ link.url }}">{{ link.title }}</a>
+{% endfor %}
+</div>
+
 <div class="group-title">🧪 Tests & Specifications</div>
 <div class="links-wrap">
 {% for link in tests_groups %}

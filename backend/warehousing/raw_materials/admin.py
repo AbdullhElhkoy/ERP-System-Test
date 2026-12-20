@@ -3,6 +3,7 @@ from django.contrib import admin
 from .models import (
     WeighbridgeTicket,
     Material,
+    MaterialForm,
     Supplier,
     MaterialStorage,
     MaterialTest,
@@ -66,6 +67,13 @@ class MaterialStorageAdmin(admin.ModelAdmin):
         "material__material_name",
     )
     
+@admin.register(MaterialForm)
+class MaterialFormAdmin(admin.ModelAdmin):
+    list_display = ("material", "name", "is_active")
+    list_filter = ("material", "is_active")
+    search_fields = ("name", "material__material_name")
+
+
 @admin.register(MaterialTest)
 class MaterialTestAdmin(admin.ModelAdmin):
     list_display = (

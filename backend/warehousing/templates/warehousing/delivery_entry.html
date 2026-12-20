@@ -1,349 +1,91 @@
 {% extends "shell/base.html" %}
 {% load i18n cfx_i18n %}
-
 {% block content_title %}{% endblock %}
 {% block breadcrumbs %}{% endblock %}
 
 {% block content %}
 {% csrf_token %}
-
-<style>
-  .excel-wrapper {
-    overflow-x: auto;
-    margin-top: 15px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-  }
-
-  .excel-table {
-    border-collapse: collapse;
-    width: 100%;
-    font-size: 12px;
-    text-align: center;
-    background-color: #fff;
-  }
-
-  .excel-table th {
-    background-color: #f1f5f9;
-    color: #334155;
-    font-weight: 700;
-    padding: 8px 4px;
-    border: 1px solid #cbd5e1;
-    white-space: nowrap;
-  }
-
-  .excel-table td {
-    border: 1px solid #cbd5e1;
-    padding: 0 !important;
-    margin: 0;
-    height: 32px;
-  }
-
-  .excel-table input[type="text"],
-  .excel-table input[type="number"],
-  .excel-table input[type="date"],
-  .excel-table input[type="time"],
-  .excel-table select {
-    width: 100%;
-    height: 100%;
-    border: none;
-    outline: none;
-    background: transparent;
-    text-align: center;
-    font-size: 12px;
-    box-sizing: border-box;
-    padding: 2px;
-  }
-
-  .excel-table input:focus,
-  .excel-table select:focus {
-    background-color: #e0f2fe !important;
-    box-shadow: inset 0 0 0 2px #0284c7;
-  }
-
-  .excel-table input[readonly] {
-    background-color: #f1f5f9 !important;
-    color: #64748b;
-    cursor: not-allowed;
-  }
-
-  .btn-mini {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 11px;
-    padding: 0 2px;
-  }
-
-  .disabled-cell {
-    background-color: #e2e8f0 !important;
-    color: #94a3b8;
-  }
-
-  tr.row-accepted td { background-color: #f0fdf4; }
-  tr.row-rejected td { background-color: #fef2f2; }
-  tr.row-accepted_with_deduction td { background-color: #fffbeb; }
-</style>
-
 <div class="cfx-page">
   <section class="cf-hero">
-    <nav class="cf-hero__crumbs" aria-label="{% translate 'Breadcrumbs' %}">
-      <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">الرئيسية</a>
       <span aria-hidden="true">›</span>
-      <a href="{{ hub_url }}">{% translate "Raw materials" %}</a>
+      <a href="{{ hub_url }}">المواد الخام</a>
       <span aria-hidden="true">›</span>
-      <span>{% translate "Delivery entry" %}</span>
+      <span>تسجيل وصول شاحنة</span>
     </nav>
     <div class="cf-hero__row">
       <div>
-        <h1 class="cf-hero__title">{% translate "Delivery entry" %}</h1>
+        <h1 class="cf-hero__title">تسجيل وصول شاحنة</h1>
+        <p class="cf-hero__sub">الأمن العام يبلّغ فقط: شاحنة وصلت، وهذا ما يبدو أنها تحمله. المخزن هو من يكتب المورد والسيارة والوزن والشكل والتعبئة.</p>
       </div>
     </div>
   </section>
 
-<div class="excel-wrapper">
-<table id="entry-table" class="excel-table">
-  <thead>
-    <tr>
-      <th style="min-width: 110px;">Date</th>
-      <th style="min-width: 60px;">Time</th>
-      <th style="min-width: 140px;">Material</th>
-      <th style="min-width: 130px;">Supplier</th>
-      <th style="min-width: 110px;">Vehicle No.</th>
-      <th style="min-width: 90px;">Weight (Tons)</th>
-      <th style="min-width: 150px;">Decision</th>
-      <th style="min-width: 90px;">Deduction %</th>
-      <th style="min-width: 160px;">Storage</th>
-      <th style="min-width: 140px;">Notes</th>
-      <th style="min-width: 40px;">Delete</th>
-    </tr>
-  </thead>
-  <tbody id="entry-tbody"></tbody>
-</table>
-</div>
+  <div id="msg-area"></div>
 
-<br>
-<div style="display:flex; gap:10px; margin-top:10px; align-items:center;">
-    <button id="add-row" type="button" class="button">+ Add Delivery</button>
-    <button id="save-all" type="button" class="button default">Save All</button>
-</div>
+  <div class="form-card">
+    <h3>تسجيل شاحنة واصلة</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>الخامة (تقريبًا)</label>
+        <select id="f-material" style="min-width: 220px;">
+          <option value="">-- اختر الخامة --</option>
+          {% for m in materials %}<option value="{{ m.pk }}">{{ m.material_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>التاريخ</label>
+        <input type="date" id="f-date" style="width:160px;">
+      </div>
+      <div class="form-group">
+        <label>الوقت</label>
+        <input type="time" id="f-time" style="width:120px;">
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>ملاحظات</label>
+        <input type="text" id="f-notes" style="width:100%;" placeholder="مثال: شاحنة كبيرة، الرقم غير واضح">
+      </div>
+    </div>
+    <div class="cfx-actions" style="justify-content:flex-start">
+      <button class="cfx-btn cfx-btn--primary" id="save-btn" type="button">تسجيل الوصول</button>
+    </div>
+  </div>
 
-<!-- Data passed safely via json_script -->
-{{ materials_json|json_script:"materials-data" }}
-{{ suppliers_json|json_script:"suppliers-data" }}
-{{ storages_json|json_script:"storages-data" }}
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{{ hub_url }}">رجوع</a>
+  </div>
+</div>
 
 <script>
-const MATERIALS = JSON.parse(document.getElementById('materials-data').textContent || '[]');
-const SUPPLIERS = JSON.parse(document.getElementById('suppliers-data').textContent || '[]');
-const STORAGES = JSON.parse(document.getElementById('storages-data').textContent || '[]');
+document.getElementById('f-date').value = new Date().toISOString().slice(0, 10);
+document.getElementById('f-time').value = new Date().toTimeString().slice(0, 5);
 
-function getTodayDate() { return new Date().toISOString().split('T')[0]; }
-function getCurrentTime() { const now = new Date(); return now.toTimeString().split(' ')[0].substring(0, 5); }
-
-function buildMaterialOptions(selected) {
-  let opts = `<option value="">-- Select --</option>`;
-  MATERIALS.forEach(m => {
-    opts += `<option value="${m.id}"${String(m.id) === String(selected) ? ' selected' : ''}>${m.material_name}</option>`;
-  });
-  return opts;
-}
-
-function buildSupplierOptions(selected) {
-  let opts = `<option value="">-- Select --</option>`;
-  SUPPLIERS.forEach(s => {
-    opts += `<option value="${s.id}"${String(s.id) === String(selected) ? ' selected' : ''}>${s.supplier_name}</option>`;
-  });
-  return opts;
-}
-
-function storageOptionsFor(materialId, selected) {
-  let opts = `<option value="">-- Select --</option>`;
-  STORAGES.filter(s => !materialId || String(s.material_id) === String(materialId))
-    .forEach(s => {
-      opts += `<option value="${s.id}"${String(s.id) === String(selected) ? ' selected' : ''}>${s.storage_name}</option>`;
-    });
-  return opts;
-}
-
-function addRow(data) {
-  const tbody = document.getElementById("entry-tbody");
-  const tr = document.createElement("tr");
-  tr.dataset.rowType = "delivery";
-
-  tr.innerHTML = `
-    <td>
-      <div style="display:flex; align-items:center;">
-        <input type="date" class="arrived-date" value="${data && data.arrived_date ? data.arrived_date : getTodayDate()}">
-        <button type="button" class="btn-mini" onclick="this.previousElementSibling.value=getTodayDate()" title="Today">📅</button>
-      </div>
-    </td>
-    <td>
-      <div style="display:flex; align-items:center;">
-        <input type="time" class="arrived-time" value="${data && data.arrived_time ? data.arrived_time : getCurrentTime()}">
-        <button type="button" class="btn-mini" onclick="this.previousElementSibling.value=getCurrentTime()" title="Current Time">⏰</button>
-      </div>
-    </td>
-    <td><select class="material">${buildMaterialOptions(data && data.material_id)}</select></td>
-    <td><select class="supplier">${buildSupplierOptions(data && data.supplier_id)}</select></td>
-    <td><input type="text" class="vehicle-number" value="${data ? data.vehicle_number : ''}"></td>
-    <td><input type="number" step="any" class="weight" value="${data ? data.weight_tons : ''}"></td>
-    <td><select class="decision">
-      <option value=""${!data || !data.decision ? ' selected' : ''}>— لم يُقرَّر بعد —</option>
-      <option value="accepted"${data && data.decision === 'accepted' ? ' selected' : ''}>Accepted</option>
-      <option value="rejected"${data && data.decision === 'rejected' ? ' selected' : ''}>Rejected</option>
-      <option value="accepted_with_deduction"${data && data.decision === 'accepted_with_deduction' ? ' selected' : ''}>Accepted with Deduction</option>
-    </select></td>
-    <td><input type="number" step="any" class="deduction" value="${data && data.deduction_percentage ? data.deduction_percentage : ''}"></td>
-    <td><select class="storage">${storageOptionsFor(data && data.material_id, data && data.storage_id)}</select></td>
-    <td><input type="text" class="notes" value="${data ? data.notes : ''}"></td>
-    <td><button type="button" onclick="removeRow(this)" style="color:red; background:none; border:none; cursor:pointer; font-weight:bold;">X</button></td>
-  `;
-
-  tr.querySelector(".material").addEventListener("change", function() {
-    const storage = tr.querySelector(".storage");
-    storage.innerHTML = storageOptionsFor(this.value);
-    refreshRowColor(tr);
-  });
-  tr.querySelector(".decision").addEventListener("change", function() {
-    const deductionCell = tr.querySelector(".deduction");
-    deductionCell.disabled = this.value !== "accepted_with_deduction";
-    refreshRowColor(tr);
-  });
-
-  tbody.appendChild(tr);
-  refreshRowColor(tr);
-  return tr;
-}
-
-function refreshRowColor(tr) {
-  tr.className = "";
-  const d = tr.querySelector(".decision");
-  if (d) tr.classList.add("row-" + d.value);
-}
-
-function removeRow(btn) {
-  btn.closest('tr').remove();
-}
-
-function collectRow(tr) {
-  return {
-    material_id: tr.querySelector(".material").value || null,
-    supplier_id: tr.querySelector(".supplier").value || null,
-    storage_id: tr.querySelector(".storage").value || null,
-    vehicle_number: tr.querySelector(".vehicle-number").value,
-    weight_tons: tr.querySelector(".weight").value,
-    arrived_date: tr.querySelector(".arrived-date").value,
-    arrived_time: tr.querySelector(".arrived-time").value,
-    decision: tr.querySelector(".decision").value,
-    deduction_percentage: tr.querySelector(".deduction").value,
-    notes: tr.querySelector(".notes").value,
-  };
-}
-
-document.getElementById("add-row").addEventListener("click", () => addRow());
-
-addRow();
-
-/* Excel-style keyboard navigation (Enter / Arrows) */
-document.addEventListener('keydown', function (e) {
-  const activeElement = document.activeElement;
-  if (!activeElement || (activeElement.tagName !== 'INPUT' && activeElement.tagName !== 'SELECT')) return;
-  const cell = activeElement.closest('td');
-  if (!cell) return;
-  const row = cell.closest('tr');
-  const cellIndex = Array.from(row.children).indexOf(cell);
-  let targetRow = null, targetCell = null;
-
-  if (e.key === 'Enter' || e.key === 'ArrowDown') {
-    e.preventDefault();
-    targetRow = row.nextElementSibling;
-    if (targetRow) targetCell = targetRow.children[cellIndex];
-  } else if (e.key === 'ArrowUp') {
-    e.preventDefault();
-    targetRow = row.previousElementSibling;
-    if (targetRow) targetCell = targetRow.children[cellIndex];
-  } else if (e.key === 'ArrowLeft') {
-    targetCell = cell.nextElementSibling;
-  } else if (e.key === 'ArrowRight') {
-    targetCell = cell.previousElementSibling;
-  }
-
-  if (targetCell) {
-    const targetInput = targetCell.querySelector('input:not([readonly]), select:not([disabled])');
-    if (targetInput) {
-      targetInput.focus();
-      if (targetInput.select) targetInput.select();
-    }
-  }
-});
-
-/* Direct paste from Excel */
-document.getElementById("entry-table").addEventListener("paste", function(e) {
-  const active = document.activeElement;
-  if (!active || !active.closest("td")) return;
-  e.preventDefault();
-  const text = (e.clipboardData || window.clipboardData).getData("text");
-  const rows = text.split("\n").filter(r => r.length);
-  let startRow = active.closest("tr");
-  let startCellIndex = Array.from(active.closest("td").parentNode.children).indexOf(active.closest("td"));
-
-  rows.forEach((rowText, i) => {
-    let targetRow = startRow;
-    for (let k = 0; k < i; k++) {
-      targetRow = targetRow.nextElementSibling;
-      if (!targetRow) return;
-    }
-    if (!targetRow) return;
-    const cells = rowText.split("\t");
-    cells.forEach((val, j) => {
-      const cellIndex = startCellIndex + j;
-      const cell = targetRow.children[cellIndex];
-      if (!cell) return;
-      const input = cell.querySelector("input:not([readonly]), select:not([disabled])");
-      if (input) input.value = val.trim();
-    });
-  });
-});
-
-/* Save data and send to server */
-document.getElementById("save-all").addEventListener("click", function() {
-  const rows = [];
-  document.querySelectorAll("#entry-tbody tr").forEach(tr => {
-    rows.push(collectRow(tr));
-  });
-  if (!rows.length) { alert("No rows to save"); return; }
-
-  const csrfInput = document.querySelector("[name=csrfmiddlewaretoken]");
-  if (!csrfInput) {
-    alert("CSRF token not found — please reload the page and try again");
-    return;
-  }
-
-  fetch(window.location.href, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRFToken": csrfInput.value
-    },
-    body: JSON.stringify({rows: rows}),
-  })
-  .then(r => r.text().then(t => ({status: r.status, text: t})))
-  .then(res => {
-    let data;
-    try { data = JSON.parse(res.text); } catch (e) { data = null; }
-    if (data && data.status === "ok") {
-      alert("Saved successfully: " + data.rows_saved + " deliveries");
-      location.reload();
-    } else if (data) {
-      alert("Error saving: " + (data.message || "Please check the data"));
-    } else {
-      alert("Server error (code " + res.status + "). Please check data and try again.");
-    }
-  })
-  .catch(err => {
-    alert("Connection error — please check your network and try again");
-  });
+document.getElementById('save-btn').addEventListener('click', function() {
+    const materialId = document.getElementById('f-material').value;
+    if (!materialId) { alert('اختر الخامة'); return; }
+    const csrfInput = document.querySelector("[name=csrfmiddlewaretoken]");
+    if (!csrfInput) { alert('أعد تحميل الصفحة'); return; }
+    fetch(window.location.href, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfInput.value },
+        body: JSON.stringify({ rows: [{
+            material_id: parseInt(materialId),
+            arrived_date: document.getElementById('f-date').value,
+            arrived_time: document.getElementById('f-time').value,
+            notes: document.getElementById('f-notes').value,
+        }]}),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'ok') {
+            document.getElementById('msg-area').innerHTML = '<div class="cf-hint">تم تسجيل الوصول، والشحنة ظهرت للمخزن ليكتب بياناتها.</div>';
+            setTimeout(() => location.reload(), 1200);
+        } else {
+            document.getElementById('msg-area').innerHTML = `<div class="cf-hint">${data.message}</div>`;
+        }
+    })
+    .catch(() => { document.getElementById('msg-area').innerHTML = '<div class="cf-hint">تعذر الاتصال</div>'; });
 });
 </script>
-</div>
 {% endblock %}

@@ -34,6 +34,22 @@ class Supplier(models.Model):
         return self.supplier_name
 
 
+class MaterialForm(models.Model):
+    """أشكال الخامة كما يستلمها المخزن: مطحون، مجروش، وأي شكل آخر للخامة دي."""
+
+    material  = models.ForeignKey(Material, on_delete=models.CASCADE, related_name="forms")
+    name      = models.CharField(max_length=60)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "material_forms"
+        ordering = ["material__material_name", "name"]
+        unique_together = [("material", "name")]
+
+    def __str__(self):
+        return f"{self.material.material_name} — {self.name}"
+
+
 class MaterialTest(models.Model):
     material  = models.ForeignKey(Material, on_delete=models.CASCADE, related_name="tests")
     test_code = models.CharField(max_length=30, unique=True)
@@ -115,11 +131,13 @@ class RawMaterialDelivery(models.Model):
     DECISION_ACCEPTED_WITH_DEDUCTION = "accepted_with_deduction"
 
     STATUS_ARRIVED = "arrived"
+    STATUS_WRITTEN = "written"
     STATUS_SAMPLED = "sampled"
     STATUS_DECIDED = "decided"
     STATUS_WEIGHED = "weighed"
     STATUS_CHOICES = [
         (STATUS_ARRIVED, "وصلت"),
+        (STATUS_WRITTEN, "كتبها المخزن"),
         (STATUS_SAMPLED, "اتعملها عينة"),
         (STATUS_DECIDED, "اتقرر"),
         (STATUS_WEIGHED, "اتوزنت"),
@@ -132,10 +150,15 @@ class RawMaterialDelivery(models.Model):
     ]
 
     material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name="deliveries")
-    supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="deliveries")
+    supplier = models.ForeignKey(
+        Supplier, on_delete=models.PROTECT, related_name="deliveries", null=True, blank=True,
+        help_text="يكتبه المخزن عند استلام الشحنة؛ الأمن العام لا يعرفه",
+    )
     storage  = models.ForeignKey(MaterialStorage, on_delete=models.PROTECT, related_name="deliveries", null=True, blank=True)
-    vehicle_number       = models.CharField(max_length=30)
-    weight_tons          = models.DecimalField(max_digits=8, decimal_places=3)
+    vehicle_number       = models.CharField(max_length=30, blank=True)
+    weight_tons          = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    material_form        = models.CharField(max_length=60, blank=True, help_text="مطحون / مجروش / شكل الخامة كما كتبه المخزن")
+    packing              = models.CharField(max_length=80, blank=True, help_text="التعبئة: بجزات، سايب، إلخ")
     arrived_at           = models.DateTimeField()
     decision             = models.CharField(
         max_length=25, choices=DECISION_CHOICES, null=True, blank=True,

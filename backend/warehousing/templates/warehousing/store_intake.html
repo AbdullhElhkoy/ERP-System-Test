@@ -1,0 +1,182 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">المواد الخام</a>
+      <span aria-hidden="true">›</span>
+      <span>الاستلام وكتابة البيانات</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">الاستلام وكتابة البيانات</h1>
+        <p class="cf-hero__sub">المخزن يستلم الشاحنة ويكتب بياناتها: المورد، السيارة، الوزن المعلن، شكل الخامة، والتعبئة.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis" aria-label="نظرة سريعة">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">جاهزة لكتابة بياناتها</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ ready_count }}</span><span class="cf-kpi__unit">شحنة</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">عدّت الاستلام</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ waiting_count }}</span><span class="cf-kpi__unit">شحنة</span></div>
+    </div>
+  </div>
+
+  <div id="msg-area"></div>
+
+  <div class="form-card">
+    <h3>بيانات الشحنة</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>الشحنة</label>
+        <select id="delivery-select" style="min-width: 320px;">
+          <option value="">-- اختر شحنة --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>المورد</label>
+        <select id="f-supplier" style="min-width: 200px;"></select>
+      </div>
+      <div class="form-group">
+        <label>رقم السيارة</label>
+        <input type="text" id="f-vehicle" maxlength="30" placeholder="TEST-1234">
+      </div>
+      <div class="form-group">
+        <label>الوزن المعلن (طن)</label>
+        <input type="number" step="any" id="f-weight" style="width:140px;">
+      </div>
+      <div class="form-group">
+        <label>شكل الخامة</label>
+        <select id="f-form" style="min-width: 160px;"></select>
+      </div>
+      <div class="form-group">
+        <label>التعبئة</label>
+        <input type="text" id="f-packing" maxlength="80" placeholder="بجزات / سايب">
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>ملاحظات</label>
+        <input type="text" id="f-notes" style="width:100%;">
+      </div>
+    </div>
+    <div class="cfx-actions" style="justify-content:flex-start">
+      <button class="cfx-btn cfx-btn--primary" id="save-btn" type="button">حفظ بيانات الشحنة</button>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>السيارة</th>
+          <th>الخامة</th>
+          <th>المورد</th>
+          <th>الشكل</th>
+          <th>التعبئة</th>
+          <th>الحالة</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in chain_rows %}
+        <tr>
+          <td>{{ d.vehicle_number|default:"—" }}</td>
+          <td>{{ d.material__material_name }}</td>
+          <td>{{ d.supplier__supplier_name|default:"—" }}</td>
+          <td>{{ d.material_form|default:"—" }}</td>
+          <td>{{ d.packing|default:"—" }}</td>
+          <td>{% if d.locked %}<span class="cfx-muted">{{ d.wait }}</span>{% else %}<span class="cfx-badge cfx-badge--accepted">جاهزة لكتابة بياناتها</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="cfx-emptycell">لا توجد شحنات في الطريق الآن.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{{ hub_url }}">رجوع</a>
+  </div>
+</div>
+
+{{ deliveries_json|json_script:"deliveries-data" }}
+{{ suppliers_json|json_script:"suppliers-data" }}
+{{ forms_json|json_script:"forms-data" }}
+
+<script>
+const DELIVERIES = JSON.parse(document.getElementById('deliveries-data').textContent || '[]');
+const SUPPLIERS = JSON.parse(document.getElementById('suppliers-data').textContent || '[]');
+const FORMS = JSON.parse(document.getElementById('forms-data').textContent || '{}');
+const sel = document.getElementById('delivery-select');
+const supplierSel = document.getElementById('f-supplier');
+const formSel = document.getElementById('f-form');
+let selectedDelivery = null;
+
+DELIVERIES.forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = d.id;
+    opt.textContent = `${d.vehicle_number || 'بدون رقم'} | ${d.material__material_name}` + (d.locked ? ` — ${d.wait}` : '');
+    if (d.locked) { opt.disabled = true; opt.className = 'cfx-opt-locked'; }
+    sel.appendChild(opt);
+});
+
+SUPPLIERS.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = s.supplier_name;
+    supplierSel.appendChild(opt);
+});
+
+sel.addEventListener('change', function() {
+    selectedDelivery = DELIVERIES.find(d => String(d.id) === String(this.value));
+    if (!selectedDelivery) return;
+    document.getElementById('f-vehicle').value = selectedDelivery.vehicle_number || '';
+    document.getElementById('f-weight').value = selectedDelivery.weight_tons || '';
+    formSel.innerHTML = '<option value="">— بدون —</option>';
+    (FORMS[String(selectedDelivery.material_id)] || []).forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        formSel.appendChild(opt);
+    });
+});
+
+document.getElementById('save-btn').addEventListener('click', function() {
+    if (!selectedDelivery) { alert('اختر شحنة أولاً'); return; }
+    const csrfInput = document.querySelector("[name=csrfmiddlewaretoken]");
+    if (!csrfInput) { alert('أعد تحميل الصفحة'); return; }
+    fetch(window.location.href, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfInput.value },
+        body: JSON.stringify({
+            delivery_id: selectedDelivery.id,
+            supplier_id: supplierSel.value,
+            vehicle_number: document.getElementById('f-vehicle').value,
+            weight_tons: document.getElementById('f-weight').value,
+            material_form: formSel.value,
+            packing: document.getElementById('f-packing').value,
+            notes: document.getElementById('f-notes').value,
+        }),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'ok') {
+            document.getElementById('msg-area').innerHTML = '<div class="cf-hint">تم حفظ بيانات الشحنة، والمعمل يشوفها الآن.</div>';
+            setTimeout(() => location.reload(), 1200);
+        } else {
+            document.getElementById('msg-area').innerHTML = `<div class="cf-hint">${data.message}</div>`;
+        }
+    })
+    .catch(() => { document.getElementById('msg-area').innerHTML = '<div class="cf-hint">تعذر الاتصال</div>'; });
+});
+</script>
+{% endblock %}

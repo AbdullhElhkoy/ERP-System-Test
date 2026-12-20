@@ -110,7 +110,8 @@ def _stage_allowed(user, key):
 
 # --- سلسلة الشحنة: كل مرحلة شايفة كل العربيات اللي في الطريق، بس بتعمل بس اللي دورها ---
 CHAIN_WAIT_LABELS = {
-    RawMaterialDelivery.STATUS_ARRIVED: ("في انتظار عينة", "waiting for a sample"),
+    RawMaterialDelivery.STATUS_ARRIVED: ("في انتظار استلام المخزن وكتابة بياناتها", "waiting for the store to receive it and write its details"),
+    RawMaterialDelivery.STATUS_WRITTEN: ("في انتظار عينة", "waiting for a sample"),
     RawMaterialDelivery.STATUS_SAMPLED: ("في انتظار قرار مراقبة الجودة", "waiting for the Quality Control decision"),
     RawMaterialDelivery.STATUS_WEIGHED: ("في انتظار الاستلام", "waiting for receipt at the store"),
 }
@@ -125,7 +126,9 @@ def _pick(pair):
 def chain_turn(delivery):
     """المرحلة اللي دورها الآن في الشحنة دي (أو None لو خلصت أو اترفضت)، واللي تحتها اسمها."""
     if delivery.status == RawMaterialDelivery.STATUS_ARRIVED:
-        return "lab", CHAIN_WAIT_LABELS[RawMaterialDelivery.STATUS_ARRIVED]
+        return "store_intake", CHAIN_WAIT_LABELS[RawMaterialDelivery.STATUS_ARRIVED]
+    if delivery.status == RawMaterialDelivery.STATUS_WRITTEN:
+        return "lab", CHAIN_WAIT_LABELS[RawMaterialDelivery.STATUS_WRITTEN]
     if delivery.status == RawMaterialDelivery.STATUS_SAMPLED:
         return "qc", CHAIN_WAIT_LABELS[RawMaterialDelivery.STATUS_SAMPLED]
     if delivery.status == RawMaterialDelivery.STATUS_DECIDED:
@@ -145,7 +148,9 @@ def chain_row(delivery, stage_key):
         "material_id": delivery.material_id,
         "material__material_name": delivery.material.material_name,
         "supplier__supplier_name": getattr(delivery.supplier, "supplier_name", "") if delivery.supplier_id else "",
-        "weight_tons": str(delivery.weight_tons),
+        "weight_tons": str(delivery.weight_tons or ""),
+        "material_form": delivery.material_form,
+        "packing": delivery.packing,
         "locked": turn != stage_key,
         "wait": _pick(label) if turn != stage_key else "",
     }
@@ -166,6 +171,13 @@ HUB_EN = {
     "تقرّر بناءً على التحليل: قبول كامل، أو خصم بنسبة، أو رفض.": "Decides on the analysis: full acceptance, a percentage deduction, or rejection.",
     "يوزن الشحنة بعد قبولها من المعمل ومراقبة الجودة، ويسجّل قسيمة الميزان: الوزن محمّل وفارغ والصافي.": "Weighs the shipment after the lab and Quality Control accept it, and records the weighbridge ticket: loaded, empty and net weight.",
     "يستلم المقبول ويزنه ويضيفه إلى المخزون.": "Receives the accepted shipment, weighs it and adds it to stock.",
+    "يبلّغ بوصول شاحنة وبما تحمله على وجه التقريب — البيانات التفصيلية يكتبها المخزن.": "Reports that a truck arrived and roughly what it carries — the store writes the details.",
+    "لحظتان لنفس الشحنة: يستلمها ويكتب بياناتها، ثم يستلمها بعد الوزن ويضيفها إلى المخزون.": "Two moments for the same shipment: the store receives it and writes its details, then receives it again after weighing and adds it to stock.",
+    "في انتظار المخزن": "Waiting for the store",
+    "في انتظار كتابة بياناتها": "Waiting for its details",
+    "جاهزة للاستلام بعد الوزن": "Ready for receipt after weighing",
+    "استلام وكتابة البيانات": "Receive and write the details",
+    "الاستلام بعد الوزن": "Receipt after weighing",
     "يصرف من المخزون إلى المصنع؛ الصرف هو الذي يحمل اسم المصنع.": "Issues from stock to the plant; the issue is what carries the plant's name.",
     "شاحنات اليوم": "Trucks today",
     "إجمالي الشاحنات": "Total trucks",
@@ -219,10 +231,10 @@ def raw_materials_hub(request):
             "key": "security",
             "title": "الأمن العام",
             "owner": "الأمن العام",
-            "desc": "يسجّل وصول الشاحنة ويبلغ المعمل بأخذ العينة.",
+            "desc": "يبلّغ بوصول شاحنة وبما تحمله على وجه التقريب — البيانات التفصيلية يكتبها المخزن.",
             "stats": [
                 ("شاحنات اليوم", deliveries.filter(arrived_at__date=today).count()),
-                ("إجمالي الشاحنات", deliveries.count()),
+                ("في انتظار المخزن", deliveries.filter(status=RawMaterialDelivery.STATUS_ARRIVED).count()),
             ],
             "links": [
                 ("تسجيل وصول شاحنة", reverse("warehousing:delivery_entry")),
@@ -235,8 +247,9 @@ def raw_materials_hub(request):
             "owner": "المعمل",
             "desc": "يسحب العينة ويحلّلها ويسجّل نتائجها.",
             "stats": [
-                ("جاهز لسحب العينة", deliveries.filter(status=RawMaterialDelivery.STATUS_ARRIVED).count()),
+                ("جاهز لسحب العينة", deliveries.filter(status=RawMaterialDelivery.STATUS_WRITTEN).count()),
                 ("في انتظار مرحلة قبلها", deliveries.filter(status__in=[
+                    RawMaterialDelivery.STATUS_ARRIVED,
                     RawMaterialDelivery.STATUS_SAMPLED,
                     RawMaterialDelivery.STATUS_DECIDED,
                 ]).count()),
@@ -254,7 +267,10 @@ def raw_materials_hub(request):
             "desc": "تقرّر بناءً على التحليل: قبول كامل، أو خصم بنسبة، أو رفض.",
             "stats": [
                 ("جاهز للقرار", deliveries.filter(status=RawMaterialDelivery.STATUS_SAMPLED).count()),
-                ("في انتظار العينة", deliveries.filter(status=RawMaterialDelivery.STATUS_ARRIVED).count()),
+                ("في انتظار العينة", deliveries.filter(status__in=[
+                    RawMaterialDelivery.STATUS_ARRIVED,
+                    RawMaterialDelivery.STATUS_WRITTEN,
+                ]).count()),
                 ("مرفوضة", deliveries.filter(decision=RawMaterialDelivery.DECISION_REJECTED).count()),
             ],
             "links": [
@@ -278,6 +294,7 @@ def raw_materials_hub(request):
                 ).count()),
                 ("في انتظار القرار", deliveries.filter(status__in=[
                     RawMaterialDelivery.STATUS_ARRIVED,
+                    RawMaterialDelivery.STATUS_WRITTEN,
                     RawMaterialDelivery.STATUS_SAMPLED,
                 ]).count()),
                 ("قسائم اليوم", weigh_tickets.filter(weighed_at__date=today).count()),
@@ -290,23 +307,18 @@ def raw_materials_hub(request):
             "key": "storage",
             "title": "الاستلام والتخزين",
             "owner": "أمين المخزن",
-            "desc": "يستلم المقبول ويزنه ويضيفه إلى المخزون.",
+            "desc": "لحظتان لنفس الشحنة: يستلمها ويكتب بياناتها، ثم يستلمها بعد الوزن ويضيفها إلى المخزون.",
             "stats": [
-                ("جاهز للاستلام", deliveries.filter(
+                ("في انتظار كتابة بياناتها", deliveries.filter(status=RawMaterialDelivery.STATUS_ARRIVED).count()),
+                ("جاهزة للاستلام بعد الوزن", deliveries.filter(
                     status=RawMaterialDelivery.STATUS_WEIGHED,
                     inventory_transactions__isnull=True,
                 ).distinct().count()),
-                ("في انتظار الوزن", deliveries.filter(
-                    status=RawMaterialDelivery.STATUS_DECIDED,
-                    decision__in=[
-                        RawMaterialDelivery.DECISION_ACCEPTED,
-                        RawMaterialDelivery.DECISION_ACCEPTED_WITH_DEDUCTION,
-                    ],
-                ).count()),
                 ("أطنان متاحة", f"{available_tons:,.3f}"),
             ],
             "links": [
-                ("الوزن والاستلام", reverse("warehousing:weighing_entry")),
+                ("استلام وكتابة البيانات", reverse("warehousing:store_intake")),
+                ("الاستلام بعد الوزن", reverse("warehousing:weighing_entry")),
                 ("المخزون والحركة", reverse("warehousing:raw_materials_stock")),
             ],
         },
@@ -359,6 +371,92 @@ def raw_materials_hub(request):
     return render(request, "warehousing/raw_materials_hub.html", context)
 
 
+@stage_required("storage")
+@staff_member_required
+def store_intake(request):
+    """الاستلام وكتابة البيانات — المخزن يستلم الشحنة ويكتب المورد والسيارة والوزن والشكل والتعبئة."""
+    from warehousing.raw_materials.models import MaterialForm
+
+    deliveries = (
+        RawMaterialDelivery.objects.filter(
+            status__in=[
+                RawMaterialDelivery.STATUS_ARRIVED,
+                RawMaterialDelivery.STATUS_WRITTEN,
+                RawMaterialDelivery.STATUS_SAMPLED,
+                RawMaterialDelivery.STATUS_DECIDED,
+                RawMaterialDelivery.STATUS_WEIGHED,
+            ]
+        )
+        .select_related("material", "supplier", "storage")
+        .order_by("-arrived_at")
+    )
+
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": "بيانات غير صحيحة"}, status=400)
+
+        delivery = RawMaterialDelivery.objects.filter(pk=payload.get("delivery_id")).first()
+        if not delivery:
+            return JsonResponse({"status": "error", "message": "الشحنة غير موجودة"}, status=404)
+        if delivery.status != RawMaterialDelivery.STATUS_ARRIVED:
+            return JsonResponse(
+                {"status": "error", "message": "الشحنة دي اتكتبت خلاص أو عدّت مرحلة الاستلام"},
+                status=400,
+            )
+
+        supplier = Supplier.objects.filter(pk=payload.get("supplier_id")).first()
+        if not supplier:
+            return JsonResponse({"status": "error", "message": "لازم تختار المورد"}, status=400)
+
+        vehicle = (payload.get("vehicle_number") or "").strip()
+        if not vehicle:
+            return JsonResponse({"status": "error", "message": "لازم رقم السيارة"}, status=400)
+
+        try:
+            weight = Decimal(str(payload.get("weight_tons") or "0"))
+        except Exception:
+            return JsonResponse({"status": "error", "message": "الوزن غير صحيح"}, status=400)
+        if weight <= 0:
+            return JsonResponse({"status": "error", "message": "لازم وزن معلن أكبر من صفر"}, status=400)
+
+        form_name = (payload.get("material_form") or "").strip()
+        if form_name and not MaterialForm.objects.filter(
+            material=delivery.material, name=form_name, is_active=True
+        ).exists():
+            return JsonResponse({"status": "error", "message": "الشكل ده مش مسجل للخامة دي"}, status=400)
+
+        delivery.supplier = supplier
+        delivery.vehicle_number = vehicle[:30]
+        delivery.weight_tons = weight
+        delivery.material_form = form_name[:60]
+        delivery.packing = (payload.get("packing") or "").strip()[:80]
+        notes = (payload.get("notes") or "").strip()
+        if notes:
+            delivery.notes = (delivery.notes + "\n" + notes).strip() if delivery.notes else notes
+        delivery.status = RawMaterialDelivery.STATUS_WRITTEN
+        delivery.save(update_fields=["supplier", "vehicle_number", "weight_tons", "material_form", "packing", "notes", "status"])
+        return JsonResponse({"status": "ok"})
+
+    forms = {}
+    for f in MaterialForm.objects.filter(is_active=True):
+        forms.setdefault(str(f.material_id), []).append(f.name)
+
+    context = _admin_context(
+        request,
+        title="الاستلام وكتابة البيانات",
+        deliveries_json=[chain_row(d, "store_intake") for d in deliveries],
+        chain_rows=[chain_row(d, "store_intake") for d in deliveries],
+        suppliers_json=list(Supplier.objects.filter(is_active=True).values("id", "supplier_name")),
+        forms_json=forms,
+        hub_url=reverse("warehousing:raw_materials_hub"),
+        ready_count=sum(1 for d in deliveries if d.status == RawMaterialDelivery.STATUS_ARRIVED),
+        waiting_count=sum(1 for d in deliveries if d.status != RawMaterialDelivery.STATUS_ARRIVED),
+    )
+    return render(request, "warehousing/store_intake.html", context)
+
+
 @stage_required("weighbridge")
 @staff_member_required
 def weighbridge_data(request):
@@ -378,6 +476,7 @@ def weighbridge_data(request):
     chain_deliveries = RawMaterialDelivery.objects.filter(
         status__in=[
             RawMaterialDelivery.STATUS_ARRIVED,
+            RawMaterialDelivery.STATUS_WRITTEN,
             RawMaterialDelivery.STATUS_SAMPLED,
             RawMaterialDelivery.STATUS_DECIDED,
         ],
@@ -570,6 +669,9 @@ def warehousing_settings(request):
             _link("material", "Materials"),
             _link("supplier", "Suppliers"),
         ],
+        forms_groups=[
+            _link("materialform", "Material Forms"),
+        ],
         tests_groups=[
             _link("materialtest", "Material Tests"),
             _link("materialspecification", "Material Specifications"),
@@ -605,7 +707,29 @@ def delivery_entry(request):
             payload = json.loads(request.body)
         except json.JSONDecodeError:
             return JsonResponse({"status": "error", "message": "Invalid data"}, status=400)
-        saved, errors = save_delivery_rows(payload.get("rows", []), request.user)
+        saved = 0
+        errors = []
+        for row in payload.get("rows", []):
+            material = Material.objects.filter(pk=row.get("material_id")).first()
+            if not material:
+                errors.append("لازم تختار الخامة")
+                continue
+            date_str = (row.get("arrived_date") or "").strip()
+            time_str = (row.get("arrived_time") or "").strip() or "00:00"
+            try:
+                arrived_at = timezone.make_aware(
+                    timezone.datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
+                )
+            except Exception:
+                arrived_at = timezone.now()
+            RawMaterialDelivery.objects.create(
+                material=material,
+                arrived_at=arrived_at,
+                notes=(row.get("notes") or "").strip(),
+                user=request.user,
+                status=RawMaterialDelivery.STATUS_ARRIVED,
+            )
+            saved += 1
         if errors:
             return JsonResponse({"status": "error", "message": "; ".join(errors)}, status=400)
         return JsonResponse({"status": "ok", "rows_saved": saved})
@@ -616,7 +740,7 @@ def delivery_entry(request):
 
     context = _admin_context(
         request,
-        title="Delivery Entry",
+        title="تسجيل وصول شاحنة",
         materials_json=list(materials.values("id", "material_name")),
         suppliers_json=list(suppliers.values("id", "supplier_name")),
         storages_json=list(storages.values("id", "material_id", "storage_name")),
@@ -631,6 +755,7 @@ def deliveries_data(request):
     deliveries = (
         RawMaterialDelivery.objects.select_related("material", "supplier", "storage")
         .filter(status__in=[
+            RawMaterialDelivery.STATUS_WRITTEN,
             RawMaterialDelivery.STATUS_SAMPLED,
             RawMaterialDelivery.STATUS_DECIDED,
             RawMaterialDelivery.STATUS_WEIGHED,
@@ -713,6 +838,7 @@ def analysis1_entry(request):
     deliveries = RawMaterialDelivery.objects.filter(
         status__in=[
             RawMaterialDelivery.STATUS_ARRIVED,
+            RawMaterialDelivery.STATUS_WRITTEN,
             RawMaterialDelivery.STATUS_SAMPLED,
             RawMaterialDelivery.STATUS_DECIDED,
         ]
@@ -730,9 +856,9 @@ def analysis1_entry(request):
         delivery = RawMaterialDelivery.objects.filter(pk=delivery_id).first()
         if not delivery:
             return JsonResponse({"status": "error", "message": "الشحنة غير موجودة"}, status=404)
-        if delivery.status != RawMaterialDelivery.STATUS_ARRIVED:
+        if delivery.status != RawMaterialDelivery.STATUS_WRITTEN:
             return JsonResponse(
-                {"status": "error", "message": "مش دور المعمل على الشحنة دي — لسه في انتظار مرحلة قبلها أو اتاخدت عينتها"},
+                {"status": "error", "message": "المعمل يسحب بعد ما المخزن يستلم الشحنة ويكتب بياناتها"},
                 status=400,
             )
 
@@ -748,7 +874,7 @@ def analysis1_entry(request):
             user=request.user,
             notes=payload.get("notes", ""),
         )
-        if delivery.status == RawMaterialDelivery.STATUS_ARRIVED:
+        if delivery.status == RawMaterialDelivery.STATUS_WRITTEN:
             delivery.status = RawMaterialDelivery.STATUS_SAMPLED
             delivery.save(update_fields=["status"])
 
@@ -771,8 +897,8 @@ def analysis1_entry(request):
         request,
         title="تحليل أولي",
         deliveries_json=delivery_json,
-        ready_count=sum(1 for d in deliveries if d.status == RawMaterialDelivery.STATUS_ARRIVED),
-        waiting_count=sum(1 for d in deliveries if d.status != RawMaterialDelivery.STATUS_ARRIVED),
+        ready_count=sum(1 for d in deliveries if d.status == RawMaterialDelivery.STATUS_WRITTEN),
+        waiting_count=sum(1 for d in deliveries if d.status != RawMaterialDelivery.STATUS_WRITTEN),
         tests_json=tests_json,
         hub_url=reverse("warehousing:raw_materials_hub"),
     )
@@ -857,6 +983,7 @@ def weighing_entry(request):
     chain = RawMaterialDelivery.objects.filter(
         status__in=[
             RawMaterialDelivery.STATUS_ARRIVED,
+            RawMaterialDelivery.STATUS_WRITTEN,
             RawMaterialDelivery.STATUS_SAMPLED,
             RawMaterialDelivery.STATUS_DECIDED,
             RawMaterialDelivery.STATUS_WEIGHED,
@@ -920,7 +1047,7 @@ def weighing_entry(request):
 
     context = _admin_context(
         request,
-        title="الوزن والاستلام",
+        title="الاستلام بعد الوزن",
         deliveries_json=deliveries_json,
         storages_json=storages_json,
         chain_rows=[chain_row(d, "storage") for d in chain],

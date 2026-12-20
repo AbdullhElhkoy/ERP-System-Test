@@ -212,3 +212,25 @@ only their new `status` column was filled in.
 - Three TEST conformity rules on TEST-DCP (temperature 70-85, P2O5 28-32, density 1.20-1.30),
   created for the tank-sample analytics. They live in `factory_conformity_rules` and go with the
   rest of the demo data at cleanup.
+
+## The store writes the delivery, security only reports it (raw_materials migrations 0014 and 0015)
+
+The flow changed: general security only reports that a truck arrived and roughly what it carries;
+the store receives it and writes the supplier, vehicle, declared weight, the material's form and the
+packing; then the lab samples it, Quality Control decides, the weighbridge weighs it, and the store
+receives it a second time and adds it to stock.
+
+What that changed on live, none of it demo data:
+
+| What | Where | State |
+|---|---|---|
+| `raw_material_deliveries.supplier` | now nullable (migration 0014) | existing rows keep their supplier |
+| `raw_material_deliveries.vehicle_number` | now allows an empty value | existing rows keep theirs |
+| `raw_material_deliveries.weight_tons` | now nullable | existing rows keep their weight |
+| `raw_material_deliveries.material_form` | new column, the material's form (مطحون / مجروش ...) | empty on every existing row; nobody recorded it before |
+| `raw_material_deliveries.packing` | new column, the packing (بجزات، سايب ...) | empty on every existing row |
+| `raw_material_deliveries.status` | new value `written` (كتبها المخزن) between `arrived` and `sampled` | migration 0015 backfills every row that was `arrived` to `written`, because each of them already carried a supplier and a vehicle - so no row falls back to waiting for the store |
+| `material_forms` | new table (migration 0014) | created empty. The store picks the form from this list, per material, maintained in raw materials settings. Add the real forms for each material there |
+
+The four live demo deliveries were all `decided` before this change and stay `decided`; their
+supplier, vehicle and weight are untouched. The backfill only moves rows that were still `arrived`.
