@@ -356,3 +356,10 @@ img,svg{display:block;max-width:100%;}
     border-color:var(--line-strong);background:var(--surface);block-size:40px;
   }
 }
+
+/* معرض صور المراحل */
+.cfx-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-block:12px 24px;}
+.cfx-photo{margin:0;background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:12px;overflow:hidden;}
+.cfx-photo img{display:block;inline-size:100%;block-size:160px;object-fit:cover;}
+.cfx-photo figcaption{display:flex;flex-direction:column;gap:4px;padding:8px 10px;font-size:12px;}
+.cfx-photo__cap{color:var(--ink,#0f172a);}

@@ -1,0 +1,96 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "صور المراحل" %}</span>
+      {% if obj %}<span aria-hidden="true">›</span><span>{{ obj }}</span>{% endif %}
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "صور المراحل" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "كل مرحلة ليها صورتها: العينة، التحليل، الفحص الظاهري، التخزين، التعبئة، التحميل، والحاوية — والصور مربوطة بالسجل نفسه" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="form-card">
+    <h3>{% t "اختر السجل" %}</h3>
+    <form method="get" action="" class="form-row">
+      <div class="form-group">
+        <label>{% t "النوع" %}</label>
+        <select name="kind" style="min-width: 200px;">
+          {% for key, label in kinds %}
+          <option value="{{ key }}" {% if key == kind %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "رقم السجل" %}</label>
+        <input type="number" name="id" value="{{ object_id|default:'' }}" style="width:160px;" placeholder="12">
+      </div>
+      <div class="form-group" style="align-self:flex-end;">
+        <button class="cfx-btn cfx-btn--primary" type="submit">{% t "اعرض الصور" %}</button>
+      </div>
+    </form>
+    {% if object_id and not obj %}
+    <p class="cf-hint">{% t "مفيش سجل بالرقم ده." %}</p>
+    {% endif %}
+  </div>
+
+  {% if obj %}
+  <div class="form-card">
+    <h3>{% t "ارفع صورة للمرحلة" %} — {{ obj }}</h3>
+    <form method="post" action="" enctype="multipart/form-data" class="form-row">
+      {% csrf_token %}
+      <input type="hidden" name="kind" value="{{ kind }}">
+      <input type="hidden" name="id" value="{{ object_id }}">
+      <div class="form-group">
+        <label>{% t "المرحلة" %}</label>
+        <select name="stage" style="min-width: 180px;">
+          {% for value, label in stages %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الصورة" %}</label>
+        <input type="file" name="image" accept="image/*" required>
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>{% t "وصف قصير" %}</label>
+        <input type="text" name="caption" maxlength="200" style="width:100%;">
+      </div>
+      <div class="form-group" style="align-self:flex-end;">
+        <button class="cfx-btn cfx-btn--primary" type="submit">{% t "ارفع الصورة" %}</button>
+      </div>
+    </form>
+  </div>
+
+  <h2 class="cfx-secttitle">{% t "صور السجل" %} ({{ photos|length }})</h2>
+  <div class="cfx-photos">
+    {% for photo in photos %}
+    <figure class="cfx-photo">
+      <a href="{{ photo.image.url }}" target="_blank" rel="noopener"><img src="{{ photo.image.url }}" alt="{{ photo.caption|default:photo.get_stage_display }}"></a>
+      <figcaption>
+        <span class="cfx-badge">{{ photo.get_stage_display }}</span>
+        {% if photo.caption %}<span class="cfx-photo__cap">{{ photo.caption }}</span>{% endif %}
+        <span class="cfx-muted">{{ photo.uploaded_at|date:"Y-m-d H:i" }}{% if photo.uploaded_by %} · {{ photo.uploaded_by }}{% endif %}</span>
+      </figcaption>
+    </figure>
+    {% empty %}
+    <p class="cf-hint">{% t "مفيش صور للسجل ده بعد." %}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+{% endblock %}

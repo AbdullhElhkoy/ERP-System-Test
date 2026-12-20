@@ -27,6 +27,9 @@ AR = {
     "New Factory": "مصنع جديد", "Waiting for": "في انتظار", "Settings": "الإعدادات", "Raw materials": "المواد الخام", "Stock": "المخزون", "What came in, what moved, and every quantity available now": "ما دخل، وما تحرك، وكل كمية متاحة الآن", "Suppliers by quality": "الموردون حسب الجودة", "Per supplier and material: rejected, accepted with a deduction, accepted without one": "لكل مورد وخامة: مرفوض، ومقبول بخصم، ومقبول بدون خصم", "Process stages": "مراحل العملية", "Stock sits in the store; only an issue carries the plant's name": "المخزون في المخزن، والصرف وحده يحمل اسم المصنع", "tons available": "طن متاحة", "Site administration": "إدارة الموقع", "Overview": "نظرة عامة", "Show counts": "إظهار الأعداد", "Authentication and Authorization": "المصادقة والتفويض",
     "QualityBatch": "باتشات الجودة",
     "OrderBatchAllocation": "تخصيص الباتشات للطلبيات",
+    "Core": "صور المراحل",
+    "Stage photos": "صور المراحل",
+    "Stage photo": "صورة مرحلة",
 }
 
 
