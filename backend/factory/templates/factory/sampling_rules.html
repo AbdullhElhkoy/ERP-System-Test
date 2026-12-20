@@ -29,7 +29,7 @@
     <label style="margin-inline-end:8px;">{% t "المصنع" %}</label>
     <select id="plant-select" style="min-width:200px;">
       {% for p in plants %}
-      <option value="{{ p.id }}" {% if plant and p.id == plant.id %}selected{% endif %}>{{ p.name }}</option>
+      <option value="{{ p.id }}" {% if plant and p.id == plant.pk %}selected{% endif %}>{{ p.name }}</option>
       {% endfor %}
     </select>
   </div>
