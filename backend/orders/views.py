@@ -386,7 +386,20 @@ def shipment_loading(request):
     context = _ctx(
         request,
         title=_t("التحميل", "Loading"),
-        shipments=[_shipment_row(s) for s in _shipments()[:200]],
+        shipments=[
+            dict(
+                _shipment_row(s),
+                action_state=(
+                    "prep" if s.status == Shipment.STATUS_PREPARED and not s.is_prepared and can_load
+                    else "load" if s.status == Shipment.STATUS_PREPARED and can_load
+                    else "approve" if s.needs_approval and can_approve
+                    else "lock" if s.can_lock and can_load
+                    else "none"
+                ),
+                prep_url=f"/orders/preparation/?focus={s.pk}",
+            )
+            for s in _shipments()[:200]
+        ],
         allocations=[
             {
                 "id": a.pk,

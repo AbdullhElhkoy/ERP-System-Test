@@ -73,12 +73,15 @@
           <th>{% t "الفرق" %}</th>
           <th>{% t "السيل الأمني" %}</th>
           <th>{% t "الحالة" %}</th>
-          <th>{% t "إجراء" %}</th>
+          <th class="cfx-stock__pickcol"></th>
         </tr>
       </thead>
       <tbody>
         {% for s in shipments %}
-        <tr data-id="{{ s.id }}">
+        <tr data-id="{{ s.id }}" data-state="{{ s.action_state }}" data-order="{{ s.order }}"
+            data-batch="{{ s.batch }}" data-truck="{{ s.truck }}" data-planned="{{ s.planned|num:3 }}"
+            data-note-url="{{ s.note_url }}" data-prep-url="{{ s.prep_url }}">
+          <td class="cfx-stock__pickcol"><input type="radio" class="js-pick" name="shipment-pick" value="{{ s.id }}" aria-label='{% t "اختيار الشحنة" %}'></td>
           <td>{{ s.order }}</td>
           <td>{{ s.batch }}</td>
           <td>{{ s.plant }}</td>
@@ -102,33 +105,60 @@
             {% elif s.status == 'loaded' %}<span class="cfx-badge">{{ s.status_label }}</span>
             {% else %}<span class="cfx-badge">{{ s.status_label }}</span>{% endif %}
           </td>
-          <td style="min-width:230px;">
-            {% if s.status == 'prepared' and not s.prepared and can_load %}
-              <span class="cfx-badge">{% t "التحضير لسه ما خلّصش" %}</span>
-              <a class="cfx-btn" href="{% url 'orders:shipment_preparation' %}?focus={{ s.id }}">{% t "اذهب للتحضير" %}</a>
-            {% elif s.status == 'prepared' and can_load %}
-              <div style="display:flex;gap:6px;">
-                <input class="js-actual" type="text" inputmode="decimal" placeholder="{% t "وزن الميزان (طن)" %}" style="max-width:120px;">
-                <input class="js-seal" type="text" placeholder="{% t "رقم السيل الأمني" %}" style="max-width:130px;">
-              </div>
-              <label class="cfx-muted" style="font-size:12px;display:block;margin-block:4px;">
-                <input type="checkbox" class="js-intact" checked> {% t "السيل سليم" %}
-              </label>
-              <button class="cfx-btn cfx-btn--primary" type="button" data-action="load" data-id="{{ s.id }}">{% t "تسجيل التحميل" %}</button>
-            {% elif s.needs_approval and can_approve %}
-              <input class="js-reason" type="text" placeholder="{% t "سبب اعتماد فرق الوزن" %}" style="max-width:210px;">
-              <button class="cfx-btn cfx-btn--primary" type="button" data-action="approve" data-id="{{ s.id }}">{% t "اعتماد فرق الوزن" %}</button>
-            {% elif s.can_lock and can_load %}
-              <button class="cfx-btn cfx-btn--primary" type="button" data-action="lock" data-id="{{ s.id }}">{% t "قفل الشحنة" %}</button>
-            {% endif %}
-            <a class="cfx-btn" href="{{ s.note_url }}" target="_blank">{% t "إذن التحميل" %}</a>
-          </td>
         </tr>
         {% empty %}
-        <tr><td colspan="10" class="cfx-emptycell">{% t "لا توجد شحنات بعد." %}</td></tr>
+        <tr><td colspan="9" class="cfx-emptycell">{% t "لا توجد شحنات بعد." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
+  </div>
+
+
+  <div class="form-card cfx-pickcard" id="pick-card">
+    <h3>{% t "تحميل الشحنة المختارة" %}</h3>
+    <p class="cfx-muted" id="pick-empty">{% t "اختار شحنة من الجدول فوق عشان تسجّل الوزن والسيل أو تقفلها." %}</p>
+    <div id="pick-body" hidden>
+      <div class="cfx-pickcard__head">
+        <span class="cfx-pickcard__code" id="pick-code">—</span>
+        <span class="cfx-muted" id="pick-meta"></span>
+      </div>
+      <div data-panel="prep" hidden>
+        <span class="cfx-badge">{% t "التحضير لسه ما خلّصش" %}</span>
+        <a class="cfx-btn" id="pick-prep-link" href="#">{% t "اذهب للتحضير" %}</a>
+      </div>
+      <div data-panel="load" hidden class="form-row">
+        <div class="form-group">
+          <label>{% t "وزن الميزان (طن)" %}</label>
+          <input class="js-actual" type="text" inputmode="decimal" style="max-width:150px;">
+        </div>
+        <div class="form-group">
+          <label>{% t "رقم السيل الأمني" %}</label>
+          <input class="js-seal" type="text" style="max-width:170px;">
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox" class="js-intact" checked> {% t "السيل سليم" %}</label>
+        </div>
+        <div class="form-group">
+          <button class="cfx-btn cfx-btn--primary" type="button" data-action="load">{% t "تسجيل التحميل" %}</button>
+        </div>
+      </div>
+      <div data-panel="approve" hidden class="form-row">
+        <div class="form-group">
+          <label>{% t "سبب اعتماد فرق الوزن" %}</label>
+          <input class="js-reason" type="text" style="max-width:280px;">
+        </div>
+        <div class="form-group">
+          <button class="cfx-btn cfx-btn--primary" type="button" data-action="approve">{% t "اعتماد فرق الوزن" %}</button>
+        </div>
+      </div>
+      <div data-panel="lock" hidden>
+        <button class="cfx-btn cfx-btn--primary" type="button" data-action="lock">{% t "قفل الشحنة" %}</button>
+      </div>
+      <div data-panel="none" hidden>
+        <p class="cfx-muted">{% t "مفيش إجراء متاح ليك على الشحنة دي." %}</p>
+      </div>
+      <a class="cfx-btn" id="pick-note-link" href="#" target="_blank">{% t "إذن التحميل" %}</a>
+    </div>
   </div>
 
   <div class="cfx-actions">
@@ -176,11 +206,44 @@ if (createBtn) {
   });
 }
 
+// اختيار الشحنة من الجدول يملا لوحة التحميل تحته
+const PICK_BODY = document.getElementById('pick-body');
+const PICK_EMPTY = document.getElementById('pick-empty');
+let pickedId = null;
+
+function pickRow(tr) {
+  if (!tr) return;
+  const d = tr.dataset;
+  pickedId = d.id;
+  document.querySelectorAll('tr.is-picked').forEach(x => x.classList.remove('is-picked'));
+  tr.classList.add('is-picked');
+  PICK_EMPTY.hidden = true;
+  PICK_BODY.hidden = false;
+  document.getElementById('pick-code').textContent = d.order + ' · ' + d.batch;
+  document.getElementById('pick-meta').textContent =
+    (d.truck ? d.truck + ' · ' : '') + d.planned + ' {% t "طن مخطط" %}';
+  PICK_BODY.querySelectorAll('[data-panel]').forEach(p => { p.hidden = (p.dataset.panel !== d.state); });
+  PICK_BODY.querySelectorAll('[data-action]').forEach(b => { b.dataset.id = d.id; });
+  document.getElementById('pick-prep-link').href = d.prepUrl || '#';
+  document.getElementById('pick-note-link').href = d.noteUrl || '#';
+}
+
+document.querySelectorAll('.js-pick').forEach(r => {
+  r.addEventListener('change', function () { pickRow(this.closest('tr')); });
+});
+document.querySelectorAll('tbody tr[data-id]').forEach(tr => {
+  tr.addEventListener('click', function (e) {
+    if (e.target.closest('a,button,input')) return;
+    const radio = tr.querySelector('.js-pick');
+    if (radio) { radio.checked = true; pickRow(tr); }
+  });
+});
+
 document.querySelectorAll('[data-action]').forEach(btn => {
   btn.addEventListener('click', function () {
-    const id = this.dataset.id;
+    const id = this.dataset.id || pickedId;
     const action = this.dataset.action;
-    const row = this.closest('tr');
+    const row = PICK_BODY;
     if (action === 'load') {
       const actual = (row.querySelector('.js-actual')?.value || '').trim();
       const seal = (row.querySelector('.js-seal')?.value || '').trim();

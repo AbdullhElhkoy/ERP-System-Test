@@ -1281,3 +1281,13 @@ body{position:relative;}
 select{height:auto;min-height:38px;line-height:1.45;}
 select[multiple]{height:auto;min-height:120px;}
 .form-card .form-group select{min-height:40px;}
+
+/* اختيار شحنة من الجدول وتحميلها من لوحة تحته */
+.cfx-stock__pickcol{inline-size:34px;text-align:center;}
+.cfx-stock__pickcol input{inline-size:16px;block-size:16px;cursor:pointer;accent-color:#1E448D;}
+tbody tr[data-id]{cursor:pointer;}
+tbody tr.is-picked>td{background:#EAF1FB;}
+.cfx-pickcard{margin-block-start:14px;}
+.cfx-pickcard__head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-block-end:10px;}
+.cfx-pickcard__code{font-weight:700;color:#16336B;font-size:15px;}
+.cfx-pickcard .form-row{align-items:flex-end;}
