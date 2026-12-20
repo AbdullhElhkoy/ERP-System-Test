@@ -1,0 +1,86 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "مراقبة الجودة" %}</span>
+      <span aria-hidden="true">›</span>
+      <span>{% t "تقارير الجودة" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "تقارير الجودة" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "آخر" %} {{ days }} {% t "يوم: العينات المسحوبة، القرارات، وتقارير عدم المطابقة — لكل مصنع" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "عينات" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.samples }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "قرارات" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.decided }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "رفض / حجز" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.reject }} / {{ totals.hold }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "NCR مفتوح" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.ncr_open }}</span></div>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "المصنع" %}</th>
+          <th>{% t "عينات" %}</th>
+          <th>{% t "قرارات" %}</th>
+          <th>{% t "مطابق" %}</th>
+          <th>{% t "بخصم" %}</th>
+          <th>{% t "مرفوض" %}</th>
+          <th>{% t "محجوز" %}</th>
+          <th>{% t "NCR مفتوح" %}</th>
+          <th>{% t "NCR مقفول" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.plant }}</td>
+          <td>{{ r.samples }}</td>
+          <td>{{ r.decided }}</td>
+          <td>{{ r.conform }}</td>
+          <td>{{ r.deduction }}</td>
+          <td>{{ r.reject }}</td>
+          <td>{{ r.hold }}</td>
+          <td>{{ r.ncr_open }}</td>
+          <td>{{ r.ncr_closed }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="cfx-emptycell">{% t "لا توجد بيانات." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="?days=7">{% t "٧ أيام" %}</a>
+    <a class="cfx-btn" href="?days=30">{% t "٣٠ يوم" %}</a>
+    <a class="cfx-btn" href="?days=90">{% t "٩٠ يوم" %}</a>
+    <a class="cfx-btn" href="{% url 'quality_control:quality_decisions' %}">{% t "قرارات الجودة" %}</a>
+  </div>
+</div>
+{% endblock %}

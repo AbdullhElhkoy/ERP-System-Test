@@ -1,0 +1,78 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'factory:production_hub' %}">{% t "الإنتاج" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "تقارير الإنتاج" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "تقارير الإنتاج" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "آخر" %} {{ days }} {% t "يوم: اللوطات، الأطنان، التعبئة، وباتشات الجودة — لكل مصنع، وبالوردية" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "المصنع" %}</th>
+          <th>{% t "لوطات" %}</th>
+          <th>{% t "أطنان مستلمة" %}</th>
+          <th>{% t "أطنان مسجّلة" %}</th>
+          <th>{% t "وزن الأطنان" %}</th>
+          <th>{% t "أطنان معبّأة" %}</th>
+          <th>{% t "عبوات" %}</th>
+          <th>{% t "باتشات جودة" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.plant }}</td>
+          <td>{{ r.lots }}</td>
+          <td>{{ r.received_tons|num:3 }}</td>
+          <td>{{ r.tons_recorded }}</td>
+          <td>{{ r.tons_weight|num:3 }}</td>
+          <td>{{ r.packed_tons|num:3 }}</td>
+          <td>{{ r.bags }}</td>
+          <td>{{ r.batches }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="cfx-emptycell">{% t "لا توجد بيانات." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead><tr><th>{% t "الوردية" %}</th><th>{% t "لوطات" %}</th><th>{% t "أطنان" %}</th></tr></thead>
+      <tbody>
+        {% for s in shifts %}
+        <tr><td>{{ s.shift }}</td><td>{{ s.lots }}</td><td>{{ s.tons|num:3 }}</td></tr>
+        {% empty %}
+        <tr><td colspan="3" class="cfx-emptycell">{% t "لا توجد لوطات بوردية مسجّلة في الفترة دي." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="?days=7">{% t "٧ أيام" %}</a>
+    <a class="cfx-btn" href="?days=30">{% t "٣٠ يوم" %}</a>
+    <a class="cfx-btn" href="?days=90">{% t "٩٠ يوم" %}</a>
+    <a class="cfx-btn" href="{% url 'factory:production_hub' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+{% endblock %}

@@ -64,25 +64,49 @@ def quality_batches(request):
 
     lots = (
         ProductionBatch.objects.filter(status=ProductionBatch.STATUS_PACKED, quality_batch__isnull=True)
-        .select_related("plant", "material")
+        .select_related("plant", "material", "shift")
         .order_by("-received_at")
     )
+    from django.contrib.contenttypes.models import ContentType
+
+    from lab.models import Sample
+
+    from .sampling import required_samples
+
+    lot_ct = ContentType.objects.get_for_model(ProductionBatch)
+    lot_rows = []
+    for lot in lots:
+        samples = list(
+            Sample.objects.filter(content_type=lot_ct, object_id=lot.pk)
+            .select_related("quality_decision", "packing_type")
+        )
+        decision = next(
+            (s.quality_decision for s in samples if getattr(s, "quality_decision", None) is not None), None
+        )
+        required, _breakdown = required_samples(lot)
+        lot_rows.append({
+            "id": lot.pk,
+            "plant": lot.plant.plant_name,
+            "plant_id": lot.plant_id,
+            "material": lot.material.material_name,
+            "tons": lot.quantity_tons,
+            "received_at": lot.received_at,
+            "shift": lot.shift.shift_type_name if lot.shift_id else "",
+            "samples": len(samples),
+            "required": required,
+            "decision": decision.get_final_decision_display() if decision else "",
+            "decision_code": decision.final_decision if decision else "",
+            "decided_by": (
+                decision.decided_by.get_full_name() or decision.decided_by.username
+                if decision and decision.decided_by_id else ""
+            ),
+        })
 
     context = _ctx(
         request,
         title=_t("باتشات الجودة", "Quality batches"),
         rows=rows,
-        lots=[
-            {
-                "id": lot.pk,
-                "plant": lot.plant.plant_name,
-                "plant_id": lot.plant_id,
-                "material": lot.material.material_name,
-                "tons": lot.quantity_tons,
-                "received_at": lot.received_at,
-            }
-            for lot in lots
-        ],
+        lots=lot_rows,
         products=list(Product.objects.filter(is_active=True).values("id", "product_name")),
         grades=list(Grade.objects.values("id", "code")),
         packing_types=list(PackingType.objects.values("id", "name")),
@@ -118,7 +142,36 @@ def _approve(request, payload):
     if quantity <= 0:
         return JsonResponse({"status": "error", "message": _t("الكمية لازم تكون أكبر من صفر", "Quantity must be positive")}, status=400)
 
+    from django.contrib.contenttypes.models import ContentType
+
+    from lab.models import Sample
+
+    from .models import QualityBatch as _QB
+
+    lot_ct = ContentType.objects.get_for_model(ProductionBatch)
+    sample_decisions = list(
+        Sample.objects.filter(content_type=lot_ct, object_id=lot.pk)
+        .select_related("quality_decision")
+        .values_list("quality_decision__final_decision", flat=True)
+    )
+    decisions = [d for d in sample_decisions if d]
+
     status = payload.get("status") or QualityBatch.STATUS_APPROVED
+    if status == _QB.STATUS_APPROVED:
+        if not decisions:
+            return JsonResponse(
+                {"status": "error",
+                 "message": _t("مفيش قرار جودة على عينة اللوط — سجّل قرار مراقبة الجودة الأول",
+                               "The lot has no quality decision yet — record the QC decision first")},
+                status=400,
+            )
+        if any(d in ("reject", "hold") for d in decisions):
+            return JsonResponse(
+                {"status": "error",
+                 "message": _t("قرار الجودة على اللوط رفض أو حجز — ما ينفعش يعتمد كباتش، افتح تقرير عدم مطابقة",
+                               "The lot's decision is reject or hold — it cannot be approved; open an NCR")},
+                status=400,
+            )
     if status not in dict(QualityBatch.STATUS_CHOICES):
         return JsonResponse({"status": "error", "message": _t("حالة غير معروفة", "Unknown status")}, status=400)
 

@@ -43,6 +43,7 @@
         <li>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/factory/quality-batches/' %} is-active{% endif %}" href="{% url 'factory:quality_batches' %}">{% if CUR_LANG == "ar" %}باتشات الجودة{% else %}Quality batches{% endif %}</a>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/factory/sampling-rules/' %} is-active{% endif %}" href="{% url 'factory:sampling_rules' %}">{% if CUR_LANG == "ar" %}قواعد سحب العينات{% else %}Sampling rules{% endif %}</a>
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/factory/reports/' %} is-active{% endif %}" href="{% url 'factory:production_report' %}">{% if CUR_LANG == "ar" %}تقارير الإنتاج{% else %}Production reports{% endif %}</a>
         </li>
         {% endif %}
         {% if app.app_label == "lab" %}
@@ -53,6 +54,7 @@
         {% if app.app_label == "quality_control" %}
         <li>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/quality/decisions/' %} is-active{% endif %}" href="{% url 'quality_control:quality_decisions' %}">{% if CUR_LANG == "ar" %}قرارات الجودة{% else %}Quality decisions{% endif %}</a>
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/quality/reports/' %} is-active{% endif %}" href="{% url 'quality_control:quality_report' %}">{% if CUR_LANG == "ar" %}تقارير الجودة{% else %}Quality reports{% endif %}</a>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/quality/ncr/' %} is-active{% endif %}" href="{% url 'quality_control:ncr_list' %}">{% if CUR_LANG == "ar" %}تقارير عدم المطابقة (NCR){% else %}Non-conformance reports{% endif %}</a>
         </li>
         {% endif %}

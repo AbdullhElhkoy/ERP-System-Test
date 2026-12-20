@@ -48,7 +48,7 @@
         <select id="f-lot" style="min-width: 280px;">
           <option value="">{% t "— اختر لوطًا معبّأ —" %}</option>
           {% for lot in lots %}
-          <option value="{{ lot.id }}" data-tons="{{ lot.tons|num:3 }}">{{ lot.plant }} | {{ lot.material }} | {{ lot.tons|num:3 }} {% t "طن" %}</option>
+          <option value="{{ lot.id }}" data-tons="{{ lot.tons|num:3 }}">{{ lot.plant }} | {{ lot.material }} | {{ lot.tons|num:3 }} {% t "طن" %} — {% if lot.decision %}{% t "قرار الجودة" %}: {{ lot.decision }}{% else %}{% t "بدون قرار جودة" %}{% endif %}</option>
           {% endfor %}
         </select>
       </div>
@@ -99,6 +99,46 @@
 
   <h2 class="cfx-secttitle">{% t "الباتشات" %}</h2>
   <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "اللوط" %}</th>
+          <th>{% t "المصنع" %}</th>
+          <th>{% t "الوردية" %}</th>
+          <th>{% t "الكمية" %}</th>
+          <th>{% t "العينات" %}</th>
+          <th>{% t "قرار الجودة" %}</th>
+          <th>{% t "أساس الاعتماد" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lot in lots %}
+        <tr data-id="{{ lot.id }}">
+          <td><a href="/factory/lots/{{ lot.id }}/">{{ lot.id }}</a></td>
+          <td>{{ lot.plant }}</td>
+          <td>{{ lot.shift|default:"—" }}</td>
+          <td>{{ lot.tons|num:3 }}</td>
+          <td>{{ lot.samples }} / {{ lot.required }}</td>
+          <td>
+            {% if lot.decision_code == 'conform' %}<span class="cfx-badge cfx-badge--accepted">{{ lot.decision }}</span>
+            {% elif lot.decision_code %}<span class="cfx-badge cfx-badge--rejected">{{ lot.decision }}</span>
+            {% else %}<span class="cfx-badge">{% t "بدون قرار" %}</span>{% endif %}
+            {% if lot.decided_by %}<div class="cfx-muted" style="font-size:12px;">{{ lot.decided_by }}</div>{% endif %}
+          </td>
+          <td class="cfx-muted" style="font-size:12px;">
+            {% if lot.decision_code == 'conform' or lot.decision_code == 'conform_with_deduction' %}{% t "جاهز للاعتماد" %}
+            {% elif lot.decision_code %}{% t "مرفوض أو محجوز — لا يُعتمد" %}
+            {% else %}{% t "محتاج قرار جودة الأول" %}{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="cfx-emptycell">{% t "لا توجد لوطات معبّأة في انتظار الاعتماد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+<div class="cfx-stock">
     <table class="cfx-stock__table">
       <thead>
         <tr>
