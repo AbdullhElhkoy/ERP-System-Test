@@ -1102,3 +1102,23 @@ class FloorStockMovementAdmin(PlantScopedAdminMixin, admin.ModelAdmin):
     list_display = ("plant", "grade", "status", "movement_type", "quantity", "ton", "occurred_at")
     list_filter = ("plant", "grade", "status", "movement_type")
     search_fields = ("ton__code",)
+
+@admin.register(models.QualityBatch)
+class QualityBatchAdmin(admin.ModelAdmin):
+    list_display = ("batch_code", "plant", "product", "grade", "packing_type", "quantity_tons", "status", "approved_at")
+    list_filter = ("status", "plant")
+    search_fields = ("batch_code",)
+    readonly_fields = ("batch_code", "allocated_tons_display", "available_tons_display")
+    fields = (
+        "batch_code", "production_batch", "plant", "product", "grade", "packing_type",
+        "quantity_tons", "status", "approved_at", "approved_by", "notes",
+        "allocated_tons_display", "available_tons_display",
+    )
+
+    @admin.display(description="متخصّص (طن)")
+    def allocated_tons_display(self, obj):
+        return obj.allocated_tons if obj.pk else 0
+
+    @admin.display(description="متاح (طن)")
+    def available_tons_display(self, obj):
+        return obj.available_tons if obj.pk else 0

@@ -18,7 +18,7 @@
     </a>
 
     {% for app in available_apps %}
-    <section class="cfx-rail__grp" data-open="{% for m in app.models %}{% if m.admin_url and request.path == m.admin_url %}1{% endif %}{% endfor %}{% if request.path == '/analytics/stock-issues/' %}1{% endif %}">
+    <section class="cfx-rail__grp" data-open="{% for m in app.models %}{% if m.admin_url and request.path == m.admin_url %}1{% endif %}{% endfor %}{% if request.path == '/analytics/stock-issues/' or request.path == '/factory/quality-batches/' or request.path == '/orders/batch-allocation/' %}1{% endif %}">
       <button type="button" class="cfx-rail__grphead" aria-expanded="false" aria-controls="cfx-grp-{{ forloop.counter }}">
         <span class="cfx-rail__icon">{% include "shell/appicon.html" with key=app.app_label|app_icon %}</span>
         <span class="cfx-rail__grpname">{{ app.name|ar }}</span>
@@ -39,6 +39,16 @@
           {% endif %}
         </li>
         {% endfor %}
+        {% if app.app_label == "factory" %}
+        <li>
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/factory/quality-batches/' %} is-active{% endif %}" href="{% url 'factory:quality_batches' %}">{% if CUR_LANG == "ar" %}باتشات الجودة{% else %}Quality batches{% endif %}</a>
+        </li>
+        {% endif %}
+        {% if app.app_label == "orders" %}
+        <li>
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/batch-allocation/' %} is-active{% endif %}" href="{% url 'orders:batch_allocation' %}">{% if CUR_LANG == "ar" %}تخصيص الباتشات للطلبيات{% else %}Batch allocation{% endif %}</a>
+        </li>
+        {% endif %}
       </ul>
     </section>
     {% endfor %}

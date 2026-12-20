@@ -1,0 +1,144 @@
+"""باتشات الجودة: اللوط بعد اعتماد الجودة، والمتاح منه بعد التخصيص للطلبيات."""
+
+import json
+from decimal import Decimal, InvalidOperation
+
+from django.contrib import admin
+from django.contrib.admin.views.decorators import staff_member_required
+from django.db import IntegrityError, transaction
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.utils import timezone
+from django.utils.translation import get_language
+
+from finished_products.models import Product
+
+from .models import Grade, PackingType, ProductionBatch, QualityBatch
+
+
+def _t(ar, en=None):
+    return ar if get_language() == "ar" else (en or ar)
+
+
+def _ctx(request, **extra):
+    ctx = {**admin.site.each_context(request)}
+    ctx.update(extra)
+    return ctx
+
+
+@staff_member_required
+def quality_batches(request):
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body or "{}")
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": _t("بيانات غير صحيحة", "Invalid data")}, status=400)
+
+        if payload.get("action") == "approve":
+            return _approve(request, payload)
+        return JsonResponse({"status": "error", "message": _t("إجراء غير معروف", "Unknown action")}, status=400)
+
+    batches = (
+        QualityBatch.objects.select_related("plant", "product", "grade", "packing_type", "production_batch")
+        .order_by("-created_at")
+    )
+    rows = []
+    for b in batches:
+        rows.append({
+            "id": b.pk,
+            "code": b.batch_code,
+            "plant": b.plant.plant_name,
+            "product": b.product.product_name if b.product_id else "—",
+            "grade": str(b.grade) if b.grade_id else "—",
+            "packing": b.packing_type.name if b.packing_type_id else "—",
+            "tons": b.quantity_tons,
+            "allocated": b.allocated_tons,
+            "available": b.available_tons,
+            "status": b.get_status_display(),
+            "approved_at": b.approved_at,
+            "allocated_flag": b.is_allocated,
+        })
+
+    lots = (
+        ProductionBatch.objects.filter(status=ProductionBatch.STATUS_PACKED, quality_batch__isnull=True)
+        .select_related("plant", "material")
+        .order_by("-received_at")
+    )
+
+    context = _ctx(
+        request,
+        title=_t("باتشات الجودة", "Quality batches"),
+        rows=rows,
+        lots=[
+            {
+                "id": lot.pk,
+                "plant": lot.plant.plant_name,
+                "plant_id": lot.plant_id,
+                "material": lot.material.material_name,
+                "tons": lot.quantity_tons,
+                "received_at": lot.received_at,
+            }
+            for lot in lots
+        ],
+        products=list(Product.objects.filter(is_active=True).values("id", "product_name")),
+        grades=list(Grade.objects.values("id", "code")),
+        packing_types=list(PackingType.objects.values("id", "name")),
+        approved_total=sum((r["tons"] for r in rows if r["status"] == _t("معتمد", "معتمد")), Decimal("0")),
+        free_total=sum((r["available"] for r in rows), Decimal("0")),
+        allocated_total=sum((r["allocated"] for r in rows), Decimal("0")),
+    )
+    return render(request, "factory/quality_batches.html", context)
+
+
+def _approve(request, payload):
+    lot = (
+        ProductionBatch.objects.filter(pk=payload.get("production_batch_id"))
+        .select_related("plant", "material")
+        .first()
+    )
+    if not lot:
+        return JsonResponse({"status": "error", "message": _t("اللوط غير موجود", "Lot not found")}, status=404)
+    if lot.status != ProductionBatch.STATUS_PACKED:
+        return JsonResponse(
+            {"status": "error", "message": _t("اللوط لسه ما اتعبيش — الباتش بيتعمل بعد التعبئة", "The lot is not packed yet")},
+            status=400,
+        )
+    if QualityBatch.objects.filter(production_batch=lot).exists():
+        return JsonResponse(
+            {"status": "error", "message": _t("اللوط ده اتعمله باتش خلاص", "This lot already has a batch")}, status=400,
+        )
+
+    try:
+        quantity = Decimal(str(payload.get("quantity_tons") or lot.quantity_tons or "0"))
+    except (InvalidOperation, TypeError):
+        return JsonResponse({"status": "error", "message": _t("الكمية غير صحيحة", "Invalid quantity")}, status=400)
+    if quantity <= 0:
+        return JsonResponse({"status": "error", "message": _t("الكمية لازم تكون أكبر من صفر", "Quantity must be positive")}, status=400)
+
+    status = payload.get("status") or QualityBatch.STATUS_APPROVED
+    if status not in dict(QualityBatch.STATUS_CHOICES):
+        return JsonResponse({"status": "error", "message": _t("حالة غير معروفة", "Unknown status")}, status=400)
+
+    product = Product.objects.filter(pk=payload.get("product_id")).first()
+    grade = Grade.objects.filter(pk=payload.get("grade_id")).first()
+    packing = PackingType.objects.filter(pk=payload.get("packing_type_id")).first()
+
+    try:
+        with transaction.atomic():
+            batch = QualityBatch.objects.create(
+                batch_code=f"QB-{lot.plant_id:02d}-{lot.pk:05d}",
+                production_batch=lot,
+                plant=lot.plant,
+                product=product,
+                grade=grade,
+                packing_type=packing,
+                quantity_tons=quantity,
+                status=status,
+                approved_at=timezone.now() if status == QualityBatch.STATUS_APPROVED else None,
+                approved_by=request.user,
+                notes=(payload.get("notes") or "").strip(),
+            )
+    except IntegrityError:
+        return JsonResponse({"status": "error", "message": _t("اللوط ده اتعمله باتش خلاص", "This lot already has a batch")}, status=400)
+
+    return JsonResponse({"status": "ok", "batch_code": batch.batch_code, "batch_id": batch.pk})

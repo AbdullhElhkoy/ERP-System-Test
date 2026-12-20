@@ -1,0 +1,178 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'factory:production_hub' %}">{% t "الإنتاج" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "باتشات الجودة" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "باتشات الجودة" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "اللوط بعد اعتماد الجودة بيبقى باتش، والباتش المعتمد هو اللي بيتخصّص لطلبية — ومينفعش يتباع لطلبية تانية" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "باتشات مسجّلة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ rows|length }}</span><span class="cf-kpi__unit">{% t "باتش" %}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "متاح للتخصيص" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ free_total|num:3 }}</span><span class="cf-kpi__unit">{% t "طن" %}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "متخصّص لطلبيات" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ allocated_total|num:3 }}</span><span class="cf-kpi__unit">{% t "طن" %}</span></div>
+    </div>
+  </div>
+
+  <div id="msg-area"></div>
+
+  <div class="form-card">
+    <h3>{% t "اعتماد لوط كباتش جودة" %}</h3>
+    {% if lots %}
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% t "اللوط" %}</label>
+        <select id="f-lot" style="min-width: 280px;">
+          <option value="">{% t "— اختر لوطًا معبّأ —" %}</option>
+          {% for lot in lots %}
+          <option value="{{ lot.id }}" data-tons="{{ lot.tons }}">{{ lot.plant }} | {{ lot.material }} | {{ lot.tons|num:3 }} {% t "طن" %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "المنتج" %}</label>
+        <select id="f-product" style="min-width: 200px;">
+          <option value="">—</option>
+          {% for p in products %}<option value="{{ p.id }}">{{ p.product_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الدرجة" %}</label>
+        <select id="f-grade" style="min-width: 150px;">
+          <option value="">—</option>
+          {% for g in grades %}<option value="{{ g.id }}">{{ g.code }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "التعبئة" %}</label>
+        <select id="f-packing" style="min-width: 150px;">
+          <option value="">—</option>
+          {% for p in packing_types %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الكمية (طن)" %}</label>
+        <input type="number" step="any" id="f-qty" style="width:130px;">
+      </div>
+      <div class="form-group">
+        <label>{% t "قرار الجودة" %}</label>
+        <select id="f-status" style="min-width: 140px;">
+          <option value="approved">{% t "معتمد" %}</option>
+          <option value="hold">{% t "موقوف" %}</option>
+        </select>
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>{% t "ملاحظات" %}</label>
+        <input type="text" id="f-notes" style="width:100%;">
+      </div>
+    </div>
+    <div class="cfx-actions" style="justify-content:flex-start">
+      <button class="cfx-btn cfx-btn--primary" id="save-btn" type="button">{% t "اعتماد الباتش" %}</button>
+    </div>
+    {% else %}
+    <p class="cf-hint">{% t "مفيش لوطات معبّأة في انتظار الاعتماد. الباتش بيتعمل بعد ما اللوط يتعبّأ." %}</p>
+    {% endif %}
+  </div>
+
+  <h2 class="cfx-secttitle">{% t "الباتشات" %}</h2>
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "الباتش" %}</th>
+          <th>{% t "المصنع" %}</th>
+          <th>{% t "المنتج" %}</th>
+          <th>{% t "الدرجة" %}</th>
+          <th>{% t "التعبئة" %}</th>
+          <th class="cfx-stock__num">{% t "الكمية" %}</th>
+          <th class="cfx-stock__num">{% t "متخصّص" %}</th>
+          <th class="cfx-stock__num">{% t "متاح" %}</th>
+          <th>{% t "الحالة" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td><strong>{{ row.code }}</strong></td>
+          <td>{{ row.plant }}</td>
+          <td>{{ row.product }}</td>
+          <td>{{ row.grade }}</td>
+          <td>{{ row.packing }}</td>
+          <td class="cfx-stock__num">{{ row.tons|num:3 }}</td>
+          <td class="cfx-stock__num">{{ row.allocated|num:3 }}</td>
+          <td class="cfx-stock__num">{{ row.available|num:3 }}</td>
+          <td>{% if row.allocated_flag %}<span class="cfx-badge cfx-badge--accepted">{% t "متخصّص" %}</span>{% else %}<span class="cfx-muted">{% t "متاح" %}</span>{% endif %} {{ row.status }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="cfx-emptycell">{% t "لا توجد باتشات بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'factory:production_hub' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+
+<script>
+document.getElementById('f-lot').addEventListener('change', function() {
+    const opt = this.options[this.selectedIndex];
+    const tons = opt && opt.dataset ? opt.dataset.tons : '';
+    if (tons) { document.getElementById('f-qty').value = tons; }
+});
+
+document.getElementById('save-btn').addEventListener('click', function() {
+    const lotId = document.getElementById('f-lot').value;
+    if (!lotId) { alert('{% t "اختر اللوط أولًا" %}'); return; }
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]");
+    fetch(window.location.href, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf ? csrf.value : ''},
+        body: JSON.stringify({
+            action: 'approve',
+            production_batch_id: lotId,
+            product_id: document.getElementById('f-product').value || null,
+            grade_id: document.getElementById('f-grade').value || null,
+            packing_type_id: document.getElementById('f-packing').value || null,
+            quantity_tons: document.getElementById('f-qty').value,
+            status: document.getElementById('f-status').value,
+            notes: document.getElementById('f-notes').value,
+        }),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'ok') {
+            document.getElementById('msg-area').innerHTML = '<div class="cf-hint">تم اعتماد الباتش ' + data.batch_code + ' — بقى جاهز للتخصيص لطلبية.</div>';
+            setTimeout(() => location.reload(), 1200);
+        } else {
+            document.getElementById('msg-area').innerHTML = '<div class="cf-hint">' + data.message + '</div>';
+        }
+    })
+    .catch(() => { document.getElementById('msg-area').innerHTML = '<div class="cf-hint">{% t "تعذر الاتصال" %}</div>'; });
+});
+</script>
+{% endblock %}

@@ -9,6 +9,7 @@ from .final_product import (
     FloorStockBalance, FloorStockMovement,
 )
 from .production import ProductionBatch, PackingRecord
+from .quality_batch import QualityBatch
 from .production_proxy import ProductionSection
 from .plant_proxy import FactoryPlant
 from .dynamic_fields import FieldDefinition, PackingTypeField
@@ -24,5 +25,5 @@ __all__ = [
     "FactoryPlant","GradeReason",
     "RepresentativeGroupSize", "FieldDefinition", "PackingTypeField",
     "FloorStockBalance", "FloorStockMovement",
-    "ProductionBatch", "PackingRecord", "ProductionSection",
+    "ProductionBatch", "PackingRecord", "ProductionSection", "QualityBatch",
 ]

@@ -1,0 +1,161 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'admin:orders_salesorder_changelist' %}">{% t "الطلبات" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "تخصيص الباتشات للطلبيات" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "تخصيص الباتشات للطلبيات" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "الباتش المعتمد يتخصّص لطلبية، ويقدر يتقسم على أكتر من باتش، والمتاح من كل باتش بيتقلّل فورًا" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "طلبيات مفتوحة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ open_count }}</span><span class="cf-kpi__unit">{% t "طلبية" %}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "طلبيات لسه محتاجة باتش" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ waiting_orders }}</span><span class="cf-kpi__unit">{% t "طلبية" %}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "متاح من الباتشات المعتمدة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ free_tons|num:3 }}</span><span class="cf-kpi__unit">{% t "طن" %}</span></div>
+    </div>
+  </div>
+
+  <div id="msg-area"></div>
+
+  <div class="form-card">
+    <h3>{% t "تخصيص باتش لطلبية" %}</h3>
+    {% if orders and batches %}
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% t "الطلبية" %}</label>
+        <select id="f-order" style="min-width: 300px;">
+          <option value="">{% t "— اختر طلبية —" %}</option>
+          {% for order in orders %}
+          <option value="{{ order.id }}" data-remaining="{{ order.remaining }}">{{ order.number }} | {{ order.customer }} | {% t "باقي" %} {{ order.remaining|num:3 }} {% t "طن" %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الباتش" %}</label>
+        <select id="f-batch" style="min-width: 280px;">
+          <option value="">{% t "— اختر باتشًا —" %}</option>
+          {% for batch in batches %}
+          <option value="{{ batch.id }}" data-available="{{ batch.available }}">{{ batch.code }} | {{ batch.plant }} | {{ batch.product }} | {% t "متاح" %} {{ batch.available|num:3 }} {% t "طن" %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الكمية (طن)" %}</label>
+        <input type="number" step="any" id="f-qty" style="width:140px;">
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>{% t "ملاحظات" %}</label>
+        <input type="text" id="f-notes" style="width:100%;">
+      </div>
+    </div>
+    <div class="cfx-actions" style="justify-content:flex-start">
+      <button class="cfx-btn cfx-btn--primary" id="alloc-btn" type="button">{% t "تخصيص الباتش" %}</button>
+    </div>
+    {% else %}
+    <p class="cf-hint">{% t "التخصيص محتاج طلبية مفتوحة وباتش جودة معتمد عنده كمية متاحة." %}</p>
+    {% endif %}
+  </div>
+
+  <h2 class="cfx-secttitle">{% t "الطلبيات المفتوحة وتخصيصها" %}</h2>
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "الطلبية" %}</th>
+          <th>{% t "العميل" %}</th>
+          <th class="cfx-stock__num">{% t "الكمية" %}</th>
+          <th class="cfx-stock__num">{% t "متخصّص" %}</th>
+          <th class="cfx-stock__num">{% t "باقي" %}</th>
+          <th>{% t "الباتشات المخصّصة" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+        <tr>
+          <td><strong>{{ order.number }}</strong></td>
+          <td>{{ order.customer }}</td>
+          <td class="cfx-stock__num">{{ order.total|num:3 }}</td>
+          <td class="cfx-stock__num">{{ order.allocated|num:3 }}</td>
+          <td class="cfx-stock__num">{% if order.remaining > 0 %}{{ order.remaining|num:3 }}{% else %}<span class="cfx-badge cfx-badge--accepted">{% t "مكتملة" %}</span>{% endif %}</td>
+          <td>
+            {% for a in order.allocations %}
+            <span class="cfx-badge">{{ a.batch }} · {{ a.quantity|num:3 }} {% t "طن" %}
+              <button type="button" class="cfx-release" data-id="{{ a.id }}" title="{% t 'فك التخصيص' %}" style="border:0;background:none;color:#B42318;cursor:pointer;font:inherit;">×</button>
+            </span>
+            {% empty %}
+            <span class="cfx-muted">{% t "—" %}</span>
+            {% endfor %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="cfx-emptycell">{% t "لا توجد طلبيات مفتوحة." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+
+<script>
+function post(body) {
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]");
+    return fetch(window.location.href, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf ? csrf.value : ''},
+        body: JSON.stringify(body),
+    }).then(r => r.json());
+}
+
+document.getElementById('alloc-btn').addEventListener('click', function() {
+    const orderId = document.getElementById('f-order').value;
+    const batchId = document.getElementById('f-batch').value;
+    const qty = document.getElementById('f-qty').value;
+    if (!orderId || !batchId || !qty) { alert('{% t "اختر الطلبية والباتش والكمية" %}'); return; }
+    post({action: 'allocate', order_id: orderId, batch_id: batchId, quantity: qty, notes: document.getElementById('f-notes').value})
+        .then(data => {
+            if (data.status === 'ok') {
+                document.getElementById('msg-area').innerHTML = '<div class="cf-hint">تم تخصيص الباتش للطلبية.</div>';
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                document.getElementById('msg-area').innerHTML = '<div class="cf-hint">' + data.message + '</div>';
+            }
+        })
+        .catch(() => { document.getElementById('msg-area').innerHTML = '<div class="cf-hint">{% t "تعذر الاتصال" %}</div>'; });
+});
+
+document.querySelectorAll('.cfx-release').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        if (!confirm('{% t "فك تخصيص الباتش من الطلبية؟" %}')) return;
+        post({action: 'release', allocation_id: this.dataset.id}).then(data => {
+            if (data.status === 'ok') { location.reload(); }
+            else { document.getElementById('msg-area').innerHTML = '<div class="cf-hint">' + data.message + '</div>'; }
+        });
+    });
+});
+</script>
+{% endblock %}

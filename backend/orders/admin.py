@@ -3,6 +3,7 @@ from .models import (
     Customer, SalesPriceList, Quotation, QuotationLine,
     SalesOrder, SalesOrderLine,
     OrderPlantAllocation, OrderPlantAllocationChangeLog, OrderMovement,
+    OrderBatchAllocation,
 )
 
 
@@ -61,3 +62,10 @@ class OrderPlantAllocationChangeLogAdmin(admin.ModelAdmin):
 class OrderMovementAdmin(admin.ModelAdmin):
     list_display = ("order", "movement_type", "quantity", "source_plant", "occurred_at")
     list_filter = ("movement_type",)
+
+
+@admin.register(OrderBatchAllocation)
+class OrderBatchAllocationAdmin(admin.ModelAdmin):
+    list_display = ("order", "batch", "quantity", "allocated_by", "allocated_at")
+    search_fields = ("order__order_number", "batch__batch_code")
+    readonly_fields = ("allocated_at",)

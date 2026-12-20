@@ -225,3 +225,26 @@ class OrderMovement(models.Model):
 
     def __str__(self):
         return f"{self.order.order_number} - {self.get_movement_type_display()} - {self.quantity}"
+
+class OrderBatchAllocation(models.Model):
+    """تخصيص باتش جودة معتمد لطلبية — ده اللي بيمنع بيع نفس الباتش لطلبية تانية."""
+
+    order = models.ForeignKey(SalesOrder, on_delete=models.CASCADE, related_name="batch_allocations")
+    batch = models.ForeignKey(
+        "factory.QualityBatch", on_delete=models.PROTECT, related_name="order_allocations",
+    )
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    allocated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="batch_allocations",
+    )
+    allocated_at = models.DateTimeField(auto_now_add=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "orders_batch_allocations"
+        unique_together = (("order", "batch"),)
+        ordering = ["-allocated_at"]
+
+    def __str__(self):
+        return f"{self.order.order_number} ← {self.batch.batch_code} ({self.quantity})"
