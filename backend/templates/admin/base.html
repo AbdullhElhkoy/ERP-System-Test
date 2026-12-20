@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% load i18n static cfx_i18n %}
+{% load i18n static cfx_i18n core_notify %}
 
 {% block title %}{% if title %}{{ title }} | {% endif %}{{ product_name }}{% endblock %}
 
@@ -49,8 +49,13 @@
       <button type="submit" name="language" value="en" aria-pressed="{% if CUR_LANG == 'en' %}true{% else %}false{% endif %}">EN</button>
     </form>
 
-    <a class="cfx-bell" href="{% url 'admin:lab_sample_changelist' %}?status__exact=ready_for_decision" title="{% if CUR_LANG == 'ar' %}عينات في انتظار قرار الجودة{% else %}Samples awaiting a quality decision{% endif %}">
+    {% unread_notifications request.user as unread %}
+    <a class="cfx-bell" href="{% url 'core:notifications' %}" title="{% if CUR_LANG == 'ar' %}الإشعارات{% else %}Notifications{% endif %}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15z"/><path d="M10 21h4"/></svg>
+      {% if unread %}<span class="cfx-bell__count">{{ unread }}</span>{% endif %}
+    </a>
+    <a class="cfx-bell" href="{% url 'admin:lab_sample_changelist' %}?status__exact=ready_for_decision" title="{% if CUR_LANG == 'ar' %}عينات في انتظار قرار الجودة{% else %}Samples awaiting a quality decision{% endif %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3l4 12H5L9 6z"/><path d="M8 15h8"/></svg>
       {% if pending %}<span class="cfx-bell__count">{{ pending }}</span>{% endif %}
     </a>
 

@@ -1,0 +1,76 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "الرسائل الداخلية" %}</span>
+      {% if obj %}<span aria-hidden="true">›</span><span>{{ obj }}</span>{% endif %}
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "الرسائل الداخلية" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "مراسلات موثقة على نفس اللوط أو الباتش أو الطلبية — كل الإدارات تشوف نفس الكلام في مكانه" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="form-card">
+    <h3>{% t "اختر السجل" %}</h3>
+    <form method="get" action="" class="form-row">
+      <div class="form-group">
+        <label>{% t "النوع" %}</label>
+        <select name="kind" style="min-width: 200px;">
+          {% for key, label in kinds %}<option value="{{ key }}" {% if key == kind %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "رقم السجل" %}</label>
+        <input type="number" name="id" value="{{ object_id|default:'' }}" style="width:160px;">
+      </div>
+      <div class="form-group" style="align-self:flex-end;">
+        <button class="cfx-btn cfx-btn--primary" type="submit">{% t "اعرض الرسائل" %}</button>
+      </div>
+    </form>
+  </div>
+
+  {% if obj %}
+  <div class="form-card">
+    <h3>{% t "رسالة جديدة" %} — {{ obj }}</h3>
+    <form method="post" action="">
+      {% csrf_token %}
+      <input type="hidden" name="kind" value="{{ kind }}">
+      <input type="hidden" name="id" value="{{ object_id }}">
+      <div class="form-group">
+        <textarea name="body" rows="3" style="width:100%;" placeholder="{% t 'اكتب الرسالة...' %}"></textarea>
+      </div>
+      <div class="cfx-actions" style="justify-content:flex-start">
+        <button class="cfx-btn cfx-btn--primary" type="submit">{% t "أرسل" %}</button>
+      </div>
+    </form>
+  </div>
+
+  <h2 class="cfx-secttitle">{% t "المحادثة" %} ({{ messages|length }})</h2>
+  <div class="cfx-thread">
+    {% for m in messages %}
+    <article class="cfx-msg">
+      <header><strong>{{ m.author|default:"—" }}</strong> <span class="cfx-muted">{{ m.created_at|date:"Y-m-d H:i" }}</span></header>
+      <p>{{ m.body|linebreaksbr }}</p>
+    </article>
+    {% empty %}
+    <p class="cf-hint">{% t "مفيش رسائل على السجل ده بعد." %}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+{% endblock %}

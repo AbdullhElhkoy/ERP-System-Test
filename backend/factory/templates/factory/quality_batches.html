@@ -111,7 +111,7 @@
           <th class="cfx-stock__num">{% t "متخصّص" %}</th>
           <th class="cfx-stock__num">{% t "متاح" %}</th>
           <th>{% t "الحالة" %}</th>
-          <th>{% t "صور" %}</th>
+          <th>{% t "صور ورسائل" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -126,7 +126,8 @@
           <td class="cfx-stock__num">{{ row.allocated|num:3 }}</td>
           <td class="cfx-stock__num">{{ row.available|num:3 }}</td>
           <td>{% if row.allocated_flag %}<span class="cfx-badge cfx-badge--accepted">{% t "متخصّص" %}</span>{% else %}<span class="cfx-muted">{% t "متاح" %}</span>{% endif %} {{ row.status }}</td>
-          <td><a class="cfx-btn" style="padding:2px 10px;font-size:12px;" href="/photos/?kind=batch&id={{ row.id }}">{% t "صور" %}</a></td>
+          <td><a class="cfx-btn" style="padding:2px 10px;font-size:12px;" href="/photos/?kind=batch&id={{ row.id }}">{% t "صور" %}</a>
+              <a class="cfx-btn" style="padding:2px 10px;font-size:12px;" href="/messages/?kind=batch&id={{ row.id }}">{% t "رسائل" %}</a></td>
         </tr>
         {% empty %}
         <tr><td colspan="10" class="cfx-emptycell">{% t "لا توجد باتشات بعد." %}</td></tr>

@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import get_language, gettext_lazy as _
 
+from core.notify import notify_stage
 from plants.models import Plant
 from warehousing.raw_materials.models import InventoryTransaction
 
@@ -221,7 +222,7 @@ def plant_receipt(request):
         if quantity <= 0:
             return JsonResponse({"status": "error", "message": "الكمية لازم تكون أكبر من صفر"}, status=400)
 
-        ProductionBatch.objects.create(
+        batch = ProductionBatch.objects.create(
             plant=plant,
             material=issue.material,
             issue=issue,
@@ -230,6 +231,8 @@ def plant_receipt(request):
             received_by=(payload.get("received_by") or str(request.user))[:100],
             notes=(payload.get("notes") or "").strip(),
         )
+        notify_stage(batch, f"استلم المصنع {quantity} طن {issue.material} — في انتظار قراءة التفاعل",
+                     url=f"/factory/production/reaction/?plant={plant.pk}", obj=batch)
         return JsonResponse({"status": "ok"})
 
     batches = ProductionBatch.objects.filter(plant=plant).select_related("material").order_by("-received_at")
@@ -296,6 +299,8 @@ def reaction_entry(request):
                     continue
             batch.status = ProductionBatch.STATUS_REACTED
             batch.save(update_fields=["status"])
+        notify_stage(batch, f"اتسجلت قراءة تفاعل للوط {batch.pk} — في انتظار المنتج النهائي",
+                     url=f"/factory/production/product/?plant={plant.pk}", obj=batch)
         return JsonResponse({"status": "ok"})
 
     context = _admin_context(
@@ -362,6 +367,8 @@ def product_entry(request):
             TonGradeAssignment.objects.create(ton=ton, primary_grade=grade, assigned_by=request.user)
             batch.status = ProductionBatch.STATUS_PRODUCED
             batch.save(update_fields=["status"])
+        notify_stage(batch, f"اتسجل المنتج النهائي للوط {batch.pk} ({weight} طن) — في انتظار التعبئة",
+                     url=f"/factory/production/packing/?plant={plant.pk}", obj=batch)
         return JsonResponse({"status": "ok", "ton_code": ton.code})
 
     context = _admin_context(
@@ -417,6 +424,8 @@ def packing_entry(request):
         )
         batch.status = ProductionBatch.STATUS_PACKED
         batch.save(update_fields=["status"])
+        notify_stage(batch, f"اللوط {batch.pk} اتعبيأ ({weight} طن {packing_type.name}) — جاهز لاعتماد الجودة كباتش",
+                     url="/factory/quality-batches/", obj=batch)
         return JsonResponse({"status": "ok"})
 
     context = _admin_context(

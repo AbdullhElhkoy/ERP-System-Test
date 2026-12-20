@@ -10,6 +10,8 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils.translation import get_language
 
+from core.notify import notify
+from core.models import Notification
 from factory.models import QualityBatch
 
 from .models import OrderBatchAllocation, SalesOrder
@@ -148,6 +150,13 @@ def _allocate(request, payload):
     allocation = OrderBatchAllocation.objects.create(
         order=order, batch=batch, quantity=quantity, allocated_by=request.user,
         notes=(payload.get("notes") or "").strip(),
+    )
+    notify(
+        Notification.KIND_ALLOCATION,
+        f"اتخصّص باتش {batch.batch_code} لطلبية {order.order_number} — {quantity} طن",
+        body=f"المتاح من الباتش بقى {batch.available_tons} طن.",
+        url=f"/orders/batch-allocation/",
+        obj=order,
     )
     return JsonResponse({"status": "ok", "allocation_id": allocation.pk})
 

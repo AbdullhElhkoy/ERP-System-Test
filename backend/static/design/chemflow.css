@@ -363,3 +363,9 @@ img,svg{display:block;max-width:100%;}
 .cfx-photo img{display:block;inline-size:100%;block-size:160px;object-fit:cover;}
 .cfx-photo figcaption{display:flex;flex-direction:column;gap:4px;padding:8px 10px;font-size:12px;}
 .cfx-photo__cap{color:var(--ink,#0f172a);}
+
+/* محادثة السجل */
+.cfx-thread{display:flex;flex-direction:column;gap:10px;margin-block:12px 24px;}
+.cfx-msg{background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:10px 14px;}
+.cfx-msg header{font-size:12px;margin-block-end:4px;}
+.cfx-msg p{margin:0;font-size:14px;line-height:1.7;}

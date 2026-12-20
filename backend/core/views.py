@@ -72,3 +72,67 @@ def photo_gallery(request):
         "kinds": [(key, spec[2]) for key, spec in KINDS.items()],
     }
     return render(request, "core/photos.html", context)
+
+
+@staff_member_required
+def notifications_page(request):
+    from django.utils import timezone
+
+    from .models import Notification
+
+    if request.method == "POST":
+        Notification.unread_for(request.user).update(read_at=timezone.now())
+        from django.shortcuts import redirect
+        return redirect(request.path)
+
+    qs = Notification.for_user(request.user)[:200]
+    context = {
+        **admin.site.each_context(request),
+        "title": _t("الإشعارات", "Notifications"),
+        "notifications": qs,
+        "unread_count": Notification.unread_for(request.user).count(),
+    }
+    return render(request, "core/notifications.html", context)
+
+
+@staff_member_required
+def work_messages(request):
+    kind = request.GET.get("kind") or "batch"
+    object_id = request.GET.get("id")
+    obj = _resolve(kind, object_id)
+
+    if request.method == "POST":
+        from .models import WorkMessage
+        from .notify import notify
+        from .models import Notification
+
+        obj = _resolve(request.POST.get("kind"), request.POST.get("id"))
+        body = (request.POST.get("body") or "").strip()
+        if obj is None or not body:
+            return HttpResponseBadRequest(_t("اكتب الرسالة واختر السجل", "Write a message and pick a record"))
+        message = WorkMessage.objects.create(
+            body=body, content_object=obj, author=request.user if request.user.is_authenticated else None,
+        )
+        notify(
+            Notification.KIND_MESSAGE,
+            _t("رسالة جديدة على ", "New message on ") + str(obj),
+            body=body[:200],
+            url=f"/messages/?kind={request.POST.get('kind')}&id={request.POST.get('id')}",
+            obj=obj,
+        )
+        from django.shortcuts import redirect
+        return redirect(f"{request.path}?kind={request.POST.get('kind')}&id={request.POST.get('id')}")
+
+    from .models import WorkMessage
+
+    messages = WorkMessage.for_object(obj) if obj else WorkMessage.objects.none()
+    context = {
+        **admin.site.each_context(request),
+        "title": _t("رسائل السجل", "Record messages"),
+        "kind": kind,
+        "object_id": object_id,
+        "obj": obj,
+        "messages": messages,
+        "kinds": [(key, spec[2]) for key, spec in KINDS.items()],
+    }
+    return render(request, "core/messages.html", context)
