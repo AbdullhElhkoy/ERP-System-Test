@@ -172,3 +172,21 @@ def all_screens(request):
     context = _admin.site.each_context(request)
     context["title"] = "كل الشاشات" if get_language() == "ar" else "All screens"
     return render(request, "core/screens.html", context)
+
+
+@staff_member_required
+def section_screens(request, key):
+    """شاشات قسم واحد من الأقسام."""
+    from django.contrib import admin as _admin
+    from django.http import Http404
+    from django.template import engines
+
+    from factory.templatetags.cfx_i18n import home_section_tiles
+
+    section = home_section_tiles(key)
+    if section is None:
+        raise Http404("section")
+    context = _admin.site.each_context(request)
+    context["title"] = section["name"]
+    context["section"] = section
+    return render(request, "core/section.html", context)

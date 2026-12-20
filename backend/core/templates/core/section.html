@@ -1,0 +1,35 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page cfx-home cfx-home--tiles">
+  <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+    <span aria-hidden="true">›</span>
+    <a href="{% url 'core:all_screens' %}">{% t "الأقسام" %}</a>
+    <span aria-hidden="true">›</span>
+    <span>{{ section.name }}</span>
+  </nav>
+
+  <div class="cfx-homebar">
+    <h1 class="cfx-homebar__title">{{ section.name }}</h1>
+    <p class="cfx-homebar__sub">{{ section.tiles|length }} {% t "شاشة" %}</p>
+  </div>
+
+  <div class="cfx-tiles cfx-tiles--section">
+    {% for t in section.tiles %}
+    <a class="cfx-tile" href="{{ t.url }}" data-name="{{ t.label }} {{ t.alt }}">
+      <span class="cfx-tile__icon">{% include "shell/appicon.html" with key=t.icon %}</span>
+      <span class="cfx-tile__label">{{ t.label }}</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'core:all_screens' %}">{% t "كل الأقسام" %}</a>
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع للرئيسية" %}</a>
+  </div>
+</div>
+{% endblock %}

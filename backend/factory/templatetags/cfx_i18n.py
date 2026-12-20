@@ -760,3 +760,47 @@ def home_analysis():
         r["pct"] = (float(r["tons"]) * 100 / peak) if peak else 0
 
     return {"cards": cards, "bars": top, "days": 30}
+
+
+@register.simple_tag(name="home_sections")
+def home_sections():
+    """الأقسام ككروت كبيرة — زي شبكة التطبيقات: كل قسم في مربع، وجواه شاشاته."""
+    from django.urls import reverse
+
+    arabic = get_language() == "ar"
+    out = []
+    for key, ar_name, en_name, items in HOME_TILES:
+        out.append({
+            "key": key,
+            "name": ar_name if arabic else en_name,
+            "count": len(items),
+            "url": reverse("core:section", args=[key]),
+        })
+    return out
+
+
+@register.simple_tag(name="home_section_tiles")
+def home_section_tiles(key):
+    """شاشات قسم واحد."""
+    from django.urls import NoReverseMatch, reverse
+
+    arabic = get_language() == "ar"
+    for group_key, ar_name, en_name, items in HOME_TILES:
+        if group_key != key:
+            continue
+        tiles = []
+        for item in items:
+            icon, ar_label, en_label, url_name = item[:4]
+            args = item[4] if len(item) > 4 else []
+            try:
+                url = reverse(url_name, args=args)
+            except NoReverseMatch:
+                continue
+            tiles.append({
+                "icon": icon,
+                "label": ar_label if arabic else en_label,
+                "alt": en_label if arabic else ar_label,
+                "url": url,
+            })
+        return {"key": group_key, "name": ar_name if arabic else en_name, "tiles": tiles}
+    return None
