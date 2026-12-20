@@ -23,6 +23,11 @@
     <span class="cfx-brand__name">ChemFlow <span>ERP</span></span>
   </a>
 
+  <form class="cfx-search" method="get" action="{% url 'admin:index' %}" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+    <input type="search" id="cfx-q" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{% if LANGUAGE_CODE == 'ar' %}ابحث في النظام...{% else %}Search the system...{% endif %}" aria-label="{% translate 'Search' %}">
+  </form>
+
   <div class="cfx-top__end">
     <form class="admin-lang" method="post" action="{% url 'set_language' %}">
       {% csrf_token %}
