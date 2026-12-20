@@ -1,46 +1,57 @@
-{% extends "admin/base_site.html" %}
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
 {% block content %}
-<style>
-    .de-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-    .de-nav .title { font-size: 20px; font-weight: bold; }
-    .excel-table { border-collapse: collapse; width: 100%; font-size: 12px; text-align: center; background-color: #fff; }
-    .excel-table th { background-color: #f1f5f9; color: #334155; font-weight: 700; padding: 8px 4px; border: 1px solid #cbd5e1; white-space: nowrap; }
-    .excel-table td { border: 1px solid #cbd5e1; padding: 6px 8px; }
-</style>
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="/admin/">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'admin:factory_data' plant.pk %}">البيانات</a>
+      <span aria-hidden="true">›</span>
+      <span>{{ stage.name }}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{{ stage.name }}</h1>
+        <p class="cf-hero__sub">{{ plant.plant_name }} — قراءات مرحلة التفاعل</p>
+      </div>
+    </div>
+  </section>
 
-<div class="de-nav">
-    <div class="title">🗄️ Data - {{ plant.plant_name }} - 🧪 {{ stage.name }}</div>
-    <a class="button" href="{% url 'admin:factory_data' plant.pk %}">← Select Another Stage</a>
-    <a class="button" href="{{ dashboard_url }}">← Factory Dashboard</a>
-    {% include "warehousing/includes/lang_toggle.html" %}
-</div>
-
-{% if reading_summaries %}
-<table class="excel-table">
-    <thead>
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
         <tr>
-            <th>Stage</th>
-            <th>Sampling Date/Time</th>
-            <th>Shift</th>
-            <th>Results</th>
-            <th>Notes</th>
-            <th>Edit</th>
+          <th>المرحلة</th>
+          <th>تاريخ العينة</th>
+          <th>الوردية</th>
+          <th>النتائج</th>
+          <th>ملاحظات</th>
+          <th></th>
         </tr>
-    </thead>
-    <tbody>
+      </thead>
+      <tbody>
         {% for item in reading_summaries %}
         <tr>
-            <td>{{ item.reading.stage.name }}</td>
-            <td>{{ item.reading.sampled_at|date:"Y-m-d H:i" }}</td>
-            <td>{{ item.shift_letter|default:"—" }}</td>
-            <td>{{ item.results_text|default:"—" }}</td>
-            <td>{{ item.reading.notes|default:"—" }}</td>
-            <td><a class="button" href="{% url 'admin:factory_data_reaction_reading' item.reading.pk %}">Edit</a></td>
+          <td>{{ item.reading.stage.name }}</td>
+          <td>{{ item.reading.sampled_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ item.shift_letter|default:"—" }}</td>
+          <td>{{ item.results_text|default:"—" }}</td>
+          <td>{{ item.reading.notes|default:"—" }}</td>
+          <td><a class="cfx-linkbtn" href="{% url 'admin:factory_data_reaction_reading' item.reading.pk %}">فتح</a></td>
         </tr>
+        {% empty %}
+        <tr><td colspan="6" class="cfx-emptycell">لا توجد قراءات مسجلة لهذه المرحلة بعد.</td></tr>
         {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<p>No previous readings for this stage.</p>
-{% endif %}
+      </tbody>
+    </table>
+  </div>
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'admin:factory_data' plant.pk %}">اختيار مرحلة أخرى</a>
+    <a class="cfx-btn cfx-btn--primary" href="{{ dashboard_url }}">لوحة المصنع</a>
+  </div>
+</div>
 {% endblock %}

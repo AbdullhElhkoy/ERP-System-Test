@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
-from django.contrib import messages
+from django.contrib import admin, messages
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
@@ -146,6 +146,7 @@ def process_reading_grid(request):
     ]
 
     context = {
+        **admin.site.each_context(request),
         "plant": plant,
         "plants": plants,
         "kpi_readings_today": readings_today,

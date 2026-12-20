@@ -564,3 +564,23 @@ html,body{max-width:100%;overflow-x:hidden;}
 @media (min-width:761px){
   .cfx-hero__media{background-size:auto 100%;background-position:left center;}
 }
+/* stage pickers and small actions on the plant screens */
+.cfx-stage-pick{max-width:720px;}
+.cf-hint{margin:0 0 10px;font-size:13px;color:var(--muted);}
+.cfx-links{display:flex;flex-direction:column;gap:10px;margin-block-end:22px;}
+.cfx-links a{display:block;padding:12px 16px;background:#fff;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;}
+.cfx-links a:hover{border-color:#d8d3ca;box-shadow:0 4px 12px rgba(11,81,71,.07);}
+.cfx-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-block:6px 18px;}
+.cfx-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:13.5px;font-weight:650;text-decoration:none;cursor:pointer;max-width:100%;}
+.cfx-btn:hover{border-color:#d8d3ca;}
+.cfx-btn--primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.cfx-btn--primary:hover{background:#0c6a59;}
+.cfx-linkbtn{color:var(--accent-ink);font-weight:650;text-decoration:none;font-size:13px;white-space:nowrap;}
+.cfx-cell{width:110px;max-width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13.5px;text-align:end;}
+.cfx-prod{max-width:100%;overflow-x:auto;}
+@media (max-width:760px){
+  .cfx-cell{width:88px;}
+  .cfx-actions{gap:8px;}
+  .cfx-btn{padding:10px 14px;}
+}
+.cf-empty{margin:8px 0 0;font-size:13.5px;color:var(--muted);}
