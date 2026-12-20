@@ -149,6 +149,12 @@ class Notification(models.Model):
         return self.title
 
     @property
+    def stage_label(self):
+        from .stages import stage_label
+
+        return stage_label(self.stage_key) if self.stage_key else ""
+
+    @property
     def is_read(self):
         return bool(getattr(self, "mine_read_at", None))
 

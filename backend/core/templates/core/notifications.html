@@ -54,7 +54,7 @@
             {% if n.body %}<div class="cfx-muted" style="font-size:12px;">{{ n.body }}</div>{% endif %}
           </td>
           <td class="cfx-muted">
-            {% if n.stage_key %}{{ n.stage_key }}{% else %}—{% endif %}
+            {% if n.stage_key %}{{ n.stage_label }}{% else %}—{% endif %}
             {% if n.unassigned %}<div><span class="cfx-badge cfx-badge--rejected">{% t "المرحلة غير مسندة لأحد" %}</span></div>{% endif %}
           </td>
           <td class="cfx-muted">
