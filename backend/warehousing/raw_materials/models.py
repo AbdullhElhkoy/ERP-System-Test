@@ -344,3 +344,46 @@ class RawMaterialAnalysis(models.Model):
 
     def __str__(self):
         return f"{self.sample} - {self.test.test_name}"
+
+class WeighbridgeTicket(models.Model):
+    """قسيمة الميزان: كل شحنة داخلة أو خارجة تُوزن، والفرق هو الصافي."""
+
+    DIRECTION_IN = "in"
+    DIRECTION_OUT = "out"
+    DIRECTION_CHOICES = [
+        (DIRECTION_IN, "داخلة"),
+        (DIRECTION_OUT, "خارجة"),
+    ]
+
+    direction = models.CharField(max_length=10, choices=DIRECTION_CHOICES, default=DIRECTION_IN)
+    delivery = models.ForeignKey(
+        RawMaterialDelivery, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="weighbridge_tickets",
+    )
+    transaction = models.ForeignKey(
+        InventoryTransaction, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="weighbridge_tickets",
+    )
+    material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name="weighbridge_tickets")
+    vehicle_number = models.CharField(max_length=30, blank=True, default="")
+    loaded_weight = models.DecimalField(max_digits=10, decimal_places=3, verbose_name="الوزن محمّل")
+    empty_weight = models.DecimalField(max_digits=10, decimal_places=3, verbose_name="الوزن فارغ")
+    net_weight = models.DecimalField(max_digits=10, decimal_places=3, editable=False, default=0)
+    weighed_at = models.DateTimeField(verbose_name="وقت الوزن")
+    weighed_by = models.CharField(max_length=100, blank=True, default="", verbose_name="من قام بالوزن")
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "raw_material_weighbridge_tickets"
+        ordering = ["-weighed_at", "-pk"]
+        verbose_name = "قسيمة ميزان"
+        verbose_name_plural = "قسائم الميزان"
+
+    def __str__(self):
+        return f"{self.vehicle_number or self.material.material_name} — {self.net_weight} طن"
+
+    def save(self, *args, **kwargs):
+        self.net_weight = (self.loaded_weight or 0) - (self.empty_weight or 0)
+        super().save(*args, **kwargs)
+

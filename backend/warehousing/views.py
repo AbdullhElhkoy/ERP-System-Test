@@ -91,6 +91,7 @@ def stage_required(key):
 
 STAGE_PERMISSIONS = {
     "security": "raw_materials.add_rawmaterialdelivery",
+    "weighbridge": "raw_materials.add_weighbridgeticket",
     "lab": "raw_materials.add_rawmaterialsample",
     "qc": "raw_materials.change_rawmaterialdelivery",
     "storage": "raw_materials.receive_stock",
@@ -115,6 +116,9 @@ def raw_materials_hub(request):
     today = timezone.localdate()
     week_start = today - timezone.timedelta(days=6)
 
+    from warehousing.raw_materials.models import WeighbridgeTicket
+
+    weigh_tickets = WeighbridgeTicket.objects.all()
     deliveries = RawMaterialDelivery.objects.all()
     samples = RawMaterialSample.objects.all()
     pending_samples = samples.filter(analyses__isnull=True).count()
@@ -136,6 +140,20 @@ def raw_materials_hub(request):
             "links": [
                 ("تسجيل وصول شاحنة", reverse("warehousing:delivery_entry")),
                 ("بيانات الاستلام", reverse("warehousing:deliveries_data")),
+            ],
+        },
+        {
+            "key": "weighbridge",
+            "title": "الميزان",
+            "owner": "إدارة المخازن — الميزان",
+            "desc": "يوزن كل شحنة داخلة وخارجة ويسجّل قسيمة الميزان: الوزن محمّل وفارغ والصافي.",
+            "stats": [
+                ("قسائم اليوم", weigh_tickets.filter(weighed_at__date=today).count()),
+                ("داخلة (طن)", f"{(weigh_tickets.filter(direction='in').aggregate(t=Sum('net_weight'))['t'] or 0):,.3f}"),
+                ("خارجة (طن)", f"{(weigh_tickets.filter(direction='out').aggregate(t=Sum('net_weight'))['t'] or 0):,.3f}"),
+            ],
+            "links": [
+                ("شاشة الميزان", reverse("warehousing:weighbridge_data")),
             ],
         },
         {
@@ -166,6 +184,7 @@ def raw_materials_hub(request):
             ],
             "links": [
                 ("بيانات الاستلام والقرار", reverse("warehousing:deliveries_data")),
+                ("التحاليل الفيزيائية", "/admin/quality_control/productphysicaltest/data/"),
             ],
         },
         {
@@ -225,6 +244,59 @@ def raw_materials_hub(request):
         settings_url=reverse("warehousing:warehousing_settings"),
     )
     return render(request, "warehousing/raw_materials_hub.html", context)
+
+
+@stage_required("weighbridge")
+@staff_member_required
+def weighbridge_data(request):
+    """الميزان: تسجيل قسيمة وزن لكل شحنة داخلة أو خارجة، وورقة بيانات بكل القسائم."""
+    from warehousing.raw_materials.models import WeighbridgeTicket
+
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": "بيانات غير صحيحة"}, status=400)
+
+        material = Material.objects.filter(pk=payload.get("material_id")).first()
+        if not material:
+            return JsonResponse({"status": "error", "message": "لازم تختار الخامة"}, status=400)
+        try:
+            loaded = Decimal(str(payload.get("loaded_weight") or "0"))
+            empty = Decimal(str(payload.get("empty_weight") or "0"))
+        except Exception:
+            return JsonResponse({"status": "error", "message": "أرقام الوزن غير صحيحة"}, status=400)
+        if loaded <= 0 or loaded < empty:
+            return JsonResponse({"status": "error", "message": "الوزن المحمّل لازم يكون أكبر من الفارغ"}, status=400)
+
+        WeighbridgeTicket.objects.create(
+            direction=payload.get("direction") or WeighbridgeTicket.DIRECTION_IN,
+            material=material,
+            vehicle_number=(payload.get("vehicle_number") or "")[:30],
+            loaded_weight=loaded,
+            empty_weight=empty,
+            weighed_at=timezone.now(),
+            weighed_by=(payload.get("weighed_by") or str(request.user))[:100],
+            notes=payload.get("notes") or "",
+        )
+        return JsonResponse({"status": "ok"})
+
+    tickets = WeighbridgeTicket.objects.select_related("material").order_by("-weighed_at")[:300]
+    today = timezone.localdate()
+    in_tons = sum((t.net_weight for t in tickets if t.direction == WeighbridgeTicket.DIRECTION_IN), Decimal("0"))
+    out_tons = sum((t.net_weight for t in tickets if t.direction == WeighbridgeTicket.DIRECTION_OUT), Decimal("0"))
+    context = _admin_context(
+        request,
+        title="الميزان",
+        tickets=tickets,
+        ticket_count=len(tickets),
+        today_count=sum(1 for t in tickets if t.weighed_at and timezone.localtime(t.weighed_at).date() == today),
+        in_tons=in_tons,
+        out_tons=out_tons,
+        materials=Material.objects.filter(is_active=True).order_by("material_name"),
+        hub_url=reverse("warehousing:raw_materials_hub"),
+    )
+    return render(request, "warehousing/weighbridge_data.html", context)
 
 
 @stage_required("storage")

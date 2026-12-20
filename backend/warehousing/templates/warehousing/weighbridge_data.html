@@ -1,0 +1,132 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">الرئيسية</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">المواد الخام</a>
+      <span aria-hidden="true">›</span>
+      <span>الميزان</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">الميزان</h1>
+        <p class="cf-hero__sub">قسيمة وزن لكل شحنة داخلة أو خارجة — {{ ticket_count }} قسيمة</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis" aria-label="نظرة سريعة">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">قسائم اليوم</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ today_count }}</span><span class="cf-kpi__unit">من {{ ticket_count }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">وزن داخل</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ in_tons|num:3 }}</span><span class="cf-kpi__unit">طن</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">وزن خارج</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ out_tons|num:3 }}</span><span class="cf-kpi__unit">طن</span></div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <h3>تسجيل قسيمة وزن</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>الاتجاه</label>
+        <select id="f-direction"><option value="in">داخلة</option><option value="out">خارجة</option></select>
+      </div>
+      <div class="form-group">
+        <label>الخامة</label>
+        <select id="f-material">{% for m in materials %}<option value="{{ m.pk }}">{{ m.material_name }}</option>{% endfor %}</select>
+      </div>
+      <div class="form-group">
+        <label>رقم السيارة</label>
+        <input type="text" id="f-vehicle" maxlength="30" placeholder="TEST-1234">
+      </div>
+      <div class="form-group">
+        <label>الوزن محمّل (طن)</label>
+        <input type="number" step="any" id="f-loaded">
+      </div>
+      <div class="form-group">
+        <label>الوزن فارغ (طن)</label>
+        <input type="number" step="any" id="f-empty">
+      </div>
+      <div class="form-group">
+        <label>من قام بالوزن</label>
+        <input type="text" id="f-by" maxlength="100" placeholder="اختياري">
+      </div>
+    </div>
+    <div class="cfx-actions" style="justify-content:flex-start">
+      <button id="save-ticket" type="button" class="cfx-btn cfx-btn--primary">تسجيل القسيمة</button>
+    </div>
+    <div id="msg-area"></div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>الوقت</th>
+          <th>الاتجاه</th>
+          <th>الخامة</th>
+          <th>السيارة</th>
+          <th class="cfx-stock__num">محمّل</th>
+          <th class="cfx-stock__num">فارغ</th>
+          <th class="cfx-stock__num">الصافي</th>
+          <th>من قام بالوزن</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tickets %}
+        <tr>
+          <td>{{ t.weighed_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ t.get_direction_display }}</td>
+          <td>{{ t.material.material_name }}</td>
+          <td>{{ t.vehicle_number|default:"—" }}</td>
+          <td class="cfx-stock__num">{{ t.loaded_weight|num:3 }}</td>
+          <td class="cfx-stock__num">{{ t.empty_weight|num:3 }}</td>
+          <td class="cfx-stock__num">{{ t.net_weight|num:3 }}</td>
+          <td>{{ t.weighed_by|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="cfx-emptycell">لا توجد قسائم وزن مسجلة بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{{ hub_url }}">رجوع</a>
+  </div>
+</div>
+
+<script>
+document.getElementById("save-ticket").addEventListener("click", function() {
+  const payload = {
+    direction: document.getElementById("f-direction").value,
+    material_id: document.getElementById("f-material").value,
+    vehicle_number: document.getElementById("f-vehicle").value,
+    loaded_weight: document.getElementById("f-loaded").value,
+    empty_weight: document.getElementById("f-empty").value,
+    weighed_by: document.getElementById("f-by").value,
+  };
+  fetch(window.location.pathname, {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value},
+    body: JSON.stringify(payload),
+  }).then(r => r.json()).then(data => {
+    if (data.status === "ok") window.location.reload();
+    else alert("خطأ: " + (data.message || "تعذر الحفظ"));
+  }).catch(() => alert("تعذر الاتصال"));
+});
+</script>
+{% endblock %}

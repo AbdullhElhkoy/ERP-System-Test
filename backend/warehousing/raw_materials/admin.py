@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from .models import (
+    WeighbridgeTicket,
     Material,
     Supplier,
     MaterialStorage,
@@ -202,3 +203,11 @@ class RawMaterialAnalysisAdmin(admin.ModelAdmin):
     ordering = (
         "test",
     )
+
+
+@admin.register(WeighbridgeTicket)
+class WeighbridgeTicketAdmin(admin.ModelAdmin):
+    list_display = ("weighed_at", "direction", "material", "vehicle_number", "loaded_weight", "empty_weight", "net_weight", "weighed_by")
+    list_filter = ("direction", "material")
+    search_fields = ("vehicle_number", "weighed_by")
+    readonly_fields = ("net_weight",)

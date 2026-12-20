@@ -4,6 +4,7 @@ from .views import (
     warehousing_hub,
     raw_materials_hub,
     raw_materials_stock,
+    weighbridge_data,
     suppliers_quality,
     warehousing_settings,
     coming_soon,
@@ -41,6 +42,7 @@ urlpatterns = [
 
     # ── Raw Materials ────────────────────────────────────────
     path("raw-materials/", raw_materials_hub, name="raw_materials_hub"),
+    path("raw-materials/weighbridge/", weighbridge_data, name="weighbridge_data"),
     path("raw-materials/stock/", raw_materials_stock, name="raw_materials_stock"),
     path("raw-materials/suppliers-quality/", suppliers_quality, name="suppliers_quality"),
     path("raw-materials/settings/", warehousing_settings, name="warehousing_settings"),
