@@ -1,27 +1,27 @@
 /* مستندات مطبوعة: رأس فيه شعار الشركة على أبيض، وتذييل بسطر المراجعة. */
 .cf-print-head{
   display:flex;align-items:center;justify-content:space-between;gap:18px;
-  background:#fff;border-block-end:1.5px solid var(--ink,#1b2422);
+  background:#fff;border-block-end:1.5px solid var(--ink,#0f172a);
   padding-block-end:8px;margin-block-end:16px;
 }
 .cf-print-head__brand{display:flex;align-items:center;gap:10px;min-inline-size:0;}
 .cf-print-head__logo{display:block;block-size:34px;inline-size:auto;max-inline-size:260px;object-fit:contain;}
-.cf-print-head__name{font-size:16px;font-weight:700;color:var(--ink,#1b2422);}
+.cf-print-head__name{font-size:16px;font-weight:700;color:var(--ink,#0f172a);}
 .cf-print-head__doc{text-align:end;}
-.cf-print-head__title{margin:0;font-size:15px;font-weight:700;color:var(--ink,#1b2422);}
-.cf-print-head__code{margin:2px 0 0;font-size:11px;color:#5b6663;letter-spacing:.02em;}
-.cf-print-head__meta{margin:2px 0 0;font-size:11px;color:#5b6663;}
+.cf-print-head__title{margin:0;font-size:15px;font-weight:700;color:var(--ink,#0f172a);}
+.cf-print-head__code{margin:2px 0 0;font-size:11px;color:#475569;letter-spacing:.02em;}
+.cf-print-head__meta{margin:2px 0 0;font-size:11px;color:#475569;}
 .cf-print-foot{
   display:flex;justify-content:space-between;gap:12px;
-  margin-block-start:18px;border-block-start:1px solid #cfd6d2;padding-block-start:5px;
-  font-size:10px;color:#5b6663;
+  margin-block-start:18px;border-block-start:1px solid #cbd5e1;padding-block-start:5px;
+  font-size:10px;color:#475569;
 }
-.cf-print-doc{background:#fff;border:1px solid var(--line,#eae7e1);border-radius:10px;padding:22px;}
+.cf-print-doc{background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:22px;}
 .cf-print-table{inline-size:100%;border-collapse:collapse;font-size:12.5px;}
-.cf-print-table th,.cf-print-table td{border:1px solid #d8ded9;padding:6px 9px;text-align:start;vertical-align:top;}
-.cf-print-table th{background:#f3f6f4;font-weight:600;color:#3d4744;inline-size:26%;}
+.cf-print-table th,.cf-print-table td{border:1px solid #dbe2ea;padding:6px 9px;text-align:start;vertical-align:top;}
+.cf-print-table th{background:#f4f6fa;font-weight:600;color:#1e293b;inline-size:26%;}
 .cf-print-signs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-block-start:26px;}
-.cf-print-sign{border-block-start:1px solid #7d8783;padding-block-start:6px;font-size:11.5px;color:#3d4744;min-block-size:46px;}
+.cf-print-sign{border-block-start:1px solid #475569;padding-block-start:6px;font-size:11.5px;color:#1e293b;min-block-size:46px;}
 @media print{
   @page{size:A4;margin:14mm 12mm 20mm;}
   html,body{background:#fff !important;}
@@ -30,7 +30,7 @@
   .cf-print-doc{border:0;border-radius:0;padding:0;}
   .cf-print-head{break-inside:avoid;}
   .cf-print-foot{position:fixed;inset-block-end:0;inset-inline:0;margin:0;}
-  .cf-print-table th{background:#f3f6f4 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .cf-print-table th{background:#f4f6fa !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   .cf-print-signs{break-inside:avoid;}
   a[href]::after{content:"";}
 }

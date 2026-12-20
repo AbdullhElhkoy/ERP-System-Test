@@ -3,12 +3,12 @@
 <style>
     .it-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
     .it-stat-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; text-align: center; }
-    .it-stat-card .number { font-size: 30px; font-weight: 700; color: #7c3aed; }
-    .it-stat-card .label { font-size: 12px; color: #64748b; margin-top: 4px; }
+    .it-stat-card .number { font-size: 30px; font-weight: 700; color: #1e448d; }
+    .it-stat-card .label { font-size: 12px; color: #475569; margin-top: 4px; }
     .it-section { margin-bottom: 24px; }
     .it-section h3 { font-size: 16px; margin-bottom: 12px; color: #1e293b; }
     .it-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    .it-table th { background: #f1f5f9; padding: 8px 12px; text-align: left; border: 1px solid #e2e8f0; }
+    .it-table th { background: #f4f6fa; padding: 8px 12px; text-align: left; border: 1px solid #e2e8f0; }
     .it-table td { padding: 8px 12px; border: 1px solid #e2e8f0; }
 </style>
 
@@ -38,15 +38,15 @@
         <div class="label">Total Assets</div>
     </div>
     <div class="it-stat-card">
-        <div class="number" style="color:#166534;">{{ assigned_assets }}</div>
+        <div class="number" style="color:#5c7a24;">{{ assigned_assets }}</div>
         <div class="label">Assigned</div>
     </div>
     <div class="it-stat-card">
-        <div class="number" style="color:#1e40af;">{{ available_assets }}</div>
+        <div class="number" style="color:#1e448d;">{{ available_assets }}</div>
         <div class="label">Available</div>
     </div>
     <div class="it-stat-card">
-        <div class="number" style="color:#854d0e;">{{ in_maintenance }}</div>
+        <div class="number" style="color:#b45309;">{{ in_maintenance }}</div>
         <div class="label">In Maintenance</div>
     </div>
     <div class="it-stat-card">
@@ -54,15 +54,15 @@
         <div class="label">Total Accounts</div>
     </div>
     <div class="it-stat-card">
-        <div class="number" style="color:#166534;">{{ active_accounts }}</div>
+        <div class="number" style="color:#5c7a24;">{{ active_accounts }}</div>
         <div class="label">Active Accounts</div>
     </div>
     <div class="it-stat-card">
-        <div class="number" style="color:#991b1b;">{{ disabled_accounts }}</div>
+        <div class="number" style="color:#b91c1c;">{{ disabled_accounts }}</div>
         <div class="label">Disabled Accounts</div>
     </div>
     <div class="it-stat-card">
-        <div class="number" style="color:#854d0e;">{{ pending_accounts }}</div>
+        <div class="number" style="color:#b45309;">{{ pending_accounts }}</div>
         <div class="label">Pending Setup</div>
     </div>
 </div>

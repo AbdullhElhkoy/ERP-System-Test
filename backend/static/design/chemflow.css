@@ -1,6 +1,7 @@
 /* ==========================================================================
    ChemFlow ERP — design system
-   Warm canvas, white surfaces, one teal accent, status colour only for status.
+   Evergrow palette: navy for structure and interaction, green for primary action,
+   status colour only for status.
    Logical properties throughout, so one stylesheet serves LTR and RTL.
    ========================================================================== */
 
@@ -14,31 +15,48 @@
 @font-face{font-family:'Plex Arabic Latin';src:url('../fonts/plex-latin-600.woff2') format('woff2');font-weight:600;font-display:swap;}
 
 :root{
+  /* Evergrow brand palette — sampled from the official logo */
+  --navy-900:#1e448d;   /* header, sidebar, headings */
+  --navy-800:#16336b;   /* hover, borders */
+  --navy-600:#2f5aa8;   /* links */
+  --navy-100:#e8eef8;   /* soft backgrounds */
+  --green-500:#91bf40;  /* primary action, success, completed */
+  --green-700:#6e9a2e;  /* hover */
+  --green-800:#5c7a24;  /* green text on white */
+  --green-50:#f1f8e4;   /* soft green backgrounds */
+
   /* surfaces */
-  --canvas:#f6f4f0;
+  --canvas:#f8fafc;
   --surface:#ffffff;
-  --surface-2:#fbfaf8;
-  --surface-3:#f2f0ec;
-  --line:#eae7e1;
-  --line-strong:#dedad2;
+  --surface-2:#f4f6fa;
+  --surface-3:#eef2f7;
+  --line:#e2e8f0;
+  --line-strong:#cbd5e1;
 
   /* ink */
-  --ink:#1b2422;
-  --ink-2:#41504b;
-  --muted:#6b7772;
-  --muted-2:#8c958f;
+  --ink:#0f172a;
+  --ink-2:#1e293b;
+  --muted:#475569;
+  --muted-2:#475569;
 
-  /* one accent */
-  --accent:#0e7a66;
-  --accent-ink:#0a5f50;
-  --accent-soft:#2a8d7b;
-  --accent-tint:#e6f2ef;
-  --accent-tint-2:#d5e2dc;
+  /* navy is the interaction colour: links, focus, active navigation */
+  --accent:#1e448d;
+  --accent-ink:#16336b;
+  --accent-soft:#2f5aa8;
+  --accent-tint:#e8eef8;
+  --accent-tint-2:#d7e2f3;
+
+  /* green is the primary action colour: green fill, navy text, never green text on white */
+  --primary:#91bf40;
+  --primary-hover:#6e9a2e;
+  --primary-ink:#0f172a;
+  --primary-tint:#f1f8e4;
+  --primary-line:#6e9a2e;
 
   /* status — status only, never decoration */
-  --ok:#1e7d4f;      --ok-tint:#e6f4ee;
-  --warn:#9a6414;    --warn-tint:#fbf1df;
-  --bad:#b23a2e;     --bad-tint:#fbeae8;
+  --ok:#5c7a24;      --ok-tint:#f1f8e4;
+  --warn:#b45309;    --warn-tint:#fef3c7;
+  --bad:#b91c1c;     --bad-tint:#fee2e2;
 
   /* radius scale */
   --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:24px; --r-pill:999px;
@@ -47,9 +65,9 @@
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-7:32px; --s-8:40px; --s-9:48px;
 
   /* elevation */
-  --sh-1:0 1px 2px rgba(27,36,34,.05), 0 1px 3px rgba(27,36,34,.04);
-  --sh-2:0 10px 30px -18px rgba(27,36,34,.28), 0 2px 8px rgba(27,36,34,.04);
-  --sh-3:0 30px 70px -30px rgba(27,36,34,.35), 0 4px 12px rgba(27,36,34,.05);
+  --sh-1:0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.04);
+  --sh-2:0 10px 30px -18px rgba(15,23,42,.28), 0 2px 8px rgba(15,23,42,.04);
+  --sh-3:0 30px 70px -30px rgba(15,23,42,.35), 0 4px 12px rgba(15,23,42,.05);
 
   --font-latin:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   --font-arabic:'Plex Arabic','Inter',system-ui,'Segoe UI',sans-serif;
@@ -103,10 +121,10 @@ img,svg{display:block;max-width:100%;}
 }
 .cf-btn:hover{text-decoration:none;}
 .cf-btn:active{transform:translateY(1px);}
-.cf-btn--primary{--btn-bg:var(--accent);--btn-fg:#fff;--btn-line:var(--accent);box-shadow:0 6px 16px -10px rgba(14,122,102,.9);}
-.cf-btn--primary:hover{--btn-bg:var(--accent-ink);--btn-line:var(--accent-ink);color:#fff;}
+.cf-btn--primary{--btn-bg:var(--primary);--btn-fg:var(--primary-ink);--btn-line:var(--primary-line);box-shadow:0 6px 16px -10px rgba(30,68,141,.55);}
+.cf-btn--primary:hover{--btn-bg:var(--primary-hover);--btn-line:var(--primary-hover);color:var(--primary-ink);}
 .cf-btn--secondary{--btn-bg:var(--surface);--btn-fg:var(--ink);--btn-line:var(--line-strong);}
-.cf-btn--secondary:hover{--btn-bg:var(--surface-2);--btn-line:#cfcac1;}
+.cf-btn--secondary:hover{--btn-bg:var(--surface-2);--btn-line:#d5dde7;}
 .cf-btn--ghost{--btn-bg:transparent;--btn-fg:var(--ink-2);--btn-line:transparent;}
 .cf-btn--ghost:hover{--btn-bg:var(--surface-3);}
 .cf-btn--block{inline-size:100%;}
@@ -173,7 +191,7 @@ img,svg{display:block;max-width:100%;}
 }
 .cf-brand{display:flex;align-items:center;gap:10px;padding:0 var(--s-2) var(--s-5);}
 .cf-brand__mark{
-  inline-size:34px;block-size:34px;border-radius:10px;background:var(--accent);color:#fff;
+  inline-size:34px;block-size:34px;border-radius:10px;background:var(--primary);color:var(--primary-ink);
   display:grid;place-items:center;flex:0 0 auto;
 }
 .cf-brand__name{font-size:15.5px;font-weight:600;letter-spacing:-.01em;line-height:1.15;}
@@ -217,8 +235,8 @@ img,svg{display:block;max-width:100%;}
   font-size:13.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;
 }
 .cf-seg__item:hover{background:var(--surface-3);text-decoration:none;color:var(--ink);}
-.cf-seg__item[aria-current="true"]{background:var(--accent);color:#fff;}
-.cf-seg__item[aria-current="true"]:hover{background:var(--accent);color:#fff;}
+.cf-seg__item[aria-current="true"]{background:var(--navy-900);color:#fff;}
+.cf-seg__item[aria-current="true"]:hover{background:var(--navy-800);color:#fff;}
 
 /* language switch */
 .cf-lang{display:inline-flex;align-items:center;gap:2px;padding:3px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-pill);}
@@ -248,7 +266,7 @@ img,svg{display:block;max-width:100%;}
   padding:0;border-block-end:1px solid var(--line);vertical-align:middle;background:var(--surface);
 }
 .cf-table tr:last-child td{border-block-end:0;}
-.cf-table tbody tr:hover td{background:#fdfcfb;}
+.cf-table tbody tr:hover td{background:#ffffff;}
 .cf-cell{padding:10px 10px;}
 .cf-table input[type="text"],.cf-table input[type="number"],.cf-table input[type="date"],.cf-table input[type="time"],.cf-table select{
   inline-size:100%;block-size:40px;border:1px solid transparent;background:transparent;border-radius:var(--r-sm);

@@ -4,15 +4,15 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
     .analytics-nav { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
-    .analytics-nav a { padding: 10px 18px; background: #1e40af; color: #fff; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600; }
-    .analytics-nav a:hover { background: #1e3a8a; }
+    .analytics-nav a { padding: 10px 18px; background: #1e448d; color: #fff; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600; }
+    .analytics-nav a:hover { background: #16336b; }
     .analytics-nav a.active { background: #0f172a; }
     .chart-container { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 24px; }
     .chart-container h3 { margin: 0 0 16px 0; font-size: 15px; color: #1e293b; }
     .filter-bar { margin-bottom: 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
     .data-table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 12px; }
-    .data-table th { background: #f1f5f9; padding: 8px 12px; text-align: left; border: 1px solid #e2e8f0; }
+    .data-table th { background: #f4f6fa; padding: 8px 12px; text-align: left; border: 1px solid #e2e8f0; }
     .data-table td { padding: 8px 12px; border: 1px solid #e2e8f0; }
 </style>
 
@@ -76,7 +76,7 @@
         {% for label in ton_data.labels %}
         <tr><td>{{ label }}</td><td>{{ ton_data.series.0.data|default_if_none:"0" }}</td></tr>
         {% empty %}
-        <tr><td colspan="2" style="text-align:center; color:#94a3b8;">No data for selected period</td></tr>
+        <tr><td colspan="2" style="text-align:center; color:#64748b;">No data for selected period</td></tr>
         {% endfor %}
     </table>
 </div>
@@ -125,7 +125,7 @@
             labels: {{ grade_data.labels|safe|default:"[]" }},
             datasets: [{
                 data: {{ grade_data.series.0.data|safe|default:"[]" }},
-                backgroundColor: ['#1e40af','#166534','#854d0e','#991b1b','#7c3aed','#0891b2'],
+                backgroundColor: ['#1e448d','#5c7a24','#b45309','#b91c1c','#1e448d','#2f5aa8'],
             }]
         },
         options: { responsive: true }
