@@ -531,3 +531,36 @@ html,body{margin:0;padding:0;}
 .cfx-side .cfx-group__head:hover,.cfx-side .cfx-subgroup__head:hover{color:#fff !important;}
 .cfx-side .cfx-subgroup__head{padding-inline-start:18px;}
 .cfx-side .cfx-subgroup__body .cfx-link--sub{padding-inline-start:26px;}
+/* ---------------------------------------------------- flexible widths (all pages)
+   Nothing may exceed the viewport: the page clips stray overflow, the hero
+   illustration scales with the band instead of being cropped, and the card
+   grids reflow from four columns down to one. */
+html,body{max-width:100%;overflow-x:hidden;}
+.cfx-page{max-width:100%;overflow-x:clip;}
+.cfx-hero{max-width:100%;}
+.cfx-hero__media{background-size:cover;background-position:center;}
+.cfx-mods{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));}
+@media (max-width:1100px){.cfx-mods{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));}}
+@media (max-width:760px){
+  .cfx-mods{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;}
+  .cfx-hero{min-block-size:0;aspect-ratio:16/9;}
+  .cfx-hero__media{background-size:cover;background-position:center;}
+  body{font-size:15px;}
+  .cfx-mod__name{font-size:15px;}
+  .cfx-mod__desc{font-size:12.8px;}
+  .cfx-hero__title{font-size:25px;}
+}
+@media (max-width:420px){
+  .cfx-mods{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));}
+  .cfx-hero__title{font-size:23px;}
+}
+/* "all tools" toggle on the home page */
+.cfx-more{display:flex;align-items:center;justify-content:center;gap:8px;margin:20px auto 0;padding:11px 20px;background:#fff;border:1px solid var(--line);border-radius:999px;font:inherit;font-size:13.5px;font-weight:650;color:var(--accent-ink);cursor:pointer;max-width:100%;}
+.cfx-more:hover{background:#f6f4f0;}
+.cfx-more svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease;}
+.cfx-more.is-open svg{transform:rotate(180deg);}
+.cfx-mods--more{margin-block-start:18px;}
+[hidden]{display:none !important;}
+@media (min-width:761px){
+  .cfx-hero__media{background-size:auto 100%;background-position:left center;}
+}

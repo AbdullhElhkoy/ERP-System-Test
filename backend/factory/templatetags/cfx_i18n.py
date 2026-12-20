@@ -125,7 +125,14 @@ def app_count(app_label):
 # ---- Home cards -------------------------------------------------------------
 # One entry per module, in the order the user asked for. "url" is the page that
 # module already opens today; a module with no page yet is marked soon=True.
+# The home page keeps these visible; everything else lives behind "كل الأدوات".
+HOME_PRIMARY = ("plants", "raw", "warehousing", "lab", "quality", "reports")
+
 HOME_CARDS = [
+    ("plants", "المصانع", "Plants", "المصانع ومصانع الإنتاج",
+     "Plants and factory floors", "admin_app:plants", "building", False),
+    ("raw", "المواد الخام", "Raw materials", "الاستلام والتحليل والصرف",
+     "Receipts, analysis and issue", "warehousing:raw_materials_hub", "box", False),
     ("factory", "المصنع", "Factory", "إدارة المصانع وخطط الإنتاج",
      "Plants, production lines and settings", "admin_app:factory", "factory", False),
     ("warehousing", "المخازن", "Warehouses", "إدارة المخازن والحركة",
@@ -181,6 +188,7 @@ def home_cards():
     for key, ar_name, en_name, ar_desc, en_desc, url, icon, soon in HOME_CARDS:
         cards.append({
             "key": key,
+            "primary": key in HOME_PRIMARY,
             "name": ar_name if arabic else en_name,
             "alt": en_name if arabic else ar_name,
             "desc": ar_desc if arabic else en_desc,
