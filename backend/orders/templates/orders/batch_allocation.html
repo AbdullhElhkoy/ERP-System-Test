@@ -48,7 +48,7 @@
         <select id="f-order" style="min-width: 300px;">
           <option value="">{% t "— اختر طلبية —" %}</option>
           {% for order in orders %}
-          <option value="{{ order.id }}" data-remaining="{{ order.remaining }}">{{ order.number }} | {{ order.customer }} | {% t "باقي" %} {{ order.remaining|num:3 }} {% t "طن" %}</option>
+          <option value="{{ order.id }}">{{ order.number }} | {{ order.customer }} | {% t "باقي" %} {{ order.remaining|num:3 }} {% t "طن" %}</option>
           {% endfor %}
         </select>
       </div>
@@ -57,7 +57,7 @@
         <select id="f-batch" style="min-width: 280px;">
           <option value="">{% t "— اختر باتشًا —" %}</option>
           {% for batch in batches %}
-          <option value="{{ batch.id }}" data-available="{{ batch.available }}">{{ batch.code }} | {{ batch.plant }} | {{ batch.product }} | {% t "متاح" %} {{ batch.available|num:3 }} {% t "طن" %}</option>
+          <option value="{{ batch.id }}">{{ batch.code }} | {{ batch.plant }} | {{ batch.product }} | {% t "متاح" %} {{ batch.available|num:3 }} {% t "طن" %}</option>
           {% endfor %}
         </select>
       </div>

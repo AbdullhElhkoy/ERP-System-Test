@@ -48,7 +48,7 @@
         <select id="f-lot" style="min-width: 280px;">
           <option value="">{% t "— اختر لوطًا معبّأ —" %}</option>
           {% for lot in lots %}
-          <option value="{{ lot.id }}" data-tons="{{ lot.tons }}">{{ lot.plant }} | {{ lot.material }} | {{ lot.tons|num:3 }} {% t "طن" %}</option>
+          <option value="{{ lot.id }}" data-tons="{{ lot.tons|num:3 }}">{{ lot.plant }} | {{ lot.material }} | {{ lot.tons|num:3 }} {% t "طن" %}</option>
           {% endfor %}
         </select>
       </div>

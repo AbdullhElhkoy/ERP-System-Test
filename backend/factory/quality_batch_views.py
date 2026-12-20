@@ -13,7 +13,9 @@ from django.utils.translation import get_language
 
 from finished_products.models import Product
 
-from .models import Grade, PackingType, ProductionBatch, QualityBatch
+from .models import (
+    Grade, PackingType, ProductionBatch, QualityBatch, Ton, TonGradeAssignment,
+)
 
 
 def _t(ar, en=None):
@@ -122,6 +124,18 @@ def _approve(request, payload):
     product = Product.objects.filter(pk=payload.get("product_id")).first()
     grade = Grade.objects.filter(pk=payload.get("grade_id")).first()
     packing = PackingType.objects.filter(pk=payload.get("packing_type_id")).first()
+
+    # الباتش بيورث درجة اللوط وتعبئته لو المستخدم ما اختارش — البيانات موجودة في اللوط نفسه
+    if packing is None:
+        record = lot.packing_records.select_related("packing_type").order_by("-packed_at").first()
+        packing = record.packing_type if record and record.packing_type_id else None
+    if grade is None:
+        ton = Ton.objects.filter(plant=lot.plant, output_reading__batch=lot).order_by("-created_at").first()
+        if ton:
+            assignment = (
+                TonGradeAssignment.objects.filter(ton=ton).select_related("primary_grade").first()
+            )
+            grade = assignment.primary_grade if assignment and assignment.primary_grade_id else None
 
     try:
         with transaction.atomic():
