@@ -1,0 +1,51 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "لوحات الإدارات" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "لوحات الإدارات" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "كل إدارة وحدها: اللي مستني دورها عندها الآن، وأقدم السجلات اللي واقفة" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cfx-depts">
+    {% for c in cards %}
+    <a class="cfx-dept" href="{{ c.url }}">
+      <span class="cfx-dept__head">
+        <span class="cfx-dept__icon">{% include "shell/appicon.html" with key=c.icon %}</span>
+        <span class="cfx-dept__name">{{ c.name }}</span>
+        {% if c.waiting %}
+        <span class="cfx-dept__badge">{{ c.waiting }}</span>
+        {% else %}
+        <span class="cfx-dept__badge cfx-dept__badge--zero">0</span>
+        {% endif %}
+      </span>
+      <span class="cfx-dept__desc">{{ c.desc }}</span>
+      <span class="cfx-dept__kpis">
+        {% for k in c.kpis %}
+        <span class="cfx-dept__kpi"><b>{{ k.value }}</b><i>{{ k.label }}</i></span>
+        {% endfor %}
+      </span>
+      <span class="cfx-dept__go">{% t "افتح اللوحة" %}</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn cfx-btn--primary" href="{% url 'analytics:cross_plant' %}">{% t "مقارنة المصانع" %}</a>
+    <a class="cfx-btn" href="{% url 'analytics:dashboard' %}">{% t "نظرة عامة" %}</a>
+  </div>
+</div>
+{% endblock %}

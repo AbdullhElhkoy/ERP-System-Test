@@ -1,0 +1,79 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'analytics:departments' %}">{% t "لوحات الإدارات" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{{ dept.name }}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{{ dept.name }}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{{ dept.desc }}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis">
+    {% for k in kpis %}
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{{ k.label }}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ k.value }}</span></div>
+      {% if k.hint %}<p class="cf-kpi__hint">{{ k.hint }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {% for q in queues %}
+  <section class="cfx-queue">
+    <div class="cfx-queue__head">
+      <h2 class="cfx-queue__title">{{ q.title }}</h2>
+      {% if q.count %}<span class="cfx-queue__count">{{ q.count }}</span>{% endif %}
+      {% if q.hint %}<p class="cfx-queue__hint">{{ q.hint }}</p>{% endif %}
+    </div>
+    <div class="cfx-stock">
+      <table class="cfx-stock__table">
+        <thead>
+          <tr>
+            <th>{% t "السجل" %}</th>
+            <th>{% t "التفاصيل" %}</th>
+            <th>{% t "الحالة" %}</th>
+            <th>{% t "مستني من" %}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in q.rows %}
+          <tr>
+            <td>{{ r.text }}</td>
+            <td class="cfx-muted">{{ r.meta }}</td>
+            <td>{{ r.tag }}</td>
+            <td class="cfx-stock__num">{{ r.age }}</td>
+            <td class="cfx-stock__num"><a class="cfx-link" href="{{ r.url }}">{% t "افتح" %}</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="cfx-emptycell">{{ q.empty }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+
+  <div class="cfx-actions">
+    {% for d in others %}
+    <a class="cfx-btn" href="{% url 'analytics:department' d.code %}">{{ d.name }}</a>
+    {% endfor %}
+    <a class="cfx-btn" href="{% url 'analytics:cross_plant' %}">{% t "مقارنة المصانع" %}</a>
+    <a class="cfx-btn" href="{% url 'analytics:departments' %}">{% t "كل الإدارات" %}</a>
+  </div>
+</div>
+{% endblock %}

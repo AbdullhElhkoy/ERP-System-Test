@@ -1,0 +1,131 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'analytics:departments' %}">{% t "لوحات الإدارات" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "مقارنة المصانع" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "مقارنة المصانع" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "آخر" %} {{ days }} {% t "يوم: نفس الأرقام لكل مصنع — الوارد، الإنتاج، الجودة، والشحن" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis cf-kpis--4">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "أطنان مستلمة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.tons_received|num:3 }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "أطنان معبأة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.packed_tons|num:3 }}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "مطابق" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.conform_pct|num:1 }}%</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "أطنان مشحونة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ totals.shipped_tons|num:3 }}</span></div>
+    </div>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "المصنع" %}</th>
+          <th>{% t "لوطات" %}</th>
+          <th>{% t "أطنان مستلمة" %}</th>
+          <th>{% t "أطنان معبأة" %}</th>
+          <th>{% t "عبوات" %}</th>
+          <th>{% t "عينات" %}</th>
+          <th>{% t "قرارات" %}</th>
+          <th>{% t "مطابق" %}</th>
+          <th>{% t "مرفوض" %}</th>
+          <th>{% t "شحنات" %}</th>
+          <th>{% t "أطنان مشحونة" %}</th>
+          <th>{% t "خارج السماحية" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.plant }}</td>
+          <td class="cfx-stock__num">{{ r.lots }}</td>
+          <td class="cfx-stock__num">{{ r.tons_received|num:3 }}</td>
+          <td class="cfx-stock__num">{{ r.packed_tons|num:3 }}</td>
+          <td class="cfx-stock__num">{{ r.bags }}</td>
+          <td class="cfx-stock__num">{{ r.samples }}</td>
+          <td class="cfx-stock__num">{{ r.decided }}</td>
+          <td class="cfx-stock__num">{% if r.conform_pct is None %}—{% else %}{{ r.conform_pct|num:1 }}%{% endif %}</td>
+          <td class="cfx-stock__num">{{ r.rejected }}</td>
+          <td class="cfx-stock__num">{{ r.shipments }}</td>
+          <td class="cfx-stock__num">{{ r.shipped_tons|num:3 }}</td>
+          <td class="cfx-stock__num">{{ r.breaches }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="12" class="cfx-emptycell">{% t "لا توجد مصانع." %}</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>{% t "الإجمالي" %}</td>
+          <td class="cfx-stock__num">{{ totals.lots }}</td>
+          <td class="cfx-stock__num">{{ totals.tons_received|num:3 }}</td>
+          <td class="cfx-stock__num">{{ totals.packed_tons|num:3 }}</td>
+          <td class="cfx-stock__num">{{ totals.bags }}</td>
+          <td class="cfx-stock__num">{{ totals.samples }}</td>
+          <td class="cfx-stock__num">{{ totals.decided }}</td>
+          <td class="cfx-stock__num">{% if totals.conform_pct is None %}—{% else %}{{ totals.conform_pct|num:1 }}%{% endif %}</td>
+          <td class="cfx-stock__num">{{ totals.rejected }}</td>
+          <td class="cfx-stock__num">{{ totals.shipments }}</td>
+          <td class="cfx-stock__num">{{ totals.shipped_tons|num:3 }}</td>
+          <td class="cfx-stock__num">{{ totals.breaches }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "المصنع" %}</th>
+          <th>{% t "أطنان مشحونة" %}</th>
+          <th class="cfx-compare__cell">{% t "النسبة من أكبر مصنع" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.plant }}</td>
+          <td class="cfx-stock__num">{{ r.shipped_tons|num:3 }}</td>
+          <td>
+            <span class="cfx-bar"><span class="cfx-bar__fill" style="width: {{ r.share|num:1 }}%"></span></span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'analytics:departments' %}">{% t "لوحات الإدارات" %}</a>
+    <a class="cfx-btn" href="{% url 'orders:shipping_report' %}">{% t "تقارير التحميل والعملاء" %}</a>
+    <a class="cfx-btn" href="{% url 'quality_control:quality_report' %}">{% t "تقارير الجودة" %}</a>
+    <a class="cfx-btn" href="{% url 'factory:production_report' %}">{% t "تقارير الإنتاج" %}</a>
+  </div>
+</div>
+{% endblock %}

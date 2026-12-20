@@ -164,8 +164,8 @@ HOME_CARDS = [
      "Samples, required tests and results", "admin_app:lab", "flask", False),
     ("quality", "مراقبة الجودة", "Quality Control", "متابعة الجودة والاختبارات",
      "Conformity rules and quality decisions", "admin_app:quality_control", "shield", False),
-    ("reports", "التقارير", "Reports", "تقارير شاملة وذكية",
-     "Plant and warehouse reports", None, "chart", True),
+    ("reports", "التقارير", "Reports", "لوحة لكل إدارة ومقارنة بين المصانع",
+     "A dashboard per department and the plant comparison", "analytics:departments", "chart", False),
     ("analytics", "التحليلات", "Analytics", "تحليل البيانات والإحصائيات",
      "Production, stock and quality analytics", "analytics:dashboard", "pie", False),
     ("settings", "الإعدادات", "Settings", "إعدادات النظام والتخصيص",
@@ -336,6 +336,35 @@ PROD_EN = {
 "المخزن": "Store"
 }
 
+# لوحات الإدارات ومقارنة المصانع
+PROD_EN.update({
+    "لوحات الإدارات": "Department dashboards",
+    "كل إدارة وحدها: اللي مستني دورها عندها الآن، وأقدم السجلات اللي واقفة": "Each department on its own: what is waiting on it now, and the oldest records still standing",
+    "افتح اللوحة": "Open the dashboard",
+    "مقارنة المصانع": "Plant comparison",
+    "نظرة عامة": "Overview",
+    "السجل": "Record",
+    "التفاصيل": "Details",
+    "الحالة": "State",
+    "مستني من": "Waiting since",
+    "افتح": "Open",
+    "كل الإدارات": "All departments",
+    "أطنان مستلمة": "Tons received",
+    "أطنان معبأة": "Tons packed",
+    "مطابق": "Conform",
+    "أطنان مشحونة": "Tons shipped",
+    "لوطات": "Lots",
+    "عبوات": "Bags",
+    "عينات": "Samples",
+    "قرارات": "Decisions",
+    "مرفوض": "Rejected",
+    "شحنات": "Shipments",
+    "خارج السماحية": "Out of tolerance",
+    "النسبة من أكبر مصنع": "Share of the largest plant",
+    "لا توجد مصانع.": "No plants.",
+    "آخر ٣٠ يوم: نفس الأرقام لكل مصنع — الوارد، الإنتاج، الجودة، والشحن": "Last 30 days: the same numbers for every plant — received, produced, quality and shipping",
+})
+
 
 @register.simple_tag(name="t")
 def t(value):
@@ -409,6 +438,8 @@ def rail_groups(available_apps, path):
         if key == "reports":
             extra = []
             for label, url_name in (
+                ("لوحات الإدارات", "analytics:departments"),
+                ("مقارنة المصانع", "analytics:cross_plant"),
                 ("نظرة عامة", "analytics:dashboard"),
                 ("تقارير الإنتاج", "analytics:production"),
                 ("تقارير المخزون", "analytics:stock"),
@@ -419,7 +450,9 @@ def rail_groups(available_apps, path):
                     from django.urls import reverse
                     extra.append({
                         "name": label if arabic else {
-                            "نظرة عامة": "Overview",
+                            "لوحات الإدارات": "Department dashboards",
+                        "مقارنة المصانع": "Plant comparison",
+                        "نظرة عامة": "Overview",
                             "تقارير الإنتاج": "Production reports",
                             "تقارير المخزون": "Stock reports",
                             "تقارير الجودة": "Quality reports",
