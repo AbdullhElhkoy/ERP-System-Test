@@ -401,3 +401,7 @@ is TEST-* data and goes at cleanup.
 
 - العينة `SMP-00002-001` اتخذ عليها قرار **Conform** من شاشة قرارات الجودة، والسبب «TEST - مطابق لمواصفة العميل»،
   والقرار مسجّل باسم abdoo. (جرّبت محليًا كمان رفض/حجز من غير سبب → مرفوض، وبسبب → بيتسجل.)
+
+## Loading screen test rows (2026-12-21)
+- Shipment id 3 created from TEST allocation (TEST-SO-1 / QB-25-00002) while testing the new loading panel — delete with the other TEST rows.
+- Shipment id 2 (TEST-TRK-PREP) was loaded through the panel: actual 2.010 t, seal SEAL-TEST-UI, status اتحمّلت — في انتظار القفل.
