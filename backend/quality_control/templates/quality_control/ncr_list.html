@@ -1,0 +1,159 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'admin:quality_control_qualitydecision_changelist' %}">{% t "مراقبة الجودة" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "تقارير عدم المطابقة" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "تقارير عدم المطابقة (NCR)" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "كل حالة عدم مطابقة بتتفتح على الباتش أو العينة، وبتتقفل بقرار وإجراء مكتوب" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cf-kpis">
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "تقارير مفتوحة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ open_count }}</span><span class="cf-kpi__unit">{% t "تقرير" %}</span></div>
+    </div>
+    <div class="cf-kpi">
+      <p class="cf-kpi__label">{% t "تقارير مقفولة" %}</p>
+      <div class="cf-kpi__row"><span class="cf-kpi__value">{{ closed_count }}</span><span class="cf-kpi__unit">{% t "تقرير" %}</span></div>
+    </div>
+  </div>
+
+  <div id="msg-area"></div>
+
+  <div class="form-card">
+    <h3>{% t "فتح تقرير عدم مطابقة" %}</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% t "الباتش" %}</label>
+        <select id="f-batch" style="min-width: 200px;">
+          <option value="">—</option>
+          {% for b in batches %}<option value="{{ b.id }}">{{ b.batch_code }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{% t "الكمية المتأثرة (طن)" %}</label>
+        <input type="number" step="any" id="f-qty" style="width:140px;">
+      </div>
+      <div class="form-group">
+        <label>{% t "التصرف المقترح" %}</label>
+        <select id="f-disposition" style="min-width: 170px;">
+          <option value="">—</option>
+          {% for value, label in dispositions %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>{% t "وصف الحالة" %}</label>
+        <input type="text" id="f-desc" style="width:100%;" placeholder="{% t 'مثال: رطوبة أعلى من الحد في عينة اللوط' %}">
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label>{% t "السبب الجذري" %}</label>
+        <input type="text" id="f-cause" style="width:100%;">
+      </div>
+    </div>
+    <div class="cfx-actions" style="justify-content:flex-start">
+      <button class="cfx-btn cfx-btn--primary" id="open-btn" type="button">{% t "افتح التقرير" %}</button>
+    </div>
+  </div>
+
+  <h2 class="cfx-secttitle">{% t "التقارير" %}</h2>
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "الرقم" %}</th>
+          <th>{% t "الباتش" %}</th>
+          <th class="cfx-stock__num">{% t "الكمية" %}</th>
+          <th>{% t "الوصف" %}</th>
+          <th>{% t "التصرف" %}</th>
+          <th>{% t "الحالة" %}</th>
+          <th>{% t "فتحه" %}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td><strong>{{ r.ncr_number }}</strong></td>
+          <td>{{ r.batch.batch_code|default:"—" }}</td>
+          <td class="cfx-stock__num">{% if r.quantity_tons %}{{ r.quantity_tons|num:3 }}{% else %}—{% endif %}</td>
+          <td>{{ r.description }}</td>
+          <td>{{ r.get_disposition_display|default:"—" }}</td>
+          <td>{% if r.status == "open" %}<span class="cfx-badge cfx-badge--rejected">{% t "مفتوح" %}</span>{% else %}<span class="cfx-badge cfx-badge--accepted">{% t "مقفول" %}</span>{% endif %}</td>
+          <td class="cfx-muted">{{ r.opened_at|date:"Y-m-d H:i" }}{% if r.opened_by %} · {{ r.opened_by }}{% endif %}</td>
+          <td>
+            {% if r.status == "open" %}
+            <button type="button" class="cfx-btn cfx-close" data-id="{{ r.id }}" style="padding:2px 10px;font-size:12px;">{% t "اقفل" %}</button>
+            {% else %}
+            <span class="cfx-muted">{{ r.closed_at|date:"Y-m-d" }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="cfx-emptycell">{% t "لا توجد تقارير بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+
+<script>
+function post(body) {
+    const csrf = document.querySelector("[name=csrfmiddlewaretoken]");
+    return fetch(window.location.href, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf ? csrf.value : ''},
+        body: JSON.stringify(body),
+    }).then(r => r.json());
+}
+
+document.getElementById('open-btn').addEventListener('click', function() {
+    const desc = document.getElementById('f-desc').value.trim();
+    if (!desc) { alert('{% t "اكتب وصف الحالة" %}'); return; }
+    post({
+        action: 'open',
+        batch_id: document.getElementById('f-batch').value || null,
+        quantity_tons: document.getElementById('f-qty').value || null,
+        disposition: document.getElementById('f-disposition').value,
+        description: desc,
+        root_cause: document.getElementById('f-cause').value,
+    }).then(data => {
+        if (data.status === 'ok') {
+            document.getElementById('msg-area').innerHTML = '<div class="cf-hint">تم فتح التقرير ' + data.ncr + '.</div>';
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            document.getElementById('msg-area').innerHTML = '<div class="cf-hint">' + data.message + '</div>';
+        }
+    });
+});
+
+document.querySelectorAll('.cfx-close').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        const action = prompt('{% t "الإجراء اللي اتاخد لإقفال التقرير؟" %}');
+        if (action === null) return;
+        post({action: 'close', ncr_id: this.dataset.id, action_taken: action}).then(data => {
+            if (data.status === 'ok') { location.reload(); }
+            else { document.getElementById('msg-area').innerHTML = '<div class="cf-hint">' + data.message + '</div>'; }
+        });
+    });
+});
+</script>
+{% endblock %}

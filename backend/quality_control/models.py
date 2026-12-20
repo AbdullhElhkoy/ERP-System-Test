@@ -146,3 +146,68 @@ class ProductPhysicalTest(models.Model):
         ):
             return self.VERDICT_OUT
         return self.VERDICT_IN
+
+
+class NonConformanceReport(models.Model):
+    """تقرير عدم مطابقة (NCR): حالة واحدة، مربوطة بالباتش أو الطلبية أو العينة."""
+
+    DISPOSITION_REWORK = "rework"
+    DISPOSITION_REJECT = "reject"
+    DISPOSITION_DEDUCTION = "accept_with_deduction"
+    DISPOSITION_RETURN = "return"
+    DISPOSITION_CHOICES = [
+        (DISPOSITION_REWORK, "إعادة تشغيل"),
+        (DISPOSITION_REJECT, "رفض"),
+        (DISPOSITION_DEDUCTION, "قبول بخصم"),
+        (DISPOSITION_RETURN, "إرجاع للمورد"),
+    ]
+
+    STATUS_OPEN = "open"
+    STATUS_CLOSED = "closed"
+    STATUS_CHOICES = [(STATUS_OPEN, "مفتوح"), (STATUS_CLOSED, "مقفول")]
+
+    ncr_number = models.CharField(max_length=30, unique=True, blank=True)
+    batch = models.ForeignKey(
+        "factory.QualityBatch", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="ncr_reports",
+    )
+    order = models.ForeignKey(
+        "orders.SalesOrder", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="ncr_reports",
+    )
+    sample = models.ForeignKey(
+        "lab.Sample", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="ncr_reports",
+    )
+    quantity_tons = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
+    description = models.TextField()
+    root_cause = models.TextField(blank=True)
+    action_taken = models.TextField(blank=True)
+    disposition = models.CharField(max_length=30, choices=DISPOSITION_CHOICES, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_OPEN)
+    opened_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="ncrs_opened",
+    )
+    opened_at = models.DateTimeField(auto_now_add=True)
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="ncrs_closed",
+    )
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "quality_non_conformance_reports"
+        ordering = ["-opened_at"]
+
+    def __str__(self):
+        return self.ncr_number or f"NCR-{self.pk}"
+
+    def save(self, *args, **kwargs):
+        if not self.ncr_number:
+            from django.utils import timezone
+
+            year = timezone.localdate().year
+            count = NonConformanceReport.objects.filter(opened_at__year=year).count() + 1
+            self.ncr_number = f"NCR-{year}-{count:03d}"
+        super().save(*args, **kwargs)

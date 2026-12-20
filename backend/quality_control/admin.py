@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.shortcuts import render
 from django.urls import path
 
-from .models import ProductPhysicalTest, QualityDecision
+from .models import NonConformanceReport, ProductPhysicalTest, QualityDecision
 
 
 @admin.register(QualityDecision)
@@ -91,3 +91,11 @@ class ProductPhysicalTestAdmin(admin.ModelAdmin):
             "total_out": sum(1 for row in rows if row.verdict == "out"),
         }
         return render(request, "quality_control/physical_analytics.html", context)
+
+
+@admin.register(NonConformanceReport)
+class NonConformanceReportAdmin(admin.ModelAdmin):
+    list_display = ("ncr_number", "batch", "quantity_tons", "disposition", "status", "opened_by", "opened_at")
+    list_filter = ("status", "disposition")
+    search_fields = ("ncr_number", "description")
+    readonly_fields = ("ncr_number", "opened_at")

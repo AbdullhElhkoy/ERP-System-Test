@@ -1,0 +1,93 @@
+"""تقارير عدم المطابقة (NCR): فتح التقرير، متابعته، وقفله."""
+
+import json
+from decimal import Decimal, InvalidOperation
+
+from django.contrib import admin
+from django.contrib.admin.views.decorators import staff_member_required
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.utils import timezone
+from django.utils.translation import get_language
+
+from factory.models import QualityBatch
+
+from .models import NonConformanceReport
+
+
+def _t(ar, en=None):
+    return ar if get_language() == "ar" else (en or ar)
+
+
+def _ctx(request, **extra):
+    ctx = {**admin.site.each_context(request)}
+    ctx.update(extra)
+    return ctx
+
+
+@staff_member_required
+def ncr_list(request):
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body or "{}")
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": _t("بيانات غير صحيحة", "Invalid data")}, status=400)
+
+        action = payload.get("action") or "open"
+
+        if action == "close":
+            ncr = NonConformanceReport.objects.filter(pk=payload.get("ncr_id")).first()
+            if not ncr:
+                return JsonResponse({"status": "error", "message": _t("التقرير غير موجود", "Report not found")}, status=404)
+            if ncr.status == NonConformanceReport.STATUS_CLOSED:
+                return JsonResponse({"status": "error", "message": _t("التقرير مقفول بالفعل", "Already closed")}, status=400)
+            ncr.status = NonConformanceReport.STATUS_CLOSED
+            ncr.closed_by = request.user
+            ncr.closed_at = timezone.now()
+            ncr.action_taken = (payload.get("action_taken") or ncr.action_taken or "").strip()
+            ncr.save(update_fields=["status", "closed_by", "closed_at", "action_taken"])
+            return JsonResponse({"status": "ok", "ncr": ncr.ncr_number})
+
+        description = (payload.get("description") or "").strip()
+        if not description:
+            return JsonResponse({"status": "error", "message": _t("اكتب وصف الحالة", "Describe the case")}, status=400)
+
+        batch = QualityBatch.objects.filter(pk=payload.get("batch_id")).first()
+        quantity = None
+        if payload.get("quantity_tons"):
+            try:
+                quantity = Decimal(str(payload.get("quantity_tons")))
+            except (InvalidOperation, TypeError):
+                return JsonResponse({"status": "error", "message": _t("الكمية غير صحيحة", "Invalid quantity")}, status=400)
+
+        ncr = NonConformanceReport.objects.create(
+            batch=batch,
+            quantity_tons=quantity,
+            description=description,
+            root_cause=(payload.get("root_cause") or "").strip(),
+            disposition=(payload.get("disposition") or "").strip(),
+            opened_by=request.user,
+        )
+        from core.notify import notify
+        from core.models import Notification
+
+        notify(
+            Notification.KIND_OUT_OF_LIMIT,
+            f"تقرير عدم مطابقة جديد {ncr.ncr_number}" + (f" على باتش {batch.batch_code}" if batch else ""),
+            body=description[:200],
+            url="/quality/ncr/",
+            obj=batch or ncr,
+        )
+        return JsonResponse({"status": "ok", "ncr": ncr.ncr_number})
+
+    reports = NonConformanceReport.objects.select_related("batch", "order", "opened_by", "closed_by")[:200]
+    context = _ctx(
+        request,
+        title=_t("تقارير عدم المطابقة", "Non-conformance reports"),
+        reports=reports,
+        batches=list(QualityBatch.objects.values("id", "batch_code")),
+        dispositions=NonConformanceReport.DISPOSITION_CHOICES,
+        open_count=sum(1 for r in reports if r.status == NonConformanceReport.STATUS_OPEN),
+        closed_count=sum(1 for r in reports if r.status == NonConformanceReport.STATUS_CLOSED),
+    )
+    return render(request, "quality_control/ncr_list.html", context)

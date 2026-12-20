@@ -164,3 +164,38 @@ def _approve(request, payload):
         obj=batch,
     )
     return JsonResponse({"status": "ok", "batch_code": batch.batch_code, "batch_id": batch.pk})
+
+
+@staff_member_required
+def quality_batch_coa(request, batch_id):
+    """شهادة تحليل (COA) للباتش: بياناته، والطلبيات اللي اتخصّص لها، ونتائج تحليل لوطه."""
+    from django.shortcuts import get_object_or_404, render
+
+    from lab.models import Sample
+
+    batch = get_object_or_404(
+        QualityBatch.objects.select_related("plant", "product", "grade", "packing_type", "production_batch"),
+        pk=batch_id,
+    )
+    sample = (
+        Sample.objects.filter(content_type__model="productionbatch", object_id=batch.production_batch_id)
+        .select_related("quality_decision")
+        .order_by("-created_at")
+        .first()
+    )
+    results = sample.test_results.all().order_by("test_name") if sample else []
+    decision = getattr(sample, "quality_decision", None) if sample else None
+
+    context = _ctx(
+        request,
+        title=_t("شهادة تحليل", "Certificate of analysis"),
+        batch=batch,
+        sample=sample,
+        results=results,
+        decision=decision,
+        allocations=batch.order_allocations.select_related("order").all(),
+        print_title=_t("شهادة تحليل كيميائي", "Certificate of analysis"),
+        print_form_code="EV-QC-COA-01",
+        print_doc_no=batch.batch_code,
+    )
+    return render(request, "factory/coa.html", context)

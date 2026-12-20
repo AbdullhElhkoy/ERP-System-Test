@@ -1,0 +1,62 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="/static/design/print.css">{% endblock %}
+
+{% block content %}
+{% include "shell/pageaction.html" with light=1 %}
+<div class="cf-page">
+  <div class="cf-toolbar no-print" style="display:flex;align-items:center;gap:10px;margin-block-end:14px;">
+    <a class="cfx-btn" href="{% url 'factory:quality_batches' %}">→ رجوع لباتشات الجودة</a>
+    <button class="cfx-btn cfx-btn--primary" type="button" onclick="window.print()">طباعة</button>
+  </div>
+
+  <div class="cf-print-doc">
+    {% include "shell/print_header.html" %}
+
+    <table class="cf-print-table">
+      <tbody>
+        <tr><th>الباتش</th><td>{{ batch.batch_code }}</td><th>المصنع</th><td>{{ batch.plant.plant_name }}</td></tr>
+        <tr><th>المنتج</th><td>{{ batch.product.product_name|default:"—" }}</td><th>الدرجة</th><td>{{ batch.grade|default:"—" }}</td></tr>
+        <tr><th>التعبئة</th><td>{{ batch.packing_type.name|default:"—" }}</td><th>الكمية</th><td>{{ batch.quantity_tons|num:3 }} طن</td></tr>
+        <tr><th>اللوط</th><td>{{ batch.production_batch_id }}</td><th>حالة الباتش</th><td>{{ batch.get_status_display }}</td></tr>
+        <tr><th>اعتمده</th><td>{% if batch.approved_by %}{{ batch.approved_by.get_full_name|default:batch.approved_by.username }}{% else %}—{% endif %}</td><th>تاريخ الاعتماد</th><td>{{ batch.approved_at|date:"Y-m-d H:i"|default:"—" }}</td></tr>
+        <tr><th>العينة</th><td>{{ sample.sample_code|default:"—" }}</td><th>قرار الجودة</th><td>{% if decision %}{{ decision.get_final_decision_display }}{% else %}—{% endif %}</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="font-size:13px;margin-block:14px 6px;">نتائج التحليل</h3>
+    <table class="cf-print-table">
+      <thead><tr><th>الاختبار</th><th>النتيجة</th></tr></thead>
+      <tbody>
+        {% for r in results %}
+        <tr><td>{{ r.test_name }}</td><td>{{ r.result|num:3 }}</td></tr>
+        {% empty %}
+        <tr><td colspan="2">لا توجد نتائج تحليل مسجلة على عينة هذا اللوط.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h3 style="font-size:13px;margin-block:14px 6px;">الطلبيات المخصّصة</h3>
+    <table class="cf-print-table">
+      <thead><tr><th>الطلبية</th><th>العميل</th><th>الكمية</th></tr></thead>
+      <tbody>
+        {% for a in allocations %}
+        <tr><td>{{ a.order.order_number }}</td><td>{{ a.order.customer_name }}</td><td>{{ a.quantity|num:3 }} طن</td></tr>
+        {% empty %}
+        <tr><td colspan="3">لم يُخصَّص هذا الباتش لطلبية بعد.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="cf-print-signs">
+      <div class="cf-print-sign">مراقبة الجودة</div>
+      <div class="cf-print-sign">مدير المعمل</div>
+      <div class="cf-print-sign">المبيعات</div>
+    </div>
+
+    {% include "shell/print_footer.html" %}
+  </div>
+</div>
+{% endblock %}
