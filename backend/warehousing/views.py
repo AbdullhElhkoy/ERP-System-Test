@@ -151,6 +151,7 @@ def raw_materials_hub(request):
             "links": [
                 ("سحب عينة وتحليل", reverse("warehousing:analysis1_entry")),
                 ("التحليل الكيميائي", reverse("warehousing:chemical_analysis")),
+                ("تحليل ثاني", reverse("warehousing:analysis2_entry")),
             ],
         },
         {
@@ -164,8 +165,7 @@ def raw_materials_hub(request):
                 ("مقبولة بخصم", deliveries.filter(decision=RawMaterialDelivery.DECISION_ACCEPTED_WITH_DEDUCTION).count()),
             ],
             "links": [
-                ("قرار الاستلام", reverse("warehousing:analysis2_entry")),
-                ("بيانات الاستلام", reverse("warehousing:deliveries_data")),
+                ("بيانات الاستلام والقرار", reverse("warehousing:deliveries_data")),
             ],
         },
         {

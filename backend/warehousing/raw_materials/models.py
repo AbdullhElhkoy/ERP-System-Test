@@ -135,7 +135,10 @@ class RawMaterialDelivery(models.Model):
     vehicle_number       = models.CharField(max_length=30)
     weight_tons          = models.DecimalField(max_digits=8, decimal_places=3)
     arrived_at           = models.DateTimeField()
-    decision             = models.CharField(max_length=25, choices=DECISION_CHOICES)
+    decision             = models.CharField(
+        max_length=25, choices=DECISION_CHOICES, null=True, blank=True,
+        help_text="تُترك فارغة حتى يقرّر المعمل/مراقبة الجودة",
+    )
     status               = models.CharField(
         max_length=20, choices=STATUS_CHOICES, default=STATUS_ARRIVED,
         help_text="وصلت / اتعملها عينة / اتقرر — أين وصلت الشحنة في العملية",
@@ -149,34 +152,48 @@ class RawMaterialDelivery(models.Model):
         db_table = "raw_material_deliveries"
         ordering = ["-arrived_at"]
 
+    def post_receipt(self):
+        """Post the stock entry for this delivery, once, when it is accepted.
+
+        Called when the delivery is created already accepted, and again when
+        Quality Control accepts it later, so the warehouse stock never depends
+        on the order in which the gate and the lab do their work.
+        """
+        if self.decision not in (self.DECISION_ACCEPTED, self.DECISION_ACCEPTED_WITH_DEDUCTION):
+            return None
+        if not self.storage_id:
+            return None
+        if InventoryTransaction.objects.filter(reference_delivery=self).exists():
+            return None
+
+        effective_weight = self.weight_tons
+        if (
+            self.decision == self.DECISION_ACCEPTED_WITH_DEDUCTION
+            and self.deduction_percentage is not None
+            and self.deduction_percentage > 0
+        ):
+            effective_weight = self.weight_tons * (1 - self.deduction_percentage / Decimal('100'))
+
+        return InventoryTransaction.objects.create(
+            material           = self.material,
+            plant              = None,
+            storage            = self.storage,
+            movement_type      = InventoryTransaction.MOVEMENT_IN,
+            accuracy_type      = InventoryTransaction.ACCURACY_EXACT,
+            quantity_tons      = effective_weight,
+            transaction_date   = self.arrived_at,
+            reference_delivery = self,
+            user               = self.user,
+            notes              = "تم الإنشاء تلقائياً من استلام الشحنة",
+        )
+
     @transaction.atomic
     def save(self, *args, **kwargs):
         is_new = self.pk is None
         super().save(*args, **kwargs)
 
-        if is_new and self.decision != self.DECISION_REJECTED:
-            effective_weight = self.weight_tons
-            if (
-                self.decision == self.DECISION_ACCEPTED_WITH_DEDUCTION
-                and self.deduction_percentage is not None
-                and self.deduction_percentage > 0
-            ):
-                effective_weight = self.weight_tons * (
-                    1 - self.deduction_percentage / Decimal('100')
-                )
-
-            InventoryTransaction.objects.create(
-                material           = self.material,
-                plant              = None,
-                storage            = self.storage,
-                movement_type      = InventoryTransaction.MOVEMENT_IN,
-                accuracy_type      = InventoryTransaction.ACCURACY_EXACT,
-                quantity_tons      = effective_weight,
-                transaction_date   = self.arrived_at,
-                reference_delivery = self,
-                user               = self.user,
-                notes              = "تم الإنشاء تلقائياً من استلام الشحنة",
-            )
+        if is_new:
+            self.post_receipt()
 
     def clean(self):
         from django.core.exceptions import ValidationError

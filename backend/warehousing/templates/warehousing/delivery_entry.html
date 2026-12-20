@@ -188,6 +188,7 @@ function addRow(data) {
     <td><input type="text" class="vehicle-number" value="${data ? data.vehicle_number : ''}"></td>
     <td><input type="number" step="any" class="weight" value="${data ? data.weight_tons : ''}"></td>
     <td><select class="decision">
+      <option value=""${!data || !data.decision ? ' selected' : ''}>— لم يُقرَّر بعد —</option>
       <option value="accepted"${data && data.decision === 'accepted' ? ' selected' : ''}>Accepted</option>
       <option value="rejected"${data && data.decision === 'rejected' ? ' selected' : ''}>Rejected</option>
       <option value="accepted_with_deduction"${data && data.decision === 'accepted_with_deduction' ? ' selected' : ''}>Accepted with Deduction</option>

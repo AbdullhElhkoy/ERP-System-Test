@@ -21,7 +21,7 @@ AR = {
     "Order movements": "حركات الطلبات", "Order plant allocation change logs": "سجل تغييرات تخصيص المصانع",
     "Order plant allocations": "تخصيص الطلبات للمصانع", "Quotations": "عروض الأسعار",
     "Sales orders": "أوامر البيع", "Sales price lists": "قوائم أسعار البيع", "Departments": "الأقسام",
-    "Org positions": "الوظائف التنظيمية", "Roles": "الأدوار", "Quality decisions": "قرارات الجودة", "Product physical tests": "التحاليل الفيزيائية", "Product physical test": "تحليل فيزيائي",
+    "Org positions": "الوظائف التنظيمية", "Roles": "الأدوار", "Quality decisions": "قرارات الجودة", "Product physical tests": "التحاليل الفيزيائية", "Tank": "تنك", "Tanks": "التناكات", "Tank samples": "عينات التناكات", "Tank sample results": "نتائج عينات التناكات", "Tank sample": "عينة تنك", "Tank sample result": "نتيجة عينة تنك", "Product physical test": "تحليل فيزيائي",
     "Quality grades": "درجات الجودة", "Raw Materials": "المواد الخام", "Spare Parts": "قطع الغيار",
     "Final Products": "المنتجات النهائية", "Packaging Materials": "مواد التعبئة والتغليف",
     "New Factory": "مصنع جديد", "Site administration": "إدارة الموقع", "Overview": "نظرة عامة", "Show counts": "إظهار الأعداد", "Authentication and Authorization": "المصادقة والتفويض",

@@ -113,7 +113,7 @@ def save_delivery_rows(rows, user=None):
             errors.append(f"Invalid weight for material: {material.material_name}")
             continue
 
-        decision = row.get("decision") or RawMaterialDelivery.DECISION_ACCEPTED
+        decision = row.get("decision") or ""
         deduction = _as_decimal(row.get("deduction_percentage"))
         storage = _resolve_storage(row.get("storage_id"))
 
@@ -142,7 +142,7 @@ def save_delivery_rows(rows, user=None):
                 vehicle_number=row.get("vehicle_number", "") or "",
                 weight_tons=weight,
                 arrived_at=arrived_at,
-                decision=decision,
+                decision=decision or None,
                 status="decided" if decision else "arrived",
                 deduction_percentage=deduction,
                 notes=row.get("notes", "") or "",
@@ -208,7 +208,7 @@ def save_delivery_edits(rows, user=None):
             errors.append(f"Invalid weight for delivery #{delivery.pk}")
             continue
 
-        decision = row.get("decision") or delivery.decision
+        decision = row.get("decision") or delivery.decision or ""
         storage = _resolve_storage(row.get("storage_id"))
 
         if decision in (
@@ -228,7 +228,7 @@ def save_delivery_edits(rows, user=None):
         delivery.vehicle_number = row.get("vehicle_number", "") or delivery.vehicle_number
         delivery.weight_tons = weight
         delivery.arrived_at = arrived_at
-        delivery.decision = decision
+        delivery.decision = decision or None
         delivery.deduction_percentage = _as_decimal(row.get("deduction_percentage"))
         delivery.notes = row.get("notes", delivery.notes)
         if decision:
@@ -237,5 +237,6 @@ def save_delivery_edits(rows, user=None):
             "material", "supplier", "storage", "vehicle_number", "weight_tons",
             "arrived_at", "decision", "deduction_percentage", "notes", "status",
         ])
+        delivery.post_receipt()
 
     return errors
