@@ -1225,3 +1225,25 @@ body{position:relative;}
 .cfx-danger__btn{background:#B42318;border-color:#9A1E14;color:#fff;font-weight:750;}
 .cfx-danger__btn:hover{background:#9A1E14;color:#fff;}
 .cf-hint--ok{background:#F1F8E4;border:1px solid #CDE3A6;color:#3F5A16;}
+
+/* تحليل البيانات على الرئيسية + زر الدخول للتفاصيل */
+.cfx-analysis{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-block:18px 16px;}
+.cfx-analysis__head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-block-end:12px;}
+.cfx-analysis__title{margin:0;font-size:15px;font-weight:750;color:var(--navy-900,#1E448D);}
+.cfx-analysis__sub{margin:0;font-size:12px;color:var(--muted,#475569);}
+.cfx-analysis__cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+@media (max-width:900px){.cfx-analysis__cards{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.cfx-analysis__card{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
+.cfx-analysis__label{margin:0;font-size:12px;color:var(--muted,#475569);font-weight:600;}
+.cfx-analysis__value{margin:4px 0 2px;font-size:22px;font-weight:800;color:var(--navy-900,#1E448D);font-variant-numeric:tabular-nums;}
+.cfx-analysis__unit{margin-inline-start:5px;font-size:12px;font-weight:600;color:var(--muted,#475569);}
+.cfx-analysis__hint{margin:0;font-size:11.5px;color:var(--muted,#475569);}
+.cfx-analysis__bars{margin-block-start:16px;display:flex;flex-direction:column;gap:7px;}
+.cfx-analysis__barlabel{margin:0 0 2px;font-size:12px;font-weight:650;color:var(--navy-600,#2F5AA8);}
+.cfx-analysis__bar{display:grid;grid-template-columns:110px 1fr 80px;gap:10px;align-items:center;}
+.cfx-analysis__barname{font-size:12.5px;color:var(--ink,#0F172A);}
+.cfx-analysis__barval{font-size:12.5px;color:var(--muted,#475569);text-align:end;font-variant-numeric:tabular-nums;}
+.cfx-details{display:flex;justify-content:center;margin-block:6px 26px;}
+.cfx-details__btn{display:inline-flex;align-items:center;gap:12px;padding:15px 40px;border-radius:14px;background:var(--navy-900,#1E448D);color:#fff;font-size:16px;font-weight:750;text-decoration:none;box-shadow:0 8px 22px rgba(30,68,141,.20);}
+.cfx-details__btn:hover{background:var(--navy-800,#16336B);color:#fff;}
+.cfx-details__btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}

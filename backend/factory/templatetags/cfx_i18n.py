@@ -688,3 +688,75 @@ APP_ICONS = {
 def app_icon(label):
     """Icon key for an admin app label, for the sidebar tree."""
     return APP_ICONS.get((label or "").lower(), "box")
+
+
+@register.simple_tag(name="home_analysis")
+def home_analysis():
+    """تحليل البيانات على الرئيسية: الإنتاج والمبيعات والمخزون والجودة، آخر 30 يوم."""
+    from decimal import Decimal
+
+    from django.db.models import Sum
+    from django.utils import timezone
+
+    from factory.models import PackingRecord, ProductionBatch, QualityBatch, Ton
+    from lab.models import Sample
+    from orders.models import SalesOrder, Shipment
+    from quality_control.models import NonConformanceReport, QualityDecision
+    from warehousing.raw_materials.models import MaterialStorage, RawMaterialDelivery
+
+    arabic = get_language() == "ar"
+    since = timezone.now() - timezone.timedelta(days=30)
+
+    def n(v, d=1):
+        if v in (None, ""):
+            return "0"
+        return ("%." + str(d) + "f") % float(v)
+
+    produced = Ton.objects.filter(production_date__gte=since.date()).aggregate(t=Sum("weight"))["t"] or Decimal("0")
+    lots = ProductionBatch.objects.filter(received_at__gte=since).count()
+    packed = PackingRecord.objects.filter(packed_at__gte=since).aggregate(t=Sum("weight_tons"))["t"] or Decimal("0")
+    batches = QualityBatch.objects.filter(created_at__gte=since).count()
+
+    orders = SalesOrder.objects.filter(created_at__gte=since)
+    shipped = Shipment.objects.filter(status=Shipment.STATUS_LOCKED, created_at__gte=since).aggregate(t=Sum("actual_tons"))["t"] or Decimal("0")
+
+    stock = Decimal("0")
+    for st in MaterialStorage.objects.all():
+        stock += st.current_balance or Decimal("0")
+    deliveries = RawMaterialDelivery.objects.filter(arrived_at__gte=since).count()
+
+    samples = Sample.objects.filter(created_at__gte=since).count()
+    decisions = QualityDecision.objects.filter(sample__created_at__gte=since)
+    decided = decisions.count()
+    conform = decisions.filter(final_decision=QualityDecision.DECISION_CONFORM).count()
+    ncr_open = NonConformanceReport.objects.filter(closed_at__isnull=True).count()
+
+    cards = [
+        {"key": "production", "label": "الإنتاج" if arabic else "Production",
+         "value": n(produced, 3), "unit": "طن" if arabic else "t",
+         "hint": (f"{lots} لوط · {n(packed,3)} طن معبّأ" if arabic else f"{lots} lots · {n(packed,3)} t packed")},
+        {"key": "sales", "label": "المبيعات" if arabic else "Sales",
+         "value": str(orders.count()), "unit": "طلبية" if arabic else "orders",
+         "hint": (f"{n(shipped,3)} طن مشحونة" if arabic else f"{n(shipped,3)} t shipped")},
+        {"key": "stock", "label": "المخزون" if arabic else "Inventory",
+         "value": n(stock, 3), "unit": "طن" if arabic else "t",
+         "hint": (f"{deliveries} شحنة واردة ٣٠ يوم" if arabic else f"{deliveries} deliveries in 30 days")},
+        {"key": "quality", "label": "الجودة" if arabic else "Quality",
+         "value": (n(conform * 100 / decided, 1) + "%") if decided else "—",
+         "hint": (f"{samples} عينة · {ncr_open} NCR مفتوح" if arabic else f"{samples} samples · {ncr_open} open NCR")},
+    ]
+
+    # شرائط: أطنان مسجّلة لكل مصنع (أكبر ٦)
+    from plants.models import Plant
+
+    rows = []
+    for plant in Plant.objects.all().order_by("plant_name"):
+        t = Ton.objects.filter(plant=plant, production_date__gte=since.date()).aggregate(s=Sum("weight"))["s"] or Decimal("0")
+        rows.append({"plant": plant.plant_name, "tons": t})
+    rows.sort(key=lambda r: float(r["tons"]), reverse=True)
+    top = [r for r in rows if float(r["tons"]) > 0][:6]
+    peak = max([float(r["tons"]) for r in top] or [0])
+    for r in top:
+        r["pct"] = (float(r["tons"]) * 100 / peak) if peak else 0
+
+    return {"cards": cards, "bars": top, "days": 30}

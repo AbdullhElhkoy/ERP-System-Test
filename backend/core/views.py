@@ -162,3 +162,13 @@ def work_messages(request):
         "kinds": [(key, spec[2]) for key, spec in KINDS.items()],
     }
     return render(request, "core/messages.html", context)
+
+
+@staff_member_required
+def all_screens(request):
+    """كل الشاشات في صفحة واحدة: مربعات صغيرة والاسم جواها."""
+    from django.contrib import admin as _admin
+
+    context = _admin.site.each_context(request)
+    context["title"] = "كل الشاشات" if get_language() == "ar" else "All screens"
+    return render(request, "core/screens.html", context)
