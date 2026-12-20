@@ -46,7 +46,7 @@
         <tr>
           <td class="cfx-nowrap">{{ d.arrived_at|date:"Y-m-d H:i" }}</td>
           <td>{{ d.material.material_name }}</td>
-          <td>{{ d.supplier.supplier_name }}</td>
+          <td>{% if d.supplier %}{{ d.supplier.supplier_name }}{% else %}—{% endif %}</td>
           <td>{{ d.vehicle_number }}</td>
           <td class="cfx-num">{{ d.weight_tons|num:1 }}</td>
           <td><span class="cfx-badge cfx-badge--{{ d.decision }}">{{ d.get_decision_display }}</span></td>
