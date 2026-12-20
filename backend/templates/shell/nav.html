@@ -56,6 +56,9 @@
 <script>
 (function(){
   var root = document.documentElement;
+  // the rail lives outside #container so its fixed positioning is the window's
+  var railEl = document.getElementById('cfx-rail');
+  if(railEl && railEl.parentElement !== document.body) document.body.appendChild(railEl);
   var scrim = document.getElementById('cfx-scrim');
   var toggles = [document.getElementById('cfx-rail-toggle'), document.getElementById('cfx-rail-chev'), document.getElementById('cfx-mob-burger')].filter(Boolean);
   var mq = window.matchMedia('(min-width: 901px)');

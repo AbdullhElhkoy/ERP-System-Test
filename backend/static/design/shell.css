@@ -1023,3 +1023,9 @@ body{position:relative;}
   html.nav-open .cfx-rail__chev{transform:rotate(180deg);}
   .cfx-rail__head{padding-block-end:10px;}
 }
+
+/* the rail is pinned to the window, not the document */
+@media (min-width:901px){
+  html.nav-open .cfx-rail{position:fixed !important;inset-block:0 !important;block-size:auto !important;}
+  [dir="rtl"] html.nav-open .cfx-rail{right:0 !important;left:auto !important;}
+}
