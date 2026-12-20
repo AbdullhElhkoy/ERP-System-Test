@@ -218,7 +218,9 @@ def _shipment_row(shipment):
         ),
         "approval_note": shipment.weight_approval_note,
         "can_lock": shipment.can_lock,
+        "prepared": shipment.is_prepared,
         "note_url": f"/orders/shipments/{shipment.pk}/note/",
+        "batch_id": shipment.batch_id,
     }
 
 
@@ -281,6 +283,13 @@ def shipment_loading(request):
                 return JsonResponse({"status": "error", "message": _t("مش من صلاحيتك تسجّل التحميل", "You cannot record loading")}, status=403)
             if shipment.status == Shipment.STATUS_LOCKED:
                 return JsonResponse({"status": "error", "message": _t("الشحنة مقفولة خلاص", "Shipment already locked")}, status=400)
+            if not shipment.is_prepared:
+                return JsonResponse(
+                    {"status": "error",
+                     "message": _t("التحضير لسه ما خلّصش — طابق العبوات والعدد الأول",
+                                   "Preparation is not done — match the packages and count first")},
+                    status=400,
+                )
             try:
                 actual = Decimal(str(payload.get("actual_tons")))
             except (InvalidOperation, TypeError):
@@ -396,3 +405,123 @@ def shipment_note(request, shipment_id):
         print_doc_no=f"#{shipment.pk}",
     )
     return render(request, "orders/shipment_note.html", context)
+
+
+# ── التحضير: مطابقة العبوات والعدد قبل التحميل ──────────────────────────────
+
+@staff_member_required
+def shipment_preparation(request):
+    """التحضير: تجميع الكميات وفق أمر التخصيص ومطابقة العبوات والعدد قبل التحميل."""
+    from .models import Shipment
+
+    can_prepare = request.user.is_superuser or request.user.has_perm("orders.prepare_shipment")
+
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": _t("بيانات غير صحيحة", "Invalid data")}, status=400)
+        if not can_prepare:
+            return JsonResponse({"status": "error", "message": _t("مش من صلاحيتك تسجّل التحضير", "You cannot record preparation")}, status=403)
+
+        shipment = Shipment.objects.filter(pk=payload.get("shipment_id")).first()
+        if shipment is None:
+            return JsonResponse({"status": "error", "message": _t("الشحنة غير موجودة", "Shipment not found")}, status=404)
+        if shipment.status != Shipment.STATUS_PREPARED:
+            return JsonResponse({"status": "error", "message": _t("الشحنة عدّت مرحلة التحضير", "Shipment already past preparation")}, status=400)
+
+        try:
+            expected = int(payload.get("packages_expected") or 0)
+            counted = int(payload.get("packages_counted") or 0)
+        except (TypeError, ValueError):
+            return JsonResponse({"status": "error", "message": _t("أعداد العبوات غير صحيحة", "Invalid package counts")}, status=400)
+        if expected <= 0:
+            return JsonResponse({"status": "error", "message": _t("اكتب عدد العبوات المطلوب", "Enter the expected package count")}, status=400)
+        if expected != counted:
+            return JsonResponse(
+                {"status": "error",
+                 "message": _t(f"العدد مش مطابق: مطلوب {expected} ومعدود {counted} — ما ينفعش التحميل قبل المطابقة",
+                               f"Counts do not match: expected {expected}, counted {counted} — loading waits for a match")},
+                status=400,
+            )
+
+        shipment.prepare(
+            request.user,
+            packages_expected=expected,
+            packages_counted=counted,
+            notes=(payload.get("notes") or "").strip(),
+        )
+        from core.notify import notify_stage_work
+
+        notify_stage_work(
+            "loading",
+            f"الشحنة اتحضّرت: {shipment.order.order_number} — {shipment.packages_counted} عبوة مطابقة، "
+            f"جاهزة للتحميل",
+            body=f"{shipment.plant.plant_name} — {shipment.batch.batch_code}",
+            obj=shipment,
+            plant=shipment.plant,
+        )
+        return JsonResponse({"status": "ok"})
+
+    rows = []
+    for shipment in _shipments()[:200]:
+        rows.append({
+            **_shipment_row(shipment),
+            "prepared": shipment.is_prepared,
+            "prepared_by": (
+                shipment.prepared_by.get_full_name() or shipment.prepared_by.username
+                if shipment.prepared_by_id else ""
+            ),
+            "prepared_at": shipment.prepared_at.strftime("%Y-%m-%d %H:%M") if shipment.prepared_at else "",
+            "packages_expected": shipment.packages_expected or "",
+            "packages_counted": shipment.packages_counted or "",
+            "preparation_notes": shipment.preparation_notes,
+            "packages_match": shipment.packages_match,
+        })
+    context = _ctx(
+        request,
+        title=_t("التحضير", "Order preparation"),
+        shipments=rows,
+        can_prepare=can_prepare,
+    )
+    return render(request, "orders/shipment_preparation.html", context)
+
+
+# ── المستندات: مستندات الشحنة بعد القفل ─────────────────────────────────────
+
+@staff_member_required
+def shipment_documents(request):
+    """المستندات: كل شحنة مقفولة بمستنداتها الثلاثة جاهزة للطبع."""
+    from .models import Shipment
+
+    shipments = [
+        s for s in _shipments()[:200] if s.status == Shipment.STATUS_LOCKED
+    ]
+    context = _ctx(
+        request,
+        title=_t("المستندات", "Documents"),
+        shipments=[_shipment_row(s) for s in shipments],
+    )
+    return render(request, "orders/shipment_documents.html", context)
+
+
+@staff_member_required
+def shipment_packing_list(request, shipment_id):
+    """قائمة تعبئة الشحنة: الباتش والتعبئة والعبوات والوزن والسيل."""
+    from django.shortcuts import get_object_or_404
+
+    from .models import Shipment
+
+    shipment = get_object_or_404(
+        Shipment.objects.select_related("order", "batch", "plant", "batch__packing_type"),
+        pk=shipment_id,
+    )
+    context = _ctx(
+        request,
+        title=_t("قائمة تعبئة", "Packing list"),
+        shipment=shipment,
+        print_title=_t("قائمة تعبئة الشحنة", "Shipment packing list"),
+        print_form_code="EV-WH-PL-01",
+        print_doc_no=f"#{shipment.pk}",
+    )
+    return render(request, "orders/shipment_packing_list.html", context)

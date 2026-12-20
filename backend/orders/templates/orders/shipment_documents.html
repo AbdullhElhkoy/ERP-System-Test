@@ -1,0 +1,65 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'admin:orders_salesorder_changelist' %}">{% t "الطلبات" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "المستندات" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "المستندات" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "كل شحنة مقفولة بمستنداتها: إذن التحميل، شهادة التحليل، وقائمة التعبئة" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "الطلبية" %}</th>
+          <th>{% t "الباتش" %}</th>
+          <th>{% t "المصنع" %}</th>
+          <th>{% t "الشاحنة" %}</th>
+          <th>{% t "الوزن الفعلي" %}</th>
+          <th>{% t "السيل الأمني" %}</th>
+          <th>{% t "المستندات" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in shipments %}
+        <tr data-id="{{ s.id }}">
+          <td>{{ s.order }}</td>
+          <td>{{ s.batch }}</td>
+          <td>{{ s.plant }}</td>
+          <td>{{ s.truck|default:"—" }}</td>
+          <td>{{ s.actual|num:3 }}</td>
+          <td>{{ s.seal|default:"—" }}</td>
+          <td>
+            <a class="cfx-btn" href="{{ s.note_url }}" target="_blank">{% t "إذن التحميل" %}</a>
+            <a class="cfx-btn" href="/factory/quality-batches/{{ s.batch_id }}/coa/" target="_blank">{% t "شهادة التحليل" %}</a>
+            <a class="cfx-btn" href="/orders/shipments/{{ s.id }}/packing-list/" target="_blank">{% t "قائمة التعبئة" %}</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="cfx-emptycell">{% t "لا توجد شحنات مقفولة بعد — اقفل الشحنة من شاشة التحميل." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'orders:shipment_loading' %}">{% t "شاشة التحميل" %}</a>
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+{% endblock %}

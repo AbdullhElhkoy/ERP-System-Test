@@ -103,7 +103,10 @@
             {% else %}<span class="cfx-badge">{{ s.status_label }}</span>{% endif %}
           </td>
           <td style="min-width:230px;">
-            {% if s.status == 'prepared' and can_load %}
+            {% if s.status == 'prepared' and not s.prepared and can_load %}
+              <span class="cfx-badge">{% t "التحضير لسه ما خلّصش" %}</span>
+              <a class="cfx-btn" href="{% url 'orders:shipment_preparation' %}?focus={{ s.id }}">{% t "اذهب للتحضير" %}</a>
+            {% elif s.status == 'prepared' and can_load %}
               <div style="display:flex;gap:6px;">
                 <input class="js-actual" type="text" inputmode="decimal" placeholder="{% t "وزن الميزان (طن)" %}" style="max-width:120px;">
                 <input class="js-seal" type="text" placeholder="{% t "رقم السيل الأمني" %}" style="max-width:130px;">

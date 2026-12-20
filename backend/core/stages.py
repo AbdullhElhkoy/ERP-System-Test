@@ -76,6 +76,16 @@ STAGES = {
         "perm": "factory.change_qualitybatch",
         "url": "factory:quality_batches", "chain": "factory",
     },
+    "preparation": {
+        "ar": "التحضير", "en": "Order preparation",
+        "perm": "orders.prepare_shipment",
+        "url": "orders:shipment_preparation", "chain": "orders",
+    },
+    "documents": {
+        "ar": "المستندات", "en": "Documents",
+        "perm": "orders.load_shipment",
+        "url": "orders:shipment_documents", "chain": "orders",
+    },
     "loading": {
         "ar": "التحميل", "en": "Loading",
         "perm": "orders.load_shipment",

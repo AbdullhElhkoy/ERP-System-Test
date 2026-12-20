@@ -321,6 +321,16 @@ class Shipment(models.Model):
     planned_tons = models.DecimalField(max_digits=12, decimal_places=3)
     actual_tons = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
     tolerance_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    packages_expected = models.PositiveIntegerField(null=True, blank=True,
+                                                    help_text="عدد العبوات المطلوب حسب أمر التخصيص")
+    packages_counted = models.PositiveIntegerField(null=True, blank=True,
+                                                   help_text="العدد الذي عده التحضير فعليًا")
+    prepared_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="shipments_prepared",
+    )
+    prepared_at = models.DateTimeField(null=True, blank=True)
+    preparation_notes = models.TextField(blank=True, default="")
     seal_number = models.CharField(max_length=60, blank=True, default="")
     seal_intact = models.BooleanField(default=True, help_text="السيل سليم عند الخروج")
     weight_approved_by = models.ForeignKey(
@@ -351,6 +361,7 @@ class Shipment(models.Model):
         db_table = "orders_shipments"
         ordering = ["-created_at"]
         permissions = [
+            ("prepare_shipment", "يحضّر الشحنة ويطابق العبوات والعدد"),
             ("load_shipment", "يحمّل الشحنة ويسجّل الوزن والسيل"),
             ("approve_weight_difference", "يعتمد فرق الوزن خارج السماحية"),
         ]
@@ -378,8 +389,33 @@ class Shipment(models.Model):
         return abs(pct) <= (self.tolerance_percent or Decimal("0"))
 
     @property
+    def is_prepared(self):
+        return self.prepared_at is not None
+
+    @property
+    def packages_match(self):
+        if self.packages_expected is None or self.packages_counted is None:
+            return False
+        return self.packages_expected == self.packages_counted
+
+    def prepare(self, user, packages_expected, packages_counted, notes=""):
+        self.packages_expected = packages_expected
+        self.packages_counted = packages_counted
+        self.preparation_notes = notes or ""
+        self.prepared_by = user
+        self.prepared_at = timezone.now()
+        self.save(update_fields=[
+            "packages_expected", "packages_counted", "preparation_notes",
+            "prepared_by", "prepared_at",
+        ])
+
+    @property
     def needs_approval(self):
         return self.actual_tons is not None and not self.within_tolerance and self.weight_approved_at is None
+
+    @property
+    def can_load(self):
+        return self.status == self.STATUS_PREPARED and self.is_prepared
 
     @property
     def can_lock(self):

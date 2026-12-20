@@ -1,0 +1,38 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="/static/design/print.css">{% endblock %}
+
+{% block content %}
+{% include "shell/pageaction.html" with light=1 %}
+<div class="cf-page">
+  <div class="cf-toolbar no-print" style="display:flex;align-items:center;gap:10px;margin-block-end:14px;">
+    <a class="cfx-btn" href="{% url 'orders:shipment_documents' %}">→ {% t "رجوع للمستندات" %}</a>
+    <button class="cfx-btn cfx-btn--primary" type="button" onclick="window.print()">{% t "طباعة" %}</button>
+  </div>
+
+  <div class="cf-print-doc">
+    {% include "shell/print_header.html" %}
+
+    <table class="cf-print-table">
+      <tbody>
+        <tr><th>{% t "رقم القائمة" %}</th><td>{{ print_doc_no }}</td><th>{% t "الطلبية" %}</th><td>{{ shipment.order.order_number }}</td></tr>
+        <tr><th>{% t "الباتش" %}</th><td>{{ shipment.batch.batch_code }}</td><th>{% t "المصنع" %}</th><td>{{ shipment.plant.plant_name }}</td></tr>
+        <tr><th>{% t "التعبئة" %}</th><td>{% if shipment.batch.packing_type %}{{ shipment.batch.packing_type.name }}{% else %}—{% endif %}</td><th>{% t "عدد العبوات" %}</th><td>{% if shipment.packages_counted %}{{ shipment.packages_counted }}{% else %}—{% endif %}</td></tr>
+        <tr><th>{% t "الوزن المخطط (طن)" %}</th><td>{{ shipment.planned_tons|num:3 }}</td><th>{% t "الوزن الفعلي (طن)" %}</th><td>{% if shipment.actual_tons %}{{ shipment.actual_tons|num:3 }}{% else %}—{% endif %}</td></tr>
+        <tr><th>{% t "الشاحنة" %}</th><td>{{ shipment.truck_number|default:"—" }}</td><th>{% t "رقم السيل الأمني" %}</th><td>{{ shipment.seal_number|default:"—" }}</td></tr>
+        <tr><th>{% t "الحالة" %}</th><td>{{ shipment.get_status_display }}</td><th>{% t "تاريخ القفل" %}</th><td>{% if shipment.locked_at %}{{ shipment.locked_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td></tr>
+      </tbody>
+    </table>
+
+    <div class="cf-print-signs">
+      <div class="cf-print-sign">{% t "التحضير" %}</div>
+      <div class="cf-print-sign">{% t "مسؤول التحميل" %}</div>
+      <div class="cf-print-sign">{% t "المستلم" %}</div>
+    </div>
+
+    {% include "shell/print_footer.html" %}
+  </div>
+</div>
+{% endblock %}

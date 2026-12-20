@@ -53,6 +53,8 @@
         <li>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/batch-allocation/' %} is-active{% endif %}" href="{% url 'orders:batch_allocation' %}">{% if CUR_LANG == "ar" %}تخصيص الباتشات للطلبيات{% else %}Batch allocation{% endif %}</a>
           <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/loading/' %} is-active{% endif %}" href="{% url 'orders:shipment_loading' %}">{% if CUR_LANG == "ar" %}التحميل{% else %}Loading{% endif %}</a>
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/preparation/' %} is-active{% endif %}" href="{% url 'orders:shipment_preparation' %}">{% if CUR_LANG == "ar" %}التحضير{% else %}Order preparation{% endif %}</a>
+          <a class="cfx-rail__sub cfx-rail__sub--child{% if request.path == '/orders/documents/' %} is-active{% endif %}" href="{% url 'orders:shipment_documents' %}">{% if CUR_LANG == "ar" %}المستندات{% else %}Documents{% endif %}</a>
         </li>
         {% endif %}
       </ul>

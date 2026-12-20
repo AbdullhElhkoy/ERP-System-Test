@@ -1,0 +1,112 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'admin:orders_salesorder_changelist' %}">{% t "الطلبات" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "التحضير" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "التحضير" %}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">{% t "تجميع الكميات المطلوبة وفق أمر التخصيص، ومطابقة العبوات والعدد قبل التحميل — والتحميل ما يبدأش قبل المطابقة" %}</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="msg-area"></div>
+  <form id="csrf-holder" style="display:none">{% csrf_token %}</form>
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "الطلبية" %}</th>
+          <th>{% t "الباتش" %}</th>
+          <th>{% t "المصنع" %}</th>
+          <th>{% t "الكمية المخططة" %}</th>
+          <th>{% t "العبوات المطلوبة" %}</th>
+          <th>{% t "العبوات المعدودة" %}</th>
+          <th>{% t "التحضير" %}</th>
+          <th>{% t "إجراء" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in shipments %}
+        <tr data-id="{{ s.id }}">
+          <td>{{ s.order }}</td>
+          <td>{{ s.batch }}</td>
+          <td>{{ s.plant }}</td>
+          <td>{{ s.planned|num:3 }}</td>
+          <td>{% if s.packages_expected %}{{ s.packages_expected }}{% else %}—{% endif %}</td>
+          <td>{% if s.packages_counted %}{{ s.packages_counted }}{% else %}—{% endif %}</td>
+          <td>
+            {% if s.prepared %}
+              <span class="cfx-badge cfx-badge--accepted">{% t "مطابق" %}</span>
+              <div class="cfx-muted" style="font-size:12px;">{{ s.prepared_by }} — {{ s.prepared_at }}</div>
+            {% elif s.status == 'prepared' %}
+              <span class="cfx-badge">{% t "في انتظار التحضير" %}</span>
+            {% else %}
+              <span class="cfx-muted">{{ s.status_label }}</span>
+            {% endif %}
+            {% if s.preparation_notes %}<div class="cfx-muted" style="font-size:12px;">{{ s.preparation_notes }}</div>{% endif %}
+          </td>
+          <td>
+            {% if s.status == 'prepared' and not s.prepared and can_prepare %}
+              <div style="display:flex;gap:6px;">
+                <input class="js-expected" type="number" min="1" placeholder="{% t "مطلوب" %}" style="max-width:90px;">
+                <input class="js-counted" type="number" min="1" placeholder="{% t "معدود" %}" style="max-width:90px;">
+                <input class="js-notes" type="text" placeholder="{% t "ملاحظات" %}" style="max-width:150px;">
+              </div>
+              <button class="cfx-btn cfx-btn--primary" type="button" data-action="prepare" data-id="{{ s.id }}" style="margin-block-start:6px;">{% t "تسجيل التحضير" %}</button>
+            {% elif s.status == 'prepared' and s.prepared %}
+              <a class="cfx-btn" href="{% url 'orders:shipment_loading' %}?focus={{ s.id }}">{% t "إلى التحميل" %}</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="cfx-emptycell">{% t "لا توجد شحنات بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions">
+    <a class="cfx-btn" href="{% url 'orders:shipment_loading' %}">{% t "شاشة التحميل" %}</a>
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع" %}</a>
+  </div>
+</div>
+
+<script>
+const CSRF = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+const MSG = document.getElementById('msg-area');
+function say(text, bad) {
+  MSG.innerHTML = '<div class="cf-hint' + (bad ? ' cf-hint--bad' : '') + '">' + text + '</div>';
+}
+document.querySelectorAll('[data-action="prepare"]').forEach(btn => {
+  btn.addEventListener('click', function () {
+    const row = this.closest('tr');
+    const expected = (row.querySelector('.js-expected')?.value || '').trim();
+    const counted = (row.querySelector('.js-counted')?.value || '').trim();
+    const notes = (row.querySelector('.js-notes')?.value || '').trim();
+    if (!expected || !counted) { say('{% t "اكتب العدد المطلوب والمعدود" %}', true); return; }
+    fetch(window.location.href, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+      body: JSON.stringify({shipment_id: this.dataset.id, packages_expected: expected, packages_counted: counted, notes: notes}),
+    }).then(r => r.json()).then(d => {
+      if (d.status === 'ok') { say('{% t "اتسجل التحضير — الشحنة جاهزة للتحميل" %}'); setTimeout(() => location.reload(), 900); }
+      else { say(d.message || '{% t "تعذر الحفظ" %}', true); }
+    });
+  });
+});
+</script>
+{% endblock %}
