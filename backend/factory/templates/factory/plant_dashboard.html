@@ -15,7 +15,7 @@
     <div class="cf-hero__row">
       <div>
         <h1 class="cf-hero__title">{{ plant.plant_name }}</h1>
-        {% if plant.product_type %}
+        {% if plant.product_type and plant.product_type != plant.plant_name %}
         <p class="cf-hero__sub">{{ plant.product_type }}</p>
         {% endif %}
       </div>
@@ -132,7 +132,7 @@
         <div class="cf-bar{% if b.is_today %} cf-bar--today{% endif %}">
           <span class="cf-bar__value">{% if b.weight %}{{ b.weight|num }}{% endif %}</span>
           <span class="cf-bar__col"><span class="cf-bar__fill{% if not b.weight %} cf-bar__fill--empty{% endif %}" style="height:{{ b.height }}%"></span></span>
-          <span class="cf-bar__label">{{ b.label }}</span>
+          <span class="cf-bar__label">{{ b.date|date:"D" }}</span>
         </div>
         {% endfor %}
       </div>
