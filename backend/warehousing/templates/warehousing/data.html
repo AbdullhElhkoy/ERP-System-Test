@@ -19,6 +19,7 @@
     <div class="cf-hero__row">
       <div>
         <h1 class="cf-hero__title">{% translate "Deliveries" %}</h1>
+      {% include "shell/pageaction.html" %}
       </div>
       <a class="cfx-herobtn" href="{{ data_entry_url|default:hub_url }}">{% translate "New delivery" %}</a>
     </div>

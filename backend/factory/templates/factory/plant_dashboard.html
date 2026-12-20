@@ -15,6 +15,7 @@
     <div class="cf-hero__row">
       <div>
         <h1 class="cf-hero__title">{{ plant.plant_name }}</h1>
+      {% include "shell/pageaction.html" %}
         {% if plant.product_type and plant.product_type != plant.plant_name %}
         <p class="cf-hero__sub">{{ plant.product_type }}</p>
         {% endif %}

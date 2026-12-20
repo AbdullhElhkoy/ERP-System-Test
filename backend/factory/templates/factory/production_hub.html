@@ -15,6 +15,7 @@
     <div class="cf-hero__row">
       <div>
         <h1 class="cf-hero__title">{% t "الإنتاج" %}</h1>
+      {% include "shell/pageaction.html" %}
         <p class="cf-hero__sub">{% t "المصنع يستلم الخام المصروف له، يسجّل التفاعل، ثم المنتج النهائي، ثم التعبئة" %}{% if plant %} — {{ plant.plant_name }}{% endif %}</p>
       </div>
     </div>

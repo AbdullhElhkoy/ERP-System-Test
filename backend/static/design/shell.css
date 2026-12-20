@@ -1051,3 +1051,32 @@ body{position:relative;}
 .cfx-rail__subs{opacity:1 !important;}
 .cfx-rail__sub, .cfx-rail__subs a{color:#FFFFFF !important;opacity:1 !important;font-weight:500 !important;}
 .cfx-rail__sub.is-active, .cfx-rail__subs a.is-active{color:var(--rail) !important;}
+
+/* settings action in the page header, opposite the title */
+.cf-hero__action{
+  margin-inline-start:auto;display:inline-flex;align-items:center;gap:8px;
+  padding:9px 16px;border-radius:12px;text-decoration:none;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.30);
+  color:#fff;font-size:13.5px;font-weight:600;line-height:1;white-space:nowrap;
+  transition:background .15s ease,border-color .15s ease;
+}
+.cf-hero__action svg{inline-size:17px;block-size:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+.cf-hero__action:hover{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.45);color:#fff;}
+.cf-hero__action:active{background:rgba(255,255,255,.30);}
+@media (max-width:760px){
+  .cf-hero__action{padding:8px 12px;font-size:12.5px;}
+  .cf-hero__action span{display:none;}
+}
+
+/* the settings action sits on the opposite side of the page title, in the band */
+.cf-hero{position:relative;}
+.cf-hero__action{
+  position:absolute;inset-inline-end:26px;inset-block-start:50%;transform:translateY(-50%);
+  margin:0;z-index:3;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.42);
+  color:#fff !important;
+}
+.cf-hero__action span{color:#fff !important;}
+.cf-hero__action:hover{background:rgba(255,255,255,.30);border-color:rgba(255,255,255,.60);}
+@media (max-width:760px){
+  .cf-hero__action{inset-inline-end:14px;inset-block-start:14px;transform:none;}
+}
