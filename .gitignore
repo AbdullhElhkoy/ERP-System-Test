@@ -9,3 +9,5 @@ env/
 .env
 *.log
 backend/staticfiles/
+
+backend/media/

@@ -303,3 +303,17 @@ scoped manager fails closed: with no company in context it returns no rows.
 
 Nothing was created on live for him: the first company is his. A demo chain created for a screenshot
 is TEST-* data and goes at cleanup.
+
+## شعار الشركة (Branding) — 2026-12-20
+
+- **مفيش صفوف قاعدة بيانات** اتضافت للبراندنج. الأصول الرسمية لشركة ايفرجرو مرفقة مع الكود في
+  `backend/static/branding/evergrow/` (SVG عريض، PNG شفاف 4000px، نسخة بيضاء، العلامة، الأيقونة،
+  وأيقونات 32/180/192/512). مفيش نسخ في قاعدة البيانات ولا في وسائط، فمفيش حاجة تتشال عند التنظيف.
+- الهيدر والمطبوعات بيقروا `Company.logo_wide`، والدخول والأيقونة بيقروا `Company.logo_mark`
+  (الاتنين FileField فاضيين افتراضيًا، ورفعهم من شاشة الهيكل التنظيمي ← بطاقة «شعار الشركة»).
+- لو الشركة اسمها أو كودها فيه `evergrow` / `ايفرجرو`، أو لسه مفيش شركة مسجّلة، النظام بيستخدم
+  الأصول المرفقة مع الكود. أي شركة تانية من غير شعار مرفوع بيظهر اسمها لوحده.
+- الملفات المرفوعة بتتخزن في `backend/media/company_logos/` (متجاهَل في git). على Render القرص مؤقت،
+  فالشعار المرفوع بيضيع مع كل نشر؛ الأصول المرفقة مع الكود هي اللي بتفضل.
+- إذن الاستلام المطبوع: `/warehousing/raw-materials/data/delivery/<id>/note/` — كود النموذج EV-WH-F-01،
+  Rev. 00. نموذج ايفرجرو EV-QC-P-10-F-31 هو المرجع لشكل الرأس/التذييل فقط، والنموذج نفسه مش مبني.

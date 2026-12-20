@@ -1,6 +1,10 @@
 from django.contrib import admin
 from django.urls import path, include
-from plants.org_views import org_tree
+from django.conf import settings
+from django.urls import re_path
+from django.views.static import serve as static_serve
+
+from plants.org_views import company_branding, org_tree
 from django.conf.urls.i18n import i18n_patterns
 
 import config.admin  # noqa: F401  - بيفعّل تقسيم صفحة الأدمن بتاعة factory
@@ -8,6 +12,10 @@ from config import views as config_views
 
 urlpatterns = [
     path("org/structure/", org_tree, name="org_tree"),
+    path("org/company/<int:company_id>/branding/", company_branding, name="company_branding"),
+    # ملفات الشعار المرفوعة: الوسائط محلية على السيرفر (on-prem). على استضافة بقرص مؤقت
+    # الملفات دي بتضيع مع كل نشر، والأصول المرفقة مع النظام (static/branding) هي اللي بتفضل.
+    re_path(r"^media/(?P<path>.*)$", static_serve, {"document_root": settings.MEDIA_ROOT}),
     path('', config_views.home, name='home'),
     path('i18n/', include('django.conf.urls.i18n')),
     path('i18n/language/', config_views.language_settings, name='language_settings'),

@@ -886,6 +886,28 @@ def delivery_edit(request, delivery_id):
 
 
 @staff_member_required
+def delivery_note(request, delivery_id):
+    """إذن استلام مطبوع: شعار الشركة في الرأس، بيانات المخزن، سطر توقيعات، وتذييل بالمراجعة."""
+    delivery = (
+        RawMaterialDelivery.objects.filter(pk=delivery_id)
+        .select_related("material", "supplier", "storage", "user")
+        .first()
+    )
+    if not delivery:
+        return redirect("warehousing:deliveries_data")
+    context = _admin_context(
+        request,
+        title="إذن استلام خامة",
+        delivery=delivery,
+        print_title="إذن استلام خامة",
+        print_form_code="EV-WH-F-01",
+        print_revision="Rev. 00",
+        print_doc_no=f"#{delivery.pk}",
+    )
+    return render(request, "warehousing/delivery_note.html", context)
+
+
+@staff_member_required
 def deliveries_reports(request):
     """Reports — ready for future implementation."""
     context = _admin_context(

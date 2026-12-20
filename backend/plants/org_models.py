@@ -8,6 +8,14 @@ class Company(models.Model):
 
     code = models.CharField(max_length=20, unique=True)
     name = models.CharField(max_length=150)
+    logo_wide = models.FileField(
+        upload_to="company_logos/", blank=True, default="",
+        help_text="شعار عريض للهيدر والمطبوعات (PNG شفاف)",
+    )
+    logo_mark = models.FileField(
+        upload_to="company_logos/", blank=True, default="",
+        help_text="شعار رأسي/علامة للدخول والأيقونة",
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

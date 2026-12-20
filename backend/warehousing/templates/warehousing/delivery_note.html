@@ -1,0 +1,38 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="/static/design/print.css">{% endblock %}
+
+{% block content %}
+<div class="cf-page">
+  <div class="cf-toolbar no-print" style="display:flex;align-items:center;gap:10px;margin-block-end:14px;">
+    <a class="cfx-btn" href="{% url 'warehousing:delivery_edit' delivery.pk %}">→ رجوع لبيانات التسليم</a>
+    <button class="cfx-btn cfx-btn--primary" type="button" onclick="window.print()">طباعة</button>
+  </div>
+
+  <div class="cf-print-doc">
+    {% include "shell/print_header.html" %}
+
+    <table class="cf-print-table">
+      <tbody>
+        <tr><th>رقم الإذن</th><td>{{ print_doc_no }}</td><th>تاريخ الوصول</th><td>{{ delivery.arrived_at|date:"Y-m-d H:i" }}</td></tr>
+        <tr><th>الخامة</th><td>{{ delivery.material.material_name }}{% if delivery.material.material_code %} ({{ delivery.material.material_code }}){% endif %}</td><th>المورد</th><td>{{ delivery.supplier.supplier_name|default:"—" }}</td></tr>
+        <tr><th>شكل الخامة</th><td>{{ delivery.material_form|default:"—" }}</td><th>التعبئة</th><td>{{ delivery.packing|default:"—" }}</td></tr>
+        <tr><th>رقم السيارة</th><td>{{ delivery.vehicle_number|default:"—" }}</td><th>الوزن (طن)</th><td>{% if delivery.weight_tons %}{{ delivery.weight_tons|num }}{% else %}—{% endif %}</td></tr>
+        <tr><th>الحالة</th><td>{{ delivery.get_status_display }}</td><th>القرار</th><td>{{ delivery.get_decision_display|default:"—" }}{% if delivery.deduction_percentage %} — خصم {{ delivery.deduction_percentage|num }}%{% endif %}</td></tr>
+        <tr><th>المخزن</th><td>{{ delivery.storage.storage_name|default:"—" }}</td><th>سجّلها</th><td>{% if delivery.user %}{{ delivery.user.get_full_name|default:delivery.user.username }}{% else %}—{% endif %}</td></tr>
+        <tr><th>ملاحظات</th><td colspan="3">{{ delivery.notes|default:"—" }}</td></tr>
+      </tbody>
+    </table>
+
+    <div class="cf-print-signs">
+      <div class="cf-print-sign">أمين المخزن</div>
+      <div class="cf-print-sign">مراقبة الجودة</div>
+      <div class="cf-print-sign">المستلم</div>
+    </div>
+
+    {% include "shell/print_footer.html" %}
+  </div>
+</div>
+{% endblock %}

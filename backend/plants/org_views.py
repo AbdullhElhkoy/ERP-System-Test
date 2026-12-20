@@ -5,8 +5,9 @@ import json
 from django.contrib import admin
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Count
+from django.contrib import messages
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import get_language, gettext_lazy as _
 
@@ -44,6 +45,42 @@ def scope_plants_for_user(user):
     if not profile or not profile.org_position_id:
         return Plant.objects.none()
     return scope_plants_for_position(profile.org_position)
+
+
+ALLOWED_LOGO_EXT = (".png", ".jpg", ".jpeg", ".svg", ".webp")
+MAX_LOGO_BYTES = 2 * 1024 * 1024
+
+
+@staff_member_required
+def company_branding(request, company_id):
+    """شعار الشركة: رفع عريض للهيدر والمطبوعات، وعلامة للدخول والأيقونة."""
+    company = Company.objects.filter(pk=company_id).first()
+    if not company:
+        return redirect("org_tree")
+    if request.method == "POST":
+        changed = []
+        for field, label in (("logo_wide", "الشعار العريض"), ("logo_mark", "العلامة")):
+            upload = request.FILES.get(field)
+            if request.POST.get(f"clear_{field}"):
+                getattr(company, field).delete(save=False)
+                setattr(company, field, "")
+                changed.append(label + " اتشال")
+                continue
+            if not upload:
+                continue
+            if upload.size > MAX_LOGO_BYTES:
+                messages.error(request, f"{label}: الملف أكبر من 2 ميجا")
+                continue
+            if not upload.name.lower().endswith(ALLOWED_LOGO_EXT):
+                messages.error(request, f"{label}: المسموح PNG أو SVG أو JPG أو WEBP")
+                continue
+            setattr(company, field, upload)
+            changed.append(label + " اتحدّث")
+        company.save()
+        if changed:
+            messages.success(request, "شعار الشركة: " + "، ".join(changed))
+        return redirect(f"{reverse('org_tree')}?company={company.pk}")
+    return redirect(f"{reverse('org_tree')}?company={company.pk}")
 
 
 @staff_member_required

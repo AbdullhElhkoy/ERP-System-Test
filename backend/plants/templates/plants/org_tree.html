@@ -58,6 +58,39 @@
 
   {% if current_company %}
   <div class="form-card">
+    <h3>شعار الشركة</h3>
+    <p class="cf-hint">الشعار بيتقرأ من سجل الشركة نفسها: العريض في الهيدر والمطبوعات، والعلامة في صفحة الدخول وأيقونة التطبيق.</p>
+    <div class="form-row" style="align-items:flex-end;gap:18px;">
+      <div class="form-group">
+        <label>الشعار العريض</label>
+        {% if current_company.logo_wide %}
+        <img src="{{ current_company.logo_wide.url }}" alt="{{ current_company.name }}" style="display:block;block-size:30px;width:auto;max-width:220px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 6px;">
+        {% else %}<span class="cfx-muted">مفيش شعار مرفوع</span>{% endif %}
+      </div>
+      <div class="form-group">
+        <label>العلامة (للدخول والأيقونة)</label>
+        {% if current_company.logo_mark %}
+        <img src="{{ current_company.logo_mark.url }}" alt="{{ current_company.name }}" style="display:block;block-size:30px;width:auto;max-width:90px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 6px;">
+        {% else %}<span class="cfx-muted">مفيش علامة مرفوعة</span>{% endif %}
+      </div>
+    </div>
+    <form method="post" action="{% url 'company_branding' current_company.pk %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-row" style="align-items:flex-end;gap:18px;">
+        <div class="form-group"><label>ارفع الشعار العريض</label><input type="file" name="logo_wide" accept=".png,.svg,.jpg,.jpeg,.webp"></div>
+        <div class="form-group"><label>ارفع العلامة</label><input type="file" name="logo_mark" accept=".png,.svg,.jpg,.jpeg,.webp"></div>
+        <div class="form-group"><label>&nbsp;</label><button class="cfx-btn cfx-btn--primary" type="submit">حفظ الشعار</button></div>
+      </div>
+      {% if current_company.logo_wide or current_company.logo_mark %}
+      <div class="form-row">
+        {% if current_company.logo_wide %}<label style="font-size:12.5px;color:var(--muted);"><input type="checkbox" name="clear_logo_wide"> شيل الشعار العريض</label>{% endif %}
+        {% if current_company.logo_mark %}<label style="font-size:12.5px;color:var(--muted);"><input type="checkbox" name="clear_logo_mark"> شيل العلامة</label>{% endif %}
+      </div>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="form-card">
     <h3>إضافة قطاع في {{ current_company.name }}</h3>
     <div class="form-row">
       <div class="form-group"><label>اسم القطاع</label><input type="text" id="sec-name" style="min-width:220px;"></div>

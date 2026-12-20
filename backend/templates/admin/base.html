@@ -8,6 +8,8 @@
 {% block responsive %}{{ block.super }}
 <link rel="stylesheet" href="{% static 'design/chemflow.css' %}">
 <link rel="stylesheet" href="{% static 'design/shell.css' %}">
+{% if brand.icon_url %}<link rel="icon" type="image/png" sizes="32x32" href="{{ brand.icon_url }}">
+<link rel="apple-touch-icon" href="{{ brand.icon_apple_url }}">{% endif %}
 {% endblock %}
 
 {% block header %}
@@ -17,10 +19,15 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
   </button>
   <a class="cfx-brand" href="{% url 'admin:index' %}">
+    {% if brand.logo_wide_url %}
+    <img class="cfx-brand__logo" src="{{ brand.logo_wide_url }}" alt="{{ brand.name }}" height="28">
+    <span class="cfx-brand__name">{{ brand.name }}</span>
+    {% else %}
     <span class="cfx-brand__mark" aria-hidden="true">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V8l7-4 7 4v12"/><path d="M9 20v-6h6v6"/></svg>
     </span>
-    <span class="cfx-brand__name">ChemFlow <span>ERP</span></span>
+    <span class="cfx-brand__name">{% if brand.name %}{{ brand.name }}{% else %}ChemFlow <span>ERP</span>{% endif %}</span>
+    {% endif %}
   </a>
 
   <form class="cfx-search" method="get" action="{% url 'admin:index' %}" role="search">

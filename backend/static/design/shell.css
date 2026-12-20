@@ -14,6 +14,9 @@ body{background:var(--canvas);}
 .cfx-brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);font-weight:700;letter-spacing:-.01em;}
 .cfx-brand__mark{display:inline-flex;align-items:center;justify-content:center;inline-size:28px;block-size:28px;border-radius:9px;background:var(--accent);color:#fff;}
 .cfx-brand__name span{color:var(--muted);font-weight:500;}
+.cfx-brand__logo{display:block;block-size:28px;inline-size:auto;max-inline-size:200px;object-fit:contain;}
+.cfx-brand__name{font-size:13.5px;color:var(--ink);}
+[dir="rtl"] .cfx-brand__logo{transform:none;}
 .cfx-top__end{margin-inline-start:auto;display:flex;align-items:center;gap:var(--s-3);}
 .cfx-top__end .admin-lang{display:inline-flex;align-items:center;gap:2px;padding:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-pill);}
 .cfx-top__end .admin-lang button{border:0;background:transparent;font-family:inherit;font-size:12px;font-weight:600;color:var(--muted);block-size:24px;padding-inline:9px;border-radius:var(--r-pill);cursor:pointer;line-height:1;}

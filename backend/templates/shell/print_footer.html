@@ -1,0 +1,6 @@
+{% load i18n %}<!---- تذييل مطبوع: سطر المراجعة + الشركة. ثابت أسفل الصفحة عند الطباعة. --->
+<div class="cf-print-foot">
+  <span class="cf-print-foot__rev">{{ print_revision|default:"Rev. 00" }}</span>
+  <span class="cf-print-foot__company">{{ brand.name }}</span>
+  <span class="cf-print-foot__note">{% if print_footer_note %}{{ print_footer_note }}{% else %}نسخة مطبوعة من النظام{% endif %}</span>
+</div>

@@ -1,0 +1,15 @@
+{% load i18n %}<!---- رأس مطبوع: شعار الشركة + اسم المستند + كود النموذج. بيتستخدم في كل مستند بيتطبع. --->
+<div class="cf-print-head">
+  <div class="cf-print-head__brand">
+    {% if brand.logo_print_url %}
+    <img class="cf-print-head__logo" src="{{ brand.logo_print_url }}" alt="{{ brand.name }}">
+    {% else %}
+    <span class="cf-print-head__name">{{ brand.name|default:"ChemFlow ERP" }}</span>
+    {% endif %}
+  </div>
+  <div class="cf-print-head__doc">
+    <h1 class="cf-print-head__title">{{ print_title }}</h1>
+    {% if print_form_code %}<p class="cf-print-head__code">{{ print_form_code }}</p>{% endif %}
+    {% if print_doc_no %}<p class="cf-print-head__meta">{{ print_doc_no }}</p>{% endif %}
+  </div>
+</div>
