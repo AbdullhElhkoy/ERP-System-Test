@@ -18,7 +18,7 @@
       <div>
         <h1 class="cf-hero__title">الاستلام وكتابة البيانات</h1>
       {% include "shell/pageaction.html" %}
-        <p class="cf-hero__sub">المخزن يستلم الشاحنة ويكتب بياناتها: المورد، السيارة، الوزن المعلن، شكل الخامة، والتعبئة.</p>
+        <p class="cf-hero__sub">المخزن يستلم الشاحنة ويكتب بياناتها: المورد، السيارة، شكل الخامة، والتعبئة. الوزن يأتي من الميزان وحده.</p>
       </div>
     </div>
   </section>
@@ -54,8 +54,8 @@
         <input type="text" id="f-vehicle" maxlength="30" placeholder="TEST-1234">
       </div>
       <div class="form-group">
-        <label>الوزن المعلن (طن)</label>
-        <input type="number" step="any" id="f-weight" style="width:140px;">
+        <label>اسم السائق</label>
+        <input type="text" id="f-driver" readonly style="width:180px;" placeholder="سجّله الأمن العام">
       </div>
       <div class="form-group">
         <label>شكل الخامة</label>
@@ -80,6 +80,7 @@
       <thead>
         <tr>
           <th>السيارة</th>
+          <th>السائق</th>
           <th>الخامة</th>
           <th>المورد</th>
           <th>الشكل</th>
@@ -91,6 +92,7 @@
         {% for d in chain_rows %}
         <tr>
           <td>{{ d.vehicle_number|default:"—" }}</td>
+          <td>{{ d.driver_name|default:"—" }}</td>
           <td>{{ d.material__material_name }}</td>
           <td>{{ d.supplier__supplier_name|default:"—" }}</td>
           <td>{{ d.material_form|default:"—" }}</td>
@@ -98,7 +100,7 @@
           <td>{% if d.locked %}<span class="cfx-muted">{{ d.wait }}</span>{% else %}<span class="cfx-badge cfx-badge--accepted">جاهزة لكتابة بياناتها</span>{% endif %}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="cfx-emptycell">لا توجد شحنات في الطريق الآن.</td></tr>
+        <tr><td colspan="7" class="cfx-emptycell">لا توجد شحنات في الطريق الآن.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -152,7 +154,7 @@ sel.addEventListener('change', function() {
     selectedDelivery = DELIVERIES.find(d => String(d.id) === String(this.value));
     if (!selectedDelivery) return;
     document.getElementById('f-vehicle').value = selectedDelivery.vehicle_number || '';
-    document.getElementById('f-weight').value = selectedDelivery.weight_tons || '';
+    document.getElementById('f-driver').value = selectedDelivery.driver_name || '';
     formSel.innerHTML = '<option value="">— بدون —</option>';
     (FORMS[String(selectedDelivery.material_id)] || []).forEach(name => {
         const opt = document.createElement('option');
@@ -173,7 +175,6 @@ document.getElementById('save-btn').addEventListener('click', function() {
             delivery_id: selectedDelivery.id,
             supplier_id: supplierSel.value,
             vehicle_number: document.getElementById('f-vehicle').value,
-            weight_tons: document.getElementById('f-weight').value,
             material_form: formSel.value,
             packing: packingSel.value,
             notes: document.getElementById('f-notes').value,

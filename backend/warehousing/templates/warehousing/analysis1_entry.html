@@ -109,7 +109,7 @@ sel.addEventListener('change', function() {
     details.innerHTML = `
         <strong>الخام:</strong> ${selectedDelivery.material__material_name}<br>
         <strong>المورد:</strong> ${selectedDelivery.supplier__supplier_name}<br>
-        <strong>الوزن:</strong> ${selectedDelivery.weight_tons} طن
+        <strong>الوزن:</strong> ${selectedDelivery.weight_tons ? selectedDelivery.weight_tons + ' طن' : '— (لم يُوزن بعد)'}
     `;
     info.style.display = 'block';
 

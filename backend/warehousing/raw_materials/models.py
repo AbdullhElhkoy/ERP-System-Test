@@ -174,6 +174,7 @@ class RawMaterialDelivery(models.Model):
     )
     storage  = models.ForeignKey(MaterialStorage, on_delete=models.PROTECT, related_name="deliveries", null=True, blank=True)
     vehicle_number       = models.CharField(max_length=30, blank=True)
+    driver_name          = models.CharField(max_length=100, blank=True, help_text="اسم السائق كما سجّله الأمن العام عند الوصول")
     weight_tons          = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
     material_form        = models.CharField(max_length=60, blank=True, help_text="مطحون / مجروش / شكل الخامة كما كتبه المخزن")
     packing              = models.CharField(max_length=80, blank=True, help_text="التعبئة: بجزات، سايب، إلخ")

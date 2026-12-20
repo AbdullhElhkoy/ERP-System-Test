@@ -53,10 +53,6 @@
     <h3>تسجيل الوزن</h3>
     <div class="form-row">
       <div class="form-group">
-        <label>الوزن الأصلي (طن)</label>
-        <input type="number" step="any" id="original-weight" readonly style="width:120px;">
-      </div>
-      <div class="form-group">
         <label>الوزن الفعلي (طن)</label>
         <input type="number" step="any" id="actual-weight" style="width:120px;" placeholder="0.000">
       </div>
@@ -111,7 +107,6 @@ const STORAGES = JSON.parse(document.getElementById('storages-data').textContent
 const sel = document.getElementById('delivery-select');
 const info = document.getElementById('delivery-info');
 const weighCard = document.getElementById('weigh-card');
-const origWeight = document.getElementById('original-weight');
 const storSel = document.getElementById('storage-select');
 let selectedDelivery = null;
 
@@ -136,7 +131,6 @@ sel.addEventListener('change', function() {
         <strong>رقم الشاحنة:</strong> ${selectedDelivery.vehicle_number}
     `;
     info.style.display = 'block';
-    origWeight.value = selectedDelivery.weight_tons;
 
     storSel.innerHTML = '<option value="">-- اختر مخزن --</option>';
     STORAGES.filter(s => String(s.material_id) === String(selectedDelivery.material_id)).forEach(s => {

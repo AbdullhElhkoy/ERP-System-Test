@@ -145,6 +145,7 @@ def chain_row(delivery, stage_key):
     return {
         "id": delivery.pk,
         "vehicle_number": delivery.vehicle_number,
+        "driver_name": delivery.driver_name,
         "material_id": delivery.material_id,
         "material__material_name": delivery.material.material_name,
         "supplier__supplier_name": getattr(delivery.supplier, "supplier_name", "") if delivery.supplier_id else "",
@@ -415,13 +416,6 @@ def store_intake(request):
         if not vehicle:
             return JsonResponse({"status": "error", "message": "لازم رقم السيارة"}, status=400)
 
-        try:
-            weight = Decimal(str(payload.get("weight_tons") or "0"))
-        except Exception:
-            return JsonResponse({"status": "error", "message": "الوزن غير صحيح"}, status=400)
-        if weight <= 0:
-            return JsonResponse({"status": "error", "message": "لازم وزن معلن أكبر من صفر"}, status=400)
-
         form_name = (payload.get("material_form") or "").strip()
         if form_name and not MaterialForm.objects.filter(
             material=delivery.material, name=form_name, is_active=True
@@ -430,14 +424,13 @@ def store_intake(request):
 
         delivery.supplier = supplier
         delivery.vehicle_number = vehicle[:30]
-        delivery.weight_tons = weight
         delivery.material_form = form_name[:60]
         delivery.packing = (payload.get("packing") or "").strip()[:80]
         notes = (payload.get("notes") or "").strip()
         if notes:
             delivery.notes = (delivery.notes + "\n" + notes).strip() if delivery.notes else notes
         delivery.status = RawMaterialDelivery.STATUS_WRITTEN
-        delivery.save(update_fields=["supplier", "vehicle_number", "weight_tons", "material_form", "packing", "notes", "status"])
+        delivery.save(update_fields=["supplier", "vehicle_number", "material_form", "packing", "notes", "status"])
         return JsonResponse({"status": "ok"})
 
     forms = {}
@@ -513,7 +506,7 @@ def weighbridge_data(request):
         if loaded <= 0 or loaded < empty:
             return JsonResponse({"status": "error", "message": "الوزن المحمّل لازم يكون أكبر من الفارغ"}, status=400)
 
-        WeighbridgeTicket.objects.create(
+        ticket = WeighbridgeTicket.objects.create(
             direction=direction,
             delivery=delivery,
             material=material,
@@ -525,8 +518,10 @@ def weighbridge_data(request):
             notes=payload.get("notes") or "",
         )
         if delivery is not None:
+            # وزن الميزان هو وزن الشحنة — مفيش وزن معلن في المنظومة
             delivery.status = RawMaterialDelivery.STATUS_WEIGHED
-            delivery.save(update_fields=["status"])
+            delivery.weight_tons = ticket.net_weight
+            delivery.save(update_fields=["status", "weight_tons"])
         return JsonResponse({"status": "ok"})
 
     tickets = WeighbridgeTicket.objects.select_related("material").order_by("-weighed_at")[:300]
@@ -625,18 +620,19 @@ def suppliers_quality(request):
             "rejected_count": 0,
             "total_tons": Decimal("0"),
         })
-        entry["total_tons"] += delivery.weight_tons
+        tons = delivery.weight_tons or Decimal("0")
+        entry["total_tons"] += tons
         if delivery.decision == RawMaterialDelivery.DECISION_REJECTED:
-            entry["rejected_tons"] += delivery.weight_tons
+            entry["rejected_tons"] += tons
             entry["rejected_count"] += 1
         elif delivery.decision == RawMaterialDelivery.DECISION_ACCEPTED_WITH_DEDUCTION:
-            effective = delivery.weight_tons
+            effective = tons
             if delivery.deduction_percentage:
-                effective = delivery.weight_tons * (1 - delivery.deduction_percentage / Decimal("100"))
+                effective = tons * (1 - delivery.deduction_percentage / Decimal("100"))
             entry["deduction_tons"] += effective
             entry["deduction_count"] += 1
         else:
-            entry["clean_tons"] += delivery.weight_tons
+            entry["clean_tons"] += tons
             entry["clean_count"] += 1
 
     quality_rows = sorted(rows.values(), key=lambda r: (r["supplier"], r["material"]))
@@ -803,6 +799,7 @@ def delivery_entry(request):
                 arrived_at = timezone.now()
             RawMaterialDelivery.objects.create(
                 material=material,
+                driver_name=(row.get("driver_name") or "").strip()[:100],
                 arrived_at=arrived_at,
                 notes=(row.get("notes") or "").strip(),
                 user=request.user,
@@ -1126,6 +1123,10 @@ def weighing_entry(request):
         storage = MaterialStorage.objects.filter(pk=storage_id).first()
         if not storage:
             return JsonResponse({"status": "error", "message": "المخزن غير موجود"}, status=404)
+
+        # الوزن الفعلي هو وزن الشحنة — مفيش وزن معلن تاني في المنظومة
+        delivery.weight_tons = actual_weight
+        delivery.save(update_fields=["weight_tons"])
 
         record_inventory_movement(
             user=request.user,
