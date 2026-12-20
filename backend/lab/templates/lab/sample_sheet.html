@@ -1,0 +1,94 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'lab:lab_sampling' %}?plant={{ sample.plant_id }}">{% t "سحب العينات" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{{ sample.sample_code }}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% t "شيت العينة" %} {{ sample.sample_code }}</h1>
+        {% include "shell/pageaction.html" %}
+        <p class="cf-hero__sub">
+          {{ sample.plant.plant_name }}
+          {% if lot %} · {% t "اللوط" %} <a href="/factory/lots/{{ lot.pk }}/">{{ lot.pk }}</a>{% endif %}
+          {% if sample.packing_type %} · {{ sample.packing_type.name }}{% endif %}
+          {% if sample.units_drawn %} · {% t "من" %} {{ sample.units_drawn }} {% t "وحدة" %}{% endif %}
+          · {{ sample.get_status_display }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div id="msg-area"></div>
+  <form id="csrf-holder" style="display:none">{% csrf_token %}</form>
+
+  {% if any_out %}
+  <div class="cf-hint cf-hint--bad">{% t "في نتائج خارج حدود القبول — لازم قرار مراقبة الجودة" %}</div>
+  {% endif %}
+
+  <div class="cfx-stock">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "الاختبار" %}</th>
+          <th>{% t "الحد الأدنى" %}</th>
+          <th>{% t "الحد الأقصى" %}</th>
+          <th>{% t "النتيجة" %}</th>
+          <th>{% t "الموقف" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr data-test="{{ r.test_name }}">
+          <td>{{ r.test_name }}</td>
+          <td>{% if r.min != None %}{{ r.min|num:3 }}{% else %}—{% endif %}</td>
+          <td>{% if r.max != None %}{{ r.max|num:3 }}{% else %}—{% endif %}</td>
+          <td><input class="js-result" type="text" inputmode="decimal" value="{{ r.result }}" style="max-width:110px;"></td>
+          <td>{% if r.out %}<span class="cfx-badge cfx-badge--rejected">{% t "خارج الحدود" %}</span>{% elif r.result %}<span class="cfx-badge cfx-badge--accepted">{% t "داخل الحدود" %}</span>{% else %}<span class="cfx-muted">—</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="cfx-emptycell">{% t "مفيش اختبارات معرّفة لقواعد المطابقة — أضفها من إعدادات المصنع." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-actions" style="justify-content:flex-start">
+    <button class="cfx-btn cfx-btn--primary" type="button" id="save-btn">{% t "حفظ النتائج" %}</button>
+    <a class="cfx-btn" href="{% url 'lab:lab_sampling' %}?plant={{ sample.plant_id }}">{% t "رجوع" %}</a>
+  </div>
+</div>
+
+<script>
+const CSRF = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+const MSG = document.getElementById('msg-area');
+function say(text, bad) { MSG.innerHTML = '<div class="cf-hint' + (bad ? ' cf-hint--bad' : '') + '">' + text + '</div>'; }
+document.getElementById('save-btn').addEventListener('click', function () {
+  const results = [...document.querySelectorAll('tbody tr[data-test]')].map(tr => ({
+    test_name: tr.dataset.test,
+    result: tr.querySelector('.js-result').value,
+  }));
+  fetch(window.location.href, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+    body: JSON.stringify({results: results}),
+  }).then(r => r.json()).then(d => {
+    if (d.status === 'ok') {
+      say(d.out_of_limit && d.out_of_limit.length
+        ? '{% t "النتائج اتحفظت — خارج الحدود: " %}' + d.out_of_limit.join('، ')
+        : '{% t "النتائج اتحفظت — كلها داخل الحدود" %}', !!(d.out_of_limit && d.out_of_limit.length));
+      setTimeout(() => location.reload(), 1200);
+    } else { say(d.message || '{% t "تعذر الحفظ" %}', true); }
+  });
+});
+</script>
+{% endblock %}

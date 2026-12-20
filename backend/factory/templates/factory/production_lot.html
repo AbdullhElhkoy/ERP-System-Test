@@ -97,7 +97,7 @@
       <tbody>
         {% for s in samples %}
         <tr>
-          <td>{{ s.sample_code }}</td>
+          <td><a href="/lab/samples/{{ s.pk }}/">{{ s.sample_code }}</a></td>
           <td>{{ s.packing_type.name|default:"—" }}</td>
           <td>{% if s.units_drawn %}{{ s.units_drawn }}{% else %}—{% endif %}</td>
           <td>{{ s.get_status_display }}</td>

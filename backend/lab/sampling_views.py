@@ -129,3 +129,128 @@ def lab_sampling(request):
         packings=packings,
     )
     return render(request, "lab/sampling.html", context)
+
+
+def _rules_for(sample):
+    """حدود القبول لكل اختبار من قواعد المطابقة."""
+    from factory.models import ConformityRule
+
+    rows = []
+    for rule in ConformityRule.objects.filter(source_type=sample.source_type, test__isnull=False).select_related("test"):
+        rows.append({
+            "test_name": rule.test.name,
+            "min": rule.min_value,
+            "max": rule.max_value,
+        })
+    # نفس الاختبار ممكن يتكرر بقواعد مختلفة — نحتفظ بأول حد لكل اختبار
+    seen = {}
+    for row in rows:
+        seen.setdefault(row["test_name"], row)
+    if not seen:
+        # مفيش قواعد مطابقة للاختبارات دي: نعرض اختبارات المصنع المعرّفة بدون حدود
+        from factory.models import TestDefinition
+
+        for test in TestDefinition.objects.all().order_by("name")[:40]:
+            seen[test.name] = {"test_name": test.name, "min": None, "max": None}
+    return list(seen.values())
+
+
+@staff_member_required
+def sample_sheet(request, sample_id):
+    """شيت العينة: إدخال نتائج الاختبارات ومقارنتها بحدود القبول، وتجهيزها لقرار الجودة."""
+    from decimal import Decimal as D, InvalidOperation
+
+    from .models import SampleTestResult
+
+    sample = Sample.objects.filter(pk=sample_id).select_related("plant", "packing_type").first()
+    if sample is None:
+        from django.shortcuts import redirect
+
+        return redirect("lab:lab_sampling")
+
+    rules = _rules_for(sample)
+    test_names = [r["test_name"] for r in rules]
+    if not test_names:
+        test_names = list(
+            SampleTestResult.objects.filter(sample=sample).values_list("test_name", flat=True)
+        )
+
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": _t("بيانات غير صحيحة", "Invalid data")}, status=400)
+
+        out_of_limit = []
+        for row in payload.get("results", []):
+            name = (row.get("test_name") or "").strip()
+            if not name:
+                continue
+            raw = row.get("result")
+            if raw in (None, ""):
+                continue
+            try:
+                value = D(str(raw))
+            except (InvalidOperation, TypeError):
+                return JsonResponse({"status": "error", "message": _t(f"نتيجة غير صحيحة: {name}", f"Invalid result: {name}")}, status=400)
+            SampleTestResult.objects.update_or_create(
+                sample=sample, test_name=name[:100],
+                defaults={"result": value, "entered_by": request.user if request.user.is_authenticated else None},
+            )
+            for rule in rules:
+                if rule["test_name"] != name:
+                    continue
+                if rule["min"] is not None and value < rule["min"]:
+                    out_of_limit.append(name)
+                if rule["max"] is not None and value > rule["max"]:
+                    out_of_limit.append(name)
+
+        sample.status = Sample.STATUS_RESULTS_ENTERED
+        sample.save(update_fields=["status"])
+
+        if out_of_limit:
+            from core.notify import notify_stage_work
+
+            notify_stage_work(
+                "qc_decision",
+                f"نتيجة خارج الحدود على العينة {sample.sample_code}: " + "، ".join(sorted(set(out_of_limit))),
+                body=f"{sample.plant.plant_name}",
+                obj=sample,
+                plant=sample.plant,
+                level="warning",
+                kind="out_of_limit",
+                also_stage="lab_sample",
+            )
+        return JsonResponse({"status": "ok", "out_of_limit": sorted(set(out_of_limit))})
+
+    existing = {r.test_name: r.result for r in SampleTestResult.objects.filter(sample=sample)}
+    rows = []
+    for rule in rules:
+        value = existing.get(rule["test_name"])
+        out = None
+        if value is not None:
+            if rule["min"] is not None and value < rule["min"]:
+                out = True
+            if rule["max"] is not None and value > rule["max"]:
+                out = True
+        rows.append({
+            "test_name": rule["test_name"],
+            "min": rule["min"],
+            "max": rule["max"],
+            "result": str(value) if value is not None else "",
+            "out": out,
+        })
+    for name, value in existing.items():
+        if name not in [r["test_name"] for r in rows]:
+            rows.append({"test_name": name, "min": None, "max": None, "result": str(value), "out": None})
+
+    lot = sample.source_object
+    context = _ctx(
+        request,
+        title=_t("شيت العينة", "Sample sheet"),
+        sample=sample,
+        lot=lot,
+        rows=rows,
+        any_out=any(r["out"] for r in rows),
+    )
+    return render(request, "lab/sample_sheet.html", context)
