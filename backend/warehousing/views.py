@@ -200,6 +200,7 @@ def deliveries_data(request):
         plant=plant,
         deliveries=deliveries,
         hub_url=reverse("warehousing:raw_materials_hub"),
+        data_entry_url=reverse("warehousing:delivery_entry"),
     )
     return render(request, "warehousing/data.html", context)
 

@@ -952,3 +952,99 @@ msgstr "هدف اليوم"
 
 msgid "Share of readings inside spec"
 msgstr "نسبة القراءات داخل المواصفات"
+
+msgid "Raw materials"
+msgstr "المواد الخام"
+
+msgid "Deliveries"
+msgstr "الشحنات"
+
+msgid "Arrived"
+msgstr "الوصول"
+
+msgid "Vehicle"
+msgstr "السيارة"
+
+msgid "Weight"
+msgstr "الوزن"
+
+msgid "Deduction"
+msgstr "الخصم"
+
+msgid "Stock movement"
+msgstr "حركة المخزون"
+
+msgid "No movement"
+msgstr "لا توجد حركة"
+
+msgid "New delivery"
+msgstr "شحنة جديدة"
+
+msgid "Delivery entry"
+msgstr "إدخال الشحنات"
+
+msgid "Select plant"
+msgstr "اختر المصنع"
+
+msgid "Receipt flow"
+msgstr "مسار الاستلام"
+
+msgid "1. Truck arrives"
+msgstr "1. وصول الشاحنة"
+
+msgid "2. Lab sample"
+msgstr "2. عينة المعمل"
+
+msgid "3. Analysis result"
+msgstr "3. نتيجة التحليل"
+
+msgid "4. Decision and stock"
+msgstr "4. القرار والمخزون"
+
+msgid "Other operations"
+msgstr "عمليات أخرى"
+
+msgid "Weighing"
+msgstr "الوزن"
+
+msgid "Issue and adjustment"
+msgstr "الصرف والتسوية"
+
+msgid "Analysis 2"
+msgstr "تحليل 2"
+
+msgid "Select a plant to open the warehouse sheets."
+msgstr "اختر مصنعاً لفتح شاشات المخازن."
+
+msgid "Delivery sheet: material, supplier, vehicle, weight"
+msgstr "ورقة الشحنة: المادة والمورد والسيارة والوزن"
+
+msgid "Sample the truck before weighing"
+msgstr "أخذ عينة من الشاحنة قبل الوزن"
+
+msgid "Record the test results for the sample"
+msgstr "تسجيل نتائج الاختبار للعينة"
+
+msgid "Accept, reject or accept with a discount; stock follows"
+msgstr "قبول أو رفض أو قبول بخصم، ويتحرك المخزون بعدها"
+
+msgid "Record raw material deliveries"
+msgstr "تسجيل شحنات المواد الخام"
+
+msgid "View deliveries, decisions and stock movements"
+msgstr "عرض الشحنات والقرارات وحركات المخزون"
+
+msgid "Materials, suppliers, tests, specifications and storages"
+msgstr "المواد والموردون والاختبارات والمواصفات والمخازن"
+
+msgid "Record weight and update inventory"
+msgstr "تسجيل الوزن وتحديث المخزون"
+
+msgid "Issue to factory or reconcile the balance"
+msgstr "الصرف للمصنع أو تسوية الرصيد"
+
+msgid "Multi-stage samples"
+msgstr "عينات المراحل المتعددة"
+
+msgid "Stock"
+msgstr "المخزون"

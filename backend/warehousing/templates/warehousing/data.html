@@ -1,60 +1,71 @@
-{% extends "admin/base_site.html" %}
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+
+{% block title %}{% translate "Deliveries" %} | ChemFlow ERP{% endblock %}
+
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
 {% block content %}
-<style>
-    .page-nav { display: flex; align-items: center; gap: 15px; margin-bottom: 18px; }
-    .page-nav .title { font-size: 20px; font-weight: bold; }
-    .table-wrap { overflow-x: auto; margin-top: 12px; }
-    table.list-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    table.list-table th { background: #f1f5f9; color: #334155; padding: 8px; border: 1px solid #cbd5e1; white-space: nowrap; }
-    table.list-table td { padding: 7px 8px; border: 1px solid #e2e8f0; text-align: center; }
-    table.list-table tr:hover { background: #f8fafc; }
-    .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
-    .badge-accepted { background: #dcfce7; color: #166534; }
-    .badge-rejected { background: #fee2e2; color: #991b1b; }
-    .badge-accepted_with_deduction { background: #fef3c7; color: #92400e; }
-    .empty-msg { text-align: center; color: #64748b; padding: 30px 0; }
-</style>
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="{% translate 'Breadcrumbs' %}">
+      <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">{% translate "Raw materials" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% translate "Deliveries" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% translate "Deliveries" %}</h1>
+        <p class="cf-hero__sub">{{ plant.plant_name }}</p>
+      </div>
+      <a class="cfx-herobtn" href="{{ data_entry_url|default:hub_url }}">{% translate "New delivery" %}</a>
+    </div>
+  </section>
 
-<div class="page-nav">
-    <div class="title">📦 Deliveries Data - {{ plant.plant_name }}</div>
-    <a class="button" href="{{ hub_url }}">← Raw Materials Hub</a>
-    {% include "warehousing/includes/lang_toggle.html" %}
-</div>
-
-<div class="table-wrap">
-<table class="list-table">
-    <thead>
+  <div class="cfx-tablewrap">
+    <table class="cfx-table">
+      <thead>
         <tr>
-            <th>Date</th>
-            <th>Material</th>
-            <th>Supplier</th>
-            <th>Vehicle No.</th>
-            <th>Weight (Tons)</th>
-            <th>Decision</th>
-            <th>Deduction %</th>
-            <th>Storage</th>
-            <th>Notes</th>
-            <th></th>
+          <th>{% translate "Arrived" %}</th>
+          <th>{% translate "Material" %}</th>
+          <th>{% translate "Supplier" %}</th>
+          <th>{% translate "Vehicle" %}</th>
+          <th>{% translate "Weight" %}</th>
+          <th>{% translate "Decision" %}</th>
+          <th>{% translate "Deduction" %}</th>
+          <th>{% translate "Storage" %}</th>
+          <th>{% translate "Stock movement" %}</th>
+          <th></th>
         </tr>
-    </thead>
-    <tbody>
+      </thead>
+      <tbody>
         {% for d in deliveries %}
         <tr>
-            <td>{{ d.arrived_at|date:"Y-m-d H:i" }}</td>
-            <td>{{ d.material.material_name }}</td>
-            <td>{{ d.supplier.supplier_name }}</td>
-            <td>{{ d.vehicle_number }}</td>
-            <td>{{ d.weight_tons }}</td>
-            <td><span class="badge badge-{{ d.decision }}">{{ d.get_decision_display }}</span></td>
-            <td>{% if d.deduction_percentage %}{{ d.deduction_percentage }}%{% else %}—{% endif %}</td>
-            <td>{% if d.storage %}{{ d.storage.storage_name }}{% else %}—{% endif %}</td>
-            <td>{{ d.notes }}</td>
-            <td><a class="button" href="{% url 'warehousing:delivery_edit' d.pk %}">Edit</a></td>
+          <td class="cfx-nowrap">{{ d.arrived_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ d.material.material_name }}</td>
+          <td>{{ d.supplier.supplier_name }}</td>
+          <td>{{ d.vehicle_number }}</td>
+          <td class="cfx-num">{{ d.weight_tons|num:1 }}</td>
+          <td><span class="cfx-badge cfx-badge--{{ d.decision }}">{{ d.get_decision_display }}</span></td>
+          <td class="cfx-num">{% if d.deduction_percentage %}{{ d.deduction_percentage|num:1 }}%{% else %}—{% endif %}</td>
+          <td>{% if d.storage %}{{ d.storage.storage_name }}{% else %}—{% endif %}</td>
+          <td>
+            {% for tx in d.inventory_transactions.all %}
+              <span class="cfx-move">{{ tx.get_movement_type_display }} <b>{{ tx.quantity_tons|num:1 }}</b> {% translate "ton" %}</span>
+            {% empty %}
+              <span class="cfx-muted">{% translate "No movement" %}</span>
+            {% endfor %}
+          </td>
+          <td><a class="cfx-linkbtn" href="{% url 'warehousing:delivery_edit' d.pk %}">{% translate "Edit" %}</a></td>
         </tr>
         {% empty %}
-        <tr><td colspan="10" class="empty-msg">No deliveries recorded for this plant yet.</td></tr>
+        <tr><td colspan="10" class="cfx-emptycell">{% translate "No deliveries recorded for this plant yet." %}</td></tr>
         {% endfor %}
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

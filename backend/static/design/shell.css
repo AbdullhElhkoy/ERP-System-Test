@@ -398,3 +398,47 @@ html,body{margin:0;padding:0;}
 /* today's bar is the one the KPI talks about */
 .cf-bar--today .cf-bar__fill{background:#0B5147;}
 .cf-bar--today .cf-bar__label{color:var(--ink);font-weight:700;}
+
+/* ---------------------------------------------------- warehousing / receipt flow */
+.cfx-plantpick{display:flex;align-items:center;gap:8px;}
+.cfx-plantpick__label{font-size:12px;color:#c8e3da;}
+.cfx-plantpick select{
+  background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.38);
+  border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;
+}
+.cfx-plantpick select option{color:#1b2422;}
+.cfx-herobtn{
+  align-self:center;background:#fff;color:#0B5147 !important;font-weight:650;font-size:13px;
+  padding:9px 16px;border-radius:999px;text-decoration:none;
+}
+.cfx-secttitle{
+  margin:26px 0 12px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--muted);
+}
+.cfx-tablewrap{
+  background:#fff;border:1px solid #efede8;border-radius:16px;box-shadow:0 1px 2px rgba(20,40,36,.05);
+  overflow-x:auto;
+}
+.cfx-table{width:100%;border-collapse:collapse;font-size:13px;}
+.cfx-table th{
+  text-align:start;padding:12px 14px;font-size:11.5px;font-weight:700;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--muted);border-block-end:1px solid #efede8;white-space:nowrap;
+}
+.cfx-table td{padding:12px 14px;border-block-end:1px solid #f4f2ee;vertical-align:middle;}
+.cfx-table tr:last-child td{border-block-end:0;}
+.cfx-table tr:hover td{background:#fbfaf8;}
+.cfx-nowrap{white-space:nowrap;}
+.cfx-num{font-variant-numeric:tabular-nums;}
+.cfx-muted{color:var(--muted);}
+.cfx-emptycell{text-align:center;color:var(--muted);padding:28px 14px;}
+.cfx-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap;}
+.cfx-badge--accepted{background:#e6f2ef;color:#0B5147;}
+.cfx-badge--rejected{background:#fbeae8;color:#8c2f28;}
+.cfx-badge--accepted_with_deduction{background:#fbf1df;color:#8a5a12;}
+.cfx-move{display:inline-block;font-size:12px;color:#0B5147;background:#eef5f3;border-radius:8px;padding:2px 8px;}
+.cfx-linkbtn{color:var(--accent-ink);font-size:12.5px;font-weight:600;text-decoration:none;}
+.cfx-linkbtn:hover{text-decoration:underline;}
+@media (max-width:760px){
+  .cfx-table{font-size:12.5px;}
+  .cfx-table th,.cfx-table td{padding:10px;}
+}

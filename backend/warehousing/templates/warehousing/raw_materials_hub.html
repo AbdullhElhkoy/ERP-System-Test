@@ -1,110 +1,123 @@
-{% extends "admin/base_site.html" %}
+{% extends "shell/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Raw materials" %} | ChemFlow ERP{% endblock %}
+
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
 {% block content %}
-<style>
-    .plant-header { display: flex; align-items: center; gap: 15px; margin-bottom: 10px; }
-    .plant-header .title { font-size: 22px; font-weight: bold; }
-    .back-btn { font-size: 13px; }
-    .section-grid { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 20px; }
-    .section-card {
-        flex: 1 1 220px; max-width: 240px;
-        border: 1px solid #ccc; border-radius: 8px;
-        padding: 20px; text-align: center; background: #f9f9f9;
-        cursor: pointer; text-decoration: none; color: inherit; display: block;
-        transition: box-shadow .2s, background .2s;
-    }
-    .section-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,.15); background: #fff; }
-    .section-card .icon { font-size: 34px; display: block; margin-bottom: 10px; }
-    .section-card .label { font-size: 16px; font-weight: bold; }
-    .plant-bar { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 16px; margin: 12px 0; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .plant-bar .label { font-weight: 700; color: #334155; }
-</style>
-
-<div class="plant-header">
-    <div class="title">📦 Raw Materials</div>
-    <a class="button back-btn" href="{% url 'admin:index' %}">← Back to Admin</a>
-    {% include "warehousing/includes/lang_toggle.html" %}
-</div>
-
-<div class="plant-bar">
-    <span class="label">🏭 Current Plant:</span>
-    {% if plant %}
-        <strong>{{ plant.plant_name }}</strong>
-        <a class="button" style="margin-left: 6px;" href="{% url 'warehousing:select_plant' plant.pk %}">Change</a>
-    {% else %}
-        <span style="color:#b91c1c;">No plant selected — choose a plant first.</span>
-    {% endif %}
-    <form method="get" action="{% url 'warehousing:raw_materials_hub' %}" style="margin-left:auto; display:flex; gap:8px; align-items:center;">
-        <select name="select_plant" onchange="if(this.value) window.location.href='{% url 'warehousing:raw_materials_hub' %}?select_plant=' + this.value;">
-            <option value="">-- Select Plant --</option>
-            {% for p in plants %}
-            <option value="{{ p.pk }}"{% if plant and p.pk == plant.pk %} selected{% endif %}>{{ p.plant_name }}</option>
-            {% endfor %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="{% translate 'Breadcrumbs' %}">
+      <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% translate "Raw materials" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% translate "Raw materials" %}</h1>
+        <p class="cf-hero__sub">
+          {% if plant %}{{ plant.plant_name }}{% else %}{% translate "No plant selected" %}{% endif %}
+        </p>
+      </div>
+      <form method="get" action="{% url 'warehousing:raw_materials_hub' %}" class="cfx-plantpick">
+        <label for="plant-pick" class="cfx-plantpick__label">{% translate "Plant" %}</label>
+        <select id="plant-pick" name="select_plant" onchange="if(this.value) window.location.href='{% url 'warehousing:raw_materials_hub' %}?select_plant=' + this.value;">
+          <option value="">{% translate "Select plant" %}</option>
+          {% for p in plants %}
+          <option value="{{ p.pk }}"{% if plant and p.pk == plant.pk %} selected{% endif %}>{{ p.plant_name }}</option>
+          {% endfor %}
         </select>
-    </form>
-</div>
+      </form>
+    </div>
+  </section>
 
-{% if plant %}
-<p style="margin: 0;">Current context: <strong>{{ plant.plant_name }}</strong> — all pages here are specific to this plant.</p>
+  {% if plant %}
+  <div class="cfx-cards cfx-cards--actions">
+    <a class="cfx-card" href="{{ settings_url }}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="gear" %}</span>
+      <span class="cfx-card__title">{% translate "Settings" %}</span>
+      <span class="cfx-card__desc">{% translate "Materials, suppliers, tests, specifications and storages" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
+    </a>
+    <a class="cfx-card" href="{{ data_entry_url }}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="clipboard" %}</span>
+      <span class="cfx-card__title">{% translate "Data entry" %}</span>
+      <span class="cfx-card__desc">{% translate "Record raw material deliveries" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
+    </a>
+    <a class="cfx-card" href="{{ data_url }}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="box" %}</span>
+      <span class="cfx-card__title">{% translate "Data" %}</span>
+      <span class="cfx-card__desc">{% translate "View deliveries, decisions and stock movements" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
+    </a>
+    <a class="cfx-card" href="{{ reports_url }}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="chart" %}</span>
+      <span class="cfx-card__title">{% translate "Reports" %}</span>
+      <span class="cfx-card__desc">{% translate "Reports (coming soon)" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
+    </a>
+    <a class="cfx-card" href="{{ data_analysis_url }}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="pie" %}</span>
+      <span class="cfx-card__title">{% translate "Data analysis" %}</span>
+      <span class="cfx-card__desc">{% translate "Data analysis (coming soon)" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
+    </a>
+  </div>
 
-<div class="section-grid">
-    <a class="section-card" href="{{ settings_url }}">
-        <span class="icon">⚙️</span>
-        <span class="label">Settings</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Materials, Suppliers, Tests, Specs, Storages</div>
+  <h2 class="cfx-secttitle">{% translate "Receipt flow" %}</h2>
+  <div class="cfx-cards cfx-cards--actions">
+    <a class="cfx-card" href="{{ data_entry_url }}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="lines" %}</span>
+      <span class="cfx-card__title">{% translate "1. Truck arrives" %}</span>
+      <span class="cfx-card__desc">{% translate "Delivery sheet: material, supplier, vehicle, weight" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
     </a>
-    <a class="section-card" href="{{ data_entry_url }}">
-        <span class="icon">📝</span>
-        <span class="label">Data Entry</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Record raw material deliveries</div>
+    <a class="cfx-card" href="{% url 'warehousing:analysis1_entry' %}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="flask" %}</span>
+      <span class="cfx-card__title">{% translate "2. Lab sample" %}</span>
+      <span class="cfx-card__desc">{% translate "Sample the truck before weighing" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
     </a>
-    <a class="section-card" href="{{ data_url }}">
-        <span class="icon">🗄️</span>
-        <span class="label">Data</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">View and edit recorded deliveries</div>
+    <a class="cfx-card" href="{% url 'warehousing:chemical_analysis' %}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="shield" %}</span>
+      <span class="cfx-card__title">{% translate "3. Analysis result" %}</span>
+      <span class="cfx-card__desc">{% translate "Record the test results for the sample" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
     </a>
-    <a class="section-card" href="{{ reports_url }}">
-        <span class="icon">📊</span>
-        <span class="label">Reports</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Reports (coming soon)</div>
+    <a class="cfx-card" href="{{ data_url }}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="clipboard" %}</span>
+      <span class="cfx-card__title">{% translate "4. Decision and stock" %}</span>
+      <span class="cfx-card__desc">{% translate "Accept, reject or accept with a discount; stock follows" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
     </a>
-    <a class="section-card" href="{{ data_analysis_url }}">
-        <span class="icon">📈</span>
-        <span class="label">Data Analysis</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Data Analysis (coming soon)</div>
-    </a>
-</div>
+  </div>
 
-<div style="margin-top: 28px; margin-bottom: 6px;">
-    <h2 style="margin: 0 0 12px 0; font-size: 17px; color: #334155; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px;">🔬 Raw Materials Operations</h2>
+  <h2 class="cfx-secttitle">{% translate "Other operations" %}</h2>
+  <div class="cfx-cards cfx-cards--actions">
+    <a class="cfx-card" href="{% url 'warehousing:weighing_entry' %}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="lines" %}</span>
+      <span class="cfx-card__title">{% translate "Weighing" %}</span>
+      <span class="cfx-card__desc">{% translate "Record weight and update inventory" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
+    </a>
+    <a class="cfx-card" href="{% url 'warehousing:issue_entry' %}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="box" %}</span>
+      <span class="cfx-card__title">{% translate "Issue and adjustment" %}</span>
+      <span class="cfx-card__desc">{% translate "Issue to factory or reconcile the balance" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
+    </a>
+    <a class="cfx-card" href="{% url 'warehousing:analysis2_entry' %}">
+      <span class="cfx-card__icon">{% include "shell/appicon.html" with key="flask" %}</span>
+      <span class="cfx-card__title">{% translate "Analysis 2" %}</span>
+      <span class="cfx-card__desc">{% translate "Multi-stage samples" %}</span>
+      <span class="cfx-card__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg></span>
+    </a>
+  </div>
+  {% else %}
+  <p class="cf-empty">{% translate "Select a plant to open the warehouse sheets." %}</p>
+  {% endif %}
 </div>
-<div class="section-grid">
-    <a class="section-card" href="{% url 'warehousing:analysis1_entry' %}">
-        <span class="icon">🧪</span>
-        <span class="label">Analysis 1</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Pre-weighing analysis by truck</div>
-    </a>
-    <a class="section-card" href="{% url 'warehousing:chemical_analysis' %}">
-        <span class="icon">🔬</span>
-        <span class="label">Chemical Analysis</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Record test results</div>
-    </a>
-    <a class="section-card" href="{% url 'warehousing:weighing_entry' %}">
-        <span class="icon">⚖️</span>
-        <span class="label">Weighing</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Record weight & update inventory</div>
-    </a>
-    <a class="section-card" href="{% url 'warehousing:issue_entry' %}">
-        <span class="icon">📤</span>
-        <span class="label">Issue & Adjustment</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Issue to factory / reconciliation</div>
-    </a>
-    <a class="section-card" href="{% url 'warehousing:analysis2_entry' %}">
-        <span class="icon">🔬</span>
-        <span class="label">Analysis 2</span>
-        <div style="font-size: 12px; color: #666; margin-top: 6px;">Multi-stage samples</div>
-    </a>
-</div>
-{% else %}
-<p style="margin-top: 20px; color: #999;">Select a plant above to access the warehouse sheets.</p>
-{% endif %}
 {% endblock %}

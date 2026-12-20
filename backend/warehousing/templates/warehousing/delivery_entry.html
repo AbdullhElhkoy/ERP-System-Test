@@ -1,4 +1,8 @@
-{% extends "admin/base_site.html" %}
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
 
 {% block content %}
 {% csrf_token %}
@@ -80,11 +84,22 @@
   tr.row-accepted_with_deduction td { background-color: #fffbeb; }
 </style>
 
-<div style="margin-bottom: 20px; display:flex; align-items:center; gap:15px;">
-    <h1 style="margin:0;">Delivery Entry - {{ plant.plant_name }}</h1>
-    <a class="button" href="{{ hub_url }}">← Raw Materials Hub</a>
-    {% include "warehousing/includes/lang_toggle.html" %}
-</div>
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="{% translate 'Breadcrumbs' %}">
+      <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{{ hub_url }}">{% translate "Raw materials" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% translate "Delivery entry" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{% translate "Delivery entry" %}</h1>
+        <p class="cf-hero__sub">{{ plant.plant_name }}</p>
+      </div>
+    </div>
+  </section>
 
 <div class="excel-wrapper">
 <table id="entry-table" class="excel-table">
@@ -330,4 +345,5 @@ document.getElementById("save-all").addEventListener("click", function() {
   });
 });
 </script>
+</div>
 {% endblock %}
