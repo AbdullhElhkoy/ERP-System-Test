@@ -217,14 +217,14 @@ html,body{margin:0;padding:0;}
 
 /* sidebar: deep green (concept) */
 .cfx-side{background:#0B5147;border-inline-end:0;color:#eaf4f1;}
-.cfx-side .cfx-filter{background:#0e6154;border-color:#12756a;color:#fff;}
-.cfx-side .cfx-filter::placeholder{color:#9ec9bf;}
-.cfx-side .cfx-filter:focus{border-color:#7fc3b3;outline:2px solid rgba(127,195,179,.35);}
-.cfx-group__title{color:#9ec9bf;}
-.cfx-link{color:#eaf4f1;}
-.cfx-link:hover{background:#0e6154;color:#fff;}
-.cfx-link.is-active{background:#12756a;color:#fff;font-weight:600;box-shadow:inset 3px 0 0 #7fc3b3;}
-[dir="rtl"] .cfx-link.is-active{box-shadow:inset -3px 0 0 #7fc3b3;}
+.cfx-side .cfx-filter{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.38);color:#fff;}
+.cfx-side .cfx-filter::placeholder{color:#cfe6df;opacity:1;}
+.cfx-side .cfx-filter:focus{border-color:#9ed8c9;background:rgba(255,255,255,.14);outline:2px solid rgba(158,216,201,.35);}
+.cfx-side .cfx-group__title,.cfx-side p.cfx-group__title{color:#bcdcd3 !important;}
+.cfx-side .cfx-link,.cfx-side a.cfx-link{color:#f1f8f6 !important;font-weight:500;}
+.cfx-side .cfx-link:hover,.cfx-side a.cfx-link:hover{background:#0e6154 !important;color:#fff !important;}
+.cfx-side .cfx-link.is-active,.cfx-side a.cfx-link.is-active{background:#12756a !important;color:#fff !important;font-weight:600;box-shadow:inset 3px 0 0 #9ed8c9;}
+[dir="rtl"] .cfx-side .cfx-link.is-active{box-shadow:inset -3px 0 0 #9ed8c9;}
 
 /* plant hub action cards */
 .cfx-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:var(--s-4);}
