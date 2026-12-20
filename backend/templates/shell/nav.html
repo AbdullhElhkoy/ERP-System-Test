@@ -40,11 +40,6 @@
     </section>
     {% endfor %}
 
-    <a class="cfx-rail__link{% if request.path == '/help/' %} is-active{% endif %}" href="{% url 'help' %}">
-      <span class="cfx-rail__icon">{% include "shell/appicon.html" with key="help" %}</span>
-      <span>{% if CUR_LANG == "ar" %}المساعدة{% else %}Help{% endif %}</span>
-    </a>
-
     <form class="cfx-rail__form" method="post" action="{% url 'admin:logout' %}">
       {% csrf_token %}
       <button type="submit" class="cfx-rail__link cfx-rail__link--out">
