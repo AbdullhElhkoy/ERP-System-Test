@@ -28,9 +28,7 @@
     <nav class="dcp-nav">
       <a href="{% url 'dcp:home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-on{% endif %}">{% translate "الرئيسية" %}</a>
       <a href="{% url 'dcp:reports' %}" class="{% if request.resolver_match.url_name == 'reports' or request.resolver_match.url_name == 'report_new' or request.resolver_match.url_name == 'report_detail' %}is-on{% endif %}">{% translate "تقرير المصنع" %}</a>
-      {% if can_edit_limits %}
-      <a href="{% url 'dcp:limits' %}" class="{% if request.resolver_match.url_name == 'limits' %}is-on{% endif %}">{% translate "حدود المواصفة" %}</a>
-      {% endif %}
+      <a href="{% url 'dcp:spec' %}" class="{% if request.resolver_match.url_name == 'spec' %}is-on{% endif %}">{% translate "المواصفة" %}</a>
       <a href="{% url 'dcp:listing' %}" class="{% if request.resolver_match.url_name == 'listing' or request.resolver_match.url_name == 'listing_print' %}is-on{% endif %}">{% translate "البيانات المسجلة" %}</a>
       <a href="{% url 'dcp:analysis' %}" class="{% if request.resolver_match.url_name == 'analysis' or request.resolver_match.url_name == 'analysis_print' %}is-on{% endif %}">{% translate "التحليل" %}</a>
       <a href="{% url 'dcp:reasons' %}" class="{% if request.resolver_match.url_name == 'reasons' %}is-on{% endif %}">{% translate "الأسباب" %}</a>

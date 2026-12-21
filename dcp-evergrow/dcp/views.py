@@ -576,12 +576,14 @@ def _update_group(request, report):
 # ---------------------------------------------------------------------------
 
 @login_required(login_url="dcp:login")
-def limits(request):
-    # الصلاحية على الشاشة وعلى الحفظ مع بعض: المدير وأي دور تاني بيترفض.
-    if not is_department_head(request.user):
-        return render(request, "dcp/forbidden.html", status=403)
+def spec(request):
+    """المواصفة: كل الأدوار تقراها، والمدير بس هو اللي بيغيّر فيها."""
+    can_edit = getattr(request.user, "role", "") == "manager"
 
     if request.method == "POST":
+        if not can_edit:
+            return render(request, "dcp/forbidden.html", status=403)
+
         prop = (request.POST.get("property") or "").strip()
         effective_from = request.POST.get("effective_from") or ""
         min_value = _dec(request.POST.get("min_value"))
@@ -598,7 +600,7 @@ def limits(request):
             missing.append("ترتيب الحدين (الأدنى أكبر من الأقصى)")
         if missing:
             messages.error(request, "ناقص: " + "، ".join(missing))
-            return redirect("dcp:limits")
+            return redirect("dcp:spec")
 
         _limit, created = SpecLimit.objects.update_or_create(
             property=prop,
@@ -615,7 +617,7 @@ def limits(request):
             ("حد جديد اتسجل" if created else "حد بنفس تاريخ السريان اتحدّث")
             + f" — {PROPERTY_LABELS[prop]} من {effective_from}.",
         )
-        return redirect("dcp:limits")
+        return redirect("dcp:spec")
 
     rows = []
     for code in PROPERTY_CODES:
@@ -628,12 +630,18 @@ def limits(request):
             "current": SpecLimit.for_date(code, timezone.localdate()),
         })
 
-    return render(request, "dcp/limits.html", {
+    return render(request, "dcp/spec.html", {
         "rows": rows,
         "properties": PROPERTIES,
         "today": timezone.localdate(),
-        "can_manage": can_manage(request.user),
+        "can_edit_spec": can_edit,
     })
+
+
+@login_required(login_url="dcp:login")
+def limits(request):
+    """الرابط القديم — بيودي على صفحة المواصفة."""
+    return redirect("dcp:spec")
 
 
 # ---------------------------------------------------------------------------

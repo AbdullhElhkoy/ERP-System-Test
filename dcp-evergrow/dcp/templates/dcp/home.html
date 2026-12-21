@@ -50,9 +50,7 @@
 {% if can_manage %}
 <div class="dcp-card dcp-noprint" style="margin-block-start:18px;">
   <div class="dcp-actions">
-    {% if can_edit_limits %}
-    <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:limits' %}">{% translate "حدود المواصفة" %}</a>
-    {% endif %}
+    <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:spec' %}">{% translate "المواصفة" %}</a>
     <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:reasons' %}">{% translate "الأسباب" %}</a>
     <a class="dcp-btn dcp-btn--sm" href="{% url 'accounts:users' %}">{% translate "المستخدمين" %}</a>
     <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:lists' %}">{% translate "قوايم التحميل" %}</a>

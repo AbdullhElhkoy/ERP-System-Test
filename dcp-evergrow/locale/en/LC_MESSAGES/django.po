@@ -1337,3 +1337,18 @@ msgstr "Representative sample"
 
 msgid "الصق"
 msgstr "Paste"
+
+msgid "المواصفة"
+msgstr "Specification"
+
+msgid "المواصفة · حدود الخواص"
+msgstr "Specification - property limits"
+
+msgid "المواصفة بيعدّلها المدير بس. انت شايف الحدود السارية."
+msgstr "Only the manager edits the specification. You are viewing the limits in force."
+
+msgid "من"
+msgstr "from"
+
+msgid "إلى"
+msgstr "to"
