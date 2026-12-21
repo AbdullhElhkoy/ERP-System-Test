@@ -19,6 +19,7 @@
   @media (max-width: 720px) {
     .rs-wrap { max-block-size: calc(100vh - 130px); max-block-size: calc(100dvh - 130px); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     table.rs { min-inline-size: 1000px; }
+    table.rs thead tr { block-size: 34px; }
     table.rs thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
     table.rs td:nth-child(3), table.rs thead th:nth-child(3) { position: sticky; z-index: 2; background: var(--surface); }
     html[dir="rtl"] table.rs td:nth-child(3), html[dir="rtl"] table.rs thead th:nth-child(3) { right: 0; }
