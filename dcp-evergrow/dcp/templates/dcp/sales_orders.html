@@ -1,0 +1,21 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "إخطارات المبيعات" %}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "المبيعات" %}</p>
+    <h1 class="dcp-h1">{% translate "إخطارات المبيعات" %}</h1>
+    <p class="dcp-sub">{% translate "أوامر البيع وإخطاراتها." %}</p>
+  </div>
+  <div class="dcp-actions">
+    <a class="dcp-btn dcp-btn--ghost dcp-btn--sm" href="{% url 'dcp:home' %}">{% translate "رجوع للرئيسية" %}</a>
+  </div>
+</div>
+
+<section class="dcp-card">
+  <p class="dcp-empty">{% translate "الصفحة جاهزة. التفاصيل هتتضاف لما تحددها." %}</p>
+</section>
+
+{% endblock %}

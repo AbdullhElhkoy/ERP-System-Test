@@ -23,6 +23,7 @@ urlpatterns = [
     path("entry/delivery/", views.delivery_entry, name="delivery"),
     path("entry/sacks/", views.sacks_entry, name="sacks"),
     path("lists/", views.lists_view, name="lists"),
+    path("sales-orders/", views.sales_orders, name="sales_orders"),
     path("entry/<slug:slug>/", views.entry_screen, name="entry"),
     path("listing/", views.listing_view, name="listing"),
     path("listing/export.xlsx", views.listing_xlsx, name="listing_xlsx"),

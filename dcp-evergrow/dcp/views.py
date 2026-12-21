@@ -1641,6 +1641,15 @@ def listing_print(request):
 
 
 @login_required(login_url="dcp:login")
+def sales_orders(request):
+    """إخطارات المبيعات: الصفحة جاهزة، والتفاصيل هتتضاف لما يقول."""
+    if not can_manage(request.user):
+        messages.error(request, "إخطارات المبيعات لرئيس القسم والمدير.")
+        return redirect("dcp:home")
+    return render(request, "dcp/sales_orders.html", {})
+
+
+@login_required(login_url="dcp:login")
 def test_data(request):
     """زرع ومسح بيانات إنتاج تجريبية — لرئيس القسم أو المدير بس."""
     if not can_manage(request.user):

@@ -1394,3 +1394,18 @@ msgstr "Seed and clear trial shifts for testing."
 
 msgid "لرئيس القسم والمدير"
 msgstr "For the department head and the manager"
+
+msgid "إخطارات المبيعات"
+msgstr "Sales orders"
+
+msgid "المبيعات"
+msgstr "Sales"
+
+msgid "أوامر البيع وإخطاراتها."
+msgstr "Sales orders and their notices."
+
+msgid "الصفحة جاهزة. التفاصيل هتتضاف لما تحددها."
+msgstr "The page is ready. Details will be added once you define them."
+
+msgid "رجوع للرئيسية"
+msgstr "Back to home"

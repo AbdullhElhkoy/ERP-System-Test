@@ -60,9 +60,9 @@
     <p class="dcp-tile__hint">{% translate "الحسابات والأدوار وكلمات السر." %}</p>
   </a>
 
-  <a class="dcp-tile" href="{% url 'dcp:lists' %}">
-    <h2 class="dcp-tile__title">{% translate "قوالب التحميل" %}</h2>
-    <p class="dcp-tile__hint">{% translate "العملاء والدول المستخدمة في شاشة التحميل." %}</p>
+  <a class="dcp-tile" href="{% url 'dcp:sales_orders' %}">
+    <h2 class="dcp-tile__title">{% translate "إخطارات المبيعات" %}</h2>
+    <p class="dcp-tile__hint">{% translate "أوامر البيع وإخطاراتها." %}</p>
   </a>
 
   {% else %}
@@ -75,8 +75,8 @@
     <p class="dcp-tile__hint">{% translate "الحسابات والأدوار وكلمات السر." %}</p>
   </div>
   <div class="dcp-tile dcp-tile--locked">
-    <h2 class="dcp-tile__title">{% translate "قوالب التحميل" %} <span class="dcp-tile__lock">{% translate "لرئيس القسم والمدير" %}</span></h2>
-    <p class="dcp-tile__hint">{% translate "العملاء والدول المستخدمة في شاشة التحميل." %}</p>
+    <h2 class="dcp-tile__title">{% translate "إخطارات المبيعات" %} <span class="dcp-tile__lock">{% translate "لرئيس القسم والمدير" %}</span></h2>
+    <p class="dcp-tile__hint">{% translate "أوامر البيع وإخطاراتها." %}</p>
   </div>
   {% endif %}
 
