@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 
@@ -262,6 +263,45 @@ class Batch(models.Model):
 
     def __str__(self):
         return self.code
+
+
+class NoteEdit(models.Model):
+    """سجل تعديلات الملاحظة الكيميائية: مين عدّلها وإمتى، والقيمة قبل وبعد.
+
+    الملاحظة الكيميائية بتتقفل بعد الحفظ، ورئيس القسم بس اللي بيعدّلها،
+    وكل تعديل بيسيب سطر ظاهر جنب الملاحظة في كل الشاشات والطباعة والإكسل.
+    """
+
+    group = models.ForeignKey(
+        "SampleGroup", on_delete=models.CASCADE, related_name="note_edits"
+    )
+    edited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_note_edits",
+    )
+    edited_at = models.DateTimeField(auto_now_add=True)
+    old_value = models.CharField(max_length=200, blank=True)
+    new_value = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-edited_at", "-id"]
+        verbose_name = "تعديل ملاحظة كيميائية"
+        verbose_name_plural = "تعديلات الملاحظة الكيميائية"
+
+    def __str__(self):
+        return f"{self.group_id} · {self.edited_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def who(self):
+        user = self.edited_by
+        if user is None:
+            return "مستخدم محذوف"
+        return user.get_full_name() or user.get_username()
+
+    @property
+    def line(self):
+        """السطر اللي بيظهر جنب الملاحظة: «تم التعديل من خلال … — التاريخ». """
+        return f"تم التعديل من خلال {self.who} — {timezone.localtime(self.edited_at):%d/%m/%Y %H:%M}"
 
 
 class SampleGroup(models.Model):

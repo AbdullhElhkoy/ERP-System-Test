@@ -1428,8 +1428,8 @@ msgstr "Other notes"
 msgid "حفظ البجزات المعدّلة في الجدول اللي تحت."
 msgstr "Save the edited bags in the table below."
 
-msgid "الملاحظة الكيميائية بتتعدّل بعد الحفظ من الكيميائي أو رئيس القسم أو المدير بس."
-msgstr "The chemical note can only be edited after saving by the chemist, the department head or the manager."
+msgid "الملاحظة الكيميائية بعد الحفظ بتتعدّل من رئيس القسم بس."
+msgstr "After saving, the chemical note can only be edited by the department head."
 
-msgid "الملاحظة الكيميائية مقفولة بعد الحفظ — بتتعدّل من الكيميائي أو رئيس القسم أو المدير بس."
-msgstr "The chemical note is locked after saving - only the chemist, the department head or the manager can edit it."
+msgid "الملاحظة الكيميائية مقفولة بعد الحفظ — بتتعدّل من رئيس القسم بس، وكل تعديل بيتسجل باسم صاحبه ووقته."
+msgstr "The chemical note is locked after saving - only the department head can edit it, and every edit is recorded with the editor name and time."

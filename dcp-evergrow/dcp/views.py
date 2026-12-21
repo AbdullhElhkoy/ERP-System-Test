@@ -338,6 +338,7 @@ def production_classify(request):
         count, problems = production.save_classification(
             report, request.POST,
             allow_note=rotation.can_edit_chemical_note(request.user),
+            user=request.user,
         )
         if problems:
             messages.error(request, "مفيش حاجة اتحفظت — " + " · ".join(problems[:8]))
@@ -350,7 +351,15 @@ def production_classify(request):
     )
     # الارتفاع بيظهر بس للبجزة اللي تحليلها طالع أصفر أو أخضر، كاختيار بين
     # «أعلى من 105» و«أقل من 105». أي لون تاني: مفيش خانة ارتفاع.
+    # آخر تعديل على الملاحظة الكيميائية لكل عينة — سطر واحد لكل عينة.
+    from dcp.models import NoteEdit
+    latest_edit = {}
+    for edit in NoteEdit.objects.filter(
+        group_id__in=[b.group_id for b in bags if b.group_id]
+    ).select_related("edited_by").order_by("-edited_at", "-id"):
+        latest_edit.setdefault(edit.group_id, edit)
     for bag in bags:
+        bag.note_edit = latest_edit.get(bag.group_id)
         values = bag.group.values if bag.group is not None else {}
         # الارتفاع بيظهر بس لما التصنيف النهائي (التحليل + علامات IM/OVER/COLOR)
         # يطلع أصفر أو أخضر. أي لون تاني — R أو W أو B أو G+Y — الخانة «—».
@@ -466,12 +475,19 @@ def report_detail(request, report_id):
     groups = report.groups.select_related("cycle", "rc_reason", "wc_reason").prefetch_related(
         "bags__rc_reason", "bags__wc_reason", "bags__physical_cause"
     )
+    from dcp.models import NoteEdit
+    edits_by_group = {}
+    for edit in NoteEdit.objects.filter(group__report=report).select_related("edited_by").order_by("-edited_at", "-id"):
+        edits_by_group.setdefault(edit.group_id, []).append(edit)
     group_rows = []
     for group in groups:
+        trail = edits_by_group.get(group.pk, [])
         group_rows.append({
             "group": group,
             "bags": list(group.bags.all()),
             "detail": evaluate(group.values, None)[1],
+            "note_edit": trail[0] if trail else None,
+            "note_edits": trail,
         })
 
     orphans = report.bags.filter(group__isnull=True)

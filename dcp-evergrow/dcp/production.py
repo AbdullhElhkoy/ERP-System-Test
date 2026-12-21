@@ -308,7 +308,7 @@ def read_marks(post, bag):
     return {key: (post.get(prefix + key) or "").strip() for key, _label in MARK_FIELDS}
 
 
-def save_classification(report, post, allow_note=True):
+def save_classification(report, post, allow_note=True, user=None):
     """الخطوة التانية: تصنيف كل بجزة وعلامات IM و OVER و COLOR.
 
     بيرجّع (عدد البجزات اللي اتحفظت, مشاكل).
@@ -362,15 +362,24 @@ def save_classification(report, post, allow_note=True):
         return 0, problems
 
     with transaction.atomic():
+        # العينة الواحدة ليها كذا بجزة، والملاحظات بتتكتب مرة واحدة للعينة.
+        notes_done = set()
         for bag, marks, classification, rc_codes, wc_codes, pick in ready:
             # الملاحظتين بتتكتبوا على العينة الممثلة نفسها (نفس خانات شاشة الإنتاج):
             # ملاحظة المعمل، وملاحظة مفتوحة نص حر.
-            if bag.group is not None:
+            if bag.group is not None and bag.group_id not in notes_done:
+                notes_done.add(bag.group_id)
                 changed = []
                 # الملاحظة الكيميائية بعد الحفظ للكيميائي ورئيس القسم والمدير بس؛
                 # أي حد تاني القيمة المخزّنة بتفضل زي ما هي مهما اتبعت في الفورم.
                 note = post.get(f"bag{bag.pk}_note") if allow_note else None
                 if note is not None and bag.group.note != note.strip()[:200]:
+                    # كل تعديل بيسيب سطر باسم اللي عدّل ووقته.
+                    from dcp.models import NoteEdit
+                    NoteEdit.objects.create(
+                        group=bag.group, edited_by=user,
+                        old_value=bag.group.note, new_value=note.strip()[:200],
+                    )
                     bag.group.note = note.strip()[:200]
                     changed.append("note")
                 open_note = post.get(f"bag{bag.pk}_open_note")

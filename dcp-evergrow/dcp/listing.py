@@ -7,7 +7,7 @@
 from collections import OrderedDict
 from decimal import Decimal, InvalidOperation
 
-from dcp.models import CLASS_LABELS, Bag, DcpReport, PROPERTY_LABELS
+from dcp.models import CLASS_LABELS, Bag, DcpReport, NoteEdit, PROPERTY_LABELS
 
 
 HEADERS = [
@@ -29,6 +29,7 @@ HEADERS = [
     "W-C",
     "ملاحظة كيميائية",
     "ملاحظات أخرى",
+    "تعديل الملاحظة الكيميائية",
 ]
 
 PRODUCT = "DCP"
@@ -87,7 +88,7 @@ def build(filters):
 
     qs = qs.order_by("report__date", "report__shift_no", "cycle__number", "number")
 
-    # تجميع: وردية ← عينة ← بجزات
+    # آخر تعديل على الملاحظة الكيميائية لكل عينة — بيتعرض في عمود لوحده.
     grouped = OrderedDict()
     orphans = []
     for bag in qs:
@@ -96,6 +97,12 @@ def build(filters):
             orphans.append(bag)
             continue
         grouped.setdefault(key, []).append(bag)
+
+    latest_edit = {}
+    for edit in NoteEdit.objects.filter(
+        group_id__in=[gid for (_rid, gid) in grouped.keys() if gid]
+    ).select_related("edited_by").order_by("-edited_at", "-id"):
+        latest_edit.setdefault(edit.group_id, edit)
 
     rows = []
     for (report_id, _group_id), bags in grouped.items():
@@ -126,6 +133,7 @@ def build(filters):
                 group.wc_codes or (group.wc_reason.code if group.wc_reason_id else ""),
                 group.note or "",
                 group.open_note or "",
+                (latest_edit.get(group.pk).line if latest_edit.get(group.pk) else ""),
             ],
             "silo": first.silo,
             "report": report,
@@ -153,6 +161,8 @@ def build(filters):
                     bag.physical_cause.code if bag.physical_cause_id else "",
                     bag.rc_codes or (bag.rc_reason.code if bag.rc_reason_id else ""),
                     bag.wc_codes or (bag.wc_reason.code if bag.wc_reason_id else ""),
+                    "",
+                    "",
                     "",
                 ],
                 "silo": bag.silo,
@@ -183,6 +193,8 @@ def build(filters):
                 bag.rc_codes or (bag.rc_reason.code if bag.rc_reason_id else ""),
                 bag.wc_codes or (bag.wc_reason.code if bag.wc_reason_id else ""),
                 "من غير عينة",
+                "",
+                "",
             ],
             "silo": bag.silo,
             "report": report,

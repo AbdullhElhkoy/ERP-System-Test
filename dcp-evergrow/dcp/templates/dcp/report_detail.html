@@ -74,6 +74,17 @@
   <div class="dcp-note dcp-note--warn" style="margin-block-end:14px;">{{ row.detail.combination }}</div>
   {% endif %}
 
+  {% if row.note_edit %}
+  <div class="dcp-note" style="margin-block-end:14px;">
+    <b>{{ row.note_edit.line }}</b>
+    {% if row.note_edits|length > 1 %}
+    <ul style="margin:6px 0 0; padding-inline-start:18px;">
+      {% for edit in row.note_edits|slice:"1:" %}<li>{{ edit.line }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endif %}
+
   {% if row.group.note or row.group.open_note %}
   <div class="dcp-grid" style="margin-block-end:14px;">
     <div class="dcp-field">

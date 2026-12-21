@@ -36,8 +36,8 @@ MANAGING_ROLES = ("manager", "department_head")
 FOUR_HOUR_ROLES = ("shift_head", "chemist", "supervisor")
 
 # الملاحظة الكيميائية بتتكتب وقت الإدخال، وبعد الحفظ مفيش حد يغيّرها غير
-# الكيميائي ورئيس القسم والمدير (تأكيد المستخدم، 21/12/2026).
-CHEM_NOTE_ROLES = ("chemist", "department_head", "manager")
+# رئيس القسم (تأكيد المستخدم، 21/12/2026: رئيس القسم بس، لا كيميائي ولا مدير).
+CHEM_NOTE_ROLES = ("department_head",)
 
 FOUR_HOURS = timedelta(hours=4)
 HALF_HOUR = timedelta(minutes=30)
@@ -154,9 +154,7 @@ def window_text(user, report):
 
 
 def can_edit_chemical_note(user):
-    """الملاحظة الكيميائية بعد الحفظ: للكيميائي ورئيس القسم والمدير بس."""
+    """الملاحظة الكيميائية بعد الحفظ: رئيس القسم بس."""
     if not getattr(user, "is_authenticated", False):
         return False
-    if getattr(user, "can_manage", False) or getattr(user, "is_superuser", False):
-        return True
     return getattr(user, "role", "") in CHEM_NOTE_ROLES

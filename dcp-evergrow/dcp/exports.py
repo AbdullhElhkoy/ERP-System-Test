@@ -73,7 +73,7 @@ def listing_workbook(data, filters):
             if value in fills:
                 cell.fill = PatternFill("solid", fgColor=fills[value])
 
-    widths = [12, 9, 7, 9, 10, 26, 9, 9, 9, 8, 8, 8, 8, 12, 9, 9, 18]
+    widths = [12, 9, 7, 9, 10, 26, 9, 9, 9, 8, 8, 8, 8, 12, 9, 9, 18, 20, 40]
     _widths(ws, widths)
     ws.freeze_panes = "A2"
 
