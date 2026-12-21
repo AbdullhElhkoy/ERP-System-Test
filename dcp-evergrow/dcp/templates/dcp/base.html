@@ -9,6 +9,13 @@
 <link rel="icon" type="image/png" sizes="32x32" href="{% static 'branding/evergrow/favicon-32.png' %}">
 <link rel="stylesheet" href="{% static 'design/chemflow.css' %}">
 <link rel="stylesheet" href="{% static 'dcp/dcp.css' %}">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" sizes="180x180" href="{% static 'branding/evergrow/apple-touch-icon-180.png' %}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dcp Evergrow">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 {% block extrahead %}{% endblock %}
 </head>
 <body class="dcp">
@@ -60,5 +67,13 @@
   <span>EV-QC-P-10-F-31 · EV-QC-P-10-F-08 · C-1-10</span>
 </footer>
 {% block scripts %}{% endblock %}
+<script>
+// تسجيل الـservice worker: بيخزّن الملفات الثابتة بس، وصفحة «لا يوجد اتصال».
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
