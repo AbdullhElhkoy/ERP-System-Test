@@ -6,7 +6,7 @@
 
 from collections import OrderedDict
 
-from dcp.models import Bag, DcpReport, PROPERTY_LABELS
+from dcp.models import CLASS_LABELS, Bag, DcpReport, PROPERTY_LABELS
 
 
 HEADERS = [
@@ -22,7 +22,8 @@ HEADERS = [
     "Cl %",
     "Ca %",
     "B.D",
-    "لون الطفلة",
+    "التصنيف",
+    "السبب الفيزيائي",
     "R-C",
     "W-C",
     "NOTE",
@@ -111,6 +112,7 @@ def build(filters):
                 _num(group.cl),
                 _num(group.ca),
                 _num(group.bd, 3),
+                CLASS_LABELS.get(group.classification, ""),
                 "",
                 group.rc_reason.code if group.rc_reason_id else "",
                 group.wc_reason.code if group.wc_reason_id else "",
@@ -138,6 +140,7 @@ def build(filters):
                     "",
                     "",
                     "",
+                    CLASS_LABELS.get(bag.classification, ""),
                     bag.physical_cause.code if bag.physical_cause_id else "",
                     bag.rc_reason.code if bag.rc_reason_id else "",
                     bag.wc_reason.code if bag.wc_reason_id else "",
@@ -166,6 +169,7 @@ def build(filters):
                 "",
                 "",
                 "",
+                CLASS_LABELS.get(bag.classification, ""),
                 bag.physical_cause.code if bag.physical_cause_id else "",
                 bag.rc_reason.code if bag.rc_reason_id else "",
                 bag.wc_reason.code if bag.wc_reason_id else "",

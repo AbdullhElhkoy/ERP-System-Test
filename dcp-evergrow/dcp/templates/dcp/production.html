@@ -76,7 +76,7 @@
           <th>{% translate "التصنيف" %}</th>
           <th>R-C</th>
           <th>W-C</th>
-          <th>{% translate "سبب فيزيائي" %}</th>
+          <th>{% translate "السبب الفيزيائي" %}</th>
           <th>{% translate "ملاحظة" %}</th>
         </tr>
       </thead>
@@ -204,7 +204,7 @@
     else if (levels.indexOf("B") >= 0) out = "B";
     else if (levels.indexOf("Y") >= 0) out = "Y";
     else if (levels.indexOf("G") >= 0) out = "G";
-    cell.textContent = out;
+    cell.textContent = out === "GY" ? "G+Y" : out;
     if (out) cell.classList.add("is-" + out);
     var rc = tr.querySelector('[data-col="rc"]'), wc = tr.querySelector('[data-col="wc"]');
     if (rc) rc.classList.toggle("pg-need", out === "R");

@@ -1283,3 +1283,6 @@ msgstr "Save all rows"
 
 msgid "الوردية والمسجل"
 msgstr "The shift and what is recorded"
+
+msgid "السبب الفيزيائي"
+msgstr "Physical cause"
