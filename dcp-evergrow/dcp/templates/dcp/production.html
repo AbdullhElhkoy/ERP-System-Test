@@ -288,7 +288,8 @@
 
   if (pasteBtn) {
     pasteBtn.addEventListener("click", async function () {
-      var target = lastCell || cellAt(0, "count");
+      // من غير خانة مختارة، البلوك بيتحط من أول خانة كيمياء (M.C) في أول صف
+      var target = lastCell || cellAt(0, "MC");
       if (target && !target.disabled) target.focus();
       var text = "";
       try {
@@ -302,7 +303,7 @@
         return;
       }
       var filled = fillFrom(target, text);
-      note(filled ? "تم لصق " + filled + " خانة." : "مفيش خانات اتفلت — جرّب تقف في خانة عدد البجزات.");
+      note(filled ? "تم لصق " + filled + " خانة." : "مفيش خانات اتفلت — جرّب تقف في الخانة اللي عايز تبدأ منها.");
     });
   }
 
