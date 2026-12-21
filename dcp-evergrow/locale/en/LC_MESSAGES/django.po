@@ -154,7 +154,7 @@ msgid "إدخال البيانات، والبيانات المسجلة، وال�
 msgstr "Data entry, recorded data, analysis, and reports."
 
 msgid "إدخال بيانات التحميل"
-msgstr "Loading entry"
+msgstr "Loading"
 
 msgid "إلى"
 msgstr "to"
@@ -1249,7 +1249,7 @@ msgid "الشاشة دي لرئيس القسم بس، ومش مسموح لك ت�
 msgstr "This screen is for the department head only. You are not allowed to open it or save anything in it."
 
 msgid "إنتاج البجزات"
-msgstr "Big bags production"
+msgstr "B.B PRODUCTION"
 
 msgid "صف لكل عينة ممثلة، تحاليلها وأرقام بجزاتها، وحفظ واحد للكل."
 msgstr "One row per representative sample: its chemistry and bag numbers, saved all at once."
@@ -1409,3 +1409,9 @@ msgstr "The page is ready. Details will be added once you define them."
 
 msgid "رجوع للرئيسية"
 msgstr "Back to home"
+
+msgid "تعبئة الشكاير"
+msgstr "S.B Packing"
+
+msgid "التحميل"
+msgstr "Loading"

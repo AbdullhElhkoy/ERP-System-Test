@@ -1,13 +1,13 @@
 {% extends "dcp/base.html" %}
 {% load i18n dcp_numbers %}
-{% block title %}{% translate "إدخال بيانات التحميل" %}{% endblock %}
+{% block title %}{% translate "التحميل" %}{% endblock %}
 {% block content %}
 
 <div class="dcp-head">
   <div>
     <p class="dcp-eyebrow">{% translate "إدخال البيانات" %}</p>
-    <h1 class="dcp-h1">{% translate "إدخال بيانات التحميل" %}</h1>
-    <p class="dcp-sub">{% translate "كل رقم على البجزة بيتنقل هنا. التحميل مجمّع بالتصنيف، والتصدير بحاويات بعد التجهيز، والمحلي بيتحمّل مباشرة." %}</p>
+    <h1 class="dcp-h1">{% translate "التحميل" %}</h1>
+    <p class="dcp-sub">Loading · {% translate "كل رقم على البجزة بيتنقل هنا. التحميل مجمّع بالتصنيف، والتصدير بحاويات بعد التجهيز، والمحلي بيتحمّل مباشرة." %}</p>
   </div>
   <div class="dcp-actions">
     {% if can_manage %}<a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:lists' %}">{% translate "قوايم العملاء والدول" %}</a>{% endif %}

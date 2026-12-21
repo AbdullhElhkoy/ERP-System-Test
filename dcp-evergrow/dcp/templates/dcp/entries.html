@@ -19,24 +19,24 @@
 
 <div class="dcp-tiles dcp-tiles--entries">
 
-  <a class="dcp-tile" href="{% url 'dcp:loading' %}">
-    <h2 class="dcp-tile__title">{% translate "إدخال بيانات التحميل" %}</h2>
-  </a>
-
-  <a class="dcp-tile" href="{% url 'dcp:preparation' %}">
-    <h2 class="dcp-tile__title">{% translate "التجهيز" %}</h2>
-  </a>
-
   <a class="dcp-tile" href="{% url 'dcp:production' %}">
-    <h2 class="dcp-tile__title">{% translate "الإنتاج" %}</h2>
+    <h2 class="dcp-tile__title">{% translate "إنتاج البجزات" %}</h2>
+  </a>
+
+  <a class="dcp-tile" href="{% url 'dcp:sacks' %}">
+    <h2 class="dcp-tile__title">{% translate "تعبئة الشكاير" %}</h2>
   </a>
 
   <a class="dcp-tile" href="{% url 'dcp:delivery' %}">
     <h2 class="dcp-tile__title">{% translate "التسليم" %}</h2>
   </a>
 
-  <a class="dcp-tile" href="{% url 'dcp:sacks' %}">
-    <h2 class="dcp-tile__title">{% translate "الشكاير" %}</h2>
+  <a class="dcp-tile" href="{% url 'dcp:preparation' %}">
+    <h2 class="dcp-tile__title">{% translate "التجهيز" %}</h2>
+  </a>
+
+  <a class="dcp-tile" href="{% url 'dcp:loading' %}">
+    <h2 class="dcp-tile__title">{% translate "التحميل" %}</h2>
   </a>
 
 </div>
