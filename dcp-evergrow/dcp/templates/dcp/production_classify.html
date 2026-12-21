@@ -50,6 +50,7 @@
 {% else %}
 <form method="post">
   {% csrf_token %}
+  <input type="hidden" name="report" value="{{ report.pk }}">
   <div class="pc-step">{% translate "الخطوة ٢ من ٢ — التصنيف والعلامات" %}</div>
   <div class="pc-wrap">
     <table class="pc">
