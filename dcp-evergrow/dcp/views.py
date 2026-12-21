@@ -427,9 +427,6 @@ def report_detail(request, report_id):
 
         action = request.POST.get("action") or ""
 
-        if action == "add_group":
-            return _add_group(request, report)
-
         if action == "update_group":
             return _update_group(request, report)
 
@@ -524,76 +521,6 @@ def _dec(value):
     except (InvalidOperation, AttributeError):
         return None
 
-
-def _add_group(request, report):
-    """إضافة عينة ممثلة: تحاليلها وأرقام بجزاتها."""
-    allowed, why = rotation.can_edit(request.user, report)
-    if not allowed:
-        messages.error(request, why)
-        return redirect("dcp:report_detail", report_id=report.pk)
-    cycle_number = request.POST.get("cycle") or ""
-    default_silo = (request.POST.get("default_silo") or "").strip()
-    count_raw = request.POST.get("count") or "5"
-    chemistry = {code: _dec(request.POST.get(f"value_{code}")) for code in PROPERTY_CODES}
-    raw_chemistry = {code: (request.POST.get(f"value_{code}") or "").strip() for code in PROPERTY_CODES}
-
-    missing = []
-    if not cycle_number:
-        missing.append("الدورة")
-    if not default_silo:
-        missing.append("السايلو")
-    for code in PROPERTY_CODES:
-        if code == "BD":
-            continue
-        if raw_chemistry[code] == "":
-            missing.append(PROPERTY_LABELS[code])
-    try:
-        count = int(count_raw)
-    except ValueError:
-        count = 0
-    if count < 2 or count > 12:
-        missing.append("عدد أرقام العينة (2 إلى 12)")
-
-    if missing:
-        messages.error(request, "ناقص: " + "، ".join(missing))
-        return redirect("dcp:report_detail", report_id=report.pk)
-
-    cycle = Cycle.get_or_create_number(int(cycle_number))
-    start = _next_number(cycle)
-
-    with transaction.atomic():
-        group = SampleGroup.objects.create(
-            report=report,
-            cycle=cycle,
-            code="",
-            default_silo=default_silo,
-            mc=chemistry["MC"],
-            p2o5=chemistry["P2O5"],
-            f_ppm=chemistry["F"],
-            cl=chemistry["CL"],
-            bd=chemistry["BD"],
-            ca=chemistry["CA"],
-            created_by=request.user,
-        )
-        numbers = list(range(start, start + count))
-        group.code = f"C({'+'.join(str(n) for n in numbers)}){default_silo}"
-        group.classification = evaluate(group.values, None)[0]
-        group.save(update_fields=["code", "classification"])
-
-        for number in numbers:
-            bag = Bag(
-                report=report,
-                group=group,
-                cycle=cycle,
-                number=number,
-                silo=default_silo,
-                created_at=timezone.now(),
-            )
-            bag.classification = classify_bag(bag)
-            bag.save()
-
-    messages.success(request, f"المجموعة {group.code} اتسجلت بـ {count} بجزة من {start}.")
-    return redirect("dcp:report_detail", report_id=report.pk)
 
 
 def _update_group(request, report):
