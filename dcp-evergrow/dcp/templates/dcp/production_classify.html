@@ -6,7 +6,7 @@
   .pc-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   /* نفس شكل شاشة إدخال البجزات: خط 16، الجدول بعرض الصفحة، الأعمدة بنسب،
      وكل حاجة في النص. */
-  table.pc { border-collapse: collapse; font-size: 16px; inline-size: 100%; min-inline-size: 1080px; table-layout: fixed; }
+  table.pc { border-collapse: collapse; font-size: 16px; inline-size: 100%; table-layout: auto; }
   table.pc th, table.pc td { border: 1px solid var(--line); padding: 0; text-align: center; overflow: hidden; }
   table.pc thead th { background: var(--surface-2); color: var(--ink-2); font-size: 16px; font-weight: 700; white-space: nowrap; line-height: 1.15; padding: 6px 4px; }
   table.pc td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; padding: 6px 3px; font-size: 16px; }
@@ -31,32 +31,29 @@
   /* عمود الارتفاع بعرض يكفي «أعلى من 105» / «أقل من 105» على سطر واحد */
   table.pc select.pc-h { inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; font: inherit; font-size: 16px; padding: 6px 2px; color: var(--ink); text-align: center; text-align-last: center; white-space: nowrap; }
   table.pc select.pc-h:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
-  table.pc col.c-bag { width: 4%; }
-  table.pc col.c-silo { width: 4%; }
-  table.pc col.c-mc { width: 4.5%; }
-  table.pc col.c-p2o5 { width: 4.5%; }
-  table.pc col.c-f { width: 4.5%; }
-  table.pc col.c-cl { width: 3.5%; }
-  table.pc col.c-bd { width: 4.5%; }
-  table.pc col.c-ca { width: 3.5%; }
-  table.pc col.c-height { width: 11%; }
-  table.pc col.c-class { width: 4.5%; }
-  table.pc col.c-rc { width: 5%; }
-  table.pc col.c-wc { width: 5%; }
-  table.pc col.c-im { width: 5.5%; }
-  table.pc col.c-over { width: 6.5%; }
-  table.pc col.c-color { width: 5.5%; }
-  table.pc col.c-sample { width: 4%; }
-  table.pc col.c-note { width: 10.5%; }
-  table.pc col.c-note2 { width: 11%; }
+  /* عرض كل عمود من محتواه: رأس العمود على سطر واحد ومايتقصّش، والجدول بيملا
+     الصفحة. لو المجموع أكبر من الصفحة الشريط بيزحلق بدل قص الكلام. */
+  table.pc th.c-bag { min-inline-size: 70px; }
+  table.pc th.c-silo { min-inline-size: 84px; }
+  table.pc th.c-mc, table.pc th.c-p2o5, table.pc th.c-f,
+  table.pc th.c-cl, table.pc th.c-bd, table.pc th.c-ca { min-inline-size: 68px; }
+  table.pc th.c-height { min-inline-size: 120px; }
+  table.pc th.c-class { min-inline-size: 86px; }
+  table.pc th.c-rc, table.pc th.c-wc { min-inline-size: 82px; }
+  table.pc th.c-im { min-inline-size: 74px; }
+  table.pc th.c-over { min-inline-size: 82px; }
+  table.pc th.c-color { min-inline-size: 78px; }
+  table.pc th.c-sample { min-inline-size: 64px; }
+  table.pc th.c-note, table.pc td.c-note { min-inline-size: 150px; }
+  table.pc th.c-note2, table.pc td.c-note2 { min-inline-size: 150px; }
   .pc-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
   .pc-step { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block-end: 10px; }
   /* الموبايل: خط 14، عمود «العينة» بيتخفي بس — «الملاحظة» بيفضل ظاهر
      عشان الكتابة فيها، والجدول بيتزحلق بدل ما يتزنق */
   @media (max-width: 720px) {
     table.pc col.c-sample, table.pc th.c-sample, table.pc td.pc-sample { display: none; }
-    table.pc { font-size: 14px; table-layout: auto; min-inline-size: 760px; }
-    table.pc thead th { font-size: 12px; white-space: normal; padding: 4px 2px; }
+    table.pc { font-size: 14px; min-inline-size: 1200px; }
+    table.pc thead th { font-size: 12px; padding: 4px 2px; }
     table.pc td.num { font-size: 14px; }
     table.pc select.pc-h { font-size: 14px; min-inline-size: 112px; }
     table.pc textarea.pc-note { font-size: 14px; }

@@ -6,7 +6,7 @@
   .pg-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   /* الشبكة: خط 16، الجدول بياخد عرض الصفحة كله، والأعمدة بتتقاسم العرض ده
      بنسبها — عشان مايبقاش فيه نص الصفحة فاضي. رؤوس الأعمدة على سطر واحد. */
-  table.pg { border-collapse: collapse; font-size: 16px; table-layout: fixed; inline-size: 100%; }
+  table.pg { border-collapse: collapse; font-size: 16px; table-layout: auto; inline-size: 100%; }
   table.pg th, table.pg td { border: 1px solid var(--line); padding: 0; text-align: center; overflow: hidden; }
   table.pg thead th { background: var(--surface-2); color: var(--ink-2); font-size: 16px; font-weight: 700; padding: 6px 4px; white-space: nowrap; line-height: 1.15; position: sticky; inset-block-start: 0; z-index: 2; }
   table.pg td.pg-row { background: var(--surface-2); font-weight: 700; text-align: center; padding: 4px 2px; color: var(--ink-2); }
@@ -17,19 +17,15 @@
   table.pg td.pg-note { padding: 0; }
   table.pg textarea.pg-note { inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; font: inherit; font-size: 14px; padding: 6px 6px; color: var(--ink); resize: vertical; min-block-size: 34px; line-height: 1.25; text-align: start; }
   table.pg textarea.pg-note:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
-  /* الأعمدة بنسب من العرض المتاح — الجدول بيملا الصفحة والأعمدة بتتقاسم العرض
-     كله، مفيش مقاسات ثابتة بالبكسل. */
-  table.pg col.c-sample { width: 19%; }
-  table.pg col.c-count { width: 9%; }
-  table.pg col.c-silo { width: 7%; }
-  table.pg col.c-mc { width: 7%; }
-  table.pg col.c-p2o5 { width: 7.5%; }
-  table.pg col.c-f { width: 6%; }
-  table.pg col.c-cl { width: 6%; }
-  table.pg col.c-bd { width: 6.5%; }
-  table.pg col.c-ca { width: 6%; }
-  table.pg col.c-note { width: 13%; }
-  table.pg col.c-note2 { width: 13%; }
+  /* الأعمدة بتاخد عرضها من محتواها — رأس العمود على سطر واحد ومايتقصّش —
+     والجدول بيملا الصفحة. لو المجموع أكبر من الصفحة، الشريط بيزحلق بدل القص. */
+  table.pg th.c-sample, table.pg td.c-sample { min-inline-size: 150px; }
+  table.pg th.c-count { min-inline-size: 100px; }
+  table.pg th.c-silo { min-inline-size: 92px; }
+  table.pg th.c-mc, table.pg th.c-p2o5, table.pg th.c-f,
+  table.pg th.c-cl, table.pg th.c-bd, table.pg th.c-ca { min-inline-size: 74px; }
+  table.pg th.c-note, table.pg td.c-note { min-inline-size: 160px; }
+  table.pg th.c-note2, table.pg td.c-note2 { min-inline-size: 160px; }
   table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pg input.pg-filled { background: #f4f8ee; }
   .pg-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-block-end: 14px; }
@@ -42,18 +38,11 @@
      عشان الكتابة فيهم، والجدول بيزحلق بدل ما يقصّهم. الخط 14. */
   @media (max-width: 720px) {
     table.pg col.c-sample, table.pg th.c-sample, table.pg td.pg-sample { display: none; }
-    table.pg { min-inline-size: 700px; }
-    table.pg { font-size: 14px; }
-    table.pg thead th { font-size: 11px; padding: 4px 1px; white-space: normal; line-height: 1.1; }
+    table.pg { min-inline-size: 980px; font-size: 14px; }
+    table.pg thead th { font-size: 12px; padding: 4px 2px; }
     table.pg input, table.pg select { font-size: 14px; padding: 6px 1px; }
-    table.pg col.c-count { width: 14%; }
-    table.pg col.c-silo { width: 12%; }
-    table.pg col.c-mc { width: 13%; }
-    table.pg col.c-p2o5 { width: 14%; }
-    table.pg col.c-f { width: 12%; }
-    table.pg col.c-cl { width: 12%; }
-    table.pg col.c-bd { width: 12%; }
-    table.pg col.c-ca { width: 11%; }
+    table.pg th.c-note, table.pg td.c-note,
+    table.pg th.c-note2, table.pg td.c-note2 { min-inline-size: 150px; }
   }
 </style>
 {% endblock %}
