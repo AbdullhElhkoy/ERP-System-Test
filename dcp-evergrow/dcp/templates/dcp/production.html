@@ -3,17 +3,27 @@
 {% block title %}{% translate "إنتاج البجزات" %}{% endblock %}
 {% block extrahead %}
 <style>
-  .pg-wrap { overflow-x: auto; inline-size: fit-content; max-inline-size: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-  /* الشبكة: خط 14، خانات أضيق، وكل حاجة في النص. الجدول بعرض أعمدته بس — مش
-     ممدود على عرض الشاشة، عشان الخانات تفضل ضيقة. على الموبايل بيتزحلق أفقي
-     بدل ما الخانات تتزنق والأرقام تبقى شرائح. */
-  table.pg { border-collapse: collapse; font-size: 14px; table-layout: fixed; inline-size: auto; }
+  .pg-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  /* الشبكة: خط 16، الجدول بياخد عرض الصفحة كله، والأعمدة بتتقاسم العرض ده
+     بنسبها — عشان مايبقاش فيه نص الصفحة فاضي. رؤوس الأعمدة على سطر واحد. */
+  table.pg { border-collapse: collapse; font-size: 16px; table-layout: fixed; inline-size: 100%; }
   table.pg th, table.pg td { border: 1px solid var(--line); padding: 0; text-align: center; overflow: hidden; }
-  table.pg thead th { background: var(--surface-2); color: var(--ink-2); font-size: 14px; font-weight: 700; padding: 5px 2px; white-space: normal; line-height: 1.15; position: sticky; inset-block-start: 0; z-index: 2; }
+  table.pg thead th { background: var(--surface-2); color: var(--ink-2); font-size: 16px; font-weight: 700; padding: 6px 4px; white-space: nowrap; line-height: 1.15; position: sticky; inset-block-start: 0; z-index: 2; }
   table.pg td.pg-row { background: var(--surface-2); font-weight: 700; text-align: center; padding: 4px 2px; color: var(--ink-2); }
-  table.pg td.pg-sample { background: var(--surface-2); font-size: 14px; font-weight: 700; color: var(--ink-2); padding: 4px 4px; direction: ltr; white-space: nowrap; }
-  table.pg input, table.pg select { border: 0; background: transparent; font: inherit; font-size: 14px; padding: 5px 2px; inline-size: 100%; min-inline-size: 0; color: var(--ink); text-align: center; }
+  table.pg td.pg-sample { background: var(--surface-2); font-size: 16px; font-weight: 700; color: var(--ink-2); padding: 4px 4px; direction: ltr; white-space: nowrap; }
+  table.pg input, table.pg select { border: 0; background: transparent; font: inherit; font-size: 16px; padding: 6px 3px; inline-size: 100%; min-inline-size: 0; color: var(--ink); text-align: center; }
   table.pg input.num { text-align: center; direction: ltr; font-variant-numeric: tabular-nums; }
+  /* عرض كل عمود على الديسكتوب — الجدول بيمد العرض الزيادة على الأعمدة بنسبها */
+  table.pg col.c-sample { width: 210px; }
+  table.pg col.c-count { width: 96px; }
+  table.pg col.c-silo { width: 64px; }
+  table.pg col.c-mc { width: 56px; }
+  table.pg col.c-p2o5 { width: 64px; }
+  table.pg col.c-f { width: 46px; }
+  table.pg col.c-cl { width: 48px; }
+  table.pg col.c-bd { width: 54px; }
+  table.pg col.c-ca { width: 48px; }
+  table.pg col.c-note { width: 120px; }
   table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pg input.pg-filled { background: #f4f8ee; }
   .pg-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-block-end: 14px; }
@@ -22,8 +32,23 @@
   .pg-hint { font-size: 12.5px; color: var(--ink-3, #6b7280); }
   .pg-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
   .pg-step { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block-end: 10px; }
+  /* الموبايل: الجدول بياخد عرض الشاشة بالظبط، من غير زحلقة جنب. عمود
+     «الممثلة» (أرقام البجزات المحسوبة) وعمود الملاحظة بيتخفوا على الموبايل
+     عشان الأعمدة الباقية تفضل مقروءة، والخط 14 مش أصغر. */
   @media (max-width: 720px) {
-    table.pg col.c-note, table.pg th.c-note, table.pg td.c-note { display: none; }
+    table.pg col.c-note, table.pg th.c-note, table.pg td.c-note,
+    table.pg col.c-sample, table.pg th.c-sample, table.pg td.pg-sample { display: none; }
+    table.pg { font-size: 14px; }
+    table.pg thead th { font-size: 11px; padding: 4px 1px; white-space: normal; line-height: 1.1; }
+    table.pg input, table.pg select { font-size: 14px; padding: 6px 1px; }
+    table.pg col.c-count { width: 48px; }
+    table.pg col.c-silo { width: 44px; }
+    table.pg col.c-mc { width: 44px; }
+    table.pg col.c-p2o5 { width: 48px; }
+    table.pg col.c-f { width: 42px; }
+    table.pg col.c-cl { width: 42px; }
+    table.pg col.c-bd { width: 44px; }
+    table.pg col.c-ca { width: 42px; }
   }
 </style>
 {% endblock %}
@@ -74,14 +99,14 @@
   <div class="pg-wrap">
     <table class="pg" id="pg-table" data-cycle="{{ cycle_number }}C" data-first="{{ next_number }}">
       <colgroup>
-        <col style="inline-size:180px;"><col style="inline-size:52px;"><col style="inline-size:50px;">
-        <col style="inline-size:54px;"><col style="inline-size:56px;"><col style="inline-size:50px;">
-        <col style="inline-size:46px;"><col style="inline-size:50px;"><col style="inline-size:46px;">
-        <col class="c-note" style="inline-size:120px;">
+        <col class="c-sample"><col class="c-count"><col class="c-silo">
+        <col class="c-mc"><col class="c-p2o5"><col class="c-f">
+        <col class="c-cl"><col class="c-bd"><col class="c-ca">
+        <col class="c-note">
       </colgroup>
       <thead>
         <tr>
-          <th>{% translate "الممثلة" %}</th>
+          <th class="c-sample">{% translate "الممثلة" %}</th>
           <th>{% translate "عدد البجزات" %}</th>
           <th>{% translate "السايلو" %}</th>
           <th>M.C</th>
