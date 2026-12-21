@@ -8,4 +8,3 @@ gunicorn==23.0.0
 whitenoise==6.7.0
 
 Pillow==12.3.0
-openpyxl==3.1.2
