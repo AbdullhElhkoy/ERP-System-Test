@@ -386,6 +386,19 @@ def production_classify(request):
 # ---------------------------------------------------------------------------
 
 @login_required(login_url="dcp:login")
+def report_current(request):
+    """بيانات الوردية: بتفتح على وردية الحساب الحالية من غير ما حد يختار."""
+    current = rotation.shift_at(timezone.now())
+    report, _created = DcpReport.objects.get_or_create(
+        date=current["date"],
+        shift_no=current["slot"],
+        shift_group=current["group"],
+        defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
+    )
+    return redirect("dcp:report_detail", report.pk)
+
+
+@login_required(login_url="dcp:login")
 def report_list(request):
     reports = DcpReport.objects.select_related("created_by").order_by("-date", "-shift_no")
     q = request.GET

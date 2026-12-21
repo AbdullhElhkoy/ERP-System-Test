@@ -75,6 +75,8 @@
   </div>
 </div>
 
+{% include "dcp/_shift_nav.html" %}
+
 {% if not can_edit %}
 <div class="pc-warn">{% translate "مش مسموح بالإدخال دلوقتي" %}: {{ edit_reason }} — {{ window }}</div>
 {% endif %}

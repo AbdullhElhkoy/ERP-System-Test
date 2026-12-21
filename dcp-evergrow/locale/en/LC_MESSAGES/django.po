@@ -1433,3 +1433,9 @@ msgstr "After saving, the chemical note can only be edited by the department hea
 
 msgid "الملاحظة الكيميائية مقفولة بعد الحفظ — بتتعدّل من رئيس القسم بس، وكل تعديل بيتسجل باسم صاحبه ووقته."
 msgstr "The chemical note is locked after saving - only the department head can edit it, and every edit is recorded with the editor name and time."
+
+msgid "التنقل بين شاشات الوردية"
+msgstr "Shift screens navigation"
+
+msgid "بيانات الوردية"
+msgstr "Shift data"

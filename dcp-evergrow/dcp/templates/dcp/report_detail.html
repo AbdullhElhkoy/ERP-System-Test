@@ -24,6 +24,8 @@
   </div>
 </div>
 
+{% include "dcp/_shift_nav.html" %}
+
 {% if "بيانات تجريبية" in report.note %}
 <div class="dcp-note dcp-note--warn" style="margin-block-end:14px;">
   <b>{% translate "دي وردية اختبار." %}</b> {{ report.note }} — بتتمسح من شاشة «بيانات الاختبار».

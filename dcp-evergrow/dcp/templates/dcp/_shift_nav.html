@@ -1,0 +1,10 @@
+{% load i18n %}
+{# شريط التنقل بين الشاشات التلاتة — نفس الشريط في الإدخال والتصنيف وبيانات الوردية. #}
+<nav class="shift-nav dcp-noprint" aria-label="{% translate 'التنقل بين شاشات الوردية' %}">
+  <a class="shift-nav__btn{% if request.resolver_match.url_name == 'production' %} is-active{% endif %}"
+     href="{% url 'dcp:production' %}"{% if request.resolver_match.url_name == 'production' %} aria-current="page"{% endif %}>{% translate "إدخال البيانات" %}</a>
+  <a class="shift-nav__btn{% if request.resolver_match.url_name == 'production_classify' %} is-active{% endif %}"
+     href="{% url 'dcp:production_classify' %}"{% if request.resolver_match.url_name == 'production_classify' %} aria-current="page"{% endif %}>{% translate "تصنيف البجزات" %}</a>
+  <a class="shift-nav__btn{% if request.resolver_match.url_name == 'report_detail' %} is-active{% endif %}"
+     href="{% url 'dcp:report_current' %}"{% if request.resolver_match.url_name == 'report_detail' %} aria-current="page"{% endif %}>{% translate "بيانات الوردية" %}</a>
+</nav>
