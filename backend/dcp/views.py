@@ -196,6 +196,11 @@ def report_detail(request, report_id):
             messages.success(request, "المجموعة اتشالت.")
             return redirect("dcp:report_detail", report_id=report.pk)
 
+        if action == "delete_report":
+            report.delete()
+            messages.success(request, "الوردية اتشالت بكل اللي فيها.")
+            return redirect("dcp:reports")
+
         if action == "add_batch":
             code = (request.POST.get("batch_code") or "").strip()
             if not code:
@@ -573,10 +578,29 @@ def _demo_rows():
     return rows
 
 
-def build_analysis(rows, filters):
+class _DemoLimit:
+    """حد مواصفة للمعاينة بس."""
+
+    def __init__(self, min_value, max_value, effective_from):
+        self.min_value = min_value
+        self.max_value = max_value
+        self.effective_from = effective_from
+
+
+DEMO_LIMITS = {
+    "MC": _DemoLimit(0, 3, "2026-01-01"),
+    "P2O5": _DemoLimit(39, 41.5, "2026-01-01"),
+    "F": _DemoLimit(0, 1600, "2026-01-01"),
+    "CL": _DemoLimit(0, 1, "2026-01-01"),
+    "BD": _DemoLimit(0, 1.1, "2026-01-01"),
+    "CA": _DemoLimit(26, 27, "2026-01-01"),
+}
+
+
+def build_analysis(rows, filters, demo=False):
     """يبني كل أقسام التحليل من صفوف البجزات — نفس الكود للبيانات الحقيقية والتجريبية."""
     date_to = _as_date(filters["date_to"])
-    limits_for_day = SpecLimit.limits_for_date(date_to)
+    limits_for_day = DEMO_LIMITS if demo else SpecLimit.limits_for_date(date_to)
 
     # العينة الممثلة عينة واحدة: قيمة واحدة لكل مجموعة
     groups = OrderedDict()
@@ -732,7 +756,7 @@ def analysis(request):
     filters = _filters(request)
     demo = request.GET.get("demo") == "1"
     rows = _demo_rows() if demo else _rows_from_db(filters)
-    data = build_analysis(rows, filters)
+    data = build_analysis(rows, filters, demo=demo)
     context = {
         "filters": filters,
         "data": data,
@@ -752,7 +776,7 @@ def analysis_xlsx(request):
     filters = _filters(request)
     demo = request.GET.get("demo") == "1"
     rows = _demo_rows() if demo else _rows_from_db(filters)
-    data = build_analysis(rows, filters)
+    data = build_analysis(rows, filters, demo=demo)
     payload = analysis_workbook(data, filters, demo=demo)
     response = HttpResponse(
         payload,
@@ -768,7 +792,7 @@ def analysis_print(request):
     filters = _filters(request)
     demo = request.GET.get("demo") == "1"
     rows = _demo_rows() if demo else _rows_from_db(filters)
-    data = build_analysis(rows, filters)
+    data = build_analysis(rows, filters, demo=demo)
     return render(request, "dcp/analysis_print.html", {
         "filters": filters, "data": data, "demo": demo, "properties": PROPERTIES,
     })

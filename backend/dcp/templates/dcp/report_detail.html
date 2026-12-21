@@ -15,6 +15,11 @@
   <div class="dcp-actions">
     <a class="dcp-btn" href="{% url 'dcp:analysis' %}?date_from={{ report.date }}&date_to={{ report.date }}">تحليل اليوم</a>
     <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:reports' %}">كل الورديات</a>
+    <form method="post" onsubmit="return confirm('تشيل الوردية بكل بجزاتها وعيناتها؟');">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="delete_report">
+      <button class="dcp-btn dcp-btn--sm dcp-btn--danger" type="submit">حذف الوردية</button>
+    </form>
   </div>
 </div>
 
