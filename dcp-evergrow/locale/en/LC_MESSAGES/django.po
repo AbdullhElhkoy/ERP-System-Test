@@ -1364,3 +1364,9 @@ msgstr "Replace the specification image"
 
 msgid "حدّث الصورة"
 msgstr "Update the image"
+
+msgid "أعلى من 105"
+msgstr "Above 105"
+
+msgid "أقل من 105"
+msgstr "Below 105"

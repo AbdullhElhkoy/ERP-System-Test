@@ -349,6 +349,10 @@ class Bag(models.Model):
         max_digits=6, decimal_places=1, null=True, blank=True,
         help_text="ارتفاع القفير بالسنتيمتر — بيحكم G أو Y لما P2O5 يعدي 40.5",
     )
+    height_pick = models.CharField(
+        max_length=1, blank=True, choices=[("Y", "Y"), ("G", "G")],
+        help_text="G أو Y — بيتسجل بس لما التحليل يطلع أصفر أو أخضر",
+    )
     physical_cause = models.ForeignKey(
         Reason, null=True, blank=True, on_delete=models.SET_NULL, related_name="bags_physical"
     )

@@ -48,6 +48,12 @@ def listing_workbook(data, filters):
     row = 2
     for item in data["rows"]:
         for column, value in enumerate(item["cells"], start=1):
+            # الأرقام بتتكتب أرقام في الإكسل، من غير أصفار زيادة
+            if isinstance(value, str):
+                try:
+                    value = float(value) if value.strip() not in ("", "—") else value
+                except ValueError:
+                    pass
             cell = ws.cell(row=row, column=column, value=value)
             if item["kind"] == "sample":
                 cell.font = Font(bold=True)

@@ -138,6 +138,14 @@ def evaluate(values, height_cm=None):
     return result, detail
 
 
+# اختيار G أو Y في شاشة التصنيف بدل رقم الارتفاع: G يعني لحد 105، وY يعني فوق 105.
+PICK_HEIGHT = {"G": Decimal("105"), "Y": Decimal("110")}
+
+
+def height_for_pick(pick):
+    return PICK_HEIGHT.get((pick or "").strip().upper())
+
+
 def classify_bag(bag):
     """تصنيف البجزة: من العينة الممثلة، إلا لو الشخص حكم بالطبيعة (IM/OVER/COLOR)."""
     override = (bag.classification_override or "").strip()
@@ -148,8 +156,9 @@ def classify_bag(bag):
     if group is None:
         return LEVEL_NONE
 
+    height = height_for_pick(getattr(bag, "height_pick", "")) or bag.height_cm
     return final_classification(
-        group.values, bag.height_cm,
+        group.values, height,
         bag.im_mark, bag.over_mark, bag.color_mark,
     )
 
@@ -253,8 +262,6 @@ def missing_reasons(bag, classification):
         missing.append("R-C")
     if need == "W" and not bag.wc_codes and not bag.wc_reason_id and not bag.physical_cause_id:
         missing.append("W-C")
-    if classification == "G" or classification == "Y":
-        if bag.group is not None and bag.group.p2o5 is not None and bag.group.p2o5 > Decimal("40.5"):
-            if bag.height_cm is None:
-                missing.append("ارتفاع القفير")
+    # الارتفاع مش مطلوب: بيظهر كاختيار G أو Y بس لما التحليل يطلع أصفر أو أخضر،
+    # والافتراضي Y، فمش بيمنع أي حفظ.
     return missing

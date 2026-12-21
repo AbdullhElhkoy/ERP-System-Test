@@ -257,6 +257,9 @@ def save_rows(report, prepared, cycle, user):
             group.code = cycle.code
             group.save(update_fields=["code"])
 
+            # البجزة اللي تحليلها أصفر أو أخضر بتتسجل Y افتراضياً لحد ما يتختار
+            # «أعلى من 105» أو «أقل من 105» في خطوة التصنيف.
+            starts_yg = row["classification"] in ("Y", "G")
             for number in row["numbers"]:
                 bag = Bag(
                     report=report,
@@ -264,8 +267,9 @@ def save_rows(report, prepared, cycle, user):
                     cycle=cycle,
                     number=number,
                     silo=row["silo"],
-                    height_cm=row["height"],
-                    classification=row["classification"],
+                    height_cm=None,
+                    height_pick="Y" if starts_yg else "",
+                    classification="Y" if starts_yg else row["classification"],
                     classification_override="",
                     rc_codes=row["rc_codes"],
                     wc_codes=row["wc_codes"],
@@ -291,7 +295,9 @@ def save_classification(report, post):
 
     بيرجّع (عدد البجزات اللي اتحفظت, مشاكل).
     """
-    from dcp.classification import compose_codes, final_classification
+    from dcp.classification import (
+        compose_codes, evaluate, final_classification, height_for_pick,
+    )
 
     bags = list(report.bags.select_related("group").order_by("number"))
     problems = []
@@ -304,15 +310,18 @@ def save_classification(report, post):
             problems.append(f"البجزة {bag.number}: علامة {'، '.join(bad)} لازم W أو R")
             continue
 
-        raw_height = (post.get(f"bag{bag.pk}_height") or "").strip()
-        height = _dec(raw_height)
-        if raw_height and height is None:
-            problems.append(f"البجزة {bag.number}: الارتفاع مش رقم")
-            continue
-        if height is None:
-            height = bag.height_cm if bag.height_cm is not None else DEFAULT_HEIGHT
-
         values = bag.group.values if bag.group is not None else {}
+
+        # الارتفاع بيتسجل بس لما التحليل يطلع أصفر أو أخضر. ساعتها الاختيار بين
+        # G و Y، والافتراضي Y. أي لون تاني: مفيش ارتفاع خالص ومش بيمنع الحفظ.
+        chemical = evaluate(values, None)[0] if values else ""
+        pick = ""
+        if chemical in ("Y", "G"):
+            pick = (post.get(f"bag{bag.pk}_pick") or "Y").strip().upper()
+            if pick not in ("Y", "G"):
+                pick = "Y"
+        height = height_for_pick(pick)
+
         classification = final_classification(
             values, height, marks["im"], marks["over"], marks["color"]
         )
@@ -325,14 +334,15 @@ def save_classification(report, post):
         if classification == "W" and not wc_codes:
             problems.append(f"البجزة {bag.number}: التصنيف W ومفيش سبب")
             continue
-        ready.append((bag, marks, classification, rc_codes, wc_codes, height))
+        ready.append((bag, marks, classification, rc_codes, wc_codes, pick))
 
     if problems:
         return 0, problems
 
     with transaction.atomic():
-        for bag, marks, classification, rc_codes, wc_codes, height in ready:
-            bag.height_cm = height
+        for bag, marks, classification, rc_codes, wc_codes, pick in ready:
+            bag.height_pick = pick
+            bag.height_cm = None
             bag.im_mark = marks["im"]
             bag.over_mark = marks["over"]
             bag.color_mark = marks["color"]
@@ -340,7 +350,7 @@ def save_classification(report, post):
             bag.rc_codes = rc_codes
             bag.wc_codes = wc_codes
             bag.save(update_fields=[
-                "height_cm", "im_mark", "over_mark", "color_mark", "classification",
+                "height_cm", "height_pick", "im_mark", "over_mark", "color_mark", "classification",
                 "rc_codes", "wc_codes", "updated_at",
             ])
     return len(ready), []

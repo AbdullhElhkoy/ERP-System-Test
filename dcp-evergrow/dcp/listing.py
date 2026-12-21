@@ -5,6 +5,7 @@
 """
 
 from collections import OrderedDict
+from decimal import Decimal, InvalidOperation
 
 from dcp.models import CLASS_LABELS, Bag, DcpReport, PROPERTY_LABELS
 
@@ -37,13 +38,19 @@ def _date_text(value):
     return value.strftime("%d/%m/%Y") if value else ""
 
 
-def _num(value, digits=2):
+def _num(value, digits=None):
+    """رقم من غير أصفار زيادة: 3.8 مش 3.8000، و1650 مش 1650.0000."""
     if value is None:
         return ""
     try:
-        return f"{float(value):.{digits}f}"
-    except (TypeError, ValueError):
+        number = Decimal(str(value)).normalize()
+    except (InvalidOperation, TypeError, ValueError):
         return str(value)
+    if digits is not None:
+        number = number.quantize(Decimal(1).scaleb(-int(digits)))
+    if number == number.to_integral_value():
+        return str(number.quantize(Decimal(1)))
+    return format(number, "f")
 
 
 def _shift_label(report):
@@ -108,9 +115,9 @@ def build(filters):
                 f"{group.code} {'+'.join(numbers)}".strip(),
                 _num(group.mc),
                 _num(group.p2o5),
-                _num(group.f_ppm, 0),
+                _num(group.f_ppm),
                 _num(group.cl),
-                _num(group.bd, 3),
+                _num(group.bd),
                 _num(group.ca),
                 CLASS_LABELS.get(group.classification, ""),
                 "",

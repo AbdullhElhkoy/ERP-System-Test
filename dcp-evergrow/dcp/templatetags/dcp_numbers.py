@@ -1,5 +1,7 @@
 """تنسيق الأرقام للعرض: من غير أي علامات لغة، وعدد عشري ثابت."""
 
+from decimal import Decimal, InvalidOperation
+
 from django import template
 
 register = template.Library()
@@ -28,3 +30,18 @@ def class_label(value):
     if not value:
         return "—"
     return CLASS_LABELS.get(str(value), str(value))
+
+
+@register.filter
+def trimnum(value):
+    """رقم من غير أصفار زيادة: 3.8 مش 3.8000، و1650 مش 1650.0000."""
+    if value is None or value == "":
+        return "—"
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return str(value)
+    number = number.normalize()
+    if number == number.to_integral_value():
+        return str(number.quantize(Decimal(1)))
+    return format(number, "f")

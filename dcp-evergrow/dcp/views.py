@@ -19,7 +19,9 @@ from django.utils import timezone
 from django.utils.translation import gettext as _t
 
 from dcp import charts, listing, production, rotation, stats, testdata
-from dcp.classification import classify_bag, compose_codes, evaluate, missing_reasons
+from dcp.classification import (
+    classify_bag, compose_codes, evaluate, height_for_pick, missing_reasons,
+)
 from dcp.exports import analysis_workbook, listing_workbook
 from dcp.models import (
     CLASS_CHOICES,
@@ -322,6 +324,11 @@ def production_classify(request):
     bags = list(
         report.bags.select_related("group").order_by("number")
     )
+    # الارتفاع بيظهر بس للبجزة اللي تحليلها طالع أصفر أو أخضر، كاختيار بين
+    # «أعلى من 105» و«أقل من 105». أي لون تاني: مفيش خانة ارتفاع.
+    for bag in bags:
+        values = bag.group.values if bag.group is not None else {}
+        bag.yg_branch = evaluate(values, None)[0] in ("Y", "G")
     return render(request, "dcp/production_classify.html", {
         "shift": current,
         "report": report,
@@ -563,13 +570,22 @@ def _update_group(request, report):
     for bag in bags:
         prefix = f"bag-{bag.pk}-"
         silo = (request.POST.get(prefix + "silo") or "").strip()
-        height = _dec(request.POST.get(prefix + "height"))
+        pick = (request.POST.get(prefix + "pick") or "").strip().upper()
         physical_id = request.POST.get(prefix + "physical") or None
         override = (request.POST.get(prefix + "override") or "").strip()
         is_im = request.POST.get(prefix + "im") == "on"
 
+        p2o5 = group.p2o5
+        yg_branch = p2o5 is not None and p2o5 > Decimal("40.5")
+        if yg_branch:
+            pick = pick if pick in ("Y", "G") else "Y"
+        else:
+            pick = ""
+        height = height_for_pick(pick)
+
         bag.silo = silo or bag.silo
-        bag.height_cm = height
+        bag.height_pick = pick
+        bag.height_cm = None
         bag.physical_cause_id = physical_id
         bag.classification_override = override
         bag.is_im = is_im

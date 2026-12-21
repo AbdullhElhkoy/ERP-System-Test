@@ -10,7 +10,7 @@
     <p class="dcp-sub">
       {{ report.date }} · {{ report.shift_label }}
       {% if report.cycle_day %} · اليوم {{ report.cycle_day }} من الدورة{% endif %}
-      · {{ report.bags_count }} بجزة · {{ report.tons }} طن
+      · {{ report.bags_count }} بجزة · {{ report.tons|trimnum }} طن
     </p>
   </div>
   <div class="dcp-actions">
@@ -135,7 +135,7 @@
       <table class="dcp-table">
         <thead>
           <tr>
-            <th>{% translate "الرقم" %}</th><th>{% translate "السايلو" %}</th><th>{% translate "الارتفاع (سم)" %}</th>
+            <th>{% translate "الرقم" %}</th><th>{% translate "السايلو" %}</th><th>{% translate "الارتفاع" %}</th>
             <th>{% translate "الحكم اليدوي" %}</th><th>R-C</th><th>W-C</th><th>I.M</th>
             <th>{% translate "التصنيف" %}</th><th>{% translate "التسويق" %}</th>
           </tr>
@@ -151,7 +151,14 @@
                 {% endfor %}
               </select>
             </td>
-            <td><input name="bag-{{ bag.pk }}-height" value="{{ bag.height_cm|default_if_none:'' }}" inputmode="decimal" style="inline-size:90px;"></td>
+            <td>
+              {% if bag.group.p2o5 and bag.group.p2o5 > 40.5 %}
+              <select name="bag-{{ bag.pk }}-pick" style="inline-size:70px;">
+                <option value="Y" {% if bag.height_pick != 'G' %}selected{% endif %}>{% translate "أعلى من 105" %}</option>
+                <option value="G" {% if bag.height_pick == 'G' %}selected{% endif %}>{% translate "أقل من 105" %}</option>
+              </select>
+              {% else %}—{% endif %}
+            </td>
             <td>
               <select name="bag-{{ bag.pk }}-override" style="min-inline-size:90px;">
                 <option value="">{% translate "تلقائي" %}</option>

@@ -79,19 +79,26 @@
       <tbody>
         {% for bag in bags %}
         <tr data-bag="{{ bag.pk }}"
-            data-mc="{{ bag.group.mc|fixed:"4" }}" data-p2o5="{{ bag.group.p2o5|fixed:"4" }}"
-            data-f="{{ bag.group.f_ppm|fixed:"4" }}" data-cl="{{ bag.group.cl|fixed:"4" }}"
-            data-ca="{{ bag.group.ca|fixed:"4" }}" data-bd="{{ bag.group.bd|fixed:"4" }}"
+            data-mc="{{ bag.group.mc|trimnum }}" data-p2o5="{{ bag.group.p2o5|trimnum }}"
+            data-f="{{ bag.group.f_ppm|trimnum }}" data-cl="{{ bag.group.cl|trimnum }}"
+            data-ca="{{ bag.group.ca|trimnum }}" data-bd="{{ bag.group.bd|trimnum }}"
             data-height="{{ bag.height_cm|fixed:"1" }}">
           <td class="num"><b>{{ bag.number }}</b></td>
           <td>{{ bag.silo }}</td>
-          <td class="num">{{ bag.group.mc|fixed:"4" }}</td>
-          <td class="num">{{ bag.group.p2o5|fixed:"4" }}</td>
-          <td class="num">{{ bag.group.f_ppm|fixed:"4" }}</td>
-          <td class="num">{{ bag.group.cl|fixed:"4" }}</td>
-          <td class="num">{{ bag.group.bd|fixed:"4" }}</td>
-          <td class="num">{{ bag.group.ca|fixed:"4" }}</td>
-          <td class="num"><input class="pc-h" data-height-input name="bag{{ bag.pk }}_height" value="{{ bag.height_cm|fixed:"1" }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num">{{ bag.group.mc|trimnum }}</td>
+          <td class="num">{{ bag.group.p2o5|trimnum }}</td>
+          <td class="num">{{ bag.group.f_ppm|trimnum }}</td>
+          <td class="num">{{ bag.group.cl|trimnum }}</td>
+          <td class="num">{{ bag.group.bd|trimnum }}</td>
+          <td class="num">{{ bag.group.ca|trimnum }}</td>
+          <td class="num">
+            {% if bag.yg_branch %}
+            <select class="pc-h" data-pick name="bag{{ bag.pk }}_pick" {% if not can_edit %}disabled{% endif %}>
+              <option value="Y" {% if bag.height_pick != 'G' %}selected{% endif %}>{% translate "أعلى من 105" %}</option>
+              <option value="G" {% if bag.height_pick == 'G' %}selected{% endif %}>{% translate "أقل من 105" %}</option>
+            </select>
+            {% else %}—{% endif %}
+          </td>
           <td class="pc-class" data-class>{{ bag.classification|class_label }}</td>
           <td class="pc-codes" data-rc>{{ bag.rc_codes|default:"—" }}</td>
           <td class="pc-codes" data-wc>{{ bag.wc_codes|default:"—" }}</td>
@@ -135,15 +142,15 @@
 
   function recompute(tr) {
     var d = tr.dataset;
-    var heightInput = tr.querySelector("[data-height-input]");
+    var pickSelect = tr.querySelector("[data-pick]");
+    var pick = pickSelect ? pickSelect.value : "";
     var mc = num(d.mc), p = num(d.p2o5), f = num(d.f), cl = num(d.cl), ca = num(d.ca);
-    var h = heightInput ? num({ value: heightInput.value }) : num(d.height);
     var rc = [], wc = [];
     function add(level, name) { if (level === "R") rc.push(name); else if (level === "W") wc.push(name); }
     var levels = [];
     if (mc !== null) { var l = mc > 4 ? "R" : (mc > 3 ? "W" : ""); levels.push(l); add(l, "MC"); }
     if (p !== null) {
-      var lp = p < 39 ? "R" : (p <= 40.5 ? "W" : ((h !== null && h > 105) ? "Y" : "G"));
+      var lp = p < 39 ? "R" : (p <= 40.5 ? "W" : (pick === "G" ? "G" : "Y"));
       levels.push(lp); add(lp, "P2O5");
     }
     if (ca !== null) levels.push(ca > 27 ? "B" : (ca < 26 ? "GY" : ""));
@@ -197,8 +204,8 @@
     recompute(btn.closest("tr"));
   });
 
-  table.addEventListener("input", function (e) {
-    if (e.target.matches("[data-height-input]")) recompute(e.target.closest("tr"));
+  table.addEventListener("change", function (e) {
+    if (e.target.matches("[data-pick]")) recompute(e.target.closest("tr"));
   });
 
   Array.prototype.forEach.call(table.querySelectorAll("tr[data-bag]"), function (tr) {
