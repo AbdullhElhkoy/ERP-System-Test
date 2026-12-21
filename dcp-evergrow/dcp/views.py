@@ -459,18 +459,6 @@ def report_detail(request, report_id):
             messages.success(request, "الوردية اتشالت بكل اللي فيها.")
             return redirect("dcp:reports")
 
-        if action == "add_batch":
-            code = (request.POST.get("batch_code") or "").strip()
-            if not code:
-                messages.error(request, "ناقص: كود الباتش")
-            else:
-                Batch.objects.get_or_create(
-                    report=report, code=code,
-                    defaults={"batch_type": (request.POST.get("batch_type") or "").strip()},
-                )
-                messages.success(request, "الباتش اتضاف.")
-            return redirect("dcp:report_detail", report_id=report.pk)
-
     groups = report.groups.select_related("cycle", "rc_reason", "wc_reason").prefetch_related(
         "bags__rc_reason", "bags__wc_reason", "bags__physical_cause"
     )

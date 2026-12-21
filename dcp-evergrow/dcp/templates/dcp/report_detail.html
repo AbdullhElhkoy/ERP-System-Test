@@ -131,11 +131,12 @@
 </section>
 {% empty %}
 <section class="dcp-card">
-  <p class="dcp-empty">{% translate "لسه مفيش عينات في الوردية دي. سجّل العينة الممثلة من الفورم اللي فوق." %}</p>
+  <p class="dcp-empty">{% translate "لسه مفيش عينات في الوردية دي. العينات بتتسجل من شاشة إنتاج البجزات." %}</p>
 </section>
 {% endfor %}
 
-<!-- الباتشات -->
+<!-- الباتشات (للعرض بس — الإضافة من شاشة الإنتاج) -->
+{% if batches %}
 <section class="dcp-card">
   <div class="dcp-card__head">
     <div>
@@ -143,28 +144,12 @@
       <p class="dcp-card__hint">{% translate "الباتش و TYPE و Q — للإنتاج بالطن لكل باتش." %}</p>
     </div>
   </div>
-  {% if batches %}
-  <div class="dcp-actions" style="margin-block-end:12px;">
+  <div class="dcp-actions">
     {% for batch in batches %}
     <span class="dcp-chip">{{ batch.code }}{% if batch.batch_type %} · {{ batch.batch_type }}{% endif %}</span>
     {% endfor %}
   </div>
-  {% endif %}
-  <form method="post" class="dcp-form">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="add_batch">
-    <div class="dcp-grid">
-      <div class="dcp-field">
-        <label for="batch_code">{% translate "كود الباتش" %}</label>
-        <input id="batch_code" name="batch_code" placeholder="{% translate 'مثال: 1226A' %}">
-      </div>
-      <div class="dcp-field">
-        <label for="batch_type">TYPE</label>
-        <input id="batch_type" name="batch_type" placeholder="{% translate 'اختياري' %}">
-      </div>
-    </div>
-    <div class="dcp-actions"><button class="dcp-btn" type="submit">{% translate "أضف باتش" %}</button></div>
-  </form>
 </section>
+{% endif %}
 
 {% endblock %}
