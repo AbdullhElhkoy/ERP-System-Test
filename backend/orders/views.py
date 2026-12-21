@@ -424,10 +424,12 @@ def shipment_note(request, shipment_id):
     from django.shortcuts import get_object_or_404
 
     from .models import Shipment
+    from plants.scoping import company_lookup
 
     shipment = get_object_or_404(
         Shipment.objects.select_related("order", "batch", "plant", "weight_approved_by", "loaded_by", "locked_by"),
         pk=shipment_id,
+        **company_lookup(request),
     )
     context = _ctx(
         request,
@@ -544,10 +546,12 @@ def shipment_packing_list(request, shipment_id):
     from django.shortcuts import get_object_or_404
 
     from .models import Shipment
+    from plants.scoping import company_lookup
 
     shipment = get_object_or_404(
         Shipment.objects.select_related("order", "batch", "plant", "batch__packing_type"),
         pk=shipment_id,
+        **company_lookup(request),
     )
     context = _ctx(
         request,

@@ -5,6 +5,7 @@
 """
 
 from django.contrib import admin, messages
+from django.http import Http404
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import IntegrityError
 from django.db.models import Count
@@ -14,7 +15,7 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import get_language
 
-from .middleware import SESSION_KEY
+from .middleware import SESSION_KEY, allowed_company_ids
 from .models import Company, Plant
 
 
@@ -55,6 +56,8 @@ def company_setup(request):
     adding_another = request.GET.get("new") == "1"
     if Company.objects.exists() and not adding_another:
         return redirect("company_home")
+    if adding_another and not request.user.is_superuser:
+        raise Http404(_t("إضافة شركة للسوبر يوزر بس", "Only a superuser can add a company"))
 
     error = ""
     name = ""
@@ -95,7 +98,11 @@ def company_setup(request):
 @staff_member_required(login_url="/admin/login/")
 def company_home(request, company_id=None):
     """صفحة الشركة: الشركة في الأعلى، تحتها مصانعها، وكل شاشة بتفتح تحت المصنع."""
-    companies = _company_rows(list(Company.objects.order_by("name")))
+    allowed = allowed_company_ids(request.user)
+    company_qs = Company.objects.order_by("name")
+    if allowed is not None:
+        company_qs = company_qs.filter(pk__in=allowed)
+    companies = _company_rows(list(company_qs))
     if not companies:
         return redirect("company_setup")
 
@@ -103,6 +110,8 @@ def company_home(request, company_id=None):
     if company_id is not None:
         current = next((c for c in companies if c.pk == company_id), None)
         if current is None:
+            if allowed is not None:
+                raise Http404(_t("الشركة دي مش ضمن شركاتك", "That company is not one of yours"))
             return redirect("company_home")
         request.session[SESSION_KEY] = current.pk
     else:
@@ -184,6 +193,10 @@ def company_switch(request):
     company = Company.objects.filter(pk=company_id).first()
     if company is None:
         return redirect("company_home")
+    allowed = allowed_company_ids(request.user)
+    if allowed is not None and company.pk not in allowed:
+        messages.error(request, _t("مش مسموح تشتغل على الشركة دي", "You are not allowed to work on that company"))
+        return redirect("company_home")
     request.session[SESSION_KEY] = company.pk
     messages.success(request, _t(f"شغال دلوقتي على شركة {company.name}", f"Working on {company.name}"))
     target = _safe_next(request, reverse("company_home"))
@@ -196,9 +209,9 @@ def company_switch(request):
 @staff_member_required(login_url="/admin/login/")
 def plant_detail(request, plant_id):
     """صفحة المصنع: شركته في الأعلى، وتحتها شاشاته العاملة."""
-    plant = Plant.all_companies.filter(pk=plant_id).select_related("company").first()
+    plant = Plant.objects.filter(pk=plant_id).select_related("company").first()
     if plant is None:
-        return redirect("company_home")
+        raise Http404(_t("المصنع ده مش تابع للشركة الشغالة", "That plant is not part of the active company"))
     counts = {}
     try:
         from factory.models import ProductionBatch, QualityBatch

@@ -535,9 +535,12 @@ def production_lot(request, batch_id):
     from lab.models import Sample
     from orders.models import Shipment
 
+    from plants.scoping import company_lookup
+
     batch = get_object_or_404(
         ProductionBatch.objects.select_related("plant", "material", "shift", "issue"),
         pk=batch_id,
+        **company_lookup(request),
     )
 
     readings = (

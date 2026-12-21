@@ -29,6 +29,15 @@ class PlantAdmin(admin.ModelAdmin):
     list_filter = ("company",)
     search_fields = ("plant_name",)
 
+    def get_queryset(self, request):
+        """غير السوبر يوزر بيشوف مصانع نطاقه هو بس — زي باقي شاشات الأدمن المقفولة على المصنع."""
+        qs = super().get_queryset(request)
+        if request.user.is_superuser:
+            return qs
+        from custom_permissions.models import get_viewable_plant_ids
+
+        return qs.filter(plant_id__in=get_viewable_plant_ids(request.user).values("plant_id"))
+
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
         company = getattr(request, "company", None)

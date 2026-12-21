@@ -265,9 +265,12 @@ def quality_batch_coa(request, batch_id):
 
     from lab.models import Sample
 
+    from plants.scoping import company_lookup
+
     batch = get_object_or_404(
         QualityBatch.objects.select_related("plant", "product", "grade", "packing_type", "production_batch"),
         pk=batch_id,
+        **company_lookup(request),
     )
     sample = (
         Sample.objects.filter(content_type__model="productionbatch", object_id=batch.production_batch_id)

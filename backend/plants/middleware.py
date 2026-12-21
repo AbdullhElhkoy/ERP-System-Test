@@ -30,15 +30,43 @@ GATE_EXEMPT_PREFIXES = (
 )
 
 
-def _companies():
+def allowed_company_ids(user):
+    """الشركات اللي المستخدم ليه مصنع فيها — نطاقه من الهيكل التنظيمي.
+
+    None معناها مفيش نطاق (سوبر يوزر، أو مستخدم لسه من غير منصب): زي الأول، كل
+    الشركات. أول ما يبقى ليه منصب بمصانع، بيتقفل على شركات مصانعه بس.
+    """
+    if user is None or not getattr(user, "is_authenticated", False) or user.is_superuser:
+        return None
+    try:
+        from custom_permissions.models import get_viewable_plant_ids
+        from .models import Plant
+        from .tenancy import all_companies_scope
+
+        with all_companies_scope():
+            plant_ids = list(get_viewable_plant_ids(user).values_list("plant_id", flat=True))
+            if not plant_ids:
+                return None
+            return set(
+                Plant.all_companies.filter(plant_id__in=plant_ids).values_list("company_id", flat=True)
+            )
+    except Exception:
+        return None
+
+
+def _companies(user=None):
     from .models import Company
 
-    return list(Company.objects.order_by("name"))
+    qs = Company.objects.order_by("name")
+    allowed = allowed_company_ids(user)
+    if allowed is not None:
+        qs = qs.filter(pk__in=allowed)
+    return list(qs)
 
 
 def resolve_company(request):
     """الشركة الحالية للطلب، أو None لو لسه مفيش شركة."""
-    companies = _companies()
+    companies = _companies(request.user)
     if not companies:
         return None
     by_id = {c.pk: c for c in companies}
@@ -67,7 +95,7 @@ class CompanyContextMiddleware:
         company = None
         companies = []
         try:
-            companies = _companies()
+            companies = _companies(request.user)
             company = resolve_company(request)
         except (ProgrammingError, OperationalError):
             # قاعدة البيانات لسه بتتبني (migrate) — الطلب ده مش محتاج شركة.
