@@ -1,6 +1,6 @@
 {% extends "dcp/base.html" %}
 {% load i18n dcp_numbers %}
-{% block title %}{% translate "تصنيف البجزات" %}{% endblock %}
+{% block title %}{% translate "تعديل تعبئة الشكاير" %}{% endblock %}
 {% block extrahead %}
 {% include "dcp/_pk_style.html" %}
 {% endblock %}
@@ -9,8 +9,8 @@
 <div class="dcp-head">
   <div>
     <p class="dcp-eyebrow">{% translate "تعبئة الشكاير" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
-    <h1 class="dcp-h1">{% translate "تصنيف البجزات" %}</h1>
-    <p class="dcp-sub">{% translate "أطنان التعبئة بتصنيفها، قراية بس. التصنيف بيتحسب في شاشة البجزات وبيوصل هنا لوحده." %}</p>
+    <h1 class="dcp-h1">{% translate "تعديل تعبئة الشكاير" %}</h1>
+    <p class="dcp-sub">{% translate "أطنان التعبئة المحفوظة على الوردية بتصنيفها، قراية بس لحد ما يتحدد التعديل بيتم إزاي." %}</p>
   </div>
 </div>
 
@@ -26,7 +26,7 @@
 <div class="pk-wrap">
   <table class="pk">
     <colgroup>
-      <col class="c-rowno"><col class="c-ton"><col class="c-code"><col class="c-date">
+      <col class="c-rowno"><col class="c-ton"><col class="c-code"><col class="c-batch"><col class="c-date">
       <col class="c-class"><col class="c-reason"><col class="c-status">
     </colgroup>
     <thead>
@@ -34,6 +34,7 @@
         <th>#</th>
         <th>{% translate "رقم الطن" %}</th>
         <th>{% translate "رقم C" %}</th>
+        <th>{% translate "الباتش" %}</th>
         <th>{% translate "تاريخ الإنتاج" %}</th>
         <th>{% translate "التصنيف" %}</th>
         <th>{% translate "سبب اللون" %}</th>
@@ -46,13 +47,14 @@
         <td class="pk-rowno">{{ forloop.counter }}</td>
         <td class="num">{{ row.bag.number }}</td>
         <td class="num">{{ row.code|default:"—" }}</td>
+        <td class="num">{{ row.batch|default:"—" }}</td>
         <td class="pk-cell">{% if row.date %}{{ row.date|date:"d/m/y" }}{% else %}—{% endif %}</td>
         <td class="pk-class is-{{ row.classification }}">{% if row.classification %}{{ row.classification|class_label }}{% else %}—{% endif %}</td>
         <td class="pk-cell">{{ row.reason|default:"—" }}</td>
         <td class="pk-cell pk-status">{% translate "متعبّى" %}</td>
       </tr>
       {% empty %}
-      <tr><td colspan="7" style="padding:16px; text-align:center; color:var(--muted);">{% translate "مفيش أطنان متعبة على الوردية دي لسه." %}</td></tr>
+      <tr><td colspan="8" style="padding:16px; text-align:center; color:var(--muted);">{% translate "مفيش أطنان متعبة على الوردية دي لسه." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

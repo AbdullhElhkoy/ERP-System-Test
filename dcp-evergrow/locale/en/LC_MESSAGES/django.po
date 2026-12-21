@@ -1526,3 +1526,9 @@ msgstr "Recorded at"
 
 msgid "مفيش أطنان متعبة على الوردية دي لسه."
 msgstr "No packed tons on this shift yet."
+
+msgid "تعديل تعبئة الشكاير"
+msgstr "Edit bag filling"
+
+msgid "أطنان التعبئة المحفوظة على الوردية بتصنيفها، قراية بس لحد ما يتحدد التعديل بيتم إزاي."
+msgstr "The shift's saved packing tons with their classification, read only until the edit flow is defined."

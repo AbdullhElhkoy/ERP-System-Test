@@ -1666,7 +1666,8 @@ def sacks_entry(request):
         for index in indexes:
             number_text = (request.POST.get(f"row{index}_bag") or "").strip()
             code = (request.POST.get(f"row{index}_code") or "").strip() or default_code
-            if not number_text and not code:
+            batch = (request.POST.get(f"row{index}_batch") or "").strip()
+            if not number_text and not code and not batch:
                 continue
             if not number_text.isdigit():
                 problems.append(f"الصف {index + 1}: رقم البجزة أرقام بس")
@@ -1691,7 +1692,10 @@ def sacks_entry(request):
             if DeliveryLine.objects.filter(bag=bag).exists():
                 unavailable.append(f"{number_text} (اتسلّم للمخزن بجزات)")
                 continue
-            to_create.append(bag)
+            if not batch:
+                problems.append(f"الصف {index + 1}: الباتش ناقص")
+                continue
+            to_create.append((bag, batch))
 
         if unavailable or problems:
             text = "مفيش حاجة اتحفظت"
@@ -1705,16 +1709,16 @@ def sacks_entry(request):
             messages.error(request, "مفيش صفوف فيها رقم بجزة.")
             return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
 
-        blocked = _shift_guard(request, to_create)
+        blocked = _shift_guard(request, [bag for bag, _batch in to_create])
         if blocked:
             messages.error(request, blocked)
             return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
 
-        for bag in to_create:
+        for bag, batch in to_create:
             SackGroup.objects.create(
                 source_bag=bag,
                 sacks_count=sacks_per_bag(bag),
-                packing_batch=bag.group.code if bag.group_id else "",
+                packing_batch=batch,
                 classification=bag.classification,
                 created_by=request.user,
                 report=report,
@@ -1775,6 +1779,7 @@ def _packing_rows(report):
             "bag": bag,
             "code": bag.group.code if bag.group_id else "",
             "date": bag.report.date if bag.report_id else None,
+            "batch": group.packing_batch,
             "classification": group.classification,
             "reason": _colour_reason(bag),
             "sacks": group.sacks_count,

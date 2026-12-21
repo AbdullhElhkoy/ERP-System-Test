@@ -42,7 +42,7 @@
   <div class="pk-wrap">
     <table class="pk">
       <colgroup>
-        <col class="c-rowno"><col class="c-ton"><col class="c-code"><col class="c-date">
+        <col class="c-rowno"><col class="c-ton"><col class="c-code"><col class="c-batch"><col class="c-date">
         <col class="c-class"><col class="c-reason"><col class="c-status">
       </colgroup>
       <thead>
@@ -50,6 +50,7 @@
           <th>#</th>
           <th>{% translate "رقم الطن" %}</th>
           <th>{% translate "رقم C" %}</th>
+          <th>{% translate "الباتش" %}</th>
           <th>{% translate "تاريخ الإنتاج" %}</th>
           <th>{% translate "التصنيف" %}</th>
           <th>{% translate "سبب اللون" %}</th>
@@ -62,6 +63,7 @@
           <td class="pk-rowno">{{ forloop.counter }}</td>
           <td class="num">{{ group.source_bag.number }}</td>
           <td class="num">{{ group.source_bag.group.code|default:"—" }}</td>
+          <td class="num">{{ group.packing_batch|default:"—" }}</td>
           <td class="pk-cell">{{ group.source_bag.report.date|date:"d/m/y" }}</td>
           <td class="pk-class is-{{ group.classification }}">{% if group.classification %}{{ group.classification|class_label }}{% else %}—{% endif %}</td>
           <td class="pk-cell">{{ group.source_bag|colour_reason|default:"—" }}</td>
@@ -73,6 +75,7 @@
           <td class="pk-rowno">{{ i|add:1 }}</td>
           <td><input class="pk-ton" name="row{{ i }}_bag" data-col="bag" inputmode="numeric" autocomplete="off" {% if not can_edit %}disabled{% endif %}></td>
           <td><input class="pk-code" name="row{{ i }}_code" data-col="code" autocomplete="off" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="pk-batch" name="row{{ i }}_batch" data-col="batch" autocomplete="off" {% if not can_edit %}disabled{% endif %}></td>
           <td class="pk-cell pk-date"></td>
           <td class="pk-class pk-cls"></td>
           <td class="pk-cell pk-reason"></td>

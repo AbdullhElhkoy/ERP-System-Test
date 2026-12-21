@@ -25,7 +25,7 @@
 <div class="pk-wrap">
   <table class="pk">
     <colgroup>
-      <col class="c-rowno"><col class="c-ton"><col class="c-code"><col class="c-date">
+      <col class="c-rowno"><col class="c-ton"><col class="c-code"><col class="c-batch"><col class="c-date">
       <col class="c-class"><col class="c-reason"><col class="c-status">
     </colgroup>
     <thead>
@@ -33,6 +33,7 @@
         <th>#</th>
         <th>{% translate "رقم الطن" %}</th>
         <th>{% translate "رقم C" %}</th>
+        <th>{% translate "الباتش" %}</th>
         <th>{% translate "تاريخ الإنتاج" %}</th>
         <th>{% translate "التصنيف" %}</th>
         <th>{% translate "الشكاير" %}</th>
@@ -45,13 +46,14 @@
         <td class="pk-rowno">{{ forloop.counter }}</td>
         <td class="num">{{ row.bag.number }}</td>
         <td class="num">{{ row.code|default:"—" }}</td>
+        <td class="num">{{ row.batch|default:"—" }}</td>
         <td class="pk-cell">{% if row.date %}{{ row.date|date:"d/m/y" }}{% else %}—{% endif %}</td>
         <td class="pk-class is-{{ row.classification }}">{% if row.classification %}{{ row.classification|class_label }}{% else %}—{% endif %}</td>
         <td class="num">{{ row.sacks }}</td>
         <td class="pk-cell">{{ row.group.opened_at|date:"d/m H:i" }}{% if row.group.created_by %} · {{ row.group.created_by.username }}{% endif %}</td>
       </tr>
       {% empty %}
-      <tr><td colspan="7" style="padding:16px; text-align:center; color:var(--muted);">{% translate "مفيش أطنان متعبة على الوردية دي لسه." %}</td></tr>
+      <tr><td colspan="8" style="padding:16px; text-align:center; color:var(--muted);">{% translate "مفيش أطنان متعبة على الوردية دي لسه." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
