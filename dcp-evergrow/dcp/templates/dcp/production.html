@@ -155,7 +155,10 @@
     return { row: rows.indexOf(tr), col: el.getAttribute("data-col") };
   }
 
-  var ORDER = ["first","last","silo","MC","P2O5","F","CL","CA","BD","height","note"];
+  // ترتيب الأعمدة زي ما هي على الشاشة — اللصق من الإكسل بيمشي على الترتيب ده
+  var ORDER = ["first","last","count","silo","MC","P2O5","F","CL","CA","BD","height","note"];
+  // Tab بيتخطى عمود العدد لأنه محسوب
+  var TAB_ORDER = ["first","last","silo","MC","P2O5","F","CL","CA","BD","height","note"];
 
   function setCell(el, value) {
     if (!el) return;
@@ -268,17 +271,17 @@
     } else if (e.key === "ArrowUp") {
       var up = cellAt(pos.row - 1, col); if (up) { e.preventDefault(); up.focus(); }
     } else if (e.key === "Tab" && !e.shiftKey) {
-      var oi = ORDER.indexOf(col);
-      if (oi >= 0 && oi < ORDER.length - 1) {
+      var oi = TAB_ORDER.indexOf(col);
+      if (oi >= 0 && oi < TAB_ORDER.length - 1) {
         e.preventDefault();
-        var nxt = rows[pos.row].querySelector('[data-col="' + ORDER[oi + 1] + '"]');
+        var nxt = rows[pos.row].querySelector('[data-col="' + TAB_ORDER[oi + 1] + '"]');
         if (nxt) nxt.focus();
       }
     } else if (e.key === "Tab" && e.shiftKey) {
-      var bi = ORDER.indexOf(col);
+      var bi = TAB_ORDER.indexOf(col);
       if (bi > 0) {
         e.preventDefault();
-        var prv = rows[pos.row].querySelector('[data-col="' + ORDER[bi - 1] + '"]');
+        var prv = rows[pos.row].querySelector('[data-col="' + TAB_ORDER[bi - 1] + '"]');
         if (prv) prv.focus();
       }
     }
