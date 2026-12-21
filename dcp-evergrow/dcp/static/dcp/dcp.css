@@ -250,3 +250,19 @@ a.dcp-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 
 .dcp-chip--sm { font-size: 11px; padding: 1px 8px; }
 .dcp-tiles--five { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 @media (max-width: 720px) { .dcp-tiles--five { grid-template-columns: 1fr 1fr; } }
+
+/* سهم الرجوع في الهيدر */
+.dcp-back {
+  display: inline-flex; align-items: center; justify-content: center;
+  inline-size: 34px; block-size: 34px; padding: 0;
+  border: 1px solid var(--line, #e2e8f0); border-radius: 50%;
+  background: #fff; color: #1e448d; cursor: pointer;
+  transition: background .12s ease, border-color .12s ease;
+}
+.dcp-back:hover { background: #f6f9f2; border-color: #b6cf8a; }
+.dcp-back svg { inline-size: 18px; block-size: 18px; }
+[dir="rtl"] .dcp-back svg { transform: scaleX(-1); }
+
+/* شاشات الإدخال الخمسة: صف واحد على اللابتوب، تحت بعضها على الموبايل */
+.dcp-tiles--entries { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 900px) { .dcp-tiles--entries { grid-template-columns: 1fr; } }

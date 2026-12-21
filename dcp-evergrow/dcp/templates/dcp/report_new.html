@@ -33,7 +33,6 @@
     {% csrf_token %}
     <div class="dcp-actions">
       <button class="dcp-btn dcp-btn--primary" type="submit">افتح وردية {{ shift.group }} — {{ shift.slot_label }}</button>
-      <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:reports' %}">{% translate "رجوع" %}</a>
     </div>
   </form>
 </section>

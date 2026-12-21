@@ -21,6 +21,12 @@
 <body class="dcp">
 <header class="dcp-top">
   <div class="dcp-top__inner">
+    {% if user.is_authenticated and request.resolver_match.url_name != 'home' %}
+    <button type="button" class="dcp-back" aria-label="{% translate "رجوع" %}"
+            onclick="if (history.length > 1) { history.back(); } else { location.href='{% url 'dcp:home' %}'; }">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    {% endif %}
     <a class="dcp-brand" href="{% url 'dcp:home' %}">
       <img src="{% static 'branding/evergrow/evergrow-logo.svg' %}" alt="EVERGROW">
       <span class="dcp-brand__name">Dcp Evergrow</span>

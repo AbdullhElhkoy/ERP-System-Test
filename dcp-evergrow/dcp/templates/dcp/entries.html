@@ -17,7 +17,7 @@
   </div>
 </div>
 
-<div class="dcp-tiles">
+<div class="dcp-tiles dcp-tiles--entries">
 
   <a class="dcp-tile" href="{% url 'dcp:loading' %}">
     <h2 class="dcp-tile__title">{% translate "إدخال بيانات التحميل" %}</h2>
@@ -39,12 +39,6 @@
     <h2 class="dcp-tile__title">{% translate "الشكاير" %}</h2>
   </a>
 
-</div>
-
-<div class="dcp-card dcp-noprint" style="margin-block-start:18px;">
-  <div class="dcp-actions">
-    <a class="dcp-btn dcp-btn--sm dcp-btn--ghost" href="{% url 'dcp:home' %}">{% translate "رجوع" %}</a>
-  </div>
 </div>
 
 {% endblock %}
