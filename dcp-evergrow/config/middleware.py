@@ -11,20 +11,11 @@ from django.utils import translation
 
 
 class ArabicDefaultLocaleMiddleware(LocaleMiddleware):
-    def get_language_from_request(self, request, check_path=False):
-        if check_path:
-            lang = super().get_language_from_request(request, check_path=True)
-            if lang:
-                return lang
+    """نفس LocaleMiddleware، بس من غير Accept-Language."""
 
-        session = getattr(request, "session", None)
-        if session is not None:
-            lang = session.get(translation.LANGUAGE_SESSION_KEY)
-            if lang:
-                return lang
-
-        lang = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME)
-        if lang:
-            return lang
-
-        return settings.LANGUAGE_CODE
+    def process_request(self, request):
+        language = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME)
+        if language not in dict(settings.LANGUAGES):
+            language = settings.LANGUAGE_CODE
+        translation.activate(language)
+        request.LANGUAGE_CODE = translation.get_language()

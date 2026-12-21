@@ -1,7 +1,7 @@
 {% load static i18n %}<!doctype html>
 {% get_current_language as CUR_LANG %}
 {% get_current_language_bidi as CUR_BIDI %}
-<html lang="{{ CUR_LANG }}" dir="{% if CUR_BIDI %}rtl{% else %}ltr{% endif %}">
+<html lang="{{ ui_lang }}" dir="{{ ui_dir }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,8 +22,8 @@
     <form class="dcp-lang" method="post" action="{% url 'set_language' %}">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button type="submit" name="language" value="ar" aria-pressed="{% if CUR_LANG == 'ar' %}true{% else %}false{% endif %}">{% translate "عربي" %}</button>
-      <button type="submit" name="language" value="en" aria-pressed="{% if CUR_LANG == 'en' %}true{% else %}false{% endif %}">EN</button>
+      <button type="submit" name="language" value="ar" aria-pressed="{% if ui_lang == 'ar' %}true{% else %}false{% endif %}">{% translate "عربي" %}</button>
+      <button type="submit" name="language" value="en" aria-pressed="{% if ui_lang == 'en' %}true{% else %}false{% endif %}">EN</button>
     </form>
     <nav class="dcp-nav">
       <a href="{% url 'dcp:home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-on{% endif %}">{% translate "الرئيسية" %}</a>
