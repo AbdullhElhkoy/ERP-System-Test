@@ -347,8 +347,6 @@ def production_classify(request):
         messages.success(request, f"اتحفظ: اتصنّفت {count} بجزة على الوردية {report.code}.")
         return redirect(f"{reverse('dcp:production_classify')}?report={report.pk}")
 
-    # الشاشة متجمّعة بالعينة: العينة (الممثلة) عنوان المجموعة وبجزاتها تحتها.
-    groups = list(report.groups.order_by("id"))
     bags = list(report.bags.select_related("group").order_by("number"))
 
     from dcp.models import ChemistryEdit, NoteEdit
@@ -363,7 +361,6 @@ def production_classify(request):
     ).select_related("edited_by").order_by("-edited_at", "-id"):
         chem_edits.setdefault(edit.group_id, []).append(edit)
 
-    bags_by_group = {}
     for bag in bags:
         # الارتفاع بيظهر بس لما التصنيف النهائي (التحليل + علامات IM/OVER/COLOR)
         # يطلع أصفر أو أخضر. أي لون تاني — R أو W أو B أو G+Y — الخانة «—».
@@ -373,42 +370,22 @@ def production_classify(request):
             bag.im_mark, bag.over_mark, bag.color_mark,
         )
         bag.yg_branch = final_class in ("Y", "G")
-        bags_by_group.setdefault(bag.group_id, []).append(bag)
-
-    def _text(value):
-        return "" if value is None else trimnum(value)
 
     for bag in bags:
         bag.note_edit = latest_note.get(bag.group_id)
         bag.chem_edits = chem_edits.get(bag.group_id, [])
 
-    group_rows = []
-    for group in groups:
-        group_rows.append({
-            "group": group,
-            "bags": bags_by_group.get(group.pk, []),
-            "values": group.values,
-            "chem": [
-                {"field": field, "code": code, "label": label,
-                 "value": _text(getattr(group, field))}
-                for field, code, label, _trail in production.CHEM_FIELDS
-            ],
-            "note_edit": latest_note.get(group.pk),
-            "chem_edits": chem_edits.get(group.pk, []),
-        })
-
     return render(request, "dcp/production_classify.html", {
         "shift": current,
         "report": report,
         "bags": bags,
-        "group_rows": group_rows,
         "can_edit": can_edit,
         "edit_reason": cannot_reason,
         "window": window,
         "properties": PROPERTIES,
         "chem_fields": production.CHEM_FIELDS,
         "can_edit_note": rotation.can_edit_chemical_note(request.user),
-        "empty": not group_rows,
+        "empty": not bags,
     })
 
 
