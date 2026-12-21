@@ -1661,10 +1661,11 @@ def sacks_entry(request):
             for key in request.POST
             if key.startswith("row") and key.split("_")[0][3:].isdigit()
         })
-        problems, to_create = [], []
+        default_code = (request.POST.get("default_code") or "").strip()
+        problems, unavailable, to_create = [], [], []
         for index in indexes:
             number_text = (request.POST.get(f"row{index}_bag") or "").strip()
-            code = (request.POST.get(f"row{index}_code") or "").strip()
+            code = (request.POST.get(f"row{index}_code") or "").strip() or default_code
             if not number_text and not code:
                 continue
             if not number_text.isdigit():
@@ -1685,15 +1686,20 @@ def sacks_entry(request):
                 )
                 continue
             if SackGroup.objects.filter(source_bag=bag).exists():
-                problems.append(f"الصف {index + 1}: الطن {number_text} اتعبّى قبل كده")
+                unavailable.append(f"{number_text} (متعبّى قبل كده)")
                 continue
             if DeliveryLine.objects.filter(bag=bag).exists():
-                problems.append(f"الصف {index + 1}: الطن {number_text} اتسلّم للمخزن، مش بيتعبّى")
+                unavailable.append(f"{number_text} (اتسلّم للمخزن بجزات)")
                 continue
             to_create.append(bag)
 
-        if problems:
-            messages.error(request, "مفيش حاجة اتحفظت — " + " · ".join(problems[:8]))
+        if unavailable or problems:
+            text = "مفيش حاجة اتحفظت"
+            if unavailable:
+                text += " — أطنان مش متاحة: " + " · ".join(unavailable[:12])
+            if problems:
+                text += " — " + " · ".join(problems[:6])
+            messages.error(request, text)
             return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
         if not to_create:
             messages.error(request, "مفيش صفوف فيها رقم بجزة.")

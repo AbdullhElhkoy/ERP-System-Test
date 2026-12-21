@@ -1505,3 +1505,6 @@ msgstr "Return from customers"
 
 msgid "شاشات الإدخال، كل واحدة لخطوة في المصنع."
 msgstr "Entry screens, one for each step in the plant."
+
+msgid "رقم C للصفوف"
+msgstr "C number for rows"

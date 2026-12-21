@@ -100,7 +100,8 @@ class Cycle(models.Model):
 
     @property
     def code(self):
-        return f"{self.number}C"
+        """رقم الدورة رقم بس — من غير حرف C، زي ما بيتكتب في الشيت."""
+        return str(self.number)
 
     @classmethod
     def get_or_create_number(cls, number):

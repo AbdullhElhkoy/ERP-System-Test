@@ -27,6 +27,10 @@
   table.pk td.pk-class.is-R { background: #f9c9c9; color: #a30000; }
   table.pk td.pk-status.is-taken { color: #a30000; font-weight: 700; }
   table.pk td.pk-status.is-free { color: #1f6b1f; }
+  .pk-default { display: flex; align-items: center; gap: 8px; margin-block: 0 10px; }
+  .pk-default label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .pk-default input { inline-size: 96px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font: inherit; font-size: 15px; text-align: center; direction: ltr; font-weight: 700; background: var(--surface); color: var(--ink); }
+  .pk-default input:focus { outline: 2px solid var(--navy-600); outline-offset: -1px; background: var(--navy-50, #eef2fb); }
   .pk-hint { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block: 8px 12px; }
   @media (max-width: 720px) {
     table.pk { font-size: 14px; }
@@ -80,6 +84,10 @@
 <form method="post" id="pk-form">
   {% csrf_token %}
   <input type="hidden" name="report" value="{{ report.pk }}">
+  <div class="pk-default">
+    <label for="default-code">{% translate "رقم C للصفوف" %}</label>
+    <input id="default-code" name="default_code" inputmode="numeric" autocomplete="off" {% if not can_edit %}disabled{% endif %}>
+  </div>
   <div class="pk-wrap">
     <table class="pk">
       <colgroup>
@@ -134,6 +142,19 @@
   var data = {};
   try { data = JSON.parse(document.getElementById('ton-data').textContent); } catch (e) { data = {}; }
   var nextIndex = {{ blank_rows|last|add:1 }};
+  var defaultInput = document.getElementById('default-code');
+
+  function defaultCode() { return defaultInput ? defaultInput.value.trim() : ''; }
+
+  function applyDefault() {
+    var value = defaultCode();
+    body.querySelectorAll('tr.pk-new input.pk-code').forEach(function (input) {
+      if (input.dataset.touched === '1') return;
+      if (input.value.trim() && input.value.trim() !== value) return;
+      input.value = value;
+    });
+  }
+  if (defaultInput) defaultInput.addEventListener('input', applyDefault);
   var CLASS_LABELS = {G: 'G', Y: 'Y', 'G+Y': 'G+Y', B: 'B', W: 'W', R: 'R'};
 
   function addRow() {
@@ -144,6 +165,8 @@
       input.name = input.name.replace(/row\d+_/, 'row' + nextIndex + '_');
       input.value = '';
     });
+    var freshCode = row.querySelector('input.pk-code');
+    if (freshCode) { freshCode.value = defaultCode(); delete freshCode.dataset.touched; }
     row.querySelector('.pk-rowno').textContent = nextIndex + 1;
     row.querySelector('.pk-date').textContent = '';
     row.querySelector('.pk-cls').textContent = '';
@@ -168,7 +191,7 @@
     if (!ton) return;
     var info = data[ton];
     if (!info) { status.textContent = 'الطن مش موجود'; status.className = 'pk-cell pk-status is-taken'; return; }
-    if (!codeInput.value.trim() && info.code) codeInput.value = info.code;
+    if (!codeInput.value.trim() && info.code && codeInput.dataset.touched !== '1') codeInput.value = info.code;
     date.textContent = info.date || '';
     if (info.cls) { cls.textContent = info.cls; cls.className = 'pk-class pk-cls is-' + info.cls; }
     reason.textContent = info.reason || '—';
@@ -180,6 +203,7 @@
   body.addEventListener('input', function (event) {
     var row = event.target.closest('tr');
     if (!row) return;
+    if (event.target.classList.contains('pk-code')) event.target.dataset.touched = '1';
     if (event.target.classList.contains('pk-ton')) fill(row);
     if (row.classList.contains('pk-new') && row === body.querySelector('tr.pk-new:last-child')) addRow();
   });
