@@ -1619,14 +1619,44 @@ def sacks_per_bag(bag):
 
 
 def _colour_reason(bag):
-    """سبب اللون: بيتقرا من علامة COLOR على البجزة (أبيض أو أحمر)."""
-    mark = bag.color_mark
-    if mark == "W":
-        reason = bag.wc_reason
-        return (reason.label or reason.code) if reason else (bag.wc_codes or "")
-    if mark == "R":
-        reason = bag.rc_reason
-        return (reason.label or reason.code) if reason else (bag.rc_codes or "")
+    """سبب اللون: بيتقرا من تصنيف البجزة — الأحمر من R-C والأبيض من W-C.
+
+    المصدر بجزة نفسها، ولو فاضية بياخد من العينة الممثلة، عشان الصف يورّي
+    السبب اللي التصنيف شايله من غير ما حد يكتبه.
+    """
+    if bag is None:
+        return ""
+    group = bag.group if bag.group_id else None
+    side = (bag.classification or "").strip().upper()
+    if side not in ("R", "W"):
+        side = (bag.classification_override or "").strip().upper()
+    if side not in ("R", "W"):
+        side = (bag.color_mark or "").strip().upper()
+    if side not in ("R", "W") and group is not None:
+        side = (group.classification or "").strip().upper()
+    if side == "R":
+        sources = (
+            (bag.rc_reason, bag.rc_codes),
+            (getattr(group, "rc_reason", None), getattr(group, "rc_codes", "")),
+        )
+    elif side == "W":
+        sources = (
+            (bag.wc_reason, bag.wc_codes),
+            (getattr(group, "wc_reason", None), getattr(group, "wc_codes", "")),
+        )
+    else:
+        return ""
+    for reason, codes in sources:
+        if reason is not None:
+            text = (reason.label or reason.code or "").strip()
+            if text:
+                return text
+        codes = (codes or "").strip()
+        if codes:
+            return codes
+    cause = bag.physical_cause if bag.physical_cause_id else None
+    if cause is not None:
+        return (cause.label or cause.code or "").strip()
     return ""
 
 
@@ -1773,12 +1803,18 @@ def sacks_entry(request):
 
     saved = list(
         SackGroup.objects.filter(report=report)
-        .select_related("source_bag__group", "source_bag__report")
+        .select_related(
+            "source_bag__group", "source_bag__report",
+            "source_bag__rc_reason", "source_bag__wc_reason", "source_bag__physical_cause",
+            "source_bag__group__rc_reason", "source_bag__group__wc_reason",
+        )
         .order_by("opened_at", "pk")
     )
     bags = list(
-        Bag.objects.select_related("group", "report")
-        .order_by("-cycle__number", "-report__date", "number")
+        Bag.objects.select_related(
+            "group", "report", "rc_reason", "wc_reason", "physical_cause",
+            "group__rc_reason", "group__wc_reason",
+        ).order_by("-cycle__number", "-report__date", "number")
     )
     return render(request, "dcp/sacks.html", {
         "report": report,
@@ -1815,7 +1851,11 @@ def _packing_rows(report):
     rows = []
     for group in (
         SackGroup.objects.filter(report=report)
-        .select_related("source_bag__group", "source_bag__report", "created_by")
+        .select_related(
+            "source_bag__group", "source_bag__report", "created_by",
+            "source_bag__rc_reason", "source_bag__wc_reason", "source_bag__physical_cause",
+            "source_bag__group__rc_reason", "source_bag__group__wc_reason",
+        )
         .order_by("opened_at", "pk")
     ):
         bag = group.source_bag
