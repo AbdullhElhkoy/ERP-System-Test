@@ -175,3 +175,17 @@ table.dcp-table tfoot td { font-weight: 700; background: var(--surface-2); }
   .dcp-main { max-inline-size: none; padding: 0; }
   .dcp-card { box-shadow: none; border-color: #cbd5e1; break-inside: avoid; }
 }
+
+/* البيانات المسجلة — شيت مسطح */
+.dcp-table--flat { font-size: 11px; }
+.dcp-table--flat th { white-space: nowrap; background: #eef4e3; color: #2c4a1e; }
+.dcp-table--flat td { padding: 3px 6px; white-space: nowrap; }
+.dcp-table--flat tbody tr.dcp-row--sample td {
+  background: #eaf1de;
+  font-weight: 700;
+  border-block-start: 2px solid #b6cf8a;
+}
+@media print {
+  .dcp-table--flat { font-size: 8px; }
+  .dcp-table--flat td, .dcp-table--flat th { padding: 1px 3px; }
+}

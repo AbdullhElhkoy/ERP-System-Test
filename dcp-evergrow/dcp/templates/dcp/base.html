@@ -21,6 +21,7 @@
       <a href="{% url 'dcp:home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-on{% endif %}">الرئيسية</a>
       <a href="{% url 'dcp:reports' %}" class="{% if request.resolver_match.url_name == 'reports' or request.resolver_match.url_name == 'report_new' or request.resolver_match.url_name == 'report_detail' %}is-on{% endif %}">تقرير المصنع</a>
       <a href="{% url 'dcp:limits' %}" class="{% if request.resolver_match.url_name == 'limits' %}is-on{% endif %}">حدود المواصفة</a>
+      <a href="{% url 'dcp:listing' %}" class="{% if request.resolver_match.url_name == 'listing' or request.resolver_match.url_name == 'listing_print' %}is-on{% endif %}">البيانات المسجلة</a>
       <a href="{% url 'dcp:analysis' %}" class="{% if request.resolver_match.url_name == 'analysis' or request.resolver_match.url_name == 'analysis_print' %}is-on{% endif %}">التحليل</a>
       <a href="{% url 'dcp:reasons' %}" class="{% if request.resolver_match.url_name == 'reasons' %}is-on{% endif %}">الأسباب</a>
       {% if user.can_manage %}

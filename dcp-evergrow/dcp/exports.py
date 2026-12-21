@@ -37,6 +37,32 @@ def _num(value, digits=2):
     return round(float(value), digits)
 
 
+def listing_workbook(data, filters):
+    """تصدير البيانات المسجلة بنفس شكل الشيت: نفس الأعمدة ونفس ترتيب الصفوف."""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "البيانات المسجلة"
+    ws.sheet_view.rightToLeft = True
+
+    _header(ws, 1, data["headers"])
+    row = 2
+    for item in data["rows"]:
+        for column, value in enumerate(item["cells"], start=1):
+            cell = ws.cell(row=row, column=column, value=value)
+            if item["kind"] == "sample":
+                cell.font = Font(bold=True)
+                cell.fill = PatternFill("solid", fgColor="EAF1DE")
+        row += 1
+
+    widths = [12, 9, 7, 9, 10, 26, 9, 9, 9, 8, 8, 8, 12, 9, 9, 18]
+    _widths(ws, widths)
+    ws.freeze_panes = "A2"
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
+
+
 def analysis_workbook(data, filters, demo=False):
     wb = Workbook()
 

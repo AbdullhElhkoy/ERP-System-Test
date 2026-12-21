@@ -1,0 +1,35 @@
+{% extends "dcp/base.html" %}
+{% block title %}البيانات المسجلة — طباعة{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">Dcp Evergrow · نسخة للطباعة</p>
+    <h1 class="dcp-h1">البيانات المسجلة</h1>
+    <p class="dcp-sub">
+      {{ data.bags_count }} بجزة · {{ data.samples_count }} عينة ممثلة · {{ data.reports_count }} وردية
+    </p>
+  </div>
+  <div class="dcp-actions dcp-noprint">
+    <button class="dcp-btn dcp-btn--primary" onclick="window.print()">اطبع / احفظ PDF</button>
+  </div>
+</div>
+
+<section class="dcp-card">
+  <div class="dcp-table-wrap">
+    <table class="dcp-table dcp-table--flat">
+      <thead>
+        <tr>{% for header in data.headers %}<th>{{ header }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for item in data.rows %}
+        <tr class="{% if item.kind == 'sample' %}dcp-row--sample{% endif %}">
+          {% for cell in item.cells %}<td>{{ cell }}</td>{% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

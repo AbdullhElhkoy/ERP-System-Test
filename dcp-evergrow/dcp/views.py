@@ -15,9 +15,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from dcp import charts, rotation, stats, testdata
+from dcp import charts, listing, rotation, stats, testdata
 from dcp.classification import classify_bag, evaluate, missing_reasons
-from dcp.exports import analysis_workbook
+from dcp.exports import analysis_workbook, listing_workbook
 from dcp.models import (
     CLASS_CHOICES,
     CLASS_LABELS,
@@ -904,6 +904,38 @@ def build_analysis(rows, filters, demo=False):
 
 
 @login_required(login_url="dcp:login")
+@login_required(login_url="dcp:login")
+def listing_view(request):
+    """البيانات المسجلة — قايمة مسطحة بشكل شيت المستخدم، للعرض بس."""
+    filters = listing.filters_from(request)
+    data = listing.build(filters)
+    return render(request, "dcp/listing.html", {
+        "data": data,
+        "filters": filters,
+        **listing.filter_choices(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def listing_xlsx(request):
+    filters = listing.filters_from(request)
+    data = listing.build(filters)
+    content = listing_workbook(data, filters)
+    response = HttpResponse(
+        content,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = 'attachment; filename="dcp-listing.xlsx"'
+    return response
+
+
+@login_required(login_url="dcp:login")
+def listing_print(request):
+    filters = listing.filters_from(request)
+    data = listing.build(filters)
+    return render(request, "dcp/listing_print.html", {"data": data, "filters": filters})
+
+
 @login_required(login_url="dcp:login")
 def test_data(request):
     """زرع ومسح بيانات إنتاج تجريبية — لرئيس القسم أو المدير بس."""
