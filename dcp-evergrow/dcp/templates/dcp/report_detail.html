@@ -71,10 +71,10 @@
   <div class="dcp-table-wrap">
     <table class="rs">
       <colgroup>
-        <col style="width:8%"><col style="width:4%"><col style="width:4.5%"><col style="width:4.5%">
-        <col style="width:3.7%"><col style="width:3.7%"><col style="width:3.7%"><col style="width:3.7%"><col style="width:3.7%"><col style="width:3.7%">
-        <col style="width:9%"><col style="width:5%"><col style="width:5.5%"><col style="width:5.5%">
-        <col style="width:4.2%"><col style="width:4.2%"><col style="width:4.2%"><col style="width:9.1%"><col style="width:9.1%">
+        <col style="width:7%"><col style="width:4%"><col style="width:9.5%"><col style="width:4%">
+        <col style="width:3.5%"><col style="width:3.5%"><col style="width:3.5%"><col style="width:3.5%"><col style="width:3.5%"><col style="width:3.5%">
+        <col style="width:8.5%"><col style="width:4.5%"><col style="width:5.5%"><col style="width:5.5%">
+        <col style="width:4.2%"><col style="width:4.2%"><col style="width:4.2%"><col style="width:8.95%"><col style="width:8.95%">
       </colgroup>
       <thead>
         <tr>
@@ -92,7 +92,8 @@
         <tr class="rs-sample">
           <td>{{ report.date|date:"d/m/Y" }}</td>
           <td>{{ report.shift_label }}</td>
-          <td class="rs-code" colspan="2">{{ row.group.code }} {% for bag in row.bags %}{{ bag.number }}{% if not forloop.last %}+{% endif %}{% endfor %}</td>
+          <td class="rs-code">{{ row.group.code }} {% for bag in row.bags %}{{ bag.number }}{% if not forloop.last %}+{% endif %}{% endfor %}</td>
+          <td>{{ row.group.default_silo }}</td>
           {% for field, code, value in row.cells %}<td>{{ value|trimnum }}</td>{% endfor %}
           <td>—</td>
           <td class="rs-class">{{ row.classification|class_label }}</td>

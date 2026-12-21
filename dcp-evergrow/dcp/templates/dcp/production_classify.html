@@ -39,18 +39,19 @@
   /* عرض كل عمود من محتواه: رأس العمود على سطر واحد ومايتقصّش، والجدول بيملا
      الصفحة. لو المجموع أكبر من الصفحة الشريط بيزحلق بدل قص الكلام. */
   /* عرض الأعمدة بنسب من صفحة واحدة: الشيت بيملا الشاشة من غير أي شريط أفقي */
-  table.pc col.c-bag { inline-size: 4.5%; }
-  table.pc col.c-silo { inline-size: 4.5%; }
+  table.pc col.c-bag { inline-size: 11%; }
+  table.pc col.c-silo { inline-size: 4%; }
   table.pc col.c-mc, table.pc col.c-p2o5, table.pc col.c-f,
-  table.pc col.c-cl, table.pc col.c-bd, table.pc col.c-ca { inline-size: 4.6%; }
-  table.pc col.c-height { inline-size: 9%; }
-  table.pc col.c-class { inline-size: 5%; }
-  table.pc col.c-rc, table.pc col.c-wc { inline-size: 6%; }
-  table.pc col.c-im, table.pc col.c-over, table.pc col.c-color { inline-size: 5.4%; }
-  table.pc col.c-note, table.pc col.c-note2 { inline-size: 10.2%; }
+  table.pc col.c-cl, table.pc col.c-bd, table.pc col.c-ca { inline-size: 4.4%; }
+  table.pc col.c-height { inline-size: 8.5%; }
+  table.pc col.c-class { inline-size: 4.6%; }
+  table.pc col.c-rc, table.pc col.c-wc { inline-size: 5.6%; }
+  table.pc col.c-im, table.pc col.c-over, table.pc col.c-color { inline-size: 5.2%; }
+  table.pc col.c-note, table.pc col.c-note2 { inline-size: 9.35%; }
   /* صف العينة: كود العينة كامل، وتحاليلها، ونتيجتها، وملاحظتها الكيميائية */
   table.pc tr.pc-sample-row td { background: var(--surface-2); }
-  table.pc td.pc-sample-code { text-align: center; padding: 5px 3px; font-size: 11.5px; font-weight: 800; color: var(--navy-700, #1e448d); direction: ltr; white-space: normal; line-height: 1.25; }
+  table.pc td.pc-sample-code { text-align: center; padding: 5px 2px; font-size: 11px; font-weight: 800; color: var(--navy-700, #1e448d); direction: ltr; white-space: nowrap; line-height: 1.25; }
+  table.pc td.pc-sample-silo { font-weight: 700; }
   table.pc tr.pc-sample-row input.pc-chem__input { font-weight: 700; }
   table.pc tr.pc-bag-row td { background: var(--surface); }
   table.pc input.pc-chem__input { inline-size: 100%; min-inline-size: 44px; border: 0; background: transparent; font: inherit; font-size: 15px; padding: 3px 1px; text-align: center; color: var(--ink); direction: ltr; }
@@ -129,7 +130,8 @@
       <tbody>
         {% for row in rows %}
         <tr class="pc-sample-row" data-group-row="{{ row.group.pk }}">
-          <td class="pc-sample-code" colspan="2">{{ row.group.code }} {% for bag in row.bags %}{{ bag.number }}{% if not forloop.last %}+{% endif %}{% endfor %}</td>
+          <td class="pc-sample-code">{{ row.group.code }} {% for bag in row.bags %}{{ bag.number }}{% if not forloop.last %}+{% endif %}{% endfor %}</td>
+          <td class="pc-sample-silo">{{ row.group.default_silo }}</td>
           {% for field, code, value in row.cells %}
           <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="{{ code }}" data-group="{{ row.group.pk }}" name="group{{ row.group.pk }}_{{ field }}" value="{% if value is not None %}{{ value|trimnum }}{% endif %}" {% if not can_edit %}disabled{% endif %}></td>
           {% endfor %}
