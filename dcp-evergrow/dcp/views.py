@@ -1644,10 +1644,11 @@ def _ton_rows(bags):
     )
     rows = {}
     for bag in bags:
-        if bag.number in rows:
+        key = f"{bag.cycle.number}-{bag.number}" if bag.cycle_id else str(bag.number)
+        if key in rows:
             continue
         delivery = delivered.get(bag.pk)
-        rows[bag.number] = {
+        rows[key] = {
             "code": bag.group.code if bag.group_id else "",
             "date": bag.report.date.strftime("%d/%m/%y") if bag.report_id else "",
             "cls": bag.classification or "",
@@ -1660,6 +1661,8 @@ def _ton_rows(bags):
             "delivered": delivery is not None,
             "packed": bag.pk in packed,
         }
+        rows.setdefault(f"num-{bag.number}", {"cycles": []})
+        rows[f"num-{bag.number}"]["cycles"].append(bag.cycle.number if bag.cycle_id else 0)
     return rows
 
 
@@ -1706,20 +1709,28 @@ def sacks_entry(request):
             if not number_text.isdigit():
                 problems.append(f"الصف {index + 1}: رقم البجزة أرقام بس")
                 continue
-            bag = (
-                Bag.objects.filter(number=int(number_text))
-                .select_related("report", "group")
-                .order_by("-cycle__number", "-report__date")
-                .first()
-            )
-            if bag is None:
-                problems.append(f"الصف {index + 1}: البجزة {number_text} مش موجودة في الدورة")
-                continue
-            if code and bag.group_id and code.strip() != bag.group.code.strip():
-                problems.append(
-                    f"الصف {index + 1}: البجزة {number_text} عينتها {bag.group.code} مش {code}"
+            # الرقم لوحده مش كفاية: بيتقري مع رقم الـ C، لأن نفس الرقم بيتكرر في دورة تانية.
+            same_number = Bag.objects.filter(number=int(number_text))
+            if code.isdigit():
+                bag = (
+                    same_number.filter(cycle__number=int(code))
+                    .select_related("report", "group")
+                    .first()
                 )
-                continue
+                if bag is None:
+                    problems.append(
+                        f"الصف {index + 1}: الطن {number_text} مش موجود تحت رقم C {code}"
+                    )
+                    continue
+            else:
+                matches = list(same_number.select_related("report", "group")[:2])
+                if not matches:
+                    problems.append(f"الصف {index + 1}: الطن {number_text} مش موجود في الدورة")
+                    continue
+                if len(matches) > 1:
+                    problems.append(f"الصف {index + 1}: اكتب رقم C — الرقم {number_text} موجود في أكتر من دورة")
+                    continue
+                bag = matches[0]
             if SackGroup.objects.filter(source_bag=bag).exists():
                 unavailable.append(f"{number_text} (متعبّى قبل كده)")
                 continue
@@ -1921,6 +1932,7 @@ def listing_view(request):
     return render(request, "dcp/listing.html", {
         "data": data,
         "filters": filters,
+        "needs_cycle": bool(filters.get("number")) and not filters.get("cycle"),
         **listing.filter_choices(),
     })
 

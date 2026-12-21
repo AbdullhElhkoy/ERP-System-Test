@@ -104,9 +104,12 @@
   function applyDefault() {
     var value = defaultCode();
     body.querySelectorAll('tr.pk-new input.pk-code').forEach(function (input) {
+      // الصف اللي هو كتب فيه بنفسه بيفضل بكتابته. الباقي بياخد القيمة كلها،
+      // حتى لو كانت رقمين — مش أول رقم بس.
       if (input.dataset.touched === '1') return;
-      if (input.value.trim() && input.value.trim() !== value) return;
       input.value = value;
+      var row = input.closest('tr');
+      if (row && row.querySelector('input.pk-ton').value.trim()) fill(row);
     });
   }
   if (defaultInput) defaultInput.addEventListener('input', applyDefault);
@@ -144,8 +147,31 @@
     date.textContent = ''; cls.textContent = ''; cls.className = 'pk-class pk-cls';
     reason.textContent = ''; status.textContent = ''; status.className = 'pk-cell pk-status';
     if (!ton) return;
-    var info = data[ton];
-    if (!info) { status.textContent = 'الطن مش موجود'; status.className = 'pk-cell pk-status is-taken'; return; }
+
+    var codeValue = (codeInput.value || defaultCode()).trim();
+    var info = null;
+    if (codeValue) {
+      info = data[codeValue + '-' + ton] || null;
+      if (!info) {
+        status.textContent = 'مش موجود تحت C ' + codeValue;
+        status.className = 'pk-cell pk-status is-taken';
+        return;
+      }
+    } else {
+      var numInfo = data['num-' + ton];
+      if (!numInfo || !numInfo.cycles || !numInfo.cycles.length) {
+        status.textContent = 'الطن مش موجود';
+        status.className = 'pk-cell pk-status is-taken';
+        return;
+      }
+      if (numInfo.cycles.length > 1) {
+        status.textContent = 'اكتب رقم C';
+        status.className = 'pk-cell pk-status is-taken';
+        return;
+      }
+      info = data[numInfo.cycles[0] + '-' + ton];
+    }
+
     if (!codeInput.value.trim() && info.code && codeInput.dataset.touched !== '1') codeInput.value = info.code;
     date.textContent = info.date || '';
     if (info.cls) { cls.textContent = info.cls; cls.className = 'pk-class pk-cls is-' + info.cls; }

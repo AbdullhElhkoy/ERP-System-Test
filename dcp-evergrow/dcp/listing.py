@@ -67,6 +67,7 @@ def filters_from(request):
         "cycle": q.get("cycle") or "",
         "shift_no": q.get("shift_no") or "",
         "silo": q.get("silo") or "",
+        "number": (q.get("number") or "").strip(),
     }
 
 
@@ -85,6 +86,11 @@ def build(filters):
         qs = qs.filter(report__shift_no=filters["shift_no"])
     if filters.get("silo"):
         qs = qs.filter(silo=filters["silo"])
+    # رقم البجزة لوحده مش كفاية: بيتقري مع رقم الـ C، لأن نفس الرقم بيتكرر في دورة تانية.
+    if filters.get("number") and not filters.get("cycle"):
+        qs = qs.none()
+    elif filters.get("number"):
+        qs = qs.filter(number=filters["number"])
 
     qs = qs.order_by("report__date", "report__shift_no", "cycle__number", "number")
 

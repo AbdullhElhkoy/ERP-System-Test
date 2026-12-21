@@ -1622,3 +1622,9 @@ msgstr "Open"
 
 msgid "كل المواصفات"
 msgstr "All specifications"
+
+msgid "رقم البجزة"
+msgstr "Bag number"
+
+msgid "رقم البجزة لوحده مش كفاية — نفس الرقم بيتكرر في دورة تانية. اختار رقم الـ C (الدورة) كمان."
+msgstr "The bag number alone is not enough — the same number repeats in another cycle. Pick the C number (cycle) too."

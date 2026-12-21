@@ -15,6 +15,12 @@
   </div>
 </div>
 
+{% if needs_cycle %}
+<div class="dcp-note dcp-note--warn" style="margin-block-end:14px;">
+  {% translate "رقم البجزة لوحده مش كفاية — نفس الرقم بيتكرر في دورة تانية. اختار رقم الـ C (الدورة) كمان." %}
+</div>
+{% endif %}
+
 <form method="get" class="dcp-card dcp-noprint" style="margin-block-end:20px;">
   <div class="dcp-filters">
     <div class="dcp-field">
@@ -33,6 +39,10 @@
         <option value="{{ cycle.number }}" {% if filters.cycle == cycle.number|stringformat:"s" %}selected{% endif %}>{{ cycle.code }}</option>
         {% endfor %}
       </select>
+    </div>
+    <div class="dcp-field">
+      <label for="number">{% translate "رقم البجزة" %}</label>
+      <input id="number" name="number" inputmode="numeric" value="{{ filters.number }}">
     </div>
     <div class="dcp-field">
       <label for="shift_no">{% translate "الوردية" %}</label>
