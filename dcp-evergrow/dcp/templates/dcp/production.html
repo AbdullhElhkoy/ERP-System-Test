@@ -13,11 +13,13 @@
   table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pg input.pg-filled { background: #f4f8ee; }
   table.pg td.pg-class { text-align: center; font-weight: 800; font-size: 14px; min-inline-size: 54px; }
-  table.pg td.pg-class.is-W { background: #fdf6e3; color: #8a6d1a; }
-  table.pg td.pg-class.is-R { background: #fdecec; color: #a32222; }
-  table.pg td.pg-class.is-G { background: #edf7ed; color: #256b25; }
-  table.pg td.pg-class.is-Y { background: #f6f4e8; color: #6b6325; }
-  table.pg td.pg-class.is-B, table.pg td.pg-class.is-GY { background: #eef2fb; color: #2b4a86; }
+  /* الألوان على قد الكلمة: G أخضر، Y أصفر، G+Y الاتنين، B أزرق، W أبيض، R أحمر */
+  table.pg td.pg-class.is-G { background: #d9f2d0; color: #1f6b1f; }
+  table.pg td.pg-class.is-Y { background: #fdf0b5; color: #7a5b06; }
+  table.pg td.pg-class.is-GY { background: linear-gradient(90deg, #d9f2d0 0 50%, #fdf0b5 50% 100%); color: #4a5a1c; }
+  table.pg td.pg-class.is-B { background: #d7e6fb; color: #1e448d; }
+  table.pg td.pg-class.is-W { background: #ffffff; color: #334155; box-shadow: inset 0 0 0 1px #cbd5e1; }
+  table.pg td.pg-class.is-R { background: #f9c9c9; color: #a30000; }
   table.pg td.pg-mark { padding: 3px 4px; text-align: center; white-space: nowrap; }
   table.pg td.pg-mark button { border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; cursor: pointer; color: var(--ink-2); }
   table.pg td.pg-mark button + button { margin-inline-start: 3px; }

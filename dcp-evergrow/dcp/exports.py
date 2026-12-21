@@ -54,6 +54,19 @@ def listing_workbook(data, filters):
                 cell.fill = PatternFill("solid", fgColor="EAF1DE")
         row += 1
 
+    # لون خلية التصنيف على قد الكلمة: أخضر G، أصفر Y، أزرق B، أبيض W، أحمر R
+    class_col = data["headers"].index("التصنيف") + 1 if "التصنيف" in data["headers"] else None
+    fills = {
+        "G": "D9F2D0", "Y": "FDF0B5", "G+Y": "EAF1D8", "B": "D7E6FB",
+        "W": "FFFFFF", "R": "F9C9C9",
+    }
+    if class_col:
+        for r in range(2, row):
+            cell = ws.cell(row=r, column=class_col)
+            value = str(cell.value or "").strip()
+            if value in fills:
+                cell.fill = PatternFill("solid", fgColor=fills[value])
+
     widths = [12, 9, 7, 9, 10, 26, 9, 9, 9, 8, 8, 8, 12, 9, 9, 18]
     _widths(ws, widths)
     ws.freeze_panes = "A2"

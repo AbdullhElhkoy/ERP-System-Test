@@ -195,7 +195,9 @@ def compose_codes(values, height_cm=None, im="", over="", color=""):
     """R-C و W-C النهائيين: أسباب الكيمياء + علامات IM و OVER و COLOR.
 
     كل علامة R بتتضاف على R-C، وكل علامة W على W-C، متوصلة بـ +.
+    والأسباب بتتبع التصنيف النهائي: صف R مالوش W-C، وصف W مالوش R-C.
     """
+    classification, _detail = evaluate(values, height_cm)
     rc, wc = reasons_for(values, height_cm)
     rc_parts = [p for p in rc.split("+") if p]
     wc_parts = [p for p in wc.split("+") if p]
@@ -204,6 +206,10 @@ def compose_codes(values, height_cm=None, im="", over="", color=""):
             rc_parts.append(name)
         elif value == "W":
             wc_parts.append(name)
+    if classification == LEVEL_R:
+        wc_parts = []
+    elif classification == LEVEL_W:
+        rc_parts = []
     return "+".join(rc_parts), "+".join(wc_parts)
 
 
