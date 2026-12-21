@@ -190,7 +190,33 @@ def production_grid(request):
             messages.error(request, "مفيش صف فيه بيانات — اكتب عدد البجزات والتحاليل في صف واحد على الأقل.")
             return redirect("dcp:production")
 
-        prepared, problems = production.validate_rows(rows, cycle, current["date"])
+        detailed = [row for row in rows if production.row_has_details(row)]
+        if not detailed:
+            messages.error(
+                request,
+                "مفيش حاجة اتحفظت — مفيش تحاليل في أي صف. اكتب السايلو والتحاليل "
+                "(M.C، P2O5، F، Cl، Ca) في الصف الأول على الأقل، وبعدها اضغط التصنيف.",
+            )
+            return render(request, "dcp/production.html", {
+                "rows": rows,
+                "cycle_number": cycle_no,
+                "last_cycle": last_cycle,
+                "shift": current,
+                "report": report,
+                "can_edit": can_edit,
+                "edit_reason": cannot_reason,
+                "window": window,
+                "next_number": production.next_number(cycle),
+                "reasons_r": Reason.objects.filter(kind=Reason.KIND_R, is_active=True),
+                "reasons_w": Reason.objects.filter(kind=Reason.KIND_W, is_active=True),
+                "physical": Reason.objects.filter(kind=Reason.KIND_PHYS, is_active=True),
+                "silos": SILO_CHOICES,
+                "properties": PROPERTIES,
+                "max_rows": production.MAX_ROWS,
+                "saved_errors": True,
+            })
+
+        prepared, problems = production.validate_rows(detailed, cycle, current["date"])
         if problems:
             messages.error(request, "مفيش حاجة اتحفظت — " + production.problems_text(problems))
             return render(request, "dcp/production.html", {

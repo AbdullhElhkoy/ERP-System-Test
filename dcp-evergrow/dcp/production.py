@@ -140,6 +140,19 @@ def prefill_rows(count, start_number, bags_per_sample=BAGS_PER_SAMPLE, shift_gro
     return rows
 
 
+def row_has_details(row):
+    """الصف اللي المستخدم لمسه فعلاً: فيه سايلو أو تحليل أو ملاحظة، أو عدد بجزات
+    غيّره بنفسه. الصفوف اللي لسه على عدد البجزات الافتراضي (5) وكل حاجة فيها فاضية
+    بتتخطى، عشان الشاشة بتحط 5 في كل صف من نفسها."""
+    for key in row:
+        if key in ("index", "count"):
+            continue
+        if row[key]:
+            return True
+    count = (row.get("count") or "").strip()
+    return bool(count) and count != str(BAGS_PER_SAMPLE)
+
+
 def validate_rows(rows, cycle, today):
     """يرجّع (صفوف جاهزة, مشاكل). مشاكل = [(رقم الصف, [رسائل])].
 
