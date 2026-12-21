@@ -49,7 +49,7 @@
       <tbody>
       {% for row in rows %}
         <tr>
-          <td>{{ row.prepared_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ row.prepared_at|date:"Y-m-d g:i A" }}</td>
           <td>{{ row.bag.label }}</td>
           <td>{{ row.packing_batch }}</td>
           <td class="num">{{ row.sacks_count }}</td>

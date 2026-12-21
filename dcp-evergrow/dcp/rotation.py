@@ -125,7 +125,7 @@ def can_edit(user, report, moment=None):
     if moment > deadline:
         return False, (
             "وقت التعديل على الوردية خلص. "
-            f"آخر ميعاد كان {timezone.localtime(deadline):%Y-%m-%d %H:%M}."
+            f"آخر ميعاد كان {_stamp(deadline)}."
         )
 
     role = getattr(user, "role", "")
@@ -146,11 +146,11 @@ def window_text(user, report):
     local = timezone.localtime(deadline)
     now = timezone.now()
     if now > deadline:
-        return f"التعديل مقفول — كان مفتوح لحد {local:%Y-%m-%d %H:%M}."
+        return f"التعديل مقفول — كان مفتوح لحد {_stamp(local)}."
     left = deadline - now
     hours = int(left.total_seconds() // 3600)
     minutes = int((left.total_seconds() % 3600) // 60)
-    return f"التعديل مفتوح لحد {local:%Y-%m-%d %H:%M} (فاضل {hours} س {minutes} د)."
+    return f"التعديل مفتوح لحد {_stamp(local)} (فاضل {hours} س {minutes} د)."
 
 
 def can_edit_chemical_note(user):
@@ -158,3 +158,9 @@ def can_edit_chemical_note(user):
     if not getattr(user, "is_authenticated", False):
         return False
     return getattr(user, "role", "") in CHEM_NOTE_ROLES
+
+
+def _stamp(moment):
+    """وقت بساعة 12 مع AM/PM — نفس شكل سطور التعديل."""
+    local = timezone.localtime(moment)
+    return f"{local:%d/%m/%Y} {local.strftime('%-I:%M %p')}"

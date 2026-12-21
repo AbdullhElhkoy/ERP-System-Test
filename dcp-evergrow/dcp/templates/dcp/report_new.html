@@ -24,8 +24,8 @@
       <tr><td>{% translate "المجموعة" %}</td><td class="num"><b>{{ shift.group }}</b></td></tr>
       <tr><td>{% translate "الوردية" %}</td><td class="num">{{ shift.slot_label }}</td></tr>
       <tr><td>{% translate "التاريخ" %}</td><td class="num">{{ shift.date }}</td></tr>
-      <tr><td>{% translate "من" %}</td><td class="num">{{ shift.start|time:"H:i" }}</td></tr>
-      <tr><td>{% translate "إلى" %}</td><td class="num">{{ shift.end|time:"H:i" }}</td></tr>
+      <tr><td>{% translate "من" %}</td><td class="num">{{ shift.start|time:"g:i A" }}</td></tr>
+      <tr><td>{% translate "إلى" %}</td><td class="num">{{ shift.end|time:"g:i A" }}</td></tr>
     </tbody>
   </table>
 

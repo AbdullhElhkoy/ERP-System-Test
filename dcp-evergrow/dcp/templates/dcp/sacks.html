@@ -55,7 +55,7 @@
       <tbody>
       {% for row in rows %}
         <tr>
-          <td>{{ row.opened_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ row.opened_at|date:"Y-m-d g:i A" }}</td>
           <td>{{ row.source_bag.label }}</td>
           <td class="num">{{ row.sacks_count }}</td>
           <td>{{ row.packing_batch }}</td>

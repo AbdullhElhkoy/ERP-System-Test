@@ -88,7 +88,7 @@
 
 <div class="dcp-head">
   <div>
-    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"g:i A" }}–{{ shift.end|time:"g:i A" }}</p>
     <h1 class="dcp-h1">{% translate "تصنيف البجزات" %}</h1>
     <p class="dcp-sub">Bag classification · {% translate "كل بجزة صف لوحدها، وتحاليل عينتها قدامها، وبعدها علامات IM و OVER و COLOR." %}</p>
   </div>

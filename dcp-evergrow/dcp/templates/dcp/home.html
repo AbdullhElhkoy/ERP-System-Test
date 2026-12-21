@@ -12,7 +12,7 @@
   <div class="dcp-actions">
     <span class="dcp-chip">
       {% translate "الوردية الحالية" %}: <b>{{ current_shift.group }}</b> — {{ current_shift.slot_label }}
-      · {{ current_shift.start|time:"H:i" }}–{{ current_shift.end|time:"H:i" }}
+      · {{ current_shift.start|time:"g:i A" }}–{{ current_shift.end|time:"g:i A" }}
     </span>
   </div>
 </div>

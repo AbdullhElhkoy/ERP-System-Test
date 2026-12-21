@@ -64,7 +64,7 @@
       <tbody>
       {% for row in deliveries %}
         <tr>
-          <td>{{ row.delivered_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ row.delivered_at|date:"Y-m-d g:i A" }}</td>
           <td>{{ row.get_destination_display }}</td>
           <td>{{ row.customer.name|default:"—" }}</td>
           <td class="num">{{ row.bags_count }}</td>

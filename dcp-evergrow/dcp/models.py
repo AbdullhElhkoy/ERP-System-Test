@@ -265,6 +265,12 @@ class Batch(models.Model):
         return self.code
 
 
+def _stamp(moment):
+    """تاريخ ووقت بساعة 12 مع AM/PM: 21/12/2026 9:26 PM."""
+    local = timezone.localtime(moment)
+    return f"{local:%d/%m/%Y} {local.strftime('%-I:%M %p')}"
+
+
 class NoteEdit(models.Model):
     """سجل تعديلات الملاحظة الكيميائية: مين عدّلها وإمتى، والقيمة قبل وبعد.
 
@@ -289,7 +295,7 @@ class NoteEdit(models.Model):
         verbose_name_plural = "تعديلات الملاحظة الكيميائية"
 
     def __str__(self):
-        return f"{self.group_id} · {self.edited_at:%Y-%m-%d %H:%M}"
+        return f"{self.group_id} · {_stamp(self.edited_at)}"
 
     @property
     def who(self):
@@ -301,7 +307,7 @@ class NoteEdit(models.Model):
     @property
     def line(self):
         """السطر اللي بيظهر جنب الملاحظة: «تم التعديل من خلال … — التاريخ». """
-        return f"تم التعديل من خلال {self.who} — {timezone.localtime(self.edited_at):%d/%m/%Y %H:%M}"
+        return f"تم التعديل من خلال {self.who} — {_stamp(self.edited_at)}"
 
 
 class ChemistryEdit(models.Model):
@@ -325,7 +331,7 @@ class ChemistryEdit(models.Model):
         verbose_name_plural = "تعديلات تحاليل العينات"
 
     def __str__(self):
-        return f"{self.group_id} · {self.param} · {self.edited_at:%Y-%m-%d %H:%M}"
+        return f"{self.group_id} · {self.param} · {_stamp(self.edited_at)}"
 
     @property
     def who(self):
@@ -337,10 +343,7 @@ class ChemistryEdit(models.Model):
     @property
     def line(self):
         """السطر اللي بيتكتب في الملاحظات: «تم التعديل لـ MC من خلال … — التاريخ»."""
-        return (
-            f"تم التعديل لـ {self.param} من خلال {self.who} — "
-            f"{timezone.localtime(self.edited_at):%d/%m/%Y %H:%M}"
-        )
+        return f"تم التعديل لـ {self.param} من خلال {self.who} — {_stamp(self.edited_at)}"
 
     @property
     def was(self):
