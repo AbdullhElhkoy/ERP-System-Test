@@ -186,11 +186,15 @@ def production_grid(request):
 
         cycle = Cycle.get_or_create_number(cycle_no)
         rows = production.read_rows(request.POST)
-        if not rows:
-            messages.error(request, "مفيش صف فيه بيانات — اكتب عدد البجزات والتحاليل في صف واحد على الأقل.")
-            return redirect("dcp:production")
-
+        next_step = (request.POST.get("next") or "classify").strip()
         detailed = [row for row in rows if production.row_has_details(row)]
+
+        # زر «التصنيف» بيودّي لشاشة التصنيف على طول. لو الشبكة فاضية من التحاليل،
+        # مفيش حاجة جديدة تتحفظ — والوردية اللي فيها بجزات محفوظة لازم تتفتح عشان
+        # يكمّل تصنيفها. زر «حفظ» بس هو اللي بيقول له اللي ناقص.
+        if not detailed and next_step != "stay":
+            return redirect("dcp:production_classify")
+
         if not detailed:
             messages.error(
                 request,
@@ -240,7 +244,6 @@ def production_grid(request):
 
         saved = production.save_rows(report, prepared, cycle, request.user)
         total = sum(len(group.bags.all()) for group in saved)
-        next_step = (request.POST.get("next") or "classify").strip()
         if next_step == "stay":
             messages.success(
                 request,
