@@ -1247,3 +1247,39 @@ msgstr "Permissions"
 
 msgid "الشاشة دي لرئيس القسم بس، ومش مسموح لك تدخلها أو تحفظ فيها."
 msgstr "This screen is for the department head only. You are not allowed to open it or save anything in it."
+
+msgid "إنتاج البجزات"
+msgstr "Big bags production"
+
+msgid "صف لكل عينة ممثلة، تحاليلها وأرقام بجزاتها، وحفظ واحد للكل."
+msgstr "One row per representative sample: its chemistry and bag numbers, saved all at once."
+
+msgid "مش مسموح بالإدخال دلوقتي"
+msgstr "Entry is not allowed right now"
+
+msgid "مفيش حاجة اتحفظت. صحّح الصفوف اللي تحت وبعدين احفظ تاني."
+msgstr "Nothing was saved. Fix the rows below, then save again."
+
+msgid "أول رقم متاح"
+msgstr "Next available number"
+
+msgid "الصق بلوك من الإكسل في أي خانة وبيتوزع على الصفوف والأعمدة. Enter بينزل صف، وTab بينقل عمود."
+msgstr "Paste a block from Excel into any cell and it fills the rows and columns. Enter moves down a row, Tab moves across a column."
+
+msgid "من رقم"
+msgstr "From number"
+
+msgid "إلى رقم"
+msgstr "To number"
+
+msgid "عدد البجزات"
+msgstr "Bag count"
+
+msgid "ارتفاع القفير"
+msgstr "Bag height"
+
+msgid "احفظ كل الصفوف"
+msgstr "Save all rows"
+
+msgid "الوردية والمسجل"
+msgstr "The shift and what is recorded"

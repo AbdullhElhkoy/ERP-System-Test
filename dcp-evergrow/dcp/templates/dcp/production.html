@@ -1,0 +1,286 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "إنتاج البجزات" %}{% endblock %}
+{% block extrahead %}
+<style>
+  .pg-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  table.pg { border-collapse: collapse; font-size: 13px; inline-size: max-content; min-inline-size: 100%; }
+  table.pg th, table.pg td { border: 1px solid var(--line); padding: 0; text-align: start; }
+  table.pg thead th { background: var(--surface-2); color: var(--ink-2); font-size: 11.5px; font-weight: 700; padding: 6px 8px; white-space: nowrap; position: sticky; inset-block-start: 0; z-index: 2; }
+  table.pg td.pg-row { background: var(--surface-2); font-weight: 700; text-align: center; padding: 4px 6px; color: var(--ink-2); inline-size: 34px; }
+  table.pg input, table.pg select { border: 0; background: transparent; font: inherit; padding: 6px 7px; inline-size: 100%; min-inline-size: 62px; color: var(--ink); }
+  table.pg input.num, table.pg td.num input { text-align: end; direction: ltr; font-variant-numeric: tabular-nums; }
+  table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
+  table.pg input.pg-filled { background: #f4f8ee; }
+  table.pg td.pg-class { text-align: center; font-weight: 800; font-size: 14px; min-inline-size: 54px; }
+  table.pg td.pg-class.is-W { background: #fdf6e3; color: #8a6d1a; }
+  table.pg td.pg-class.is-R { background: #fdecec; color: #a32222; }
+  table.pg td.pg-class.is-G { background: #edf7ed; color: #256b25; }
+  table.pg td.pg-class.is-Y { background: #f6f4e8; color: #6b6325; }
+  table.pg td.pg-class.is-B, table.pg td.pg-class.is-GY { background: #eef2fb; color: #2b4a86; }
+  table.pg select.pg-need { background: #fdf6e3; box-shadow: inset 0 0 0 2px #ecd9a3; }
+  .pg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-block-end: 14px; }
+  .pg-bar .dcp-field { margin: 0; }
+  .pg-hint { font-size: 12.5px; color: var(--ink-3, #6b7280); }
+  .pg-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
+    <h1 class="dcp-h1">{% translate "إنتاج البجزات" %}</h1>
+    <p class="dcp-sub">Big bags production · {% translate "صف لكل عينة ممثلة، تحاليلها وأرقام بجزاتها، وحفظ واحد للكل." %}</p>
+  </div>
+</div>
+
+{% if not can_edit %}
+<div class="pg-warn">{% translate "مش مسموح بالإدخال دلوقتي" %}: {{ edit_reason }} — {{ window }}</div>
+{% endif %}
+
+{% if saved_errors %}
+<div class="pg-warn">{% translate "مفيش حاجة اتحفظت. صحّح الصفوف اللي تحت وبعدين احفظ تاني." %}</div>
+{% endif %}
+
+<form method="post" id="pg-form">
+  {% csrf_token %}
+  <div class="pg-bar">
+    <div class="dcp-field">
+      <label for="cycle">{% translate "الدورة" %}</label>
+      <input id="cycle" name="cycle" type="number" min="1" value="{{ cycle_number }}" style="inline-size:110px;">
+    </div>
+    <div class="dcp-field">
+      <label>{% translate "أول رقم متاح" %}</label>
+      <input value="{{ next_number }}" readonly tabindex="-1" style="inline-size:110px; background:var(--surface-2);">
+    </div>
+    <div class="pg-hint">{% translate "الصق بلوك من الإكسل في أي خانة وبيتوزع على الصفوف والأعمدة. Enter بينزل صف، وTab بينقل عمود." %}</div>
+  </div>
+
+  <div class="pg-wrap">
+    <table class="pg" id="pg-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>{% translate "من رقم" %}</th>
+          <th>{% translate "إلى رقم" %}</th>
+          <th>{% translate "عدد البجزات" %}</th>
+          <th>{% translate "السايلو" %}</th>
+          <th>M.C</th>
+          <th>P2O5</th>
+          <th>F</th>
+          <th>Cl</th>
+          <th>Ca</th>
+          <th>B.D</th>
+          <th>{% translate "ارتفاع القفير" %}</th>
+          <th>{% translate "التصنيف" %}</th>
+          <th>R-C</th>
+          <th>W-C</th>
+          <th>{% translate "سبب فيزيائي" %}</th>
+          <th>{% translate "ملاحظة" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr data-row="{{ row.index }}">
+          <td class="pg-row">{{ row.index }}</td>
+          <td class="num"><input class="num" data-col="first" name="row{{ row.index }}_first" value="{{ row.first }}" inputmode="numeric" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num"><input class="num" data-col="last" name="row{{ row.index }}_last" value="{{ row.last }}" inputmode="numeric" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num"><input class="num" data-col="count" name="row{{ row.index }}_count" value="{{ row.count }}" inputmode="numeric" tabindex="-1" style="background:var(--surface-2);" {% if not can_edit %}disabled{% endif %}></td>
+          <td>
+            <select data-col="silo" name="row{{ row.index }}_silo" {% if not can_edit %}disabled{% endif %}>
+              <option value=""></option>
+              {% for code, label in silos %}<option value="{{ code }}" {% if row.silo == code %}selected{% endif %}>{{ code }}</option>{% endfor %}
+            </select>
+          </td>
+          <td class="num"><input class="num" data-col="MC" data-prop="MC" name="row{{ row.index }}_MC" value="{{ row.MC }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num"><input class="num" data-col="P2O5" data-prop="P2O5" name="row{{ row.index }}_P2O5" value="{{ row.P2O5 }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num"><input class="num" data-col="F" data-prop="F" name="row{{ row.index }}_F" value="{{ row.F }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num"><input class="num" data-col="CL" data-prop="CL" name="row{{ row.index }}_CL" value="{{ row.CL }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num"><input class="num" data-col="CA" data-prop="CA" name="row{{ row.index }}_CA" value="{{ row.CA }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num"><input class="num" data-col="BD" data-prop="BD" name="row{{ row.index }}_BD" value="{{ row.BD }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num"><input class="num" data-col="height" data-prop="height" name="row{{ row.index }}_height" value="{{ row.height }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="pg-class" data-class-cell="{{ row.index }}">{{ row.classification|default:"" }}</td>
+          <td>
+            <select data-col="rc" name="row{{ row.index }}_rc" {% if not can_edit %}disabled{% endif %}>
+              <option value=""></option>
+              {% for reason in reasons_r %}<option value="{{ reason.pk }}" {% if row.rc == reason.pk|stringformat:"s" %}selected{% endif %}>{{ reason.code }}{% if reason.label %} — {{ reason.label }}{% endif %}</option>{% endfor %}
+            </select>
+          </td>
+          <td>
+            <select data-col="wc" name="row{{ row.index }}_wc" {% if not can_edit %}disabled{% endif %}>
+              <option value=""></option>
+              {% for reason in reasons_w %}<option value="{{ reason.pk }}" {% if row.wc == reason.pk|stringformat:"s" %}selected{% endif %}>{{ reason.code }}{% if reason.label %} — {{ reason.label }}{% endif %}</option>{% endfor %}
+            </select>
+          </td>
+          <td>
+            <select data-col="phys" name="row{{ row.index }}_phys" {% if not can_edit %}disabled{% endif %}>
+              <option value=""></option>
+              {% for reason in physical %}<option value="{{ reason.pk }}" {% if row.phys == reason.pk|stringformat:"s" %}selected{% endif %}>{{ reason.code }}{% if reason.label %} — {{ reason.label }}{% endif %}</option>{% endfor %}
+            </select>
+          </td>
+          <td><input data-col="note" name="row{{ row.index }}_note" value="{{ row.note }}" {% if not can_edit %}disabled{% endif %}></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="dcp-actions" style="margin-block-start:14px;">
+    <button class="dcp-btn dcp-btn--primary" type="submit" {% if not can_edit %}disabled{% endif %}>{% translate "احفظ كل الصفوف" %}</button>
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:report_detail' report.pk %}">{% translate "الوردية والمسجل" %}</a>
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:entries' %}">{% translate "رجوع" %}</a>
+  </div>
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var table = document.getElementById("pg-table");
+  if (!table) return;
+  var rows = Array.prototype.slice.call(table.querySelectorAll("tbody tr"));
+
+  function cellAt(r, c) {
+    if (r < 0 || r >= rows.length) return null;
+    return rows[r].querySelector('[data-col="' + c + '"]');
+  }
+  function indexOfCell(el) {
+    var tr = el.closest("tr");
+    return { row: rows.indexOf(tr), col: el.getAttribute("data-col") };
+  }
+
+  var ORDER = ["first","last","silo","MC","P2O5","F","CL","CA","BD","height","rc","wc","phys","note"];
+
+  function setCell(el, value) {
+    if (!el) return;
+    if (el.tagName === "SELECT") {
+      var v = String(value).trim();
+      var hit = null;
+      Array.prototype.forEach.call(el.options, function (o) {
+        if (!hit && (o.value === v || o.textContent.trim() === v || o.textContent.trim().split(" — ")[0] === v)) hit = o;
+      });
+      if (hit) el.value = hit.value;
+      return;
+    }
+    el.value = String(value).trim();
+    el.classList.add("pg-filled");
+    if (el.getAttribute("data-prop")) updateClass(rows.indexOf(el.closest("tr")));
+  }
+
+  function num(el) {
+    if (!el) return null;
+    var v = String(el.value).trim().replace(",", ".");
+    if (v === "") return null;
+    var n = parseFloat(v);
+    return isNaN(n) ? null : n;
+  }
+
+  function updateClass(rowIndex) {
+    var tr = rows[rowIndex];
+    if (!tr) return;
+    var g = function (col) { return num(tr.querySelector('[data-col="' + col + '"]')); };
+    var mc = g("MC"), p = g("P2O5"), f = g("F"), cl = g("CL"), ca = g("CA"), h = g("height");
+    var cell = tr.querySelector("[data-class-cell]");
+    cell.className = "pg-class";
+    if (mc === null && p === null && f === null && cl === null && ca === null) { cell.textContent = ""; return; }
+    var levels = [];
+    if (mc !== null) levels.push(mc > 4 ? "R" : (mc > 3 ? "W" : ""));
+    if (p !== null) {
+      if (p < 39) levels.push("R");
+      else if (p <= 40.5) levels.push("W");
+      else if (h !== null && h > 105) levels.push("Y");
+      else levels.push("G");
+    }
+    if (ca !== null) { if (ca > 27) levels.push("B"); else if (ca < 26) levels.push("GY"); else levels.push(""); }
+    if (cl !== null) levels.push(cl > 1 ? "R" : "");
+    if (f !== null) levels.push(f > 1800 ? "R" : (f >= 1600 ? "W" : ""));
+    var combo = (ca !== null && ca > 27) && (f !== null && f >= 1600 && f <= 1800);
+    var out = "";
+    if (combo || levels.indexOf("R") >= 0) out = "R";
+    else if (levels.indexOf("W") >= 0) out = "W";
+    else if (levels.indexOf("GY") >= 0) out = "GY";
+    else if (levels.indexOf("B") >= 0) out = "B";
+    else if (levels.indexOf("Y") >= 0) out = "Y";
+    else if (levels.indexOf("G") >= 0) out = "G";
+    cell.textContent = out;
+    if (out) cell.classList.add("is-" + out);
+    var rc = tr.querySelector('[data-col="rc"]'), wc = tr.querySelector('[data-col="wc"]');
+    if (rc) rc.classList.toggle("pg-need", out === "R");
+    if (wc) wc.classList.toggle("pg-need", out === "W");
+  }
+
+  function updateCount(rowIndex) {
+    var tr = rows[rowIndex];
+    if (!tr) return;
+    var first = num(tr.querySelector('[data-col="first"]'));
+    var last = num(tr.querySelector('[data-col="last"]'));
+    var countEl = tr.querySelector('[data-col="count"]');
+    if (first !== null && last !== null && last >= first) countEl.value = (last - first + 1);
+    else if (first !== null && last === null) countEl.value = 1;
+  }
+
+  table.addEventListener("input", function (e) {
+    var el = e.target;
+    var col = el.getAttribute("data-col");
+    if (!col) return;
+    var idx = rows.indexOf(el.closest("tr"));
+    if (col === "first" || col === "last") updateCount(idx);
+    if (el.getAttribute("data-prop")) updateClass(idx);
+  });
+
+  table.addEventListener("keydown", function (e) {
+    var el = e.target;
+    var col = el.getAttribute("data-col");
+    if (!col) return;
+    var pos = indexOfCell(el);
+    if (e.key === "Enter") {
+      e.preventDefault();
+      var next = cellAt(pos.row + 1, col);
+      if (next) next.focus();
+    } else if (e.key === "ArrowDown") {
+      var down = cellAt(pos.row + 1, col); if (down) { e.preventDefault(); down.focus(); }
+    } else if (e.key === "ArrowUp") {
+      var up = cellAt(pos.row - 1, col); if (up) { e.preventDefault(); up.focus(); }
+    } else if (e.key === "Tab" && !e.shiftKey) {
+      var oi = ORDER.indexOf(col);
+      if (oi >= 0 && oi < ORDER.length - 1) {
+        e.preventDefault();
+        var nxt = rows[pos.row].querySelector('[data-col="' + ORDER[oi + 1] + '"]');
+        if (nxt) nxt.focus();
+      }
+    } else if (e.key === "Tab" && e.shiftKey) {
+      var bi = ORDER.indexOf(col);
+      if (bi > 0) {
+        e.preventDefault();
+        var prv = rows[pos.row].querySelector('[data-col="' + ORDER[bi - 1] + '"]');
+        if (prv) prv.focus();
+      }
+    }
+  });
+
+  table.addEventListener("paste", function (e) {
+    var el = e.target;
+    var col = el.getAttribute("data-col");
+    if (!col) return;
+    var text = (e.clipboardData || window.clipboardData).getData("text");
+    if (!text || (text.indexOf("\t") < 0 && text.indexOf("\n") < 0)) return;
+    e.preventDefault();
+    var grid = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(function (l, i, a) { return !(l === "" && i === a.length - 1); }).map(function (line) { return line.split("\t"); });
+    var start = indexOfCell(el);
+    var startCol = ORDER.indexOf(col);
+    grid.forEach(function (cells, dr) {
+      cells.forEach(function (value, dc) {
+        var targetCol = ORDER[startCol + dc];
+        if (!targetCol) return;
+        var target = cellAt(start.row + dr, targetCol);
+        if (target && !target.disabled) setCell(target, value);
+      });
+      updateCount(start.row + dr);
+      updateClass(start.row + dr);
+    });
+  });
+})();
+</script>
+{% endblock %}

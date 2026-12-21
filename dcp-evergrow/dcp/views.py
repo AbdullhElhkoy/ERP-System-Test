@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _t
 
-from dcp import charts, listing, rotation, stats, testdata
+from dcp import charts, listing, production, rotation, stats, testdata
 from dcp.classification import classify_bag, evaluate, missing_reasons
 from dcp.exports import analysis_workbook, listing_workbook
 from dcp.models import (
@@ -145,6 +145,98 @@ def home(request):
 def entries_page(request):
     """شاشة إدخال البيانات — الخمس شاشات جوه التابعة، مش على الرئيسية."""
     return render(request, "dcp/entries.html", {"current_shift": rotation.shift_at(timezone.now())})
+
+
+
+# ---------------------------------------------------------------------------
+# إنتاج البجزات — شبكة زي الإكسل
+# ---------------------------------------------------------------------------
+
+@login_required(login_url="dcp:login")
+def production_grid(request):
+    """شاشة إنتاج البجزات: 10 صفوف، لصق من الإكسل، وحفظ واحد للكل."""
+    current = rotation.shift_at(timezone.now())
+    report, _created = DcpReport.objects.get_or_create(
+        date=current["date"],
+        shift_no=current["slot"],
+        shift_group=current["group"],
+        defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
+    )
+    if report.cycle_day is None and current.get("cycle_day"):
+        report.cycle_day = current["cycle_day"]
+        report.save(update_fields=["cycle_day"])
+
+    can_edit, cannot_reason = rotation.can_edit(request.user, report)
+    window = rotation.window_text(request.user, report)
+
+    last_cycle = Cycle.objects.order_by("-number").first() or Cycle.default()
+
+    if request.method == "POST":
+        if not can_edit:
+            messages.error(request, cannot_reason)
+            return redirect("dcp:production")
+
+        cycle_number = (request.POST.get("cycle") or "").strip()
+        try:
+            cycle_no = int(cycle_number) if cycle_number else last_cycle.number
+        except ValueError:
+            messages.error(request, "رقم الدورة مش رقم.")
+            return redirect("dcp:production")
+
+        cycle = Cycle.get_or_create_number(cycle_no)
+        rows = production.read_rows(request.POST)
+        if not rows:
+            messages.error(request, "مفيش صف فيه بيانات.")
+            return redirect("dcp:production")
+
+        prepared, problems = production.validate_rows(rows, cycle, current["date"])
+        if problems:
+            messages.error(request, "مفيش حاجة اتحفظت — " + production.problems_text(problems))
+            return render(request, "dcp/production.html", {
+                "rows": rows,
+                "cycle_number": cycle_no,
+                "last_cycle": last_cycle,
+                "shift": current,
+                "report": report,
+                "can_edit": can_edit,
+                "edit_reason": cannot_reason,
+                "window": window,
+                "next_number": production.next_number(cycle),
+                "reasons_r": Reason.objects.filter(kind=Reason.KIND_R, is_active=True),
+                "reasons_w": Reason.objects.filter(kind=Reason.KIND_W, is_active=True),
+                "physical": Reason.objects.filter(kind=Reason.KIND_PHYS, is_active=True),
+                "silos": SILO_CHOICES,
+                "properties": PROPERTIES,
+                "max_rows": production.MAX_ROWS,
+                "saved_errors": True,
+            })
+
+        saved = production.save_rows(report, prepared, cycle, request.user)
+        total = sum(len(group.bags.all()) for group in saved)
+        messages.success(
+            request,
+            f"اتحفظ {len(saved)} عينة و{total} بجزة على الوردية {report.code} — دورة {cycle.code}.",
+        )
+        return redirect("dcp:report_detail", report_id=report.pk)
+
+    rows = [dict(production._blank_row(), index=i) for i in range(1, production.MAX_ROWS + 1)]
+    return render(request, "dcp/production.html", {
+        "rows": rows,
+        "cycle_number": last_cycle.number,
+        "last_cycle": last_cycle,
+        "shift": current,
+        "report": report,
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "window": window,
+        "next_number": production.next_number(last_cycle),
+        "reasons_r": Reason.objects.filter(kind=Reason.KIND_R, is_active=True),
+        "reasons_w": Reason.objects.filter(kind=Reason.KIND_W, is_active=True),
+        "physical": Reason.objects.filter(kind=Reason.KIND_PHYS, is_active=True),
+        "silos": SILO_CHOICES,
+        "properties": PROPERTIES,
+        "max_rows": production.MAX_ROWS,
+    })
 
 
 # ---------------------------------------------------------------------------
