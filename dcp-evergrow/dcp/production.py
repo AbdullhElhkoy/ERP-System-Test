@@ -23,11 +23,11 @@ from dcp.models import (
     SampleGroup,
 )
 
-MAX_ROWS = 10
-# عدد العينات اللي الشاشة بتفتح بيها (المستخدم بيكتبه من 1 لـ10)، وبجزات العينة الافتراضية
+MAX_ROWS = 20
+# عدد العينات اللي الشاشة بتفتح بيها (المستخدم بيكتبه من 1 لـ20)، وبجزات العينة الافتراضية
 SAMPLES_DEFAULT = 5
 SAMPLES_MIN = 1
-SAMPLES_MAX = 10
+SAMPLES_MAX = 20
 BAGS_PER_SAMPLE = 5
 MAX_BAGS_PER_ROW = 12
 SILO_CODES = [code for code, _label in SILO_CHOICES]
