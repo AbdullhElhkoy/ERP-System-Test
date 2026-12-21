@@ -15,7 +15,7 @@ from decimal import Decimal
 from django.db import transaction
 
 from dcp import rotation
-from dcp.classification import evaluate
+from dcp.classification import evaluate, reasons_for
 from dcp.models import (Bag, Cycle, DcpReport, Delivery, DeliveryLine, Loading, LoadingLine,
                         Preparation, Reason, SackGroup, SampleGroup)
 
@@ -164,6 +164,16 @@ def seed(user=None):
                 bd=Decimal(str(values["BD"])),
                 ca=Decimal(str(values["CA"])),
                 classification=computed,
+                rc_codes=reasons_for(
+                    {"MC": values["MC"], "P2O5": values["P2O5"], "F": values["F"],
+                     "CL": values["CL"], "BD": values["BD"], "CA": values["CA"]},
+                    None,
+                )[0],
+                wc_codes=reasons_for(
+                    {"MC": values["MC"], "P2O5": values["P2O5"], "F": values["F"],
+                     "CL": values["CL"], "BD": values["BD"], "CA": values["CA"]},
+                    None,
+                )[1],
                 created_by=user,
             )
             group.code = f"{group_letter}({number}){silo}"
@@ -188,6 +198,16 @@ def seed(user=None):
                     weight_kg=Decimal("1000"),
                     height_cm=Decimal(str(bag_height)),
                     classification=bag_class,
+                    rc_codes=reasons_for(
+                        {"MC": values["MC"], "P2O5": values["P2O5"], "F": values["F"],
+                         "CL": values["CL"], "BD": values["BD"], "CA": values["CA"]},
+                        bag_height,
+                    )[0],
+                    wc_codes=reasons_for(
+                        {"MC": values["MC"], "P2O5": values["P2O5"], "F": values["F"],
+                         "CL": values["CL"], "BD": values["BD"], "CA": values["CA"]},
+                        bag_height,
+                    )[1],
                     physical_cause=physical_reason,
                     is_test=True,
                 )

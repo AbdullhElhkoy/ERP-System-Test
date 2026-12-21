@@ -152,6 +152,42 @@ def classify_bag(bag):
     return computed
 
 
+# اسم الخاصية القصير اللي بيتكتب في R-C و W-C
+PROPERTY_SHORT = {
+    "MC": "M.C",
+    "P2O5": "P2O5",
+    "F": "F",
+    "CL": "Cl",
+    "BD": "B.D",
+    "CA": "Ca",
+}
+
+
+def reasons_for(values, height_cm=None):
+    """R-C و W-C بيتحسبوا من الكيمياء: كل خاصية خرّجت البجزة أحمر أو أبيض
+    بيتكتب اسمها، وأكتر من سبب بيتوصلوا بعلامة + من غير مسافة.
+    """
+    _result, detail = evaluate(values, height_cm)
+    rc = []
+    wc = []
+    for code, _rule in RULES:
+        level = detail.get(code, {}).get("level", "")
+        if level == LEVEL_R:
+            rc.append(PROPERTY_SHORT[code])
+        elif level == LEVEL_W:
+            wc.append(PROPERTY_SHORT[code])
+
+    # قاعدة التركيب: Ca طلّع B و F طلّع W ← النتيجة R، والسببين الاتنين.
+    if detail.get("combination"):
+        if "Ca" not in rc:
+            rc.append("Ca")
+        if "F" not in rc:
+            rc.append("F")
+        wc = [code for code in wc if code != "F"]
+
+    return "+".join(rc), "+".join(wc)
+
+
 def reason_required(classification):
     """R محتاج سبب أحمر، وW محتاج سبب أبيض. الطبيعة سبب مقبول للاتنين."""
     if classification == "R":
@@ -169,9 +205,9 @@ def missing_reasons(bag, classification):
     if bag.group is None:
         missing.append("العينة الممثلة")
     need = reason_required(classification)
-    if need == "R" and not bag.rc_reason_id and not bag.physical_cause_id:
+    if need == "R" and not bag.rc_codes and not bag.rc_reason_id and not bag.physical_cause_id:
         missing.append("R-C")
-    if need == "W" and not bag.wc_reason_id and not bag.physical_cause_id:
+    if need == "W" and not bag.wc_codes and not bag.wc_reason_id and not bag.physical_cause_id:
         missing.append("W-C")
     if classification == "G" or classification == "Y":
         if bag.group is not None and bag.group.p2o5 is not None and bag.group.p2o5 > Decimal("40.5"):

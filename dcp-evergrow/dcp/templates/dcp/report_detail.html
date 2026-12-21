@@ -167,22 +167,8 @@
                 <option value="R" {% if bag.classification_override == 'R' %}selected{% endif %}>R</option>
               </select>
             </td>
-            <td>
-              <select name="bag-{{ bag.pk }}-rc" style="min-inline-size:100px;">
-                <option value="">—</option>
-                {% for reason in reasons_r %}
-                <option value="{{ reason.pk }}" {% if bag.rc_reason_id == reason.pk %}selected{% endif %}>{{ reason.code }}</option>
-                {% endfor %}
-              </select>
-            </td>
-            <td>
-              <select name="bag-{{ bag.pk }}-wc" style="min-inline-size:100px;">
-                <option value="">—</option>
-                {% for reason in reasons_w %}
-                <option value="{{ reason.pk }}" {% if bag.wc_reason_id == reason.pk %}selected{% endif %}>{{ reason.code }}</option>
-                {% endfor %}
-              </select>
-            </td>
+            <td style="direction:ltr;">{% firstof bag.rc_codes bag.rc_reason.code "—" %}</td>
+            <td style="direction:ltr;">{% firstof bag.wc_codes bag.wc_reason.code "—" %}</td>
             <td style="text-align:center;"><input type="checkbox" name="bag-{{ bag.pk }}-im" {% if bag.is_im %}checked{% endif %}></td>
             <td><span class="dcp-badge dcp-badge--{{ bag.classification|default:'none' }}">{{ bag.classification|default:'—' }}</span></td>
             <td>{{ bag.disposition|default:'—' }}</td>

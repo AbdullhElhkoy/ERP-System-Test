@@ -18,6 +18,7 @@
   table.pg td.pg-class.is-G { background: #edf7ed; color: #256b25; }
   table.pg td.pg-class.is-Y { background: #f6f4e8; color: #6b6325; }
   table.pg td.pg-class.is-B, table.pg td.pg-class.is-GY { background: #eef2fb; color: #2b4a86; }
+  table.pg td.pg-calc { min-inline-size: 78px; padding: 6px 8px; font-size: 12px; font-variant-numeric: tabular-nums; direction: ltr; color: var(--ink-2); }
   table.pg select.pg-need { background: #fdf6e3; box-shadow: inset 0 0 0 2px #ecd9a3; }
   .pg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-block-end: 14px; }
   .pg-bar .dcp-field { margin: 0; }
@@ -101,18 +102,8 @@
           <td class="num"><input class="num" data-col="BD" data-prop="BD" name="row{{ row.index }}_BD" value="{{ row.BD }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td class="num"><input class="num" data-col="height" data-prop="height" name="row{{ row.index }}_height" value="{{ row.height }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td class="pg-class" data-class-cell="{{ row.index }}">{{ row.classification|default:"" }}</td>
-          <td>
-            <select data-col="rc" name="row{{ row.index }}_rc" {% if not can_edit %}disabled{% endif %}>
-              <option value=""></option>
-              {% for reason in reasons_r %}<option value="{{ reason.pk }}" {% if row.rc == reason.pk|stringformat:"s" %}selected{% endif %}>{{ reason.code }}{% if reason.label %} — {{ reason.label }}{% endif %}</option>{% endfor %}
-            </select>
-          </td>
-          <td>
-            <select data-col="wc" name="row{{ row.index }}_wc" {% if not can_edit %}disabled{% endif %}>
-              <option value=""></option>
-              {% for reason in reasons_w %}<option value="{{ reason.pk }}" {% if row.wc == reason.pk|stringformat:"s" %}selected{% endif %}>{{ reason.code }}{% if reason.label %} — {{ reason.label }}{% endif %}</option>{% endfor %}
-            </select>
-          </td>
+          <td class="pg-calc" data-rc-cell="{{ row.index }}"></td>
+          <td class="pg-calc" data-wc-cell="{{ row.index }}"></td>
           <td>
             <select data-col="phys" name="row{{ row.index }}_phys" {% if not can_edit %}disabled{% endif %}>
               <option value=""></option>
@@ -151,7 +142,7 @@
     return { row: rows.indexOf(tr), col: el.getAttribute("data-col") };
   }
 
-  var ORDER = ["first","last","silo","MC","P2O5","F","CL","CA","BD","height","rc","wc","phys","note"];
+  var ORDER = ["first","last","silo","MC","P2O5","F","CL","CA","BD","height","phys","note"];
 
   function setCell(el, value) {
     if (!el) return;
@@ -206,9 +197,22 @@
     else if (levels.indexOf("G") >= 0) out = "G";
     cell.textContent = out === "GY" ? "G+Y" : out;
     if (out) cell.classList.add("is-" + out);
-    var rc = tr.querySelector('[data-col="rc"]'), wc = tr.querySelector('[data-col="wc"]');
-    if (rc) rc.classList.toggle("pg-need", out === "R");
-    if (wc) wc.classList.toggle("pg-need", out === "W");
+    // R-C و W-C من الكيمياء: اسم كل خاصية خرّجت أحمر أو أبيض، متوصلة بـ +
+    var rcParts = [], wcParts = [];
+    function add(level, name) { if (level === "R") rcParts.push(name); else if (level === "W") wcParts.push(name); }
+    if (mc !== null) add(mc > 4 ? "R" : (mc > 3 ? "W" : ""), "M.C");
+    if (p !== null) add(p < 39 ? "R" : (p <= 40.5 ? "W" : ""), "P2O5");
+    if (ca !== null) add("", "Ca");
+    if (cl !== null) add(cl > 1 ? "R" : "", "Cl");
+    if (f !== null) add(f > 1800 ? "R" : (f >= 1600 ? "W" : ""), "F");
+    if (ca !== null && ca > 27 && f !== null && f >= 1600 && f <= 1800) {
+      if (rcParts.indexOf("Ca") < 0) rcParts.push("Ca");
+      if (rcParts.indexOf("F") < 0) rcParts.push("F");
+      wcParts = wcParts.filter(function (x) { return x !== "F"; });
+    }
+    var rcCell = tr.querySelector("[data-rc-cell]"), wcCell = tr.querySelector("[data-wc-cell]");
+    if (rcCell) rcCell.textContent = rcParts.join("+");
+    if (wcCell) wcCell.textContent = wcParts.join("+");
   }
 
   function updateCount(rowIndex) {

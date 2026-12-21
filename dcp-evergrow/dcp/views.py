@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _t
 
 from dcp import charts, listing, production, rotation, stats, testdata
-from dcp.classification import classify_bag, evaluate, missing_reasons
+from dcp.classification import classify_bag, evaluate, missing_reasons, reasons_for
 from dcp.exports import analysis_workbook, listing_workbook
 from dcp.models import (
     CLASS_CHOICES,
@@ -471,20 +471,18 @@ def _update_group(request, report):
         height = _dec(request.POST.get(prefix + "height"))
         physical_id = request.POST.get(prefix + "physical") or None
         override = (request.POST.get(prefix + "override") or "").strip()
-        rc_id = request.POST.get(prefix + "rc") or None
-        wc_id = request.POST.get(prefix + "wc") or None
         is_im = request.POST.get(prefix + "im") == "on"
 
         bag.silo = silo or bag.silo
         bag.height_cm = height
         bag.physical_cause_id = physical_id
         bag.classification_override = override
-        bag.rc_reason_id = rc_id
-        bag.wc_reason_id = wc_id
         bag.is_im = is_im
 
         classification = classify_bag(bag)
         bag.classification = classification
+        # R-C و W-C بيتحسبوا من الكيمياء، مش من إدخال يدوي.
+        bag.rc_codes, bag.wc_codes = reasons_for(group.values, height)
 
         missing = missing_reasons(bag, classification)
         if missing:

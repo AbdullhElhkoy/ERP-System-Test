@@ -12,7 +12,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
-from dcp.classification import evaluate, missing_reasons
+from dcp.classification import evaluate, reasons_for
 from dcp.models import (
     PROPERTY_CODES,
     PROPERTY_LABELS,
@@ -110,8 +110,6 @@ def validate_rows(rows, cycle, today):
     prepared = []
     taken_numbers = {}
 
-    reasons_r = {str(r.pk) for r in Reason.objects.filter(kind=Reason.KIND_R, is_active=True)}
-    reasons_w = {str(r.pk) for r in Reason.objects.filter(kind=Reason.KIND_W, is_active=True)}
     reasons_p = {str(r.pk) for r in Reason.objects.filter(kind=Reason.KIND_PHYS, is_active=True)}
 
     existing = set()
@@ -178,24 +176,22 @@ def validate_rows(rows, cycle, today):
             missing.append("ارتفاع القفير مش رقم")
 
         classification = ""
+        rc_codes = ""
+        wc_codes = ""
         if all(chemistry.get(code) is not None for code in REQUIRED_CHEMISTRY):
             if chemistry.get("P2O5") is not None and chemistry["P2O5"] > Decimal("40.5") and height is None:
                 missing.append("ارتفاع القفير (P2O5 أكبر من 40.5)")
             classification, _detail = evaluate(chemistry, height)
+            # R-C و W-C بيتحسبوا من الكيمياء، مش بيتكتبوا بالإيد.
+            rc_codes, wc_codes = reasons_for(chemistry, height)
 
-        rc_id = row["rc"] or None
-        wc_id = row["wc"] or None
         phys_id = row["phys"] or None
-        if rc_id and rc_id not in reasons_r:
-            missing.append("سبب R-C غير معروف")
-        if wc_id and wc_id not in reasons_w:
-            missing.append("سبب W-C غير معروف")
         if phys_id and phys_id not in reasons_p:
             missing.append("السبب الفيزيائي غير معروف")
 
-        if classification == "R" and not rc_id and not phys_id:
+        if classification == "R" and not rc_codes and not phys_id:
             missing.append("سبب R-C (التصنيف R)")
-        if classification == "W" and not wc_id and not phys_id:
+        if classification == "W" and not wc_codes and not phys_id:
             missing.append("سبب W-C (التصنيف W)")
 
         numbers = []
@@ -221,8 +217,8 @@ def validate_rows(rows, cycle, today):
             "chemistry": chemistry,
             "height": height,
             "classification": classification,
-            "rc": rc_id,
-            "wc": wc_id,
+            "rc_codes": rc_codes,
+            "wc_codes": wc_codes,
             "phys": phys_id,
             "note": row["note"],
         })
@@ -247,8 +243,8 @@ def save_rows(report, prepared, cycle, user):
                 bd=row["chemistry"]["BD"],
                 ca=row["chemistry"]["CA"],
                 classification=row["classification"],
-                rc_reason_id=row["rc"],
-                wc_reason_id=row["wc"],
+                rc_codes=row["rc_codes"],
+                wc_codes=row["wc_codes"],
                 note=row["note"],
                 created_by=user,
             )
@@ -265,8 +261,8 @@ def save_rows(report, prepared, cycle, user):
                     height_cm=row["height"],
                     classification=row["classification"],
                     classification_override="",
-                    rc_reason_id=row["rc"],
-                    wc_reason_id=row["wc"],
+                    rc_codes=row["rc_codes"],
+                    wc_codes=row["wc_codes"],
                     physical_cause_id=row["phys"],
                 )
                 bag.save()
