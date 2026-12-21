@@ -1,0 +1,230 @@
+"""تصدير التحليل لملف Excel.
+
+بيتبني من نفس الأرقام اللي على الشاشة — مفيش حساب تاني هنا.
+"""
+
+import io
+
+from openpyxl import Workbook
+from openpyxl.chart import BarChart, LineChart, Reference
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
+
+from dcp.models import DISPOSITION_LABELS, PROPERTY_LABELS, PROPERTY_UNITS
+
+
+HEADER_FILL = PatternFill("solid", fgColor="1E448D")
+HEADER_FONT = Font(color="FFFFFF", bold=True, size=11)
+TITLE_FONT = Font(bold=True, size=13, color="1E448D")
+
+
+def _header(ws, row, values):
+    for index, value in enumerate(values, start=1):
+        cell = ws.cell(row=row, column=index, value=value)
+        cell.fill = HEADER_FILL
+        cell.font = HEADER_FONT
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+
+def _widths(ws, widths):
+    for index, width in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(index)].width = width
+
+
+def _num(value, digits=2):
+    if value is None:
+        return "—"
+    return round(float(value), digits)
+
+
+def analysis_workbook(data, filters, demo=False):
+    wb = Workbook()
+
+    # ---------------- الأساس ----------------
+    ws = wb.active
+    ws.title = "الأساس"
+    ws["A1"] = "Dcp Evergrow — الأساس الإحصائي"
+    ws["A1"].font = TITLE_FONT
+    ws["A2"] = f"من {filters['date_from']} إلى {filters['date_to']}" + (" — بيانات تجريبية" if demo else "")
+    ws["A3"] = f"عدد العينات الممثلة: {data['groups_count']} · عدد البجزات: {data['bags_count']}"
+    _header(ws, 5, ["الخاصية", "الوحدة", "n", "المتوسط", "الانحراف المعياري",
+                    "أقل قيمة", "أعلى قيمة", "المدى", "حد أدنى", "حد أقصى", "حد العينات"])
+    row = 6
+    for prop in data["properties"]:
+        st = prop["stats"]
+        limit = prop["limit"]
+        ws.cell(row=row, column=1, value=PROPERTY_LABELS[prop["code"]])
+        ws.cell(row=row, column=2, value=PROPERTY_UNITS[prop["code"]] or "—")
+        ws.cell(row=row, column=3, value=st["n"])
+        ws.cell(row=row, column=4, value=_num(st["mean"], 3))
+        ws.cell(row=row, column=5, value=_num(st["sd"], 3))
+        ws.cell(row=row, column=6, value=_num(st["min"], 3))
+        ws.cell(row=row, column=7, value=_num(st["max"], 3))
+        ws.cell(row=row, column=8, value=_num(st["range"], 3))
+        ws.cell(row=row, column=9, value=_num(limit.min_value, 3) if limit else "مش مسجل")
+        ws.cell(row=row, column=10, value=_num(limit.max_value, 3) if limit else "مش مسجل")
+        ws.cell(row=row, column=11, value=prop["suff"]["label"])
+        row += 1
+    _widths(ws, [12, 8, 6, 12, 14, 12, 12, 10, 12, 12, 22])
+
+    # ---------------- I-MR ----------------
+    ws = wb.create_sheet("I-MR")
+    ws["A1"] = "خرائط I-MR — حدود التحكم محسوبة من البيانات"
+    ws["A1"].font = TITLE_FONT
+    row = 3
+    chart_anchor_row = 3
+    for prop in data["properties"]:
+        imr = prop["imr"]
+        if not imr or not imr["values"]:
+            continue
+        ws.cell(row=row, column=1, value=f"{PROPERTY_LABELS[prop['code']]} ({PROPERTY_UNITS[prop['code']] or '—'})").font = Font(bold=True)
+        row += 1
+        _header(ws, row, ["#", "القيمة", "المدى المتحرك"])
+        row += 1
+        start_data = row
+        for index, value in enumerate(imr["values"]):
+            ws.cell(row=row, column=1, value=index + 1)
+            ws.cell(row=row, column=2, value=round(value, 4))
+            if index < len(imr["mr"]):
+                ws.cell(row=row, column=3, value=round(imr["mr"][index], 4))
+            row += 1
+        ws.cell(row=row, column=1, value="CL")
+        ws.cell(row=row, column=2, value=_num(imr["center"], 4))
+        ws.cell(row=row, column=3, value=_num(imr["mr_center"], 4))
+        row += 1
+        ws.cell(row=row, column=1, value="UCL")
+        ws.cell(row=row, column=2, value=_num(imr["ucl"], 4))
+        ws.cell(row=row, column=3, value=_num(imr["mr_ucl"], 4))
+        row += 1
+        ws.cell(row=row, column=1, value="LCL")
+        ws.cell(row=row, column=2, value=_num(imr["lcl"], 4))
+        row += 1
+
+        if imr["signals"]:
+            ws.cell(row=row, column=1, value="التنبيهات").font = Font(bold=True, color="B91C1C")
+            row += 1
+            for signal in imr["signals"]:
+                ws.cell(row=row, column=1, value=signal["rule"])
+                ws.cell(row=row, column=2, value=signal["text"])
+                row += 1
+
+        chart = LineChart()
+        chart.title = f"I — {PROPERTY_LABELS[prop['code']]}"
+        chart.height = 7
+        chart.width = 18
+        values = Reference(ws, min_col=2, min_row=start_data, max_row=start_data + len(imr["values"]) - 1)
+        chart.add_data(values, titles_from_data=False)
+        ws.add_chart(chart, f"E{chart_anchor_row}")
+        chart_anchor_row += 16
+        row += 2
+    _widths(ws, [12, 14, 16, 4, 20])
+
+    # ---------------- القدرة ----------------
+    ws = wb.create_sheet("القدرة")
+    ws["A1"] = "Cp/Cpk و Pp/Ppk — على اليوم كله، من 21 عينة وطالع"
+    ws["A1"].font = TITLE_FONT
+    _header(ws, 3, ["اليوم", "n", "الخاصية", "Cp", "Cpk", "Pp", "Ppk", "حد أدنى", "حد أقصى", "الحالة"])
+    row = 4
+    for day_row in data["capability_rows"]:
+        for prop in day_row["properties"]:
+            cap = prop["cap"]
+            ws.cell(row=row, column=1, value=str(day_row["date"]))
+            ws.cell(row=row, column=2, value=day_row["n"])
+            ws.cell(row=row, column=3, value=PROPERTY_LABELS[prop["code"]])
+            ws.cell(row=row, column=4, value=_num(cap["cp"]) if cap else "—")
+            ws.cell(row=row, column=5, value=_num(cap["cpk"]) if cap else "—")
+            ws.cell(row=row, column=6, value=_num(cap["pp"]) if cap else "—")
+            ws.cell(row=row, column=7, value=_num(cap["ppk"]) if cap else "—")
+            ws.cell(row=row, column=8, value=_num(cap["lsl"], 3) if cap else "—")
+            ws.cell(row=row, column=9, value=_num(cap["usl"], 3) if cap else "—")
+            ws.cell(row=row, column=10, value=day_row["suff"]["label"])
+            row += 1
+    _widths(ws, [14, 6, 12, 10, 10, 10, 10, 10, 10, 24])
+
+    # ---------------- المطابقة وباريتو ----------------
+    ws = wb.create_sheet("المطابقة")
+    ws["A1"] = "المطابقة وباريتو التصنيفات"
+    ws["A1"].font = TITLE_FONT
+    ws["A2"] = "المطابق = G و Y و G+Y و B · المحلي = W · غير المطابق = R"
+    ws["A4"] = "نسبة المطابقة"
+    ws["B4"] = (round(data["conformance"] * 100, 2) if data["conformance"] is not None else "—")
+    row = 6
+    _header(ws, row, ["التصنيف", "العدد", "النسبة"])
+    row += 1
+    start = row
+    for pareto_row in data["pareto"]["rows"]:
+        ws.cell(row=row, column=1, value=pareto_row["code"])
+        ws.cell(row=row, column=2, value=pareto_row["count"])
+        ws.cell(row=row, column=3, value=round(pareto_row["share"] * 100, 2))
+        row += 1
+    chart = BarChart()
+    chart.title = "باريتو التصنيفات"
+    chart.height = 7
+    chart.width = 16
+    data_ref = Reference(ws, min_col=2, min_row=start - 1, max_row=row - 1)
+    cats = Reference(ws, min_col=1, min_row=start, max_row=row - 1)
+    chart.add_data(data_ref, titles_from_data=True)
+    chart.set_categories(cats)
+    ws.add_chart(chart, "E6")
+
+    row += 2
+    _header(ws, row, ["التسويق", "عدد البجزات"])
+    row += 1
+    for key, label in DISPOSITION_LABELS.items():
+        ws.cell(row=row, column=1, value=label)
+        ws.cell(row=row, column=2, value=data["disp_counts"].get(key, 0))
+        row += 1
+    _widths(ws, [22, 12, 12])
+
+    # ---------------- خريطة p ----------------
+    ws = wb.create_sheet("خريطة p")
+    ws["A1"] = "خريطة p — نسبة البجزات غير G لكل يوم"
+    ws["A1"].font = TITLE_FONT
+    _header(ws, 3, ["اليوم", "غير G", "n", "النسبة", "LCL", "UCL", "بره الحدود"])
+    row = 4
+    for p_row in data["pchart"]["rows"]:
+        ws.cell(row=row, column=1, value=p_row["label"])
+        ws.cell(row=row, column=2, value=p_row["bad"])
+        ws.cell(row=row, column=3, value=p_row["n"])
+        ws.cell(row=row, column=4, value=round(p_row["p"] * 100, 2))
+        ws.cell(row=row, column=5, value=round(p_row["lcl"] * 100, 2))
+        ws.cell(row=row, column=6, value=round(p_row["ucl"] * 100, 2))
+        ws.cell(row=row, column=7, value="نعم" if p_row["out"] else "لا")
+        row += 1
+    _widths(ws, [14, 8, 6, 10, 10, 10, 12])
+
+    # ---------------- الإنتاج ----------------
+    ws = wb.create_sheet("الإنتاج")
+    ws["A1"] = "الإنتاج بالطن"
+    ws["A1"].font = TITLE_FONT
+    ws["A2"] = f"الإجمالي: {round(data['production']['total'], 2)} طن"
+    row = 4
+    for title, key in (("لكل يوم", "by_day"), ("لكل وردية", "by_shift"),
+                       ("لكل سايلو", "by_silo"), ("لكل باتش", "by_batch")):
+        ws.cell(row=row, column=1, value=title).font = Font(bold=True)
+        row += 1
+        _header(ws, row, ["البيان", "طن"])
+        row += 1
+        for item in data["production"][key]:
+            ws.cell(row=row, column=1, value=str(item["label"]))
+            ws.cell(row=row, column=2, value=round(item["value"], 3))
+            row += 1
+        row += 1
+
+    ws.cell(row=row, column=1, value="شهر بشهر").font = Font(bold=True)
+    row += 1
+    _header(ws, row, ["الشهر", "طن"])
+    row += 1
+    for item in data["production"]["month_rows"]:
+        ws.cell(row=row, column=1, value=item["label"])
+        ws.cell(row=row, column=2, value=round(item["value"], 3))
+        row += 1
+    if data["production"]["month_change"] is not None:
+        row += 1
+        ws.cell(row=row, column=1, value="التغير عن الشهر السابق")
+        ws.cell(row=row, column=2, value=round(data["production"]["month_change"] * 100, 2))
+    _widths(ws, [24, 14])
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()

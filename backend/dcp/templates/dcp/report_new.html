@@ -1,0 +1,52 @@
+{% extends "dcp/base.html" %}
+{% block title %}وردية جديدة{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">C-1-10</p>
+    <h1 class="dcp-h1">وردية جديدة</h1>
+    <p class="dcp-sub">اختار اليوم والوردية والمجموعة، وبعدها تدخل العينات والبجزات.</p>
+  </div>
+</div>
+
+<section class="dcp-card" style="max-inline-size:640px;">
+  <form method="post" class="dcp-form">
+    {% csrf_token %}
+    <div class="dcp-grid">
+      <div class="dcp-field">
+        <label for="date">التاريخ</label>
+        <input id="date" type="date" name="date" value="{{ form.date|default:'' }}" required>
+      </div>
+      <div class="dcp-field">
+        <label for="shift_no">الوردية</label>
+        <select id="shift_no" name="shift_no" required>
+          <option value="">—</option>
+          {% for value, label in shift_choices %}
+          <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="dcp-field">
+        <label for="shift_group">المجموعة</label>
+        <select id="shift_group" name="shift_group" required>
+          <option value="">—</option>
+          {% for value, label in group_choices %}
+          <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="dcp-field">
+        <label for="cycle_day">اليوم في دورة الـ8 أيام</label>
+        <input id="cycle_day" type="number" min="1" max="8" name="cycle_day">
+        <small>اختياري — 1 إلى 8</small>
+      </div>
+    </div>
+    <div class="dcp-actions">
+      <button class="dcp-btn dcp-btn--primary" type="submit">افتح الوردية</button>
+      <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:reports' %}">رجوع</a>
+    </div>
+  </form>
+</section>
+
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "dcp/base.html" %}
+{% block title %}تحليل للطباعة{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">Dcp Evergrow · نسخة للطباعة</p>
+    <h1 class="dcp-h1">تحليل الفترة {{ filters.date_from }} — {{ filters.date_to }}</h1>
+    <p class="dcp-sub">
+      {{ data.groups_count }} عينة ممثلة · {{ data.bags_count }} بجزة ·
+      نسبة المطابقة {% if data.conformance is not None %}{% widthratio data.conformance 1 100 %}%{% else %}—{% endif %}
+      {% if demo %} · بيانات تجريبية{% endif %}
+    </p>
+  </div>
+  <div class="dcp-actions dcp-noprint">
+    <button class="dcp-btn dcp-btn--primary" onclick="window.print()">اطبع / احفظ PDF</button>
+  </div>
+</div>
+
+<section class="dcp-card">
+  <h2 class="dcp-card__title">الأساس الإحصائي</h2>
+  <table class="dcp-table">
+    <thead>
+      <tr><th>الخاصية</th><th class="num">n</th><th class="num">المتوسط</th><th class="num">الانحراف</th>
+      <th class="num">أقل</th><th class="num">أعلى</th><th class="num">المدى</th><th class="num">أدنى</th><th class="num">أقصى</th></tr>
+    </thead>
+    <tbody>
+    {% for prop in data.properties %}
+      <tr>
+        <td>{{ prop.label }}</td>
+        <td class="num">{{ prop.stats.n }}</td>
+        <td class="num">{{ prop.stats.mean|floatformat:3|default:"—" }}</td>
+        <td class="num">{{ prop.stats.sd|floatformat:3|default:"—" }}</td>
+        <td class="num">{{ prop.stats.min|floatformat:3|default:"—" }}</td>
+        <td class="num">{{ prop.stats.max|floatformat:3|default:"—" }}</td>
+        <td class="num">{{ prop.stats.range|floatformat:3|default:"—" }}</td>
+        <td class="num">{% if prop.limit %}{{ prop.limit.min_value|default_if_none:"—" }}{% else %}—{% endif %}</td>
+        <td class="num">{% if prop.limit %}{{ prop.limit.max_value|default_if_none:"—" }}{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="dcp-card">
+  <h2 class="dcp-card__title">I-MR</h2>
+  {% for prop in data.properties %}
+    {% if prop.imr and prop.suff.show_stats %}
+    <div class="dcp-prop">
+      <div class="dcp-prop__head">
+        <div class="dcp-prop__name">{{ prop.label }} <span class="dcp-prop__unit">{{ prop.unit }}</span></div>
+        <div class="dcp-stats">
+          <span>CL <b>{{ prop.imr.center|floatformat:3 }}</b></span>
+          <span>UCL <b>{{ prop.imr.ucl|floatformat:3 }}</b></span>
+          <span>LCL <b>{{ prop.imr.lcl|floatformat:3 }}</b></span>
+        </div>
+      </div>
+      {{ prop.svg|safe }}
+    </div>
+    {% endif %}
+  {% endfor %}
+</section>
+
+<section class="dcp-card">
+  <h2 class="dcp-card__title">المطابقة والقدرة</h2>
+  <table class="dcp-table">
+    <thead>
+      <tr><th>اليوم</th><th class="num">n</th>
+      {% for prop in data.properties %}<th class="num">{{ prop.label }}</th>{% endfor %}<th>الحالة</th></tr>
+    </thead>
+    <tbody>
+    {% for day in data.capability_rows %}
+      <tr>
+        <td>{{ day.date }}</td>
+        <td class="num">{{ day.n }}</td>
+        {% for prop in day.properties %}
+        <td class="num">
+          {% if prop.cap %}Cp {{ prop.cap.cp|floatformat:2|default:"—" }} · Cpk {{ prop.cap.cpk|floatformat:2|default:"—" }}
+          <div style="font-size:10px;">Pp {{ prop.cap.pp|floatformat:2|default:"—" }} · Ppk {{ prop.cap.ppk|floatformat:2|default:"—" }}</div>
+          {% else %}—{% endif %}
+        </td>
+        {% endfor %}
+        <td>{{ day.suff.label }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="dcp-card">
+  <h2 class="dcp-card__title">باريتو وخريطة p</h2>
+  {{ data.pareto_svg|safe }}
+  {{ data.pchart_svg|safe }}
+</section>
+
+<section class="dcp-card">
+  <h2 class="dcp-card__title">الإنتاج</h2>
+  {{ data.production.trend_svg|safe }}
+  <div class="dcp-split">
+    <table class="dcp-table">
+      <thead><tr><th>الوردية</th><th class="num">طن</th></tr></thead>
+      <tbody>
+      {% for item in data.production.by_shift %}<tr><td>{{ item.label }}</td><td class="num">{{ item.value|floatformat:2 }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <table class="dcp-table">
+      <thead><tr><th>السايلو</th><th class="num">طن</th></tr></thead>
+      <tbody>
+      {% for item in data.production.by_silo %}<tr><td>{{ item.label }}</td><td class="num">{{ item.value|floatformat:2 }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <table class="dcp-table">
+      <thead><tr><th>الشهر</th><th class="num">طن</th></tr></thead>
+      <tbody>
+      {% for item in data.production.month_rows %}<tr><td>{{ item.label }}</td><td class="num">{{ item.value|floatformat:2 }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <table class="dcp-table">
+      <thead><tr><th>الباتش</th><th class="num">طن</th></tr></thead>
+      <tbody>
+      {% for item in data.production.by_batch %}<tr><td>{{ item.label }}</td><td class="num">{{ item.value|floatformat:2 }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

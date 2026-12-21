@@ -1,0 +1,774 @@
+"""شاشات Dcp Evergrow."""
+
+import random
+from collections import OrderedDict, defaultdict
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
+
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
+from django.db.models import Max
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+
+from dcp import charts, stats
+from dcp.classification import classify_bag, evaluate, missing_reasons
+from dcp.exports import analysis_workbook
+from dcp.models import (
+    CLASS_LABELS,
+    DISPOSITION,
+    DISPOSITION_LABELS,
+    PROPERTIES,
+    PROPERTY_CODES,
+    PROPERTY_LABELS,
+    PROPERTY_UNITS,
+    SILO_CHOICES,
+    SHIFT_CHOICES,
+    SHIFT_GROUP_CHOICES,
+    Bag,
+    Batch,
+    Cycle,
+    DcpReport,
+    Reason,
+    SampleGroup,
+    SpecLimit,
+)
+
+
+MANAGER_GROUP = "DCP - رئيس قسم"
+
+
+def can_manage(user):
+    """حدود المواصفة والأسباب: رئيس القسم أو المدير."""
+    if not user.is_authenticated:
+        return False
+    return (
+        user.is_staff
+        or user.is_superuser
+        or user.groups.filter(name=MANAGER_GROUP).exists()
+    )
+
+
+# ---------------------------------------------------------------------------
+# الدخول
+# ---------------------------------------------------------------------------
+
+def dcp_login(request):
+    if request.user.is_authenticated:
+        return redirect("dcp:home")
+    error = ""
+    if request.method == "POST":
+        username = (request.POST.get("username") or "").strip()
+        password = request.POST.get("password") or ""
+        user = authenticate(request, username=username, password=password)
+        if user is None:
+            error = "الاسم أو كلمة السر غلط."
+        else:
+            login(request, user)
+            return redirect(request.GET.get("next") or "dcp:home")
+    return render(request, "dcp/login.html", {"error": error})
+
+
+def dcp_logout(request):
+    logout(request)
+    return redirect("dcp:login")
+
+
+# ---------------------------------------------------------------------------
+# الرئيسية
+# ---------------------------------------------------------------------------
+
+@login_required(login_url="dcp:login")
+def home(request):
+    today = timezone.localdate()
+    month_start = today.replace(day=1)
+
+    reports_today = DcpReport.objects.filter(date=today)
+    bags_today = Bag.objects.filter(report__date=today)
+    bags_month = Bag.objects.filter(report__date__gte=month_start)
+
+    total_today = bags_today.count()
+    conforming_today = sum(1 for b in bags_today if b.is_conforming)
+
+    by_class = defaultdict(int)
+    for bag in bags_month:
+        if bag.classification:
+            by_class[bag.classification] += 1
+
+    recent = DcpReport.objects.select_related("created_by").order_by("-date", "-shift_no")[:8]
+
+    limits_missing = [code for code in PROPERTY_CODES if SpecLimit.for_date(code, today) is None]
+
+    context = {
+        "today": today,
+        "reports_today": reports_today,
+        "tons_today": total_today,
+        "tons_month": bags_month.count(),
+        "conformance_today": (conforming_today / total_today) if total_today else None,
+        "by_class": [(code, CLASS_LABELS[code], by_class.get(code, 0)) for code, _l in
+                     [("G", ""), ("Y", ""), ("GY", ""), ("B", ""), ("W", ""), ("R", "")]],
+        "recent": recent,
+        "limits_missing": limits_missing,
+        "can_manage": can_manage(request.user),
+        "open_limits": SpecLimit.objects.count() == 0,
+    }
+    return render(request, "dcp/home.html", context)
+
+
+# ---------------------------------------------------------------------------
+# تقرير مصنع DCP
+# ---------------------------------------------------------------------------
+
+@login_required(login_url="dcp:login")
+def report_list(request):
+    reports = DcpReport.objects.select_related("created_by").order_by("-date", "-shift_no")
+    q = request.GET
+    if q.get("date_from"):
+        reports = reports.filter(date__gte=q["date_from"])
+    if q.get("date_to"):
+        reports = reports.filter(date__lte=q["date_to"])
+    return render(request, "dcp/reports.html", {"reports": reports[:200], "filters": q})
+
+
+@login_required(login_url="dcp:login")
+def report_new(request):
+    if request.method == "POST":
+        date_value = request.POST.get("date") or str(timezone.localdate())
+        shift_no = request.POST.get("shift_no") or ""
+        shift_group = request.POST.get("shift_group") or ""
+        cycle_day = request.POST.get("cycle_day") or None
+
+        missing = []
+        if not date_value:
+            missing.append("التاريخ")
+        if not shift_no:
+            missing.append("الوردية")
+        if not shift_group:
+            missing.append("المجموعة")
+        if missing:
+            messages.error(request, "ناقص: " + "، ".join(missing))
+            return render(request, "dcp/report_new.html", {"form": request.POST})
+
+        try:
+            report, created = DcpReport.objects.get_or_create(
+                date=date_value,
+                shift_no=int(shift_no),
+                shift_group=shift_group,
+                defaults={"cycle_day": int(cycle_day) if cycle_day else None,
+                          "created_by": request.user},
+            )
+        except (ValueError, IntegrityError):
+            messages.error(request, "الوردية دي مسجّلة قبل كده بنفس اليوم.")
+            return render(request, "dcp/report_new.html", {"form": request.POST})
+
+        if not created:
+            messages.info(request, "التقرير موجود، فتحناه لك.")
+        return redirect("dcp:report_detail", report_id=report.pk)
+
+    return render(request, "dcp/report_new.html", {
+        "form": {"date": str(timezone.localdate())},
+        "shift_choices": SHIFT_CHOICES,
+        "group_choices": SHIFT_GROUP_CHOICES,
+    })
+
+
+@login_required(login_url="dcp:login")
+def report_detail(request, report_id):
+    report = get_object_or_404(DcpReport, pk=report_id)
+    last_cycle = Cycle.objects.order_by("-number").first() or Cycle.default()
+
+    if request.method == "POST":
+        action = request.POST.get("action") or ""
+
+        if action == "add_group":
+            return _add_group(request, report)
+
+        if action == "update_group":
+            return _update_group(request, report)
+
+        if action == "delete_group":
+            group = get_object_or_404(SampleGroup, pk=request.POST.get("group_id"), report=report)
+            group.delete()
+            messages.success(request, "المجموعة اتشالت.")
+            return redirect("dcp:report_detail", report_id=report.pk)
+
+        if action == "add_batch":
+            code = (request.POST.get("batch_code") or "").strip()
+            if not code:
+                messages.error(request, "ناقص: كود الباتش")
+            else:
+                Batch.objects.get_or_create(
+                    report=report, code=code,
+                    defaults={"batch_type": (request.POST.get("batch_type") or "").strip()},
+                )
+                messages.success(request, "الباتش اتضاف.")
+            return redirect("dcp:report_detail", report_id=report.pk)
+
+    groups = report.groups.select_related("cycle", "rc_reason", "wc_reason").prefetch_related(
+        "bags__rc_reason", "bags__wc_reason", "bags__physical_cause"
+    )
+    group_rows = []
+    for group in groups:
+        group_rows.append({
+            "group": group,
+            "bags": list(group.bags.all()),
+            "detail": evaluate(group.values, None)[1],
+        })
+
+    orphans = report.bags.filter(group__isnull=True)
+
+    context = {
+        "report": report,
+        "group_rows": group_rows,
+        "orphans": orphans,
+        "cycles": Cycle.objects.order_by("number"),
+        "last_cycle": last_cycle,
+        "next_number": _next_number(last_cycle),
+        "silos": SILO_CHOICES,
+        "reasons_r": Reason.objects.filter(kind=Reason.KIND_R, is_active=True),
+        "reasons_w": Reason.objects.filter(kind=Reason.KIND_W, is_active=True),
+        "physical": Reason.objects.filter(kind=Reason.KIND_PHYS, is_active=True),
+        "batches": report.batches.all(),
+        "can_manage": can_manage(request.user),
+        "properties": PROPERTIES,
+    }
+    return render(request, "dcp/report_detail.html", context)
+
+
+def _next_number(cycle):
+    if cycle is None:
+        return 1
+    last = Bag.objects.filter(cycle=cycle).aggregate(Max("number"))["number__max"] or 0
+    return last + 1
+
+
+def _dec(value):
+    value = (value or "").strip()
+    if not value:
+        return None
+    try:
+        return Decimal(value.replace("٫", "."))
+    except (InvalidOperation, AttributeError):
+        return None
+
+
+def _add_group(request, report):
+    """إضافة عينة ممثلة: تحاليلها وأرقام بجزاتها."""
+    cycle_number = request.POST.get("cycle") or ""
+    default_silo = (request.POST.get("default_silo") or "").strip()
+    count_raw = request.POST.get("count") or "5"
+    chemistry = {code: _dec(request.POST.get(f"value_{code}")) for code in PROPERTY_CODES}
+    raw_chemistry = {code: (request.POST.get(f"value_{code}") or "").strip() for code in PROPERTY_CODES}
+
+    missing = []
+    if not cycle_number:
+        missing.append("الدورة")
+    if not default_silo:
+        missing.append("السايلو")
+    for code in PROPERTY_CODES:
+        if code == "BD":
+            continue
+        if raw_chemistry[code] == "":
+            missing.append(PROPERTY_LABELS[code])
+    try:
+        count = int(count_raw)
+    except ValueError:
+        count = 0
+    if count < 2 or count > 12:
+        missing.append("عدد أرقام العينة (2 إلى 12)")
+
+    if missing:
+        messages.error(request, "ناقص: " + "، ".join(missing))
+        return redirect("dcp:report_detail", report_id=report.pk)
+
+    cycle = Cycle.get_or_create_number(int(cycle_number))
+    start = _next_number(cycle)
+
+    with transaction.atomic():
+        group = SampleGroup.objects.create(
+            report=report,
+            cycle=cycle,
+            code="",
+            default_silo=default_silo,
+            mc=chemistry["MC"],
+            p2o5=chemistry["P2O5"],
+            f_ppm=chemistry["F"],
+            cl=chemistry["CL"],
+            bd=chemistry["BD"],
+            ca=chemistry["CA"],
+            created_by=request.user,
+        )
+        numbers = list(range(start, start + count))
+        group.code = f"C({'+'.join(str(n) for n in numbers)}){default_silo}"
+        group.classification = evaluate(group.values, None)[0]
+        group.save(update_fields=["code", "classification"])
+
+        for number in numbers:
+            bag = Bag(
+                report=report,
+                group=group,
+                cycle=cycle,
+                number=number,
+                silo=default_silo,
+                created_at=timezone.now(),
+            )
+            bag.classification = classify_bag(bag)
+            bag.save()
+
+    messages.success(request, f"المجموعة {group.code} اتسجلت بـ {count} بجزة من {start}.")
+    return redirect("dcp:report_detail", report_id=report.pk)
+
+
+def _update_group(request, report):
+    """حفظ بجزات مجموعة واحدة مرة واحدة، مع رسالة باللي ناقص لكل بجزة."""
+    group = get_object_or_404(SampleGroup, pk=request.POST.get("group_id"), report=report)
+    bags = list(group.bags.all())
+    problems = []
+    changed = []
+
+    for bag in bags:
+        prefix = f"bag-{bag.pk}-"
+        silo = (request.POST.get(prefix + "silo") or "").strip()
+        height = _dec(request.POST.get(prefix + "height"))
+        physical_id = request.POST.get(prefix + "physical") or None
+        override = (request.POST.get(prefix + "override") or "").strip()
+        rc_id = request.POST.get(prefix + "rc") or None
+        wc_id = request.POST.get(prefix + "wc") or None
+        is_im = request.POST.get(prefix + "im") == "on"
+
+        bag.silo = silo or bag.silo
+        bag.height_cm = height
+        bag.physical_cause_id = physical_id
+        bag.classification_override = override
+        bag.rc_reason_id = rc_id
+        bag.wc_reason_id = wc_id
+        bag.is_im = is_im
+
+        classification = classify_bag(bag)
+        bag.classification = classification
+
+        missing = missing_reasons(bag, classification)
+        if missing:
+            problems.append(f"{bag.label}: ناقص " + "، ".join(missing))
+        else:
+            changed.append(bag)
+
+    if problems:
+        messages.error(
+            request,
+            "الحفظ اترفض — " + " · ".join(problems),
+        )
+        return redirect("dcp:report_detail", report_id=report.pk)
+
+    with transaction.atomic():
+        for bag in changed:
+            bag.save()
+    messages.success(request, f"بجزات {group.code} اتحفظت ({len(changed)} بجزة).")
+    return redirect("dcp:report_detail", report_id=report.pk)
+
+
+# ---------------------------------------------------------------------------
+# حدود المواصفة
+# ---------------------------------------------------------------------------
+
+@login_required(login_url="dcp:login")
+def limits(request):
+    if request.method == "POST":
+        if not can_manage(request.user):
+            messages.error(request, "حدود المواصفة بيدخلها رئيس القسم أو المدير.")
+            return redirect("dcp:limits")
+
+        prop = (request.POST.get("property") or "").strip()
+        effective_from = request.POST.get("effective_from") or ""
+        min_value = _dec(request.POST.get("min_value"))
+        max_value = _dec(request.POST.get("max_value"))
+
+        missing = []
+        if prop not in PROPERTY_CODES:
+            missing.append("الخاصية")
+        if not effective_from:
+            missing.append("تاريخ السريان")
+        if min_value is None and max_value is None:
+            missing.append("حد أدنى أو حد أقصى")
+        if min_value is not None and max_value is not None and min_value > max_value:
+            missing.append("ترتيب الحدين (الأدنى أكبر من الأقصى)")
+        if missing:
+            messages.error(request, "ناقص: " + "، ".join(missing))
+            return redirect("dcp:limits")
+
+        _limit, created = SpecLimit.objects.update_or_create(
+            property=prop,
+            effective_from=effective_from,
+            defaults={
+                "min_value": min_value,
+                "max_value": max_value,
+                "note": (request.POST.get("note") or "").strip(),
+                "created_by": request.user,
+            },
+        )
+        messages.success(
+            request,
+            ("حد جديد اتسجل" if created else "حد بنفس تاريخ السريان اتحدّث")
+            + f" — {PROPERTY_LABELS[prop]} من {effective_from}.",
+        )
+        return redirect("dcp:limits")
+
+    rows = []
+    for code in PROPERTY_CODES:
+        history = list(SpecLimit.objects.filter(property=code).order_by("-effective_from"))
+        rows.append({
+            "code": code,
+            "label": PROPERTY_LABELS[code],
+            "unit": PROPERTY_UNITS[code],
+            "history": history,
+            "current": SpecLimit.for_date(code, timezone.localdate()),
+        })
+
+    return render(request, "dcp/limits.html", {
+        "rows": rows,
+        "properties": PROPERTIES,
+        "today": timezone.localdate(),
+        "can_manage": can_manage(request.user),
+    })
+
+
+# ---------------------------------------------------------------------------
+# أسباب R-C و W-C
+# ---------------------------------------------------------------------------
+
+@login_required(login_url="dcp:login")
+def reasons(request):
+    if request.method == "POST":
+        if not can_manage(request.user):
+            messages.error(request, "قايمة الأسباب بيحدّثها رئيس القسم.")
+            return redirect("dcp:reasons")
+        kind = (request.POST.get("kind") or "").strip()
+        code = (request.POST.get("code") or "").strip()
+        label = (request.POST.get("label") or "").strip()
+        if kind not in (Reason.KIND_R, Reason.KIND_W, Reason.KIND_PHYS):
+            messages.error(request, "ناقص: النوع")
+        elif not code:
+            messages.error(request, "ناقص: الكود")
+        else:
+            _obj, created = Reason.objects.update_or_create(
+                kind=kind, code=code, defaults={"label": label, "is_active": True}
+            )
+            messages.success(request, "السبب اتسجل." if created else "السبب اتحدّث.")
+        return redirect("dcp:reasons")
+
+    return render(request, "dcp/reasons.html", {
+        "groups": [
+            ("أسباب الأحمر (R-C)", Reason.objects.filter(kind=Reason.KIND_R).order_by("code")),
+            ("أسباب الأبيض (W-C)", Reason.objects.filter(kind=Reason.KIND_W).order_by("code")),
+            ("أسباب فيزيائية", Reason.objects.filter(kind=Reason.KIND_PHYS).order_by("code")),
+        ],
+        "kind_choices": Reason.KIND_CHOICES,
+        "can_manage": can_manage(request.user),
+    })
+
+
+# ---------------------------------------------------------------------------
+# التحليل
+# ---------------------------------------------------------------------------
+
+def _filters(request):
+    q = request.GET
+    today = timezone.localdate()
+    date_from = q.get("date_from") or str(today - timedelta(days=30))
+    date_to = q.get("date_to") or str(today)
+    return {
+        "date_from": date_from,
+        "date_to": date_to,
+        "cycle": q.get("cycle") or "",
+        "shift_no": q.get("shift_no") or "",
+        "silo": q.get("silo") or "",
+        "classification": q.get("classification") or "",
+        "window_days": q.get("window_days") or "30",
+    }
+
+
+def _as_date(value):
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return timezone.localdate()
+
+
+def _rows_from_db(filters):
+    qs = Bag.objects.select_related("group", "report", "cycle", "batch").filter(
+        report__date__gte=filters["date_from"],
+        report__date__lte=filters["date_to"],
+    )
+    if filters["cycle"]:
+        qs = qs.filter(cycle__number=filters["cycle"])
+    if filters["shift_no"]:
+        qs = qs.filter(report__shift_no=filters["shift_no"])
+    if filters["silo"]:
+        qs = qs.filter(silo=filters["silo"])
+    if filters["classification"]:
+        qs = qs.filter(classification=filters["classification"])
+
+    rows = []
+    for bag in qs.order_by("report__date", "report__shift_no", "number"):
+        rows.append({
+            "date": bag.report.date,
+            "shift_no": bag.report.shift_no,
+            "shift_group": bag.report.shift_group,
+            "silo": bag.silo,
+            "group_id": bag.group_id,
+            "group_code": bag.group.code if bag.group_id else "",
+            "values": bag.group.values if bag.group_id else {},
+            "classification": bag.classification,
+            "weight_kg": float(bag.weight_kg or 0),
+            "batch": bag.batch.code if bag.batch_id else "",
+            "number": bag.number,
+        })
+    return rows
+
+
+def _demo_rows():
+    """بيانات تجريبية للمعاينة بس — مش بتتحفظ في قاعدة البيانات.
+
+    نفس شكل تقرير المصنع: 12 عينة مركبة في الوردية، وكل عينة 5 بجزات.
+    """
+    rng = random.Random(20261221)
+    rows = []
+    today = timezone.localdate()
+    group_seq = 4800
+    for day_offset in range(27, -1, -1):
+        day = today - timedelta(days=day_offset)
+        for shift_no in (1, 2, 3):
+            for _ in range(12):
+                group_seq += 1
+                p2o5 = round(rng.gauss(41.3, 0.5), 2)
+                mc = round(rng.gauss(2.4, 0.35), 2)
+                ca = round(rng.gauss(26.6, 0.45), 2)
+                cl = round(abs(rng.gauss(0.6, 0.15)), 2)
+                f_ppm = int(rng.gauss(1480, 130))
+                bd = round(rng.gauss(1.02, 0.03), 3)
+                values = {"MC": mc, "P2O5": p2o5, "F": f_ppm, "CL": cl, "BD": bd, "CA": ca}
+                silo = rng.choice("ABCS")
+                height = rng.choice([98, 104, 108, 112])
+                classification, _ = evaluate(values, height)
+                for k in range(5):
+                    rows.append({
+                        "date": day,
+                        "shift_no": shift_no,
+                        "shift_group": "C",
+                        "silo": silo,
+                        "group_id": f"demo-{group_seq}",
+                        "group_code": f"C({group_seq}){silo}",
+                        "values": values,
+                        "classification": classification,
+                        "weight_kg": 1000.0,
+                        "batch": f"B{day.strftime('%d%m')}{shift_no}",
+                        "number": group_seq * 5 + k,
+                    })
+    return rows
+
+
+def build_analysis(rows, filters):
+    """يبني كل أقسام التحليل من صفوف البجزات — نفس الكود للبيانات الحقيقية والتجريبية."""
+    date_to = _as_date(filters["date_to"])
+    limits_for_day = SpecLimit.limits_for_date(date_to)
+
+    # العينة الممثلة عينة واحدة: قيمة واحدة لكل مجموعة
+    groups = OrderedDict()
+    for row in rows:
+        key = row["group_id"]
+        if key is None or key == "":
+            continue
+        if key not in groups:
+            groups[key] = {
+                "date": row["date"],
+                "shift_no": row["shift_no"],
+                "silo": row["silo"],
+                "code": row["group_code"],
+                "values": row["values"],
+            }
+
+    ordered_groups = sorted(groups.values(), key=lambda g: (g["date"], g["shift_no"], g["code"] or ""))
+
+    property_rows = []
+    for code in PROPERTY_CODES:
+        values = [g["values"].get(code) for g in ordered_groups]
+        values = [v for v in values if v is not None]
+        desc = stats.describe(values)
+        suff = stats.sufficiency(desc["n"])
+        chart = stats.imr(values) if suff["show_stats"] else None
+        limit = limits_for_day.get(code)
+        property_rows.append({
+            "code": code,
+            "label": PROPERTY_LABELS[code],
+            "unit": PROPERTY_UNITS[code],
+            "stats": desc,
+            "suff": suff,
+            "imr": chart,
+            "svg": charts.line_svg(
+                [{"name": code, "values": chart["values"], "color": "#1e448d"}] if chart else [],
+                labels=[str(g["date"]) for g in ordered_groups][:len(chart["values"])] if chart else None,
+                center=chart["center"] if chart else None,
+                ucl=chart["ucl"] if chart else None,
+                lcl=chart["lcl"] if chart else None,
+                sigma_lines=[chart["center"] + 2 * chart["sigma_within"], chart["center"] - 2 * chart["sigma_within"]] if chart and chart.get("sigma_within") else (),
+                alerts=chart["alert_points"] if chart else (),
+                unit=PROPERTY_UNITS[code],
+            ) if chart else "",
+            "limit": limit,
+        })
+
+    # المطابقة: نسبة التصدير من إجمالي البجزات
+    total_bags = len(rows)
+    disp_counts = defaultdict(int)
+    for row in rows:
+        disp_counts[DISPOSITION.get(row["classification"], "")] += 1
+    conforming = disp_counts.get("EXP", 0)
+    conformance = (conforming / total_bags) if total_bags else None
+
+    # القدرة: على اليوم كله بس، ومن 21 عينة وطالع
+    by_day_groups = defaultdict(list)
+    for group in ordered_groups:
+        by_day_groups[group["date"]].append(group)
+
+    capability_rows = []
+    for day, day_groups in sorted(by_day_groups.items(), key=lambda kv: kv[0]):
+        n = len(day_groups)
+        row = {"date": day, "n": n, "suff": stats.sufficiency(n), "properties": []}
+        for code in PROPERTY_CODES:
+            values = [g["values"].get(code) for g in day_groups if g["values"].get(code) is not None]
+            limit = limits_for_day.get(code)
+            cap = None
+            if row["suff"]["show_capability"] and limit is not None and values:
+                cap = stats.capability(values, limit.min_value, limit.max_value)
+            row["properties"].append({
+                "code": code,
+                "label": PROPERTY_LABELS[code],
+                "cap": cap,
+            })
+        capability_rows.append(row)
+
+    # باريتو التصنيفات
+    pareto = stats.pareto([row["classification"] for row in rows])
+
+    # خريطة p لنسبة غير G — لكل يوم
+    day_bad = defaultdict(int)
+    day_n = defaultdict(int)
+    for row in rows:
+        day_n[row["date"]] += 1
+        if row["classification"] != "G":
+            day_bad[row["date"]] += 1
+    p_rows = [(str(day), day_bad[day], day_n[day]) for day in sorted(day_n.keys())]
+    pchart = stats.p_chart(p_rows)
+
+    # الإنتاج: يوم / وردية / سايلو / باتش
+    def _tons(predicate):
+        return sum(r["weight_kg"] for r in rows if predicate(r)) / 1000.0
+
+    day_tons = defaultdict(float)
+    shift_tons = defaultdict(float)
+    silo_tons = defaultdict(float)
+    batch_tons = defaultdict(float)
+    for row in rows:
+        tons = row["weight_kg"] / 1000.0
+        day_tons[row["date"]] += tons
+        shift_tons[row["shift_no"]] += tons
+        silo_tons[row["silo"]] += tons
+        batch_tons[row["batch"] or "بدون باتش"] += tons
+
+    day_series = sorted(day_tons.items(), key=lambda kv: kv[0])
+    fit = stats.trend([v for _d, v in day_series])
+
+    month_tons = defaultdict(float)
+    for day, tons in day_tons.items():
+        month_tons[day.strftime("%Y-%m")] += tons
+    month_rows = sorted(month_tons.items())
+
+    production = {
+        "total": _tons(lambda r: True),
+        "by_day": [{"label": str(d), "value": v} for d, v in day_series],
+        "by_shift": [{"label": dict(SHIFT_CHOICES).get(s, s), "value": shift_tons[s]} for s in (1, 2, 3)],
+        "by_silo": [{"label": s, "value": silo_tons[s]} for s, _ in SILO_CHOICES],
+        "by_batch": sorted(
+            [{"label": b, "value": v} for b, v in batch_tons.items()],
+            key=lambda r: -r["value"],
+        )[:12],
+        "trend_svg": charts.trend_svg([str(d) for d, _v in day_series],
+                                      [v for _d, v in day_series], fit["points"], unit="طن"),
+        "month_rows": [{"label": m, "value": v} for m, v in month_rows],
+        "month_change": None,
+    }
+    if len(month_rows) >= 2:
+        last, prev = month_rows[-1][1], month_rows[-2][1]
+        if prev:
+            production["month_change"] = (last - prev) / prev
+
+    return {
+        "groups_count": len(ordered_groups),
+        "bags_count": total_bags,
+        "properties": property_rows,
+        "conformance": conformance,
+        "conforming": conforming,
+        "disp_counts": dict(disp_counts),
+        "disp_labels": DISPOSITION_LABELS,
+        "capability_rows": capability_rows,
+        "pareto": pareto,
+        "pareto_svg": charts.bars_svg(pareto["rows"]),
+        "pchart": pchart,
+        "pchart_svg": charts.pchart_svg(pchart["rows"], pchart["center"]),
+        "production": production,
+        "limits": limits_for_day,
+        "limits_missing": [c for c in PROPERTY_CODES if c not in limits_for_day],
+    }
+
+
+@login_required(login_url="dcp:login")
+def analysis(request):
+    filters = _filters(request)
+    demo = request.GET.get("demo") == "1"
+    rows = _demo_rows() if demo else _rows_from_db(filters)
+    data = build_analysis(rows, filters)
+    context = {
+        "filters": filters,
+        "data": data,
+        "demo": demo,
+        "properties": PROPERTIES,
+        "shift_choices": SHIFT_CHOICES,
+        "silo_choices": SILO_CHOICES,
+        "class_choices": [("G", "G"), ("Y", "Y"), ("GY", "G+Y"), ("B", "B"), ("W", "W"), ("R", "R")],
+        "cycles": Cycle.objects.order_by("number"),
+        "has_data": bool(rows),
+    }
+    return render(request, "dcp/analysis.html", context)
+
+
+@login_required(login_url="dcp:login")
+def analysis_xlsx(request):
+    filters = _filters(request)
+    demo = request.GET.get("demo") == "1"
+    rows = _demo_rows() if demo else _rows_from_db(filters)
+    data = build_analysis(rows, filters)
+    payload = analysis_workbook(data, filters, demo=demo)
+    response = HttpResponse(
+        payload,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    name = f"dcp-analysis-{filters['date_from']}_{filters['date_to']}.xlsx"
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    return response
+
+
+@login_required(login_url="dcp:login")
+def analysis_print(request):
+    filters = _filters(request)
+    demo = request.GET.get("demo") == "1"
+    rows = _demo_rows() if demo else _rows_from_db(filters)
+    data = build_analysis(rows, filters)
+    return render(request, "dcp/analysis_print.html", {
+        "filters": filters, "data": data, "demo": demo, "properties": PROPERTIES,
+    })

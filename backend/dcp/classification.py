@@ -1,0 +1,180 @@
+"""محرك التصنيف.
+
+كل خاصية بتحكم لوحدها، وبعدها الترتيب بيحكم:
+R، وبعده W، وبعده G+Y أو B، وبعده G أو Y.
+
+قاعدة التركيب الوحيدة: لو Ca طلّع B و F طلّع W في نفس البجزة، النتيجة R.
+
+الطبيعة (IM / OVER / COLOR) بيختارها الشخص، مش محسوبة: الكيمياء ممكن تبقى
+مطابقة والبجزة تطلع W أو R، والسبب الفيزيائي بيتسجل زي الكيميائي.
+"""
+
+from decimal import Decimal
+
+
+LEVEL_R = "R"
+LEVEL_W = "W"
+LEVEL_B = "B"
+LEVEL_GY = "GY"
+LEVEL_G = "G"
+LEVEL_Y = "Y"
+LEVEL_NONE = ""
+
+
+def _num(value):
+    if value is None or value == "":
+        return None
+    try:
+        return Decimal(str(value))
+    except Exception:
+        return None
+
+
+def rule_mc(mc):
+    if mc is None:
+        return LEVEL_NONE, "من غير قيمة"
+    if mc > 4:
+        return LEVEL_R, f"M.C {mc} أكبر من 4"
+    if mc > 3:
+        return LEVEL_W, f"M.C {mc} بين 3 و4"
+    return LEVEL_NONE, f"M.C {mc} لحد 3 — طبيعي"
+
+
+def rule_p2o5(p2o5, height_cm):
+    if p2o5 is None:
+        return LEVEL_NONE, "من غير قيمة"
+    if p2o5 < 39:
+        return LEVEL_R, f"P2O5 {p2o5} أقل من 39"
+    if p2o5 <= Decimal("40.5"):
+        return LEVEL_W, f"P2O5 {p2o5} بين 39 و40.5"
+    if height_cm is None:
+        return LEVEL_G, f"P2O5 {p2o5} أكبر من 40.5 والارتفاع مش مسجّل — G"
+    if height_cm > 105:
+        return LEVEL_Y, f"P2O5 {p2o5} أكبر من 40.5 والارتفاع {height_cm} سم أكبر من 105 — Y"
+    return LEVEL_G, f"P2O5 {p2o5} أكبر من 40.5 والارتفاع {height_cm} سم لحد 105 — G"
+
+
+def rule_ca(ca):
+    if ca is None:
+        return LEVEL_NONE, "من غير قيمة"
+    if ca > 27:
+        return LEVEL_B, f"Ca {ca} أكبر من 27"
+    if ca < 26:
+        return LEVEL_GY, f"Ca {ca} أقل من 26"
+    return LEVEL_NONE, f"Ca {ca} بين 26 و27 — طبيعي"
+
+
+def rule_cl(cl):
+    if cl is None:
+        return LEVEL_NONE, "من غير قيمة"
+    if cl > 1:
+        return LEVEL_R, f"Cl {cl} أكبر من 1"
+    return LEVEL_NONE, f"Cl {cl} لحد 1 — طبيعي"
+
+
+def rule_f(f_ppm):
+    if f_ppm is None:
+        return LEVEL_NONE, "من غير قيمة"
+    if f_ppm > 1800:
+        return LEVEL_R, f"F {f_ppm} أكبر من 1800"
+    if f_ppm >= 1600:
+        return LEVEL_W, f"F {f_ppm} بين 1600 و1800"
+    return LEVEL_NONE, f"F {f_ppm} أقل من 1600 — طبيعي"
+
+
+def rule_bd(bd):
+    return LEVEL_NONE, "B.D من غير حد"
+
+
+RULES = [
+    ("MC", rule_mc),
+    ("P2O5", rule_p2o5),
+    ("CA", rule_ca),
+    ("CL", rule_cl),
+    ("F", rule_f),
+    ("BD", rule_bd),
+]
+
+
+def evaluate(values, height_cm=None):
+    """يرجّع (التصنيف, تفصيل كل خاصية).
+
+    values: dict بمفاتيح MC, P2O5, F, CL, BD, CA
+    """
+    height = _num(height_cm)
+    detail = {}
+    levels = {}
+
+    for code, rule in RULES:
+        value = _num(values.get(code))
+        if code == "P2O5":
+            level, text = rule(value, height)
+        else:
+            level, text = rule(value)
+        levels[code] = level
+        detail[code] = {"level": level, "text": text, "value": value}
+
+    # قاعدة التركيب: Ca طلّع B و F طلّع W في نفس البجزة ← R
+    combined = False
+    if levels.get("CA") == LEVEL_B and levels.get("F") == LEVEL_W:
+        combined = True
+        detail["combination"] = "Ca طلّع B و F طلّع W في نفس البجزة — النتيجة R"
+
+    if combined or LEVEL_R in levels.values():
+        result = LEVEL_R
+    elif LEVEL_W in levels.values():
+        result = LEVEL_W
+    elif LEVEL_GY in levels.values():
+        result = LEVEL_GY
+    elif LEVEL_B in levels.values():
+        result = LEVEL_B
+    elif LEVEL_Y in levels.values():
+        result = LEVEL_Y
+    elif LEVEL_G in levels.values():
+        result = LEVEL_G
+    else:
+        result = LEVEL_NONE
+
+    return result, detail
+
+
+def classify_bag(bag):
+    """تصنيف البجزة: من العينة الممثلة، إلا لو الشخص حكم بالطبيعة."""
+    override = (bag.classification_override or "").strip()
+    if override in ("W", "R"):
+        return override
+
+    group = bag.group
+    if group is None:
+        return LEVEL_NONE
+
+    computed, _detail = evaluate(group.values, bag.height_cm)
+    return computed
+
+
+def reason_required(classification):
+    """R محتاج سبب أحمر، وW محتاج سبب أبيض. الطبيعة سبب مقبول للاتنين."""
+    if classification == "R":
+        return "R"
+    if classification == "W":
+        return "W"
+    return ""
+
+
+def missing_reasons(bag, classification):
+    """اللي ناقص على البجزة، بالاسم، عشان رسالة الحفظ تقوله."""
+    missing = []
+    if not bag.silo:
+        missing.append("السايلو")
+    if bag.group is None:
+        missing.append("العينة الممثلة")
+    need = reason_required(classification)
+    if need == "R" and not bag.rc_reason_id and not bag.physical_cause_id:
+        missing.append("R-C")
+    if need == "W" and not bag.wc_reason_id and not bag.physical_cause_id:
+        missing.append("W-C")
+    if classification == "G" or classification == "Y":
+        if bag.group is not None and bag.group.p2o5 is not None and bag.group.p2o5 > Decimal("40.5"):
+            if bag.height_cm is None:
+                missing.append("ارتفاع القفير")
+    return missing

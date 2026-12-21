@@ -1,0 +1,60 @@
+{% extends "dcp/base.html" %}
+{% block title %}تقرير المصنع{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">C-1-10 · تقرير مصنع DCP</p>
+    <h1 class="dcp-h1">الورديات</h1>
+    <p class="dcp-sub">البجزة بتتولد هنا. الرقم لازم يكون موجود في التقرير قبل أي حركة عليه.</p>
+  </div>
+  <a class="dcp-btn dcp-btn--primary" href="{% url 'dcp:report_new' %}">+ وردية جديدة</a>
+</div>
+
+<form class="dcp-card" method="get" style="margin-block-end:20px;">
+  <div class="dcp-filters">
+    <div class="dcp-field">
+      <label for="date_from">من تاريخ</label>
+      <input id="date_from" type="date" name="date_from" value="{{ filters.date_from|default:'' }}">
+    </div>
+    <div class="dcp-field">
+      <label for="date_to">إلى تاريخ</label>
+      <input id="date_to" type="date" name="date_to" value="{{ filters.date_to|default:'' }}">
+    </div>
+    <button class="dcp-btn" type="submit">تصفية</button>
+  </div>
+</form>
+
+<section class="dcp-card">
+  {% if reports %}
+  <div class="dcp-table-wrap">
+    <table class="dcp-table">
+      <thead>
+        <tr>
+          <th>الوردية</th><th>التاريخ</th><th>اليوم في الدورة</th>
+          <th class="num">مجموعات</th><th class="num">بجزات</th><th class="num">طن</th>
+          <th>اللي سجّله</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for report in reports %}
+        <tr>
+          <td><b>{{ report.code }}</b> <span class="dcp-chip">{{ report.shift_label }}</span></td>
+          <td>{{ report.date }}</td>
+          <td>{{ report.cycle_day|default:"—" }}</td>
+          <td class="num">{{ report.groups.count }}</td>
+          <td class="num">{{ report.bags_count }}</td>
+          <td class="num">{{ report.tons }}</td>
+          <td>{{ report.created_by.get_full_name|default:report.created_by.username|default:"—" }}</td>
+          <td><a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:report_detail' report.pk %}">فتح</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="dcp-empty">مفيش ورديات في الفترة دي.</p>
+  {% endif %}
+</section>
+
+{% endblock %}
