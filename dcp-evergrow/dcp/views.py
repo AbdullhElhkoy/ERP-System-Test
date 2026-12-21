@@ -254,12 +254,17 @@ def production_grid(request):
 def production_classify(request):
     """الخطوة التانية: تصنيف كل بجزة على حدة، وتحاليل عينتها قدامها."""
     current = rotation.shift_at(timezone.now())
-    report, _created = DcpReport.objects.get_or_create(
-        date=current["date"],
-        shift_no=current["slot"],
-        shift_group=current["group"],
-        defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
-    )
+    chosen = request.GET.get("report") or request.POST.get("report") or ""
+    report = None
+    if chosen:
+        report = DcpReport.objects.filter(pk=chosen).first() if str(chosen).isdigit() else None
+    if report is None:
+        report, _created = DcpReport.objects.get_or_create(
+            date=current["date"],
+            shift_no=current["slot"],
+            shift_group=current["group"],
+            defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
+        )
     can_edit, cannot_reason = rotation.can_edit(request.user, report)
     window = rotation.window_text(request.user, report)
 
