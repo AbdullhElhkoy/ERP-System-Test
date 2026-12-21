@@ -76,10 +76,10 @@
       <tbody>
         {% for bag in bags %}
         <tr data-bag="{{ bag.pk }}"
-            data-mc="{{ bag.group.mc|default_if_none:'' }}" data-p2o5="{{ bag.group.p2o5|default_if_none:'' }}"
-            data-f="{{ bag.group.f_ppm|default_if_none:'' }}" data-cl="{{ bag.group.cl|default_if_none:'' }}"
-            data-ca="{{ bag.group.ca|default_if_none:'' }}" data-bd="{{ bag.group.bd|default_if_none:'' }}"
-            data-height="{{ bag.height_cm|default_if_none:'' }}">
+            data-mc="{{ bag.group.mc|fixed:"4" }}" data-p2o5="{{ bag.group.p2o5|fixed:"4" }}"
+            data-f="{{ bag.group.f_ppm|fixed:"4" }}" data-cl="{{ bag.group.cl|fixed:"4" }}"
+            data-ca="{{ bag.group.ca|fixed:"4" }}" data-bd="{{ bag.group.bd|fixed:"4" }}"
+            data-height="{{ bag.height_cm|fixed:"1" }}">
           <td class="num"><b>{{ bag.number }}</b></td>
           <td>{{ bag.silo }}</td>
           <td class="num">{{ bag.group.mc|fixed:"4" }}</td>

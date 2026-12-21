@@ -24,9 +24,10 @@ from dcp.models import (
 )
 
 MAX_ROWS = 10
-# عدد العينات اللي الشاشة بتفتح بيها، والبجزات في العينة الواحدة
+# عدد العينات اللي الشاشة بتفتح بيها (المستخدم بيكتبه من 1 لـ10)، وبجزات العينة الافتراضية
 SAMPLES_DEFAULT = 5
-SAMPLES_CHOICES = (4, 5, 6)
+SAMPLES_MIN = 1
+SAMPLES_MAX = 10
 BAGS_PER_SAMPLE = 5
 MAX_BAGS_PER_ROW = 12
 SILO_CODES = [code for code, _label in SILO_CHOICES]
@@ -66,8 +67,6 @@ def _int(value):
 
 def _blank_row():
     return {
-        "first": "",
-        "last": "",
         "count": "",
         "silo": "",
         "MC": "",
@@ -76,7 +75,6 @@ def _blank_row():
         "CL": "",
         "BD": "",
         "CA": "",
-        "height": "",
         "rc": "",
         "wc": "",
         "note": "",
@@ -107,71 +105,40 @@ def next_number(cycle):
 
 
 def prefill_rows(count, start_number, bags_per_sample=BAGS_PER_SAMPLE):
-    """صفوف العينات جاهزة: كل صف بجزاته وأرقامه من الترقيم المتسلسل بتاع البرنامج."""
+    """صفوف العينات جاهزة: عينة ورا عينة، وكل واحدة بعدد بجزاتها.
+
+    أرقام البجزات مش بتتكتب — البرنامج بيقطعها من الترقيم المتسلسل وقت الحفظ.
+    """
     rows = []
-    number = start_number
     for index in range(1, MAX_ROWS + 1):
         row = _blank_row()
         row["index"] = index
         if index <= count:
-            row["first"] = str(number)
-            row["last"] = str(number + bags_per_sample - 1)
             row["count"] = str(bags_per_sample)
-            number += bags_per_sample
         rows.append(row)
     return rows
 
 
 def validate_rows(rows, cycle, today):
-    """يرجّع (صفوف جاهزة, مشاكل). مشاكل = [(رقم الصف, [رسائل])]."""
+    """يرجّع (صفوف جاهزة, مشاكل). مشاكل = [(رقم الصف, [رسائل])].
+
+    أرقام البجزات مش بتتكتب: البرنامج بيقطعها من الترقيم المتسلسل بتاع الدورة،
+    عينة ورا عينة، بعدد بجزات كل عينة.
+    """
     problems = []
     prepared = []
-    taken_numbers = {}
-
-
-    existing = set()
-    if cycle is not None and rows:
-        wanted = set()
-        for row in rows:
-            first = _int(row["first"])
-            last = _int(row["last"])
-            count = _int(row["count"])
-            if first is not None:
-                end = last if last is not None else (first + count - 1 if count else first)
-                wanted.update(range(first, end + 1))
-        if wanted:
-            existing = set(
-                Bag.objects.filter(cycle=cycle, number__in=wanted).values_list("number", flat=True)
-            )
+    cursor = next_number(cycle)
 
     for row in rows:
         missing = []
         index = row["index"]
 
-        first = _int(row["first"])
-        last = _int(row["last"])
         count = _int(row["count"])
-
-        if first is None or first <= 0:
-            missing.append("رقم أول بجزة")
-        if last is not None and first is not None and last < first:
-            missing.append("رقم آخر بجزة أصغر من الأول")
-        if count is not None and count <= 0:
+        if count is None or count <= 0:
             missing.append("عدد البجزات")
-
-        if first is not None:
-            if last is None and count:
-                last = first + count - 1
-            elif last is not None:
-                derived = last - first + 1
-                if count is not None and count != derived:
-                    missing.append("عدد البجزات مش مطابق لآخر رقم")
-                count = derived
-            else:
-                count = 1
-                last = first
-            if count is not None and count > MAX_BAGS_PER_ROW:
-                missing.append(f"عدد البجزات أكبر من {MAX_BAGS_PER_ROW}")
+            count = 0
+        elif count > MAX_BAGS_PER_ROW:
+            missing.append(f"عدد البجزات أكبر من {MAX_BAGS_PER_ROW}")
 
         silo = row["silo"]
         if silo not in SILO_CODES:
@@ -188,36 +155,28 @@ def validate_rows(rows, cycle, today):
             if chemistry.get(code) is None and row[code] == "":
                 missing.append(PROPERTY_LABELS[code])
 
-        height = _dec(row["height"])
-        if row["height"] and height is None:
-            missing.append("ارتفاع القفير مش رقم")
-
         classification = ""
         rc_codes = ""
         wc_codes = ""
         if all(chemistry.get(code) is not None for code in REQUIRED_CHEMISTRY):
-            if chemistry.get("P2O5") is not None and chemistry["P2O5"] > Decimal("40.5") and height is None:
-                missing.append("ارتفاع القفير (P2O5 أكبر من 40.5)")
-            classification, _detail = evaluate(chemistry, height)
-            # R-C و W-C بيتحسبوا من الكيمياء + علامات IM و OVER و COLOR.
-            rc_codes, wc_codes = compose_codes(chemistry, height)
+            # الارتفاع مش بيتكتب هنا. لحد ما المستخدم يقول من فين بييجي، القاعدة
+            # بتشتغل من غير ارتفاع (P2O5 أكبر من 40.5 تبقى G).
+            classification, _detail = evaluate(chemistry, None)
+            rc_codes, wc_codes = compose_codes(chemistry, None)
 
         if classification == "R" and not rc_codes:
             missing.append("سبب R-C (التصنيف R)")
         if classification == "W" and not wc_codes:
             missing.append("سبب W-C (التصنيف W)")
 
-        numbers = []
-        if first is not None and last is not None and last >= first:
-            numbers = list(range(first, last + 1))
-            clash = [n for n in numbers if n in existing]
+        numbers = list(range(cursor, cursor + count)) if count else []
+        if numbers:
+            clash = list(
+                Bag.objects.filter(cycle=cycle, number__in=numbers).values_list("number", flat=True)
+            )
             if clash:
-                missing.append("أرقام مسجلة قبل كده: " + "، ".join(str(n) for n in clash))
-            overlap = [n for n in numbers if n in taken_numbers]
-            if overlap:
-                missing.append("أرقام مكررة في صف تاني: " + "، ".join(str(n) for n in overlap))
-            for n in numbers:
-                taken_numbers[n] = index
+                missing.append("أرقام مسجلة قبل كده: " + "، ".join(str(n) for n in sorted(clash)))
+            cursor = numbers[-1] + 1
 
         if missing:
             problems.append((index, missing))
@@ -228,7 +187,7 @@ def validate_rows(rows, cycle, today):
             "numbers": numbers,
             "silo": silo,
             "chemistry": chemistry,
-            "height": height,
+            "height": None,
             "classification": classification,
             "rc_codes": rc_codes,
             "wc_codes": wc_codes,

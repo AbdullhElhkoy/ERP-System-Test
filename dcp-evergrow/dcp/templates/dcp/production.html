@@ -12,8 +12,9 @@
   table.pg input.num { text-align: end; direction: ltr; font-variant-numeric: tabular-nums; }
   table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pg input.pg-filled { background: #f4f8ee; }
-  .pg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-block-end: 14px; }
+  .pg-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-block-end: 14px; }
   .pg-bar .dcp-field { margin: 0; }
+  .pg-fixed { background: var(--surface-2); color: var(--ink-2); font-weight: 700; }
   .pg-hint { font-size: 12.5px; color: var(--ink-3, #6b7280); }
   .pg-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
   .pg-step { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block-end: 10px; }
@@ -28,7 +29,7 @@
   <div>
     <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
     <h1 class="dcp-h1">{% translate "إنتاج البجزات" %}</h1>
-    <p class="dcp-sub">Big bags production · {% translate "صف لكل عينة ممثلة: التحاليل وأرقام البجزات. بعدها زر التصنيف بينقلك لتصنيف كل بجزة." %}</p>
+    <p class="dcp-sub">Big bags production · {% translate "صف لكل عينة ممثلة: عدد بجزاتها وتحاليلها. بعدها زر التصنيف بينقلك لتصنيف كل بجزة." %}</p>
   </div>
 </div>
 
@@ -42,42 +43,39 @@
 
 <div class="pg-step">{% translate "الخطوة ١ من ٢ — التحاليل" %}</div>
 
-<form method="get" class="dcp-field" style="margin:0 0 10px;">
-  <label for="samples">{% translate "عدد العينات" %}</label>
-  <select id="samples" name="samples" onchange="this.form.submit()" style="inline-size:76px;">
-    {% for n in sample_choices %}<option value="{{ n }}" {% if n == samples %}selected{% endif %}>{{ n }}</option>{% endfor %}
-  </select>
+<form method="get" class="pg-bar">
+  <div class="dcp-field">
+    <label for="samples">{% translate "عدد العينات" %}</label>
+    <input id="samples" name="samples" type="number" min="{{ samples_min }}" max="{{ samples_max }}" value="{{ samples }}" style="inline-size:70px;" onchange="this.form.submit()">
+  </div>
+  <div class="dcp-field">
+    <label for="cycle">{% translate "الدورة" %}</label>
+    {% if can_set_cycle %}
+    <input id="cycle" name="cycle" type="number" min="1" value="{{ cycle_number }}" form="pg-form" style="inline-size:70px;">
+    {% else %}
+    <input class="pg-fixed" value="{{ cycle_number }}C" readonly tabindex="-1" style="inline-size:70px;">
+    {% endif %}
+  </div>
+  <div class="dcp-field">
+    <label>{% translate "أول رقم متاح" %}</label>
+    <input class="pg-fixed" value="{{ next_number }}" readonly tabindex="-1" style="inline-size:90px;">
+  </div>
+  <div class="pg-hint">{% translate "الصق بلوك من الإكسل في أي خانة وبيتوزع على الصفوف والأعمدة. Enter بينزل صف، وTab بينقل عمود." %}</div>
 </form>
 
 <form method="post" id="pg-form">
   {% csrf_token %}
-  <div class="pg-bar">
-    <div class="dcp-field">
-      <label for="cycle">{% translate "الدورة" %}</label>
-      <input id="cycle" name="cycle" type="number" min="1" value="{{ cycle_number }}" style="inline-size:90px;">
-    </div>
-    <div class="dcp-field">
-      <label>{% translate "أول رقم متاح" %}</label>
-      <input value="{{ next_number }}" readonly tabindex="-1" style="inline-size:90px; background:var(--surface-2);">
-    </div>
-    <div class="pg-hint">{% translate "الصق بلوك من الإكسل في أي خانة وبيتوزع على الصفوف والأعمدة. Enter بينزل صف، وTab بينقل عمود." %}</div>
-  </div>
-
   <div class="pg-wrap">
     <table class="pg" id="pg-table">
       <colgroup>
-        <col style="inline-size:20px;"><col style="inline-size:46px;"><col style="inline-size:46px;">
-        <col style="inline-size:32px;"><col style="inline-size:36px;">
-        <col style="inline-size:46px;"><col style="inline-size:50px;"><col style="inline-size:46px;">
-        <col style="inline-size:40px;"><col style="inline-size:42px;"><col style="inline-size:38px;">
-        <col style="inline-size:44px;">
-        <col class="c-note" style="inline-size:110px;">
+        <col style="inline-size:46px;"><col style="inline-size:64px;"><col style="inline-size:44px;">
+        <col style="inline-size:56px;"><col style="inline-size:62px;"><col style="inline-size:70px;">
+        <col style="inline-size:56px;"><col style="inline-size:62px;"><col style="inline-size:56px;">
+        <col class="c-note" style="inline-size:140px;">
       </colgroup>
       <thead>
         <tr>
-          <th></th>
-          <th>{% translate "من رقم" %}</th>
-          <th>{% translate "إلى رقم" %}</th>
+          <th>{% translate "العينة" %}</th>
           <th>{% translate "عدد البجزات" %}</th>
           <th>{% translate "السايلو" %}</th>
           <th>M.C</th>
@@ -86,7 +84,6 @@
           <th>Cl</th>
           <th>Ca</th>
           <th>B.D</th>
-          <th>{% translate "ارتفاع القفير" %}</th>
           <th class="c-note">{% translate "ملاحظة" %}</th>
         </tr>
       </thead>
@@ -94,9 +91,7 @@
         {% for row in rows %}
         <tr data-row="{{ row.index }}">
           <td class="pg-row">{{ row.index }}</td>
-          <td><input class="num" data-col="first" name="row{{ row.index }}_first" value="{{ row.first }}" inputmode="numeric" {% if not can_edit %}disabled{% endif %}></td>
-          <td><input class="num" data-col="last" name="row{{ row.index }}_last" value="{{ row.last }}" inputmode="numeric" {% if not can_edit %}disabled{% endif %}></td>
-          <td><input class="num" data-col="count" name="row{{ row.index }}_count" value="{{ row.count }}" inputmode="numeric" tabindex="-1" style="background:var(--surface-2);" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="num" data-col="count" name="row{{ row.index }}_count" value="{{ row.count }}" inputmode="numeric" {% if not can_edit %}disabled{% endif %}></td>
           <td>
             <select data-col="silo" name="row{{ row.index }}_silo" {% if not can_edit %}disabled{% endif %}>
               <option value=""></option>
@@ -109,7 +104,6 @@
           <td><input class="num" data-col="CL" name="row{{ row.index }}_CL" value="{{ row.CL }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td><input class="num" data-col="CA" name="row{{ row.index }}_CA" value="{{ row.CA }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td><input class="num" data-col="BD" name="row{{ row.index }}_BD" value="{{ row.BD }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
-          <td><input class="num" data-col="height" name="row{{ row.index }}_height" value="{{ row.height }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td class="c-note"><input data-col="note" name="row{{ row.index }}_note" value="{{ row.note }}" {% if not can_edit %}disabled{% endif %}></td>
         </tr>
         {% endfor %}
@@ -132,8 +126,7 @@
   var table = document.getElementById("pg-table");
   if (!table) return;
   var rows = Array.prototype.slice.call(table.querySelectorAll("tbody tr"));
-  var ORDER = ["first","last","count","silo","MC","P2O5","F","CL","CA","BD","height","note"];
-  var TAB_ORDER = ["first","last","silo","MC","P2O5","F","CL","CA","BD","height","note"];
+  var ORDER = ["count","silo","MC","P2O5","F","CL","CA","BD","note"];
 
   function cellAt(r, c) {
     if (r < 0 || r >= rows.length) return null;
@@ -153,55 +146,32 @@
     el.value = String(value).trim();
     el.classList.add("pg-filled");
   }
-  function num(el) {
-    if (!el) return null;
-    var v = String(el.value).trim().replace(",", ".");
-    if (v === "") return null;
-    var n = parseFloat(v);
-    return isNaN(n) ? null : n;
-  }
-  function updateCount(rowIndex) {
-    var tr = rows[rowIndex];
-    if (!tr) return;
-    var first = num(tr.querySelector('[data-col="first"]'));
-    var last = num(tr.querySelector('[data-col="last"]'));
-    var countEl = tr.querySelector('[data-col="count"]');
-    if (first !== null && last !== null && last >= first) countEl.value = (last - first + 1);
-    else if (first !== null && last === null) countEl.value = 1;
-  }
-
-  table.addEventListener("input", function (e) {
-    var el = e.target;
-    var col = el.getAttribute("data-col");
-    if (!col) return;
-    if (col === "first" || col === "last") updateCount(rows.indexOf(el.closest("tr")));
-  });
 
   table.addEventListener("keydown", function (e) {
     var el = e.target;
     var col = el.getAttribute("data-col");
     if (!col) return;
-    var pos = { row: rows.indexOf(el.closest("tr")), col: col };
+    var rowIndex = rows.indexOf(el.closest("tr"));
     if (e.key === "Enter") {
       e.preventDefault();
-      var next = cellAt(pos.row + 1, col);
+      var next = cellAt(rowIndex + 1, col);
       if (next) next.focus();
     } else if (e.key === "ArrowDown") {
-      var down = cellAt(pos.row + 1, col); if (down) { e.preventDefault(); down.focus(); }
+      var down = cellAt(rowIndex + 1, col); if (down) { e.preventDefault(); down.focus(); }
     } else if (e.key === "ArrowUp") {
-      var up = cellAt(pos.row - 1, col); if (up) { e.preventDefault(); up.focus(); }
+      var up = cellAt(rowIndex - 1, col); if (up) { e.preventDefault(); up.focus(); }
     } else if (e.key === "Tab" && !e.shiftKey) {
-      var oi = TAB_ORDER.indexOf(col);
-      if (oi >= 0 && oi < TAB_ORDER.length - 1) {
+      var oi = ORDER.indexOf(col);
+      if (oi >= 0 && oi < ORDER.length - 1) {
         e.preventDefault();
-        var nxt = rows[pos.row].querySelector('[data-col="' + TAB_ORDER[oi + 1] + '"]');
+        var nxt = rows[rowIndex].querySelector('[data-col="' + ORDER[oi + 1] + '"]');
         if (nxt) nxt.focus();
       }
     } else if (e.key === "Tab" && e.shiftKey) {
-      var bi = TAB_ORDER.indexOf(col);
+      var bi = ORDER.indexOf(col);
       if (bi > 0) {
         e.preventDefault();
-        var prv = rows[pos.row].querySelector('[data-col="' + TAB_ORDER[bi - 1] + '"]');
+        var prv = rows[rowIndex].querySelector('[data-col="' + ORDER[bi - 1] + '"]');
         if (prv) prv.focus();
       }
     }
@@ -226,7 +196,6 @@
         var target = cellAt(startRow + dr, targetCol);
         if (target && !target.disabled) setCell(target, value);
       });
-      updateCount(startRow + dr);
     });
   });
 })();
