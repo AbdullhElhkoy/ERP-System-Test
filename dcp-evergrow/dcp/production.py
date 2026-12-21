@@ -6,6 +6,7 @@
 الترقيم متسلسل على المصنع كله جوه الدورة، والتعارض بيتفحص على الدورة والرقم.
 """
 
+import re
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
@@ -97,10 +98,24 @@ def _blank_row():
     }
 
 
+_ROW_KEY = re.compile(r"^row(\d+)_")
+
+
+def rows_in_post(post):
+    """عدد الصفوف اللي جت مع الطلب — الشاشة بتبعت صف لكل عينة اختارها بالظبط،
+    مفيش صفوف زيادة تحت. سقفها MAX_ROWS برضه لو الطلب اتعدّل يدوي."""
+    top = 0
+    for key in post.keys():
+        match = _ROW_KEY.match(key)
+        if match:
+            top = max(top, int(match.group(1)))
+    return min(top, MAX_ROWS)
+
+
 def read_rows(post):
     """يقرا الصفوف من الطلب. الصفوف الفاضية بتتخطى."""
     rows = []
-    for index in range(1, MAX_ROWS + 1):
+    for index in range(1, rows_in_post(post) + 1):
         prefix = f"row{index}_"
         row = _blank_row()
         row["index"] = index
@@ -129,13 +144,13 @@ def prefill_rows(count, start_number, bags_per_sample=BAGS_PER_SAMPLE, shift_gro
     """
     rows = []
     number = start_number
-    for index in range(1, MAX_ROWS + 1):
+    # عدد الصفوف = عدد العينات اللي اختارها بالظبط، مفيش صفوف فاضية تحتها.
+    for index in range(1, max(1, min(count, MAX_ROWS)) + 1):
         row = _blank_row()
         row["index"] = index
         row["start"] = number
-        if index <= count:
-            row["count"] = str(bags_per_sample)
-            number += bags_per_sample
+        row["count"] = str(bags_per_sample)
+        number += bags_per_sample
         rows.append(row)
     return rows
 
