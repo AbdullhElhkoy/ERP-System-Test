@@ -108,6 +108,14 @@ def company_home(request, company_id=None):
     else:
         current = next((c for c in companies if c.pk == request.session.get(SESSION_KEY)), None) or companies[0]
 
+    # الشركة المعروضة هي الشركة الشغالة في نفس الطلب كمان: السايدبار والتوب بار
+    # بيقروا من الطلب، فمينفعش يعرضوا شركة تانية غير اللي في الصفحة.
+    request.session[SESSION_KEY] = current.pk
+    request.company = current
+    request.company_plants = list(
+        Plant.all_companies.filter(company=current).order_by("plant_name")
+    )
+
     if request.method == "POST":
         action = (request.POST.get("action") or "").strip()
         if action == "add_plant":
