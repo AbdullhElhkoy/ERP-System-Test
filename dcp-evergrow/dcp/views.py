@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _t
 
 from dcp import charts, listing, production, rotation, stats, testdata
-from dcp.classification import classify_bag, evaluate, missing_reasons, reasons_for
+from dcp.classification import classify_bag, compose_codes, evaluate, missing_reasons
 from dcp.exports import analysis_workbook, listing_workbook
 from dcp.models import (
     CLASS_CHOICES,
@@ -482,7 +482,9 @@ def _update_group(request, report):
         classification = classify_bag(bag)
         bag.classification = classification
         # R-C و W-C بيتحسبوا من الكيمياء، مش من إدخال يدوي.
-        bag.rc_codes, bag.wc_codes = reasons_for(group.values, height)
+        bag.rc_codes, bag.wc_codes = compose_codes(
+            group.values, height, bag.im_mark, bag.over_mark, bag.color_mark
+        )
 
         missing = missing_reasons(bag, classification)
         if missing:

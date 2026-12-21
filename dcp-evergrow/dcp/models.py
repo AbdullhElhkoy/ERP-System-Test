@@ -259,6 +259,12 @@ class SampleGroup(models.Model):
     bd = models.DecimalField("B.D", max_digits=14, decimal_places=4, null=True, blank=True)
     ca = models.DecimalField("Ca %", max_digits=14, decimal_places=4, null=True, blank=True)
     classification = models.CharField(max_length=3, choices=CLASS_CHOICES, blank=True)
+    im_mark = models.CharField(max_length=1, blank=True, choices=[("W", "W"), ("R", "R")],
+                               help_text="علامة IM: W أو R")
+    over_mark = models.CharField(max_length=1, blank=True, choices=[("W", "W"), ("R", "R")],
+                                 help_text="علامة OVER: W أو R")
+    color_mark = models.CharField(max_length=1, blank=True, choices=[("W", "W"), ("R", "R")],
+                                  help_text="علامة COLOR: W أو R")
     rc_codes = models.CharField(
         max_length=60, blank=True,
         help_text="أسباب R-C المحسوبة من الكيمياء، متوصلة بـ + (زي M.C+P2O5)",
@@ -329,6 +335,12 @@ class Bag(models.Model):
         help_text="لو الطبيعة (IM / OVER / COLOR) هي اللي حكمت مش الكيمياء",
     )
     classification = models.CharField(max_length=3, choices=CLASS_CHOICES, blank=True)
+    im_mark = models.CharField(max_length=1, blank=True, choices=[("W", "W"), ("R", "R")],
+                               help_text="علامة IM: W أو R")
+    over_mark = models.CharField(max_length=1, blank=True, choices=[("W", "W"), ("R", "R")],
+                                 help_text="علامة OVER: W أو R")
+    color_mark = models.CharField(max_length=1, blank=True, choices=[("W", "W"), ("R", "R")],
+                                  help_text="علامة COLOR: W أو R")
     rc_codes = models.CharField(max_length=60, blank=True, help_text="أسباب R-C من الكيمياء")
     wc_codes = models.CharField(max_length=60, blank=True, help_text="أسباب W-C من الكيمياء")
     rc_reason = models.ForeignKey(

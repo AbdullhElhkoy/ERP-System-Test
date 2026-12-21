@@ -12,7 +12,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
-from dcp.classification import evaluate, reasons_for
+from dcp.classification import compose_codes, evaluate
 from dcp.models import (
     PROPERTY_CODES,
     PROPERTY_LABELS,
@@ -20,7 +20,6 @@ from dcp.models import (
     Bag,
     Cycle,
     DcpReport,
-    Reason,
     SampleGroup,
 )
 
@@ -76,7 +75,9 @@ def _blank_row():
         "height": "",
         "rc": "",
         "wc": "",
-        "phys": "",
+        "im": "",
+        "over": "",
+        "color": "",
         "note": "",
     }
 
@@ -110,7 +111,6 @@ def validate_rows(rows, cycle, today):
     prepared = []
     taken_numbers = {}
 
-    reasons_p = {str(r.pk) for r in Reason.objects.filter(kind=Reason.KIND_PHYS, is_active=True)}
 
     existing = set()
     if cycle is not None and rows:
@@ -175,6 +175,16 @@ def validate_rows(rows, cycle, today):
         if row["height"] and height is None:
             missing.append("ارتفاع القفير مش رقم")
 
+        im_mark = row["im"] if row["im"] in ("W", "R") else ""
+        over_mark = row["over"] if row["over"] in ("W", "R") else ""
+        color_mark = row["color"] if row["color"] in ("W", "R") else ""
+        if row["im"] and not im_mark:
+            missing.append("علامة IM لازم W أو R")
+        if row["over"] and not over_mark:
+            missing.append("علامة OVER لازم W أو R")
+        if row["color"] and not color_mark:
+            missing.append("علامة COLOR لازم W أو R")
+
         classification = ""
         rc_codes = ""
         wc_codes = ""
@@ -182,16 +192,12 @@ def validate_rows(rows, cycle, today):
             if chemistry.get("P2O5") is not None and chemistry["P2O5"] > Decimal("40.5") and height is None:
                 missing.append("ارتفاع القفير (P2O5 أكبر من 40.5)")
             classification, _detail = evaluate(chemistry, height)
-            # R-C و W-C بيتحسبوا من الكيمياء، مش بيتكتبوا بالإيد.
-            rc_codes, wc_codes = reasons_for(chemistry, height)
+            # R-C و W-C بيتحسبوا من الكيمياء + علامات IM و OVER و COLOR.
+            rc_codes, wc_codes = compose_codes(chemistry, height, im_mark, over_mark, color_mark)
 
-        phys_id = row["phys"] or None
-        if phys_id and phys_id not in reasons_p:
-            missing.append("السبب الفيزيائي غير معروف")
-
-        if classification == "R" and not rc_codes and not phys_id:
+        if classification == "R" and not rc_codes:
             missing.append("سبب R-C (التصنيف R)")
-        if classification == "W" and not wc_codes and not phys_id:
+        if classification == "W" and not wc_codes:
             missing.append("سبب W-C (التصنيف W)")
 
         numbers = []
@@ -219,7 +225,9 @@ def validate_rows(rows, cycle, today):
             "classification": classification,
             "rc_codes": rc_codes,
             "wc_codes": wc_codes,
-            "phys": phys_id,
+            "im": im_mark,
+            "over": over_mark,
+            "color": color_mark,
             "note": row["note"],
         })
 
@@ -245,6 +253,9 @@ def save_rows(report, prepared, cycle, user):
                 classification=row["classification"],
                 rc_codes=row["rc_codes"],
                 wc_codes=row["wc_codes"],
+                im_mark=row["im"],
+                over_mark=row["over"],
+                color_mark=row["color"],
                 note=row["note"],
                 created_by=user,
             )
@@ -263,7 +274,9 @@ def save_rows(report, prepared, cycle, user):
                     classification_override="",
                     rc_codes=row["rc_codes"],
                     wc_codes=row["wc_codes"],
-                    physical_cause_id=row["phys"],
+                    im_mark=row["im"],
+                    over_mark=row["over"],
+                    color_mark=row["color"],
                 )
                 bag.save()
             saved.append(group)

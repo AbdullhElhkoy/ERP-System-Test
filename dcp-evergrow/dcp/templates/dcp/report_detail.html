@@ -135,7 +135,7 @@
       <table class="dcp-table">
         <thead>
           <tr>
-            <th>{% translate "الرقم" %}</th><th>{% translate "السايلو" %}</th><th>{% translate "الارتفاع (سم)" %}</th><th>{% translate "السبب الفيزيائي" %}</th>
+            <th>{% translate "الرقم" %}</th><th>{% translate "السايلو" %}</th><th>{% translate "الارتفاع (سم)" %}</th>
             <th>{% translate "الحكم اليدوي" %}</th><th>R-C</th><th>W-C</th><th>I.M</th>
             <th>{% translate "التصنيف" %}</th><th>{% translate "التسويق" %}</th>
           </tr>
@@ -152,14 +152,6 @@
               </select>
             </td>
             <td><input name="bag-{{ bag.pk }}-height" value="{{ bag.height_cm|default_if_none:'' }}" inputmode="decimal" style="inline-size:90px;"></td>
-            <td>
-              <select name="bag-{{ bag.pk }}-physical" style="min-inline-size:100px;">
-                <option value="">—</option>
-                {% for reason in physical %}
-                <option value="{{ reason.pk }}" {% if bag.physical_cause_id == reason.pk %}selected{% endif %}>{{ reason.code }}</option>
-                {% endfor %}
-              </select>
-            </td>
             <td>
               <select name="bag-{{ bag.pk }}-override" style="min-inline-size:90px;">
                 <option value="">{% translate "تلقائي" %}</option>

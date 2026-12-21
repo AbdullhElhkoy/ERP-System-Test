@@ -18,6 +18,11 @@
   table.pg td.pg-class.is-G { background: #edf7ed; color: #256b25; }
   table.pg td.pg-class.is-Y { background: #f6f4e8; color: #6b6325; }
   table.pg td.pg-class.is-B, table.pg td.pg-class.is-GY { background: #eef2fb; color: #2b4a86; }
+  table.pg td.pg-mark { padding: 3px 4px; text-align: center; white-space: nowrap; }
+  table.pg td.pg-mark button { border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; cursor: pointer; color: var(--ink-2); }
+  table.pg td.pg-mark button + button { margin-inline-start: 3px; }
+  table.pg td.pg-mark button.is-on.pg-w { background: #fdf6e3; border-color: #ecd9a3; color: #6b5312; }
+  table.pg td.pg-mark button.is-on.pg-r { background: #fdecec; border-color: #e5b3b3; color: #a32222; }
   table.pg td.pg-calc { min-inline-size: 78px; padding: 6px 8px; font-size: 12px; font-variant-numeric: tabular-nums; direction: ltr; color: var(--ink-2); }
   table.pg select.pg-need { background: #fdf6e3; box-shadow: inset 0 0 0 2px #ecd9a3; }
   .pg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-block-end: 14px; }
@@ -77,7 +82,9 @@
           <th>{% translate "التصنيف" %}</th>
           <th>R-C</th>
           <th>W-C</th>
-          <th>{% translate "السبب الفيزيائي" %}</th>
+          <th>IM</th>
+          <th>OVER</th>
+          <th>COLOR</th>
           <th>{% translate "ملاحظة" %}</th>
         </tr>
       </thead>
@@ -104,11 +111,17 @@
           <td class="pg-class" data-class-cell="{{ row.index }}">{{ row.classification|default:"" }}</td>
           <td class="pg-calc" data-rc-cell="{{ row.index }}"></td>
           <td class="pg-calc" data-wc-cell="{{ row.index }}"></td>
-          <td>
-            <select data-col="phys" name="row{{ row.index }}_phys" {% if not can_edit %}disabled{% endif %}>
-              <option value=""></option>
-              {% for reason in physical %}<option value="{{ reason.pk }}" {% if row.phys == reason.pk|stringformat:"s" %}selected{% endif %}>{{ reason.code }}{% if reason.label %} — {{ reason.label }}{% endif %}</option>{% endfor %}
-            </select>
+          <td class="pg-mark" data-mark="im" data-row="{{ row.index }}">
+            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
+            <input type="hidden" name="row{{ row.index }}_im" value="{{ row.im }}" {% if not can_edit %}disabled{% endif %}>
+          </td>
+          <td class="pg-mark" data-mark="over" data-row="{{ row.index }}">
+            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
+            <input type="hidden" name="row{{ row.index }}_over" value="{{ row.over }}" {% if not can_edit %}disabled{% endif %}>
+          </td>
+          <td class="pg-mark" data-mark="color" data-row="{{ row.index }}">
+            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
+            <input type="hidden" name="row{{ row.index }}_color" value="{{ row.color }}" {% if not can_edit %}disabled{% endif %}>
           </td>
           <td><input data-col="note" name="row{{ row.index }}_note" value="{{ row.note }}" {% if not can_edit %}disabled{% endif %}></td>
         </tr>
@@ -142,7 +155,7 @@
     return { row: rows.indexOf(tr), col: el.getAttribute("data-col") };
   }
 
-  var ORDER = ["first","last","silo","MC","P2O5","F","CL","CA","BD","height","phys","note"];
+  var ORDER = ["first","last","silo","MC","P2O5","F","CL","CA","BD","height","note"];
 
   function setCell(el, value) {
     if (!el) return;
@@ -210,6 +223,13 @@
       if (rcParts.indexOf("F") < 0) rcParts.push("F");
       wcParts = wcParts.filter(function (x) { return x !== "F"; });
     }
+    [["im","IM"],["over","OVER"],["color","COLOR"]].forEach(function (pair) {
+      var holder = tr.querySelector('[data-mark="' + pair[0] + '"]');
+      if (!holder) return;
+      var v = holder.querySelector("input").value;
+      if (v === "R") rcParts.push(pair[1]);
+      else if (v === "W") wcParts.push(pair[1]);
+    });
     var rcCell = tr.querySelector("[data-rc-cell]"), wcCell = tr.querySelector("[data-wc-cell]");
     if (rcCell) rcCell.textContent = rcParts.join("+");
     if (wcCell) wcCell.textContent = wcParts.join("+");
@@ -262,6 +282,19 @@
         if (prv) prv.focus();
       }
     }
+  });
+
+  table.addEventListener("click", function (e) {
+    var btn = e.target.closest(".pg-mark button");
+    if (!btn) return;
+    var holder = btn.closest(".pg-mark");
+    var input = holder.querySelector("input");
+    var value = btn.getAttribute("data-v");
+    input.value = (input.value === value) ? "" : value;
+    holder.querySelectorAll("button").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-v") === input.value);
+    });
+    updateClass(rows.indexOf(holder.closest("tr")));
   });
 
   table.addEventListener("paste", function (e) {

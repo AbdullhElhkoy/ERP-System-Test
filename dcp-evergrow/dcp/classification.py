@@ -188,6 +188,25 @@ def reasons_for(values, height_cm=None):
     return "+".join(rc), "+".join(wc)
 
 
+PHYSICAL_MARKS = (("im_mark", "IM"), ("over_mark", "OVER"), ("color_mark", "COLOR"))
+
+
+def compose_codes(values, height_cm=None, im="", over="", color=""):
+    """R-C و W-C النهائيين: أسباب الكيمياء + علامات IM و OVER و COLOR.
+
+    كل علامة R بتتضاف على R-C، وكل علامة W على W-C، متوصلة بـ +.
+    """
+    rc, wc = reasons_for(values, height_cm)
+    rc_parts = [p for p in rc.split("+") if p]
+    wc_parts = [p for p in wc.split("+") if p]
+    for value, name in ((im, "IM"), (over, "OVER"), (color, "COLOR")):
+        if value == "R":
+            rc_parts.append(name)
+        elif value == "W":
+            wc_parts.append(name)
+    return "+".join(rc_parts), "+".join(wc_parts)
+
+
 def reason_required(classification):
     """R محتاج سبب أحمر، وW محتاج سبب أبيض. الطبيعة سبب مقبول للاتنين."""
     if classification == "R":
