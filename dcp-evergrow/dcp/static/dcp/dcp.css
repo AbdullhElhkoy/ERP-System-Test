@@ -189,3 +189,4 @@ table.dcp-table tfoot td { font-weight: 700; background: var(--surface-2); }
   .dcp-table--flat { font-size: 8px; }
   .dcp-table--flat td, .dcp-table--flat th { padding: 1px 3px; }
 }
+.dcp-table--flat { text-align: left; }

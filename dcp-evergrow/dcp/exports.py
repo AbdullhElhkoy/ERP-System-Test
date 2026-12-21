@@ -42,7 +42,7 @@ def listing_workbook(data, filters):
     wb = Workbook()
     ws = wb.active
     ws.title = "البيانات المسجلة"
-    ws.sheet_view.rightToLeft = True
+    ws.sheet_view.rightToLeft = False  # نفس اتجاه شيت المستخدم: من الشمال لليمين
 
     _header(ws, 1, data["headers"])
     row = 2
