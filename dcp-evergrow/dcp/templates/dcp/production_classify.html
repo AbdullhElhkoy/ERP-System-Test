@@ -67,7 +67,7 @@
         <tr>
           <th>{% translate "البجزة" %}</th>
           <th>{% translate "السايلو" %}</th>
-          <th>M.C</th><th>P2O5</th><th>F</th><th>Cl</th><th>Ca</th><th>B.D</th>
+          <th>M.C</th><th>P2O5</th><th>F</th><th>Cl</th><th>B.D</th><th>Ca</th>
           <th>{% translate "الارتفاع" %}</th>
           <th>{% translate "التصنيف" %}</th>
           <th>R-C</th><th>W-C</th>
@@ -89,8 +89,8 @@
           <td class="num">{{ bag.group.p2o5|fixed:"4" }}</td>
           <td class="num">{{ bag.group.f_ppm|fixed:"4" }}</td>
           <td class="num">{{ bag.group.cl|fixed:"4" }}</td>
-          <td class="num">{{ bag.group.ca|fixed:"4" }}</td>
           <td class="num">{{ bag.group.bd|fixed:"4" }}</td>
+          <td class="num">{{ bag.group.ca|fixed:"4" }}</td>
           <td class="num"><input class="pc-h" data-height-input name="bag{{ bag.pk }}_height" value="{{ bag.height_cm|fixed:"1" }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td class="pc-class" data-class>{{ bag.classification|class_label }}</td>
           <td class="pc-codes" data-rc>{{ bag.rc_codes|default:"—" }}</td>

@@ -61,7 +61,9 @@
     <label>{% translate "أول رقم متاح" %}</label>
     <input class="pg-fixed" value="{{ next_number }}" readonly tabindex="-1" style="inline-size:90px;">
   </div>
+  <button type="button" class="dcp-btn dcp-btn--sm" id="pg-paste-btn">{% translate "الصق" %}</button>
   <div class="pg-hint">{% translate "الصق بلوك من الإكسل في أي خانة وبيتوزع على الصفوف والأعمدة. Enter بينزل صف، وTab بينقل عمود." %}</div>
+  <div class="pg-hint" id="pg-paste-note" style="display:none;"></div>
 </form>
 
 <form method="post" id="pg-form">
@@ -83,8 +85,8 @@
           <th>P2O5</th>
           <th>F</th>
           <th>Cl</th>
-          <th>Ca</th>
           <th>B.D</th>
+          <th>Ca</th>
           <th class="c-note">{% translate "ملاحظة" %}</th>
         </tr>
       </thead>
@@ -103,8 +105,8 @@
           <td><input class="num" data-col="P2O5" name="row{{ row.index }}_P2O5" value="{{ row.P2O5 }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td><input class="num" data-col="F" name="row{{ row.index }}_F" value="{{ row.F }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td><input class="num" data-col="CL" name="row{{ row.index }}_CL" value="{{ row.CL }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
-          <td><input class="num" data-col="CA" name="row{{ row.index }}_CA" value="{{ row.CA }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td><input class="num" data-col="BD" name="row{{ row.index }}_BD" value="{{ row.BD }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="num" data-col="CA" name="row{{ row.index }}_CA" value="{{ row.CA }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td class="c-note"><input data-col="note" name="row{{ row.index }}_note" value="{{ row.note }}" {% if not can_edit %}disabled{% endif %}></td>
         </tr>
         {% endfor %}
@@ -127,7 +129,7 @@
   var table = document.getElementById("pg-table");
   if (!table) return;
   var rows = Array.prototype.slice.call(table.querySelectorAll("tbody tr"));
-  var ORDER = ["count","silo","MC","P2O5","F","CL","CA","BD","note"];
+  var ORDER = ["count","silo","MC","P2O5","F","CL","BD","CA","note"];
 
   function cellAt(r, c) {
     if (r < 0 || r >= rows.length) return null;
@@ -200,28 +202,101 @@
   table.addEventListener("change", function (e) { updateLabels(); });
   updateLabels();
 
-  table.addEventListener("paste", function (e) {
-    var el = e.target;
-    var col = el.getAttribute("data-col");
-    if (!col) return;
-    var text = (e.clipboardData || window.clipboardData).getData("text");
-    if (!text || (text.indexOf("\t") < 0 && text.indexOf("\n") < 0)) return;
-    e.preventDefault();
-    var grid = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n")
+  var ARABIC = {"\u0660":"0","\u0661":"1","\u0662":"2","\u0663":"3","\u0664":"4","\u0665":"5","\u0666":"6","\u0667":"7","\u0668":"8","\u0669":"9",
+                "\u06f0":"0","\u06f1":"1","\u06f2":"2","\u06f3":"3","\u06f4":"4","\u06f5":"5","\u06f6":"6","\u06f7":"7","\u06f8":"8","\u06f9":"9"};
+
+  function normalize(value) {
+    var out = String(value == null ? "" : value);
+    out = out.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, function (ch) { return ARABIC[ch] || ch; });
+    out = out.replace(/[\u200e\u200f\u200b\u00a0\u066c']/g, "").replace(/\u066b/g, ".");
+    out = out.replace(/ /g, "");
+    if (out.indexOf(",") >= 0 && out.indexOf(".") >= 0) out = out.replace(/,/g, "");
+    else out = out.replace(/,/g, ".");
+    return out.trim();
+  }
+
+  function fillFrom(startEl, text) {
+    if (!startEl || !text) return 0;
+    var col = startEl.getAttribute("data-col");
+    if (!col) return 0;
+    var grid = String(text).replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n")
       .filter(function (l, i, a) { return !(l === "" && i === a.length - 1); })
       .map(function (line) { return line.split("\t"); });
-    var startRow = rows.indexOf(el.closest("tr"));
+    var startRow = rows.indexOf(startEl.closest("tr"));
     var startCol = ORDER.indexOf(col);
+    if (startRow < 0 || startCol < 0) return 0;
+    var filled = 0;
     grid.forEach(function (cells, dr) {
       cells.forEach(function (value, dc) {
         var targetCol = ORDER[startCol + dc];
         if (!targetCol) return;
         var target = cellAt(startRow + dr, targetCol);
-        if (target && !target.disabled) setCell(target, value);
+        if (!target || target.disabled) return;
+        var clean = normalize(value);
+        if (clean === "") return;
+        setCell(target, clean);
+        filled += 1;
       });
-      updateLabels();
     });
+    updateLabels();
+    return filled;
+  }
+
+  var lastCell = null;
+  table.addEventListener("focusin", function (e) {
+    if (e.target.getAttribute && e.target.getAttribute("data-col")) lastCell = e.target;
   });
+
+  table.addEventListener("paste", function (e) {
+    var el = e.target;
+    var text = "";
+    try {
+      text = (e.clipboardData || window.clipboardData).getData("text") || "";
+    } catch (err) { text = ""; }
+    if (!text || (text.indexOf("\t") < 0 && text.indexOf("\n") < 0)) return;
+    e.preventDefault();
+    fillFrom(el, text);
+  });
+
+  // لو المتصفح ماولّدش حدث لصق (موبايل)، بنمسك النص اللي اتلزق جوّه الخانة
+  table.addEventListener("input", function (e) {
+    var el = e.target;
+    var col = el.getAttribute && el.getAttribute("data-col");
+    if (!col) return;
+    var value = el.value || "";
+    if (value.indexOf("\t") < 0 && value.indexOf("\n") < 0) return;
+    el.value = "";
+    fillFrom(el, value);
+  });
+
+  var pasteBtn = document.getElementById("pg-paste-btn");
+  var pasteNote = document.getElementById("pg-paste-note");
+  function note(text) {
+    if (!pasteNote) return;
+    pasteNote.textContent = text;
+    pasteNote.style.display = text ? "block" : "none";
+  }
+
+  if (pasteBtn) {
+    pasteBtn.addEventListener("click", async function () {
+      var target = lastCell || cellAt(0, "count");
+      if (target && !target.disabled) target.focus();
+      var text = "";
+      try {
+        text = await navigator.clipboard.readText();
+      } catch (err) {
+        note("المتصفح مش سامح بالقراءة من الحافظة. دوس مطوّل في الخانة واختار لصق، أو استخدم Ctrl+V.");
+        return;
+      }
+      if (!text) {
+        note("الحافظة فاضية — انسخ بلوك من الشيت الأول.");
+        return;
+      }
+      var filled = fillFrom(target, text);
+      note(filled ? "تم لصق " + filled + " خانة." : "مفيش خانات اتفلت — جرّب تقف في خانة عدد البجزات.");
+    });
+  }
+
 })();
 </script>
 {% endblock %}

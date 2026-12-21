@@ -45,8 +45,24 @@ CHEMISTRY_FIELDS = {
 }
 
 
+ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def normalize_number_text(value):
+    """أرقام عربية أو فارسية، فاصلة عشرية، ومسافات — كلها تتحول لرقم عادي."""
+    text = (value or "").strip().translate(ARABIC_DIGITS)
+    for mark in ("\u200f", "\u200e", "\u200b", "\u00a0", "\u066c", "'"):
+        text = text.replace(mark, "")
+    text = text.replace("٫", ".").replace(" ", "")
+    if "," in text and "." in text:
+        text = text.replace(",", "")
+    else:
+        text = text.replace(",", ".")
+    return text
+
+
 def _dec(value):
-    value = (value or "").strip().replace(",", ".")
+    value = normalize_number_text(value)
     if not value:
         return None
     try:
@@ -56,7 +72,7 @@ def _dec(value):
 
 
 def _int(value):
-    value = (value or "").strip()
+    value = normalize_number_text(value)
     if not value:
         return None
     try:
