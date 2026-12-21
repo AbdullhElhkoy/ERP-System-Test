@@ -16,7 +16,8 @@ from django.db import transaction
 
 from dcp import rotation
 from dcp.classification import evaluate
-from dcp.models import Bag, Cycle, DcpReport, Reason, SampleGroup
+from dcp.models import (Bag, Cycle, DcpReport, Delivery, DeliveryLine, Loading, LoadingLine,
+                        Preparation, Reason, SackGroup, SampleGroup)
 
 
 MARKER = "بيانات تجريبية — 20/12/2026"
@@ -203,11 +204,20 @@ def seed(user=None):
 def clear():
     """يمسح كل بيانات الاختبار مرة واحدة، ومايلمسش أي بيانات حقيقية."""
     reports = existing()
+    bags = Bag.objects.filter(report__in=reports)
     removed = {
         "reports": reports.count(),
         "groups": SampleGroup.objects.filter(report__in=reports).count(),
-        "bags": Bag.objects.filter(report__in=reports).count(),
+        "bags": bags.count(),
     }
+    # الحركات المرتبطة ببجزات الاختبار الأول — البجزة محمية من الحذف
+    DeliveryLine.objects.filter(bag__in=bags).delete()
+    DeliveryLine.objects.filter(sack_group__source_bag__in=bags).delete()
+    Delivery.objects.filter(lines__isnull=True).delete()
+    LoadingLine.objects.filter(bag__in=bags).delete()
+    Loading.objects.filter(lines__isnull=True).delete()
+    Preparation.objects.filter(bag__in=bags).delete()
+    SackGroup.objects.filter(source_bag__in=bags).delete()
     reports.delete()
     for cycle in Cycle.objects.all():
         if not cycle.bags.exists() and not cycle.groups.exists():

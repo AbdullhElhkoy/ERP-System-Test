@@ -29,15 +29,15 @@
     <p class="dcp-tile__hint">{% translate "خمس شاشات إدخال، كل واحدة لخطوة في المصنع." %}</p>
     <ul class="dcp-tile__list">
       <li>
-        <a class="dcp-tile__link" href="{% url 'dcp:entry' 'loading' %}">
+        <a class="dcp-tile__link" href="{% url 'dcp:loading' %}">
           <b>{% translate "إدخال بيانات التحميل" %}</b>
-          <span class="dcp-chip dcp-chip--warn">{% translate "لسه" %}</span>
+          <span class="dcp-chip dcp-chip--ok">{% translate "جاهز" %}</span>
         </a>
       </li>
       <li>
-        <a class="dcp-tile__link" href="{% url 'dcp:entry' 'preparation' %}">
+        <a class="dcp-tile__link" href="{% url 'dcp:preparation' %}">
           <b>{% translate "التجهيز" %}</b>
-          <span class="dcp-chip dcp-chip--warn">{% translate "لسه" %}</span>
+          <span class="dcp-chip dcp-chip--ok">{% translate "جاهز" %}</span>
         </a>
       </li>
       <li>
@@ -47,15 +47,15 @@
         </a>
       </li>
       <li>
-        <a class="dcp-tile__link" href="{% url 'dcp:entry' 'delivery' %}">
+        <a class="dcp-tile__link" href="{% url 'dcp:delivery' %}">
           <b>{% translate "التسليم" %}</b>
-          <span class="dcp-chip dcp-chip--warn">{% translate "لسه" %}</span>
+          <span class="dcp-chip dcp-chip--ok">{% translate "جاهز" %}</span>
         </a>
       </li>
       <li>
-        <a class="dcp-tile__link" href="{% url 'dcp:entry' 'sacks' %}">
+        <a class="dcp-tile__link" href="{% url 'dcp:sacks' %}">
           <b>{% translate "الشكاير" %}</b>
-          <span class="dcp-chip dcp-chip--warn">{% translate "لسه" %}</span>
+          <span class="dcp-chip dcp-chip--ok">{% translate "جاهز" %}</span>
         </a>
       </li>
     </ul>
@@ -85,6 +85,7 @@
     <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:limits' %}">{% translate "حدود المواصفة" %}</a>
     <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:reasons' %}">{% translate "الأسباب" %}</a>
     <a class="dcp-btn dcp-btn--sm" href="{% url 'accounts:users' %}">{% translate "المستخدمين" %}</a>
+    <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:lists' %}">{% translate "قوايم التحميل" %}</a>
     <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:test_data' %}">{% translate "بيانات الاختبار" %}</a>
   </div>
 </div>

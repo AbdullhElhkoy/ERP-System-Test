@@ -1,0 +1,65 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "قوايم التحميل" %}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "رئيس القسم أو المدير" %}</p>
+    <h1 class="dcp-h1">{% translate "قوايم التحميل" %}</h1>
+    <p class="dcp-sub">{% translate "العملاء والدول اللي التحميل بيختار منها." %}</p>
+  </div>
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:loading' %}">{% translate "شاشة التحميل" %}</a>
+</div>
+
+<div class="dcp-split">
+  <section class="dcp-card">
+    <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "العملاء" %}</h2></div></div>
+    <form method="post" class="dcp-form" style="margin-block-end:14px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="customer">
+      <div class="dcp-field"><label for="customer_name">{% translate "اسم العميل" %}</label><input id="customer_name" name="customer_name" required></div>
+      <div class="dcp-field"><label for="customer_code">{% translate "الكود" %}</label><input id="customer_code" name="customer_code"></div>
+      <div class="dcp-field">
+        <label for="customer_country">{% translate "الدولة" %}</label>
+        <select id="customer_country" name="customer_country">
+          <option value="">—</option>
+          {% for c in countries %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="dcp-actions"><button class="dcp-btn dcp-btn--primary" type="submit">{% translate "أضف العميل" %}</button></div>
+    </form>
+    <table class="dcp-table">
+      <thead><tr><th>{% translate "العميل" %}</th><th>{% translate "الكود" %}</th><th>{% translate "الدولة" %}</th></tr></thead>
+      <tbody>
+      {% for c in customers %}
+        <tr><td>{{ c.name }}</td><td>{{ c.code|default:"—" }}</td><td>{{ c.country.name|default:"—" }}</td></tr>
+      {% empty %}
+        <tr><td colspan="3" class="dcp-empty">{% translate "القايمة فاضية." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="dcp-card">
+    <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "الدول" %}</h2></div></div>
+    <form method="post" class="dcp-form" style="margin-block-end:14px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="country">
+      <div class="dcp-field"><label for="country_name">{% translate "اسم الدولة" %}</label><input id="country_name" name="country_name" required></div>
+      <div class="dcp-actions"><button class="dcp-btn dcp-btn--primary" type="submit">{% translate "أضف الدولة" %}</button></div>
+    </form>
+    <table class="dcp-table">
+      <thead><tr><th>{% translate "الدولة" %}</th></tr></thead>
+      <tbody>
+      {% for c in countries %}
+        <tr><td>{{ c.name }}</td></tr>
+      {% empty %}
+        <tr><td class="dcp-empty">{% translate "القايمة فاضية." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+{% endblock %}

@@ -72,17 +72,41 @@ msgstr ", or see"
 msgid "، فالرقم اللي بعده"
 msgstr ", so the next number is"
 
+msgid "آخر التجهيز"
+msgstr "Latest preparation"
+
+msgid "آخر التحميلات"
+msgstr "Latest loadings"
+
+msgid "آخر التسليمات"
+msgstr "Latest deliveries"
+
+msgid "آخر مجموعات الشكاير"
+msgstr "Latest sack groups"
+
 msgid "أخصائي"
 msgstr "Specialist"
 
 msgid "أدنى"
 msgstr "LSL"
 
+msgid "أرقام البجزات"
+msgstr "Bag numbers"
+
+msgid "أرقام البجزات الكبيرة"
+msgstr "Big-bag numbers"
+
 msgid "أسباب التصنيف"
 msgstr "Classification causes"
 
 msgid "أضف الحساب"
 msgstr "Add account"
+
+msgid "أضف الدولة"
+msgstr "Add country"
+
+msgid "أضف العميل"
+msgstr "Add customer"
 
 msgid "أضف باتش"
 msgstr "Add batch"
@@ -162,6 +186,12 @@ msgstr "Seed test data"
 msgid "استخراج التقارير"
 msgstr "Reports"
 
+msgid "اسم الدولة"
+msgstr "Country name"
+
+msgid "اسم العميل"
+msgstr "Customer name"
+
 msgid "اسم المستخدم"
 msgstr "Username"
 
@@ -170,6 +200,9 @@ msgstr "Print / Save PDF"
 
 msgid "افتراضي لكل الأرقام، وتقدر تغيّره لرقم واحد تحت."
 msgstr "default for all numbers; you can change it to one number below."
+
+msgid "اكتب أرقام البجزات، رقم ورا رقم"
+msgstr "Write the bag numbers, one after another"
 
 msgid "الأساس الإحصائي"
 msgstr "Basic statistics"
@@ -219,8 +252,20 @@ msgstr "Batch"
 msgid "الباتش و TYPE و Q — للإنتاج بالطن لكل باتش."
 msgstr "The batch, TYPE and Q — for production in tons per batch."
 
+msgid "البجزات الكبيرة بأرقامها، والشكاير، والكنسة ككمية من غير أرقام. التسليم لمصنع تاني بيتخصم من رصيد المصنع."
+msgstr "Big bags with their numbers, sacks, and the broom as a quantity without numbers. A delivery to another plant is deducted from this plant's balance."
+
 msgid "البجزات المسجلة"
 msgstr "Recorded bags"
+
+msgid "البجزة"
+msgstr "Bag"
+
+msgid "البجزة الكبيرة"
+msgstr "Big bag"
+
+msgid "البجزة الكبيرة بتتفتح شكاير ٢٥ كجم، وكل مجموعة شكاير ليها تصنيفها، وباتش التعبئة بيتكتب بإيد."
+msgstr "A big bag is opened into 25 kg sacks, each sack group is classified on its own, and the packing batch is written by hand."
 
 msgid "البجزة بتتولد هنا. الرقم لازم يكون موجود في التقرير قبل أي حركة عليه."
 msgstr "A bag is born here. Its number must exist in the report before any movement on it."
@@ -240,8 +285,14 @@ msgstr "Analyses come from the lab. The representative sample counts once, not o
 msgid "التحليل"
 msgstr "Analysis"
 
+msgid "التحميل"
+msgstr "Loading"
+
 msgid "التسليم"
 msgstr "Delivery"
+
+msgid "التسليمات"
+msgstr "Deliveries"
 
 msgid "التسويق"
 msgstr "Disposition"
@@ -270,6 +321,9 @@ msgstr "Status"
 msgid "الحالة الحالية"
 msgstr "Current state"
 
+msgid "الحاوية"
+msgstr "Container"
+
 msgid "الحساب ده بيبقى رئيس القسم، وهو اللي يعمل باقي الحسابات من شاشة المستخدمين. الشاشة دي بتشتغل مرة واحدة بس، وبتتقفل أول ما يبقى فيه رئيس قسم."
 msgstr "This account becomes the department head, and he creates the rest from the users screen. This screen runs once only and closes as soon as a department head exists."
 
@@ -290,6 +344,12 @@ msgstr "Role"
 
 msgid "الدورة"
 msgstr "Cycle"
+
+msgid "الدول"
+msgstr "Countries"
+
+msgid "الدولة"
+msgstr "Country"
 
 msgid "الرئيسية"
 msgstr "Home"
@@ -315,14 +375,29 @@ msgstr "This screen is not built yet."
 msgid "الشكاير"
 msgstr "Sacks"
 
+msgid "الشكاير اللي بتتجهز قبل التحميل. باتش التعبئة بيتكتب بإيد."
+msgstr "The sacks prepared before loading. The packing batch is written by hand."
+
 msgid "الشهر"
 msgstr "Month"
 
 msgid "الطن المنتج"
 msgstr "Tons produced"
 
+msgid "العملاء"
+msgstr "Customers"
+
+msgid "العملاء والدول اللي التحميل بيختار منها."
+msgstr "The customers and countries the loading screen picks from."
+
+msgid "العميل"
+msgstr "Customer"
+
 msgid "العينات الممثلة"
 msgstr "Representative samples"
+
+msgid "القايمة فاضية — رئيس القسم بيضيف العملاء من قوايم التحميل."
+msgstr "The list is empty — the department head adds customers from the loading lists."
 
 msgid "القايمة فاضية."
 msgstr "The list is empty."
@@ -335,6 +410,9 @@ msgstr "Strength"
 
 msgid "الكل"
 msgstr "All"
+
+msgid "الكنسة كجم"
+msgstr "Broom kg"
 
 msgid "الكنسة ككمية منفصلة: منتجة، محمّلة، ومسلَّمة لمصنع تاني."
 msgstr "The broom as a separate quantity: produced, loaded, and delivered to another plant."
@@ -423,6 +501,9 @@ msgstr "Median"
 msgid "الوصف"
 msgstr "Description"
 
+msgid "الوقت"
+msgstr "Time"
+
 msgid "اليوم"
 msgstr "Day"
 
@@ -434,6 +515,9 @@ msgstr "Day in the 8-day cycle"
 
 msgid "امسح بيانات الاختبار كلها"
 msgstr "Clear all test data"
+
+msgid "باتش التعبئة"
+msgstr "Packing batch"
 
 msgid "باتشات الوردية"
 msgstr "Shift batches"
@@ -498,6 +582,12 @@ msgstr "Effective from"
 msgid "تجريبي"
 msgstr "Test"
 
+msgid "تجهيز"
+msgstr "Preparation"
+
+msgid "تجهيز جديد"
+msgstr "New preparation"
+
 msgid "تحت"
 msgstr "below"
 
@@ -507,14 +597,32 @@ msgstr "Data analysis"
 msgid "تحليل اليوم"
 msgstr "Day analysis"
 
+msgid "تحميل"
+msgstr "Loading"
+
+msgid "تحميل جديد"
+msgstr "New loading"
+
 msgid "تسجيل الدخول"
 msgstr "Sign in"
+
+msgid "تسليم"
+msgstr "Delivery"
+
+msgid "تسليم جديد"
+msgstr "New delivery"
+
+msgid "تصدير"
+msgstr "Export"
 
 msgid "تصدير Excel"
 msgstr "Export Excel"
 
 msgid "تصفية"
 msgstr "Filter"
+
+msgid "تصنيف مجموعة الشكاير"
+msgstr "Sack group class"
 
 msgid "تعديل"
 msgstr "Edit"
@@ -563,6 +671,9 @@ msgstr "Second"
 
 msgid "جاهز"
 msgstr "Ready"
+
+msgid "جهة التسليم"
+msgstr "Delivery destination"
 
 msgid "حد أدنى"
 msgstr "Min limit"
@@ -621,11 +732,17 @@ msgstr "Sign in"
 msgid "دخول · Dcp Evergrow"
 msgstr "Sign in · Dcp Evergrow"
 
+msgid "دولة"
+msgstr "Country"
+
 msgid "دي معاينة ببيانات تجريبية، مش بيانات المصنع. الأرقام دي مش بتتحفظ ومش بتدخل في أي حساب."
 msgstr "This is a preview with test data, not plant data. These numbers are not saved and do not enter any calculation."
 
 msgid "دي وردية اختبار."
 msgstr "This is a test shift."
+
+msgid "رئيس القسم أو المدير"
+msgstr "Department head or manager"
 
 msgid "رئيس الوردية والكميائي والمشرف ليهم ٤ ساعات بعد نهاية الوردية، وأي حد تاني نص ساعة، ورئيس القسم والمدير في أي وقت."
 msgstr "Shift head, chemist and supervisor get 4 hours after the shift ends; everyone else 30 minutes; the department head and manager any time."
@@ -647,6 +764,15 @@ msgstr "Back to home"
 
 msgid "رجوع للمستخدمين"
 msgstr "Back to users"
+
+msgid "رقم البجزة"
+msgstr "Bag number"
+
+msgid "رقم البجزة الكبيرة"
+msgstr "Big-bag number"
+
+msgid "رقم الحاوية"
+msgstr "Container number"
 
 msgid "زمن الدورة بين الإنتاج والتسليم والتجهيز والتحميل، وأعمار الرصيد الراكد، وميزان المواد: منتج مقابل مسلّم ومعبأ ومحمّل ورصيد، والكنسة ككمية منفصلة."
 msgstr "Cycle times between production, delivery, preparation and loading, the age of stagnant stock, and the material balance: produced against delivered, packed, loaded and remaining, with the broom as a separate quantity."
@@ -672,11 +798,47 @@ msgstr "Spearman"
 msgid "سبيرمان ρ"
 msgstr "Spearman ρ"
 
+msgid "سجّل التجهيز"
+msgstr "Save preparation"
+
+msgid "سجّل التحميل"
+msgstr "Save loading"
+
+msgid "سجّل التسليم"
+msgstr "Save delivery"
+
+msgid "سجّل الشكاير"
+msgstr "Save sacks"
+
 msgid "سجّل المجموعة"
 msgstr "Save the sample"
 
+msgid "سطر تحميل"
+msgstr "Loading line"
+
+msgid "سطر تسليم"
+msgstr "Delivery line"
+
+msgid "سطور"
+msgstr "Lines"
+
+msgid "سطور التحميل"
+msgstr "Loading lines"
+
+msgid "سطور التسليم"
+msgstr "Delivery lines"
+
 msgid "شاذة"
 msgstr "Outliers"
+
+msgid "شاشة التحميل"
+msgstr "Loading screen"
+
+msgid "شكارة"
+msgstr "sack"
+
+msgid "شكاير"
+msgstr "Sacks"
 
 msgid "شهر بشهر"
 msgstr "Month by month"
@@ -705,6 +867,9 @@ msgstr "ton"
 msgid "عدد أرقام العينة"
 msgstr "Number of bags in the sample"
 
+msgid "عدد الشكاير"
+msgstr "Sacks count"
+
 msgid "عربي"
 msgstr "عربي"
 
@@ -716,6 +881,9 @@ msgstr "so Cp/Cpk is missing for these properties."
 
 msgid "عكسي"
 msgstr "inverse"
+
+msgid "عميل"
+msgstr "Customer"
 
 msgid "عينات ممثلة"
 msgstr "Representative samples"
@@ -747,6 +915,12 @@ msgstr "There is a significant difference between the groups."
 msgid "قدرة العملية"
 msgstr "Process capability"
 
+msgid "قوايم التحميل"
+msgstr "Loading lists"
+
+msgid "قوايم العملاء والدول"
+msgstr "Customer and country lists"
+
 msgid "قوي"
 msgstr "strong"
 
@@ -764,6 +938,9 @@ msgstr "All shifts"
 
 msgid "كل جدول وكل رسم ليهم تصدير. Excel بملف واحد فيه الشيتات كلها، والـ PDF من الطباعة."
 msgstr "Every table and every chart has an export. Excel as one file with all sheets, and PDF from printing."
+
+msgid "كل رقم على البجزة بيتنقل هنا. التحميل مجمّع بالتصنيف، والتصدير بحاويات بعد التجهيز، والمحلي بيتحمّل مباشرة."
+msgstr "Every number on the bag is carried here. Loading is grouped by classification, export goes into containers after preparation, and domestic loads go direct."
 
 msgid "كل مجموعة عينة واحدة"
 msgstr "Each group is one sample"
@@ -813,6 +990,9 @@ msgstr "Per shift"
 msgid "للتجربة بس · مش بيانات مصنع"
 msgstr "For testing only · not plant data"
 
+msgid "للتصدير بس"
+msgstr "For export only"
+
 msgid "لو حد أدنى أو أقصى مش موجود، سيبه فاضي."
 msgstr "If a min or max does not exist, leave it empty."
 
@@ -828,17 +1008,32 @@ msgstr "e.g. IM"
 msgid "مجموعات"
 msgstr "Groups"
 
+msgid "مجموعات الشكاير"
+msgstr "Sack groups"
+
 msgid "مجموعات الورديات"
 msgstr "Shift groups"
 
+msgid "مجموعة الشكاير"
+msgstr "Sack group"
+
 msgid "مجموعة الوردية"
 msgstr "Shift group"
+
+msgid "مجموعة شكاير"
+msgstr "Sack group"
+
+msgid "مجموعة شكاير جديدة"
+msgstr "New sack group"
 
 msgid "محلي"
 msgstr "Local"
 
 msgid "محلي:"
 msgstr "Local:"
+
+msgid "مخزن المصنع"
+msgstr "Plant store"
 
 msgid "مدير"
 msgstr "Manager"
@@ -854,6 +1049,9 @@ msgstr "DCP plant"
 
 msgid "مصنع DCP · إيفرجرو"
 msgstr "DCP plant · Evergrow"
+
+msgid "مصنع تاني"
+msgstr "Another plant"
 
 msgid "مطابق — تصدير"
 msgstr "Conforming — export"
@@ -894,6 +1092,15 @@ msgstr "No recorded data for this period and these filters."
 msgid "مفيش تاريخ لحد"
 msgstr "No date yet for"
 
+msgid "مفيش تجهيز مسجّل لسه."
+msgstr "No preparation recorded yet."
+
+msgid "مفيش تحميل مسجّل لسه."
+msgstr "No loading recorded yet."
+
+msgid "مفيش تسليم مسجّل لسه."
+msgstr "No delivery recorded yet."
+
 msgid "مفيش حد ساري"
 msgstr "No limit in force"
 
@@ -905,6 +1112,9 @@ msgstr "No limits recorded."
 
 msgid "مفيش حقول ولا شاشة بتتخترع من غير ما تحددها. لما تقول إيه المطلوب فيها، بتتبني زي شاشة الإنتاج."
 msgstr "No fields or screens are invented before you define them. Once you say what belongs in it, it gets built like the production screen."
+
+msgid "مفيش شكاير مسجّلة لسه."
+msgstr "No sacks recorded yet."
 
 msgid "مفيش فرق معنوي بين المجموعات."
 msgstr "No significant difference between the groups."
@@ -954,26 +1164,44 @@ msgstr "Print / PDF version"
 msgid "نفس المقارنة على السيلوهات A وB وC وS."
 msgstr "The same comparison across silos A, B, C and S."
 
+msgid "نوع التحميل"
+msgstr "Loading type"
+
 msgid "ورديات"
 msgstr "Shifts"
 
 msgid "وردية جديدة"
 msgstr "New shift"
 
+msgid "وزن الشكارة كجم"
+msgstr "Sack weight kg"
+
 msgid "وقت إنشاء كل بجزة (تاريخ الوردية ووقتها) — بيتسجل من أول يوم."
 msgstr "When each bag was created (the shift's date and time) — recorded from day one."
+
+msgid "وقت التجهيز"
+msgstr "Prepared at"
 
 msgid "وقت التجهيز لكل بجزة."
 msgstr "Preparation time for each bag."
 
+msgid "وقت التحميل"
+msgstr "Loaded at"
+
 msgid "وقت التحميل لكل بجزة أو شكارة، مع العميل والدولة."
 msgstr "Loading time for each bag or sack, with the customer and country."
+
+msgid "وقت التسليم"
+msgstr "Delivered at"
 
 msgid "وقت التسليم للمخزن لكل بجزة أو شكارة."
 msgstr "Delivery-to-store time for each bag or sack."
 
 msgid "وقت التعبئة لكل بجزة (لما البجزة تتفتح للتعبئة)."
 msgstr "Packing time for each bag (when the bag is opened for packing)."
+
+msgid "وقت الفتح"
+msgstr "Opened at"
 
 msgid "يوم ووردية وسايلو وباتش، مع خط اتجاه ومقارنة شهرية."
 msgstr "Day, shift, silo and batch, with a trend line and a monthly comparison."

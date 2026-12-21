@@ -358,3 +358,222 @@ class Bag(models.Model):
         from dcp.classification import classify_bag
 
         return classify_bag(self)
+
+
+# ---------------------------------------------------------------------------
+# التحميل والتجهيز والتسليم والشكاير
+# ---------------------------------------------------------------------------
+
+LOADING_TYPES = [
+    ("EXPORT", _("تصدير")),
+    ("DOMESTIC", _("محلي")),
+]
+
+DELIVERY_DESTINATIONS = [
+    ("STORE", _("مخزن المصنع")),
+    ("OTHER_PLANT", _("مصنع تاني")),
+]
+
+
+class Country(models.Model):
+    """قايمة الدول — رئيس القسم هو اللي بيحدّثها، والتحميل بيختار منها."""
+
+    name = models.CharField(_("الدولة"), max_length=80, unique=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = _("دولة")
+        verbose_name_plural = _("الدول")
+
+    def __str__(self):
+        return self.name
+
+
+class Customer(models.Model):
+    """قايمة العملاء — رئيس القسم هو اللي بيحدّثها، والتحميل بيختار منها."""
+
+    name = models.CharField(_("العميل"), max_length=120, unique=True)
+    code = models.CharField(_("الكود"), max_length=40, blank=True)
+    country = models.ForeignKey(
+        Country, null=True, blank=True, on_delete=models.SET_NULL, related_name="customers"
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = _("عميل")
+        verbose_name_plural = _("العملاء")
+
+    def __str__(self):
+        return self.name
+
+
+class Preparation(models.Model):
+    """التجهيز: الشكاير اللي بتتجهز قبل التحميل، وباتش التعبئة مكتوب بإيد."""
+
+    bag = models.OneToOneField(
+        Bag, on_delete=models.PROTECT, related_name="preparation", verbose_name=_("البجزة")
+    )
+    packing_batch = models.CharField(_("باتش التعبئة"), max_length=40)
+    sacks_count = models.PositiveIntegerField(_("عدد الشكاير"), default=0)
+    prepared_at = models.DateTimeField(_("وقت التجهيز"), auto_now_add=True)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL, related_name="preparations"
+    )
+    note = models.CharField(_("ملاحظة"), max_length=200, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_preparations",
+    )
+
+    class Meta:
+        ordering = ["-prepared_at"]
+        verbose_name = _("تجهيز")
+        verbose_name_plural = _("التجهيز")
+
+    def __str__(self):
+        return f"{self.bag.label} — {self.packing_batch}"
+
+
+class SackGroup(models.Model):
+    """الشكاير: بجزة كبيرة بتتفتح شكاير ٢٥ كجم، وكل مجموعة شكاير ليها تصنيفها."""
+
+    source_bag = models.ForeignKey(
+        Bag, on_delete=models.PROTECT, related_name="sack_groups", verbose_name=_("البجزة الكبيرة")
+    )
+    sacks_count = models.PositiveIntegerField(_("عدد الشكاير"), default=0)
+    weight_per_sack_kg = models.DecimalField(
+        _("وزن الشكارة كجم"), max_digits=8, decimal_places=2, default=Decimal("25")
+    )
+    packing_batch = models.CharField(_("باتش التعبئة"), max_length=40)
+    classification = models.CharField(_("التصنيف"), max_length=3, choices=CLASS_CHOICES, blank=True)
+    opened_at = models.DateTimeField(_("وقت الفتح"), auto_now_add=True)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL, related_name="sack_groups"
+    )
+    note = models.CharField(_("ملاحظة"), max_length=200, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_sack_groups",
+    )
+
+    class Meta:
+        ordering = ["-opened_at"]
+        verbose_name = _("مجموعة شكاير")
+        verbose_name_plural = _("الشكاير")
+
+    def __str__(self):
+        return f"{self.source_bag.label} — {self.sacks_count}"
+
+
+class Loading(models.Model):
+    """التحميل: كل رقم موجود على البجزة بيتنقل هنا، والتحميل مجمّع بالتصنيف."""
+
+    loaded_at = models.DateTimeField(_("وقت التحميل"), auto_now_add=True)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL, related_name="loadings"
+    )
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, verbose_name=_("العميل"))
+    country = models.ForeignKey(
+        Country, null=True, blank=True, on_delete=models.SET_NULL, verbose_name=_("الدولة")
+    )
+    loading_type = models.CharField(_("نوع التحميل"), max_length=10, choices=LOADING_TYPES)
+    container_no = models.CharField(_("رقم الحاوية"), max_length=40, blank=True)
+    classification = models.CharField(_("التصنيف"), max_length=3, choices=CLASS_CHOICES, blank=True)
+    note = models.CharField(_("ملاحظة"), max_length=200, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_loadings",
+    )
+
+    class Meta:
+        ordering = ["-loaded_at"]
+        verbose_name = _("تحميل")
+        verbose_name_plural = _("التحميل")
+
+    def __str__(self):
+        return f"{self.customer} — {self.loaded_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def bags_count(self):
+        return self.lines.count()
+
+    @property
+    def tons(self):
+        total = sum(float(line.bag.weight_kg or 0) for line in self.lines.all())
+        return Decimal(total) / Decimal(1000)
+
+
+class LoadingLine(models.Model):
+    """رقم بجزة محمّل. الرقم بيتقفل بعد التحميل ومايتحمّلش تاني."""
+
+    loading = models.ForeignKey(Loading, on_delete=models.CASCADE, related_name="lines")
+    bag = models.OneToOneField(
+        Bag, on_delete=models.PROTECT, related_name="loading_line", verbose_name=_("البجزة")
+    )
+
+    class Meta:
+        verbose_name = _("سطر تحميل")
+        verbose_name_plural = _("سطور التحميل")
+
+    def __str__(self):
+        return self.bag.label
+
+
+class Delivery(models.Model):
+    """التسليم: الشكاير والبجزات الكبيرة بتتسلم، والكنسة كمية من غير أرقام."""
+
+    delivered_at = models.DateTimeField(_("وقت التسليم"), auto_now_add=True)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL, related_name="deliveries"
+    )
+    destination = models.CharField(
+        _("جهة التسليم"), max_length=12, choices=DELIVERY_DESTINATIONS
+    )
+    customer = models.ForeignKey(
+        Customer, null=True, blank=True, on_delete=models.SET_NULL, verbose_name=_("العميل")
+    )
+    broom_kg = models.DecimalField(
+        _("الكنسة كجم"), max_digits=12, decimal_places=2, default=Decimal("0")
+    )
+    note = models.CharField(_("ملاحظة"), max_length=200, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_deliveries",
+    )
+
+    class Meta:
+        ordering = ["-delivered_at"]
+        verbose_name = _("تسليم")
+        verbose_name_plural = _("التسليمات")
+
+    def __str__(self):
+        return f"{self.get_destination_display()} — {self.delivered_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def bags_count(self):
+        return self.lines.count()
+
+
+class DeliveryLine(models.Model):
+    """سطر تسليم: بجزة كبيرة أو مجموعة شكاير."""
+
+    delivery = models.ForeignKey(Delivery, on_delete=models.CASCADE, related_name="lines")
+    bag = models.ForeignKey(
+        Bag, null=True, blank=True, on_delete=models.PROTECT, related_name="delivery_lines",
+        verbose_name=_("البجزة"),
+    )
+    sack_group = models.ForeignKey(
+        SackGroup, null=True, blank=True, on_delete=models.PROTECT, related_name="delivery_lines",
+        verbose_name=_("مجموعة الشكاير"),
+    )
+
+    class Meta:
+        verbose_name = _("سطر تسليم")
+        verbose_name_plural = _("سطور التسليم")
+
+    def __str__(self):
+        return str(self.bag or self.sack_group)

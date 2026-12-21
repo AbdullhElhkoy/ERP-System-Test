@@ -1,6 +1,7 @@
 """شاشات Dcp Evergrow."""
 
 import random
+import re
 from collections import OrderedDict, defaultdict
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -9,6 +10,7 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
 from django.db.models import Max
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -21,6 +23,16 @@ from dcp.classification import classify_bag, evaluate, missing_reasons
 from dcp.exports import analysis_workbook, listing_workbook
 from dcp.models import (
     CLASS_CHOICES,
+    DELIVERY_DESTINATIONS,
+    LOADING_TYPES,
+    Country,
+    Customer,
+    Delivery,
+    DeliveryLine,
+    Loading,
+    LoadingLine,
+    Preparation,
+    SackGroup,
     CLASS_LABELS,
     DISPOSITION,
     DISPOSITION_LABELS,
@@ -185,12 +197,26 @@ def report_detail(request, report_id):
 
         if action == "delete_group":
             group = get_object_or_404(SampleGroup, pk=request.POST.get("group_id"), report=report)
-            group.delete()
+            try:
+                group.delete()
+            except ProtectedError:
+                messages.error(
+                    request,
+                    _t("مش ممكن الحذف: في حركات (تحميل أو تجهيز أو تسليم أو شكاير) مربوطة بأرقام البجزات دي."),
+                )
+                return redirect("dcp:report_detail", report_id=report.pk)
             messages.success(request, "المجموعة اتشالت.")
             return redirect("dcp:report_detail", report_id=report.pk)
 
         if action == "delete_report":
-            report.delete()
+            try:
+                report.delete()
+            except ProtectedError:
+                messages.error(
+                    request,
+                    _t("مش ممكن حذف الوردية: في حركات (تحميل أو تجهيز أو تسليم أو شكاير) مربوطة بأرقامها."),
+                )
+                return redirect("dcp:report_detail", report_id=report.pk)
             messages.success(request, "الوردية اتشالت بكل اللي فيها.")
             return redirect("dcp:reports")
 
@@ -965,6 +991,304 @@ def entry_screen(request, slug):
         "entry_name": screen["name"],
         "entry_hint": screen["hint"],
         "entry_notes": screen["notes"],
+    })
+
+
+# ---------------------------------------------------------------------------
+# التحميل والتجهيز والتسليم والشكاير
+# ---------------------------------------------------------------------------
+
+def _bags_by_numbers(text):
+    """يقرا أرقام البجزات من نص، ويرجّع (قايمة بجزات، أرقام مش موجودة، أرقام مكررة)."""
+    numbers = [int(n) for n in re.findall(r"\d+", text or "")]
+    seen, dup = set(), set()
+    for n in numbers:
+        if n in seen:
+            dup.add(n)
+        seen.add(n)
+    found, missing = [], []
+    for n in sorted(seen):
+        bags = list(Bag.objects.select_related("group", "cycle", "report").filter(number=n))
+        if not bags:
+            missing.append(n)
+        elif len(bags) > 1:
+            missing.append(n)
+        else:
+            found.append(bags[0])
+    return found, missing, dup
+
+
+def _shift_report(moment):
+    """الوردية اللي الحركة دي وقعت فيها — من دورة الورديات."""
+    shift = rotation.shift_at(moment)
+    return DcpReport.objects.filter(
+        date=shift["date"], shift_no=shift["slot"], shift_group=shift["group"]
+    ).first(), shift
+
+
+@login_required(login_url="dcp:login")
+def loading_entry(request):
+    """إدخال بيانات التحميل: كل رقم على البجزة، والعميل والدولة من القايمة."""
+    if request.method == "POST":
+        customer_id = request.POST.get("customer") or ""
+        country_id = request.POST.get("country") or ""
+        loading_type = request.POST.get("loading_type") or ""
+        container_no = (request.POST.get("container_no") or "").strip()
+        classification = request.POST.get("classification") or ""
+        note = (request.POST.get("note") or "").strip()
+        numbers_text = request.POST.get("numbers") or ""
+
+        missing = []
+        customer = Customer.objects.filter(pk=customer_id, is_active=True).first() if customer_id else None
+        country = Country.objects.filter(pk=country_id, is_active=True).first() if country_id else None
+        if customer is None:
+            missing.append("العميل")
+        if loading_type not in dict(LOADING_TYPES):
+            missing.append("نوع التحميل")
+        if loading_type == "EXPORT" and not container_no:
+            missing.append("رقم الحاوية (التحميل التصدير بحاويات)")
+
+        bags, not_found, dup = _bags_by_numbers(numbers_text)
+        if not bags:
+            missing.append("أرقام البجزات")
+        if not_found:
+            missing.append("أرقام مش موجودة: " + "، ".join(str(n) for n in not_found))
+        if dup:
+            missing.append("أرقام مكررة في نفس التحميل: " + "، ".join(str(n) for n in dup))
+
+        already = [b.number for b in bags if LoadingLine.objects.filter(bag=b).exists()]
+        if already:
+            missing.append("أرقام متحمّلة قبل كده: " + "، ".join(str(n) for n in already))
+
+        wrong_class = [
+            b.number for b in bags
+            if classification and b.classification and b.classification != classification
+        ]
+        if wrong_class:
+            missing.append("أرقام من تصنيف تاني: " + "، ".join(str(n) for n in wrong_class))
+
+        if loading_type == "EXPORT":
+            unprepared = [b.number for b in bags if not Preparation.objects.filter(bag=b).exists()]
+            if unprepared:
+                missing.append("أرقام لسه ما اتجهزتش (التصدير بيتجهز قبل التحميل): "
+                               + "، ".join(str(n) for n in unprepared))
+
+        if missing:
+            messages.error(request, "ناقص: " + " · ".join(missing))
+            return redirect("dcp:loading")
+
+        with transaction.atomic():
+            loading = Loading.objects.create(
+                customer=customer,
+                country=country,
+                loading_type=loading_type,
+                container_no=container_no,
+                classification=classification,
+                note=note,
+                created_by=request.user,
+                report=_shift_report(timezone.now())[0],
+            )
+            for bag in bags:
+                LoadingLine.objects.create(loading=loading, bag=bag)
+        messages.success(request, f"التحميل اتسجل: {len(bags)} بجزة.")
+        return redirect("dcp:loading")
+
+    return render(request, "dcp/loading.html", {
+        "customers": Customer.objects.filter(is_active=True),
+        "countries": Country.objects.filter(is_active=True),
+        "types": LOADING_TYPES,
+        "classes": CLASS_CHOICES,
+        "loadings": Loading.objects.select_related("customer", "country").prefetch_related("lines__bag")[:20],
+        "can_manage": can_manage(request.user),
+    })
+
+
+@login_required(login_url="dcp:login")
+def preparation_entry(request):
+    """التجهيز: الشكاير اللي بتتجهز قبل التحميل، وباتش التعبئة مكتوب بإيد."""
+    if request.method == "POST":
+        number = (request.POST.get("bag_number") or "").strip()
+        packing_batch = (request.POST.get("packing_batch") or "").strip()
+        sacks_raw = (request.POST.get("sacks_count") or "").strip()
+        note = (request.POST.get("note") or "").strip()
+
+        missing = []
+        bag = Bag.objects.select_related("group").filter(number=number).first() if number.isdigit() else None
+        if bag is None:
+            missing.append("رقم البجزة (لازم يكون مسجّل في تقرير المصنع)")
+        if not packing_batch:
+            missing.append("باتش التعبئة")
+        try:
+            sacks_count = int(sacks_raw)
+        except (TypeError, ValueError):
+            sacks_count = -1
+        if sacks_count < 0:
+            missing.append("عدد الشكاير")
+        if bag is not None and Preparation.objects.filter(bag=bag).exists():
+            missing.append("البجزة دي متجهزة قبل كده")
+
+        if missing:
+            messages.error(request, "ناقص: " + " · ".join(missing))
+            return redirect("dcp:preparation")
+
+        Preparation.objects.create(
+            bag=bag,
+            packing_batch=packing_batch,
+            sacks_count=sacks_count,
+            note=note,
+            created_by=request.user,
+            report=_shift_report(timezone.now())[0],
+        )
+        messages.success(request, f"التجهيز اتسجل للبجزة {bag.label}.")
+        return redirect("dcp:preparation")
+
+    return render(request, "dcp/preparation.html", {
+        "rows": Preparation.objects.select_related("bag", "created_by")[:30],
+    })
+
+
+@login_required(login_url="dcp:login")
+def delivery_entry(request):
+    """التسليم: البجزات الكبيرة وأرقامها، والشكاير، والكنسة ككمية."""
+    if request.method == "POST":
+        destination = request.POST.get("destination") or ""
+        customer_id = request.POST.get("customer") or ""
+        broom_raw = (request.POST.get("broom_kg") or "0").strip()
+        numbers_text = request.POST.get("numbers") or ""
+        sack_ids = request.POST.getlist("sack_groups")
+        note = (request.POST.get("note") or "").strip()
+
+        missing = []
+        if destination not in dict(DELIVERY_DESTINATIONS):
+            missing.append("جهة التسليم")
+        customer = Customer.objects.filter(pk=customer_id, is_active=True).first() if customer_id else None
+        try:
+            broom_kg = Decimal(broom_raw or "0")
+        except (InvalidOperation, TypeError):
+            broom_kg = Decimal("-1")
+
+        bags, not_found, dup = _bags_by_numbers(numbers_text)
+        if not_found:
+            missing.append("أرقام مش موجودة: " + "، ".join(str(n) for n in not_found))
+        sack_groups = list(SackGroup.objects.filter(pk__in=sack_ids))
+        if not bags and not sack_groups and broom_kg <= 0:
+            missing.append("بجزات أو شكاير أو كمية كنسة")
+        if broom_kg < 0:
+            missing.append("كمية الكنسة")
+
+        if missing:
+            messages.error(request, "ناقص: " + " · ".join(missing))
+            return redirect("dcp:delivery")
+
+        with transaction.atomic():
+            delivery = Delivery.objects.create(
+                destination=destination,
+                customer=customer,
+                broom_kg=broom_kg,
+                note=note,
+                created_by=request.user,
+                report=_shift_report(timezone.now())[0],
+            )
+            for bag in bags:
+                DeliveryLine.objects.create(delivery=delivery, bag=bag)
+            for group in sack_groups:
+                DeliveryLine.objects.create(delivery=delivery, sack_group=group)
+        messages.success(
+            request,
+            f"التسليم اتسجل: {len(bags)} بجزة و{len(sack_groups)} مجموعة شكاير"
+            + (f" و{Decimal(broom_kg)} كجم كنسة." if broom_kg else "."),
+        )
+        return redirect("dcp:delivery")
+
+    return render(request, "dcp/delivery.html", {
+        "destinations": DELIVERY_DESTINATIONS,
+        "customers": Customer.objects.filter(is_active=True),
+        "sack_groups": SackGroup.objects.select_related("source_bag")[:40],
+        "deliveries": Delivery.objects.select_related("customer").prefetch_related("lines")[:20],
+    })
+
+
+@login_required(login_url="dcp:login")
+def sacks_entry(request):
+    """الشكاير: بجزة كبيرة بتتفتح شكاير ٢٥ كجم، وكل مجموعة ليها تصنيفها."""
+    if request.method == "POST":
+        number = (request.POST.get("bag_number") or "").strip()
+        sacks_raw = (request.POST.get("sacks_count") or "").strip()
+        packing_batch = (request.POST.get("packing_batch") or "").strip()
+        classification = request.POST.get("classification") or ""
+        note = (request.POST.get("note") or "").strip()
+
+        missing = []
+        bag = Bag.objects.filter(number=number).first() if number.isdigit() else None
+        if bag is None:
+            missing.append("رقم البجزة الكبيرة")
+        try:
+            sacks_count = int(sacks_raw)
+        except (TypeError, ValueError):
+            sacks_count = -1
+        if sacks_count <= 0:
+            missing.append("عدد الشكاير")
+        if not packing_batch:
+            missing.append("باتش التعبئة")
+        if classification not in dict(CLASS_CHOICES):
+            missing.append("تصنيف مجموعة الشكاير")
+
+        if missing:
+            messages.error(request, "ناقص: " + " · ".join(missing))
+            return redirect("dcp:sacks")
+
+        SackGroup.objects.create(
+            source_bag=bag,
+            sacks_count=sacks_count,
+            packing_batch=packing_batch,
+            classification=classification,
+            note=note,
+            created_by=request.user,
+            report=_shift_report(timezone.now())[0],
+        )
+        messages.success(request, f"مجموعة شكاير اتسجلت من البجزة {bag.label}: {sacks_count} شكارة.")
+        return redirect("dcp:sacks")
+
+    return render(request, "dcp/sacks.html", {
+        "classes": CLASS_CHOICES,
+        "rows": SackGroup.objects.select_related("source_bag", "created_by")[:30],
+    })
+
+
+@login_required(login_url="dcp:login")
+def lists_view(request):
+    """قوايم التحميل: العملاء والدول — رئيس القسم أو المدير."""
+    if not can_manage(request.user):
+        messages.error(request, "قوايم التحميل لرئيس القسم أو المدير.")
+        return redirect("dcp:home")
+
+    if request.method == "POST":
+        action = request.POST.get("action") or ""
+        if action == "customer":
+            name = (request.POST.get("customer_name") or "").strip()
+            code = (request.POST.get("customer_code") or "").strip()
+            country_id = request.POST.get("customer_country") or ""
+            if not name:
+                messages.error(request, "ناقص: اسم العميل")
+            else:
+                Customer.objects.get_or_create(
+                    name=name,
+                    defaults={"code": code,
+                              "country": Country.objects.filter(pk=country_id).first() if country_id else None},
+                )
+                messages.success(request, f"العميل {name} اتضاف.")
+        elif action == "country":
+            name = (request.POST.get("country_name") or "").strip()
+            if not name:
+                messages.error(request, "ناقص: اسم الدولة")
+            else:
+                Country.objects.get_or_create(name=name)
+                messages.success(request, f"الدولة {name} اتضافت.")
+        return redirect("dcp:lists")
+
+    return render(request, "dcp/lists.html", {
+        "customers": Customer.objects.select_related("country"),
+        "countries": Country.objects.all(),
     })
 
 
