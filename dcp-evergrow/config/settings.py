@@ -95,6 +95,13 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "ar"
+
+LANGUAGES = [
+    ("ar", "العربية"),
+    ("en", "English"),
+]
+
+LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = "Africa/Cairo"
 USE_I18N = True
 USE_TZ = True

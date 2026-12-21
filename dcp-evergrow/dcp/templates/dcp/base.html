@@ -1,9 +1,11 @@
-{% load static %}<!doctype html>
-<html lang="ar" dir="rtl">
+{% load static i18n %}<!doctype html>
+{% get_current_language as CUR_LANG %}
+{% get_current_language_bidi as CUR_BIDI %}
+<html lang="{{ CUR_LANG }}" dir="{% if CUR_BIDI %}rtl{% else %}ltr{% endif %}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Dcp Evergrow{% endblock %} · Dcp Evergrow</title>
+<title>{% block title %}{% translate "Dcp Evergrow" %}{% endblock %} · Dcp Evergrow</title>
 <link rel="icon" type="image/png" sizes="32x32" href="{% static 'branding/evergrow/favicon-32.png' %}">
 <link rel="stylesheet" href="{% static 'design/chemflow.css' %}">
 <link rel="stylesheet" href="{% static 'dcp/dcp.css' %}">
@@ -17,20 +19,26 @@
       <span class="dcp-brand__name">Dcp Evergrow</span>
     </a>
     {% if user.is_authenticated %}
+    <form class="dcp-lang" method="post" action="{% url 'set_language' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" name="language" value="ar" aria-pressed="{% if CUR_LANG == 'ar' %}true{% else %}false{% endif %}">{% translate "عربي" %}</button>
+      <button type="submit" name="language" value="en" aria-pressed="{% if CUR_LANG == 'en' %}true{% else %}false{% endif %}">EN</button>
+    </form>
     <nav class="dcp-nav">
-      <a href="{% url 'dcp:home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-on{% endif %}">الرئيسية</a>
-      <a href="{% url 'dcp:reports' %}" class="{% if request.resolver_match.url_name == 'reports' or request.resolver_match.url_name == 'report_new' or request.resolver_match.url_name == 'report_detail' %}is-on{% endif %}">تقرير المصنع</a>
-      <a href="{% url 'dcp:limits' %}" class="{% if request.resolver_match.url_name == 'limits' %}is-on{% endif %}">حدود المواصفة</a>
-      <a href="{% url 'dcp:listing' %}" class="{% if request.resolver_match.url_name == 'listing' or request.resolver_match.url_name == 'listing_print' %}is-on{% endif %}">البيانات المسجلة</a>
-      <a href="{% url 'dcp:analysis' %}" class="{% if request.resolver_match.url_name == 'analysis' or request.resolver_match.url_name == 'analysis_print' %}is-on{% endif %}">التحليل</a>
-      <a href="{% url 'dcp:reasons' %}" class="{% if request.resolver_match.url_name == 'reasons' %}is-on{% endif %}">الأسباب</a>
+      <a href="{% url 'dcp:home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-on{% endif %}">{% translate "الرئيسية" %}</a>
+      <a href="{% url 'dcp:reports' %}" class="{% if request.resolver_match.url_name == 'reports' or request.resolver_match.url_name == 'report_new' or request.resolver_match.url_name == 'report_detail' %}is-on{% endif %}">{% translate "تقرير المصنع" %}</a>
+      <a href="{% url 'dcp:limits' %}" class="{% if request.resolver_match.url_name == 'limits' %}is-on{% endif %}">{% translate "حدود المواصفة" %}</a>
+      <a href="{% url 'dcp:listing' %}" class="{% if request.resolver_match.url_name == 'listing' or request.resolver_match.url_name == 'listing_print' %}is-on{% endif %}">{% translate "البيانات المسجلة" %}</a>
+      <a href="{% url 'dcp:analysis' %}" class="{% if request.resolver_match.url_name == 'analysis' or request.resolver_match.url_name == 'analysis_print' %}is-on{% endif %}">{% translate "التحليل" %}</a>
+      <a href="{% url 'dcp:reasons' %}" class="{% if request.resolver_match.url_name == 'reasons' %}is-on{% endif %}">{% translate "الأسباب" %}</a>
       {% if user.can_manage %}
-      <a href="{% url 'accounts:users' %}" class="{% if request.resolver_match.url_name == 'users' %}is-on{% endif %}">المستخدمين</a>
+      <a href="{% url 'accounts:users' %}" class="{% if request.resolver_match.url_name == 'users' %}is-on{% endif %}">{% translate "المستخدمين" %}</a>
       {% endif %}
     </nav>
     <div class="dcp-user">
-      <a class="dcp-user__name" href="{% url 'accounts:own_password' %}" title="تغيير كلمة السر">{{ user.get_full_name|default:user.username }}</a>
-      <a class="dcp-user__out" href="{% url 'dcp:logout' %}">خروج</a>
+      <a class="dcp-user__name" href="{% url 'accounts:own_password' %}" title="{% translate "تغيير كلمة السر" %}">{{ user.get_full_name|default:user.username }}</a>
+      <a class="dcp-user__out" href="{% url 'dcp:logout' %}">{% translate "خروج" %}</a>
     </div>
     {% endif %}
   </div>
@@ -48,7 +56,7 @@
 </main>
 
 <footer class="dcp-foot">
-  <span>Dcp Evergrow · مصنع DCP · إيفرجرو</span>
+  <span>{% translate "Dcp Evergrow · مصنع DCP · إيفرجرو" %}</span>
   <span>EV-QC-P-10-F-31 · EV-QC-P-10-F-08 · C-1-10</span>
 </footer>
 {% block scripts %}{% endblock %}

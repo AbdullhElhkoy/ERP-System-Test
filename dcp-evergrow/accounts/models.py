@@ -2,6 +2,7 @@
 
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class User(AbstractUser):
@@ -19,12 +20,12 @@ class User(AbstractUser):
 
     # الترتيب من الأخصائي للمدير: الأخصائي هو الافتراضي لأي حساب جديد
     ROLE_CHOICES = [
-        (ROLE_SPECIALIST, "أخصائي"),
-        (ROLE_SUPERVISOR, "مشرف"),
-        (ROLE_CHEMIST, "كميائي"),
-        (ROLE_SHIFT_HEAD, "رئيس وردية"),
-        (ROLE_DEPARTMENT_HEAD, "رئيس قسم"),
-        (ROLE_MANAGER, "مدير"),
+        (ROLE_SPECIALIST, _("أخصائي")),
+        (ROLE_SUPERVISOR, _("مشرف")),
+        (ROLE_CHEMIST, _("كميائي")),
+        (ROLE_SHIFT_HEAD, _("رئيس وردية")),
+        (ROLE_DEPARTMENT_HEAD, _("رئيس قسم")),
+        (ROLE_MANAGER, _("مدير")),
     ]
 
     MANAGING_ROLES = (ROLE_MANAGER, ROLE_DEPARTMENT_HEAD)

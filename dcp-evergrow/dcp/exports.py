@@ -197,6 +197,7 @@ def analysis_workbook(data, filters, demo=False):
     _header(ws, row, ["التسويق", "عدد البجزات"])
     row += 1
     for key, label in DISPOSITION_LABELS.items():
+        label = str(label)
         ws.cell(row=row, column=1, value=label)
         ws.cell(row=row, column=2, value=data["disp_counts"].get(key, 0))
         row += 1

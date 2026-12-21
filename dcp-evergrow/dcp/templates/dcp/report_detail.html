@@ -1,10 +1,11 @@
 {% extends "dcp/base.html" %}
+{% load i18n %}
 {% block title %}{{ report.code }} · {{ report.date }}{% endblock %}
 {% block content %}
 
 <div class="dcp-head">
   <div>
-    <p class="dcp-eyebrow">C-1-10 · تقرير مصنع DCP</p>
+    <p class="dcp-eyebrow">{% translate "C-1-10 · تقرير مصنع DCP" %}</p>
     <h1 class="dcp-h1">وردية {{ report.code }}</h1>
     <p class="dcp-sub">
       {{ report.date }} · {{ report.shift_label }}
@@ -13,45 +14,40 @@
     </p>
   </div>
   <div class="dcp-actions">
-    <a class="dcp-btn" href="{% url 'dcp:analysis' %}?date_from={{ report.date }}&date_to={{ report.date }}">تحليل اليوم</a>
-    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:reports' %}">كل الورديات</a>
+    <a class="dcp-btn" href="{% url 'dcp:analysis' %}?date_from={{ report.date }}&date_to={{ report.date }}">{% translate "تحليل اليوم" %}</a>
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:reports' %}">{% translate "كل الورديات" %}</a>
     <form method="post" onsubmit="return confirm('تشيل الوردية بكل بجزاتها وعيناتها؟');">
       {% csrf_token %}
       <input type="hidden" name="action" value="delete_report">
-      <button class="dcp-btn dcp-btn--sm dcp-btn--danger" type="submit">حذف الوردية</button>
+      <button class="dcp-btn dcp-btn--sm dcp-btn--danger" type="submit">{% translate "حذف الوردية" %}</button>
     </form>
   </div>
 </div>
 
 {% if "بيانات تجريبية" in report.note %}
 <div class="dcp-note dcp-note--warn" style="margin-block-end:14px;">
-  <b>دي وردية اختبار.</b> {{ report.note }} — بتتمسح من شاشة «بيانات الاختبار».
+  <b>{% translate "دي وردية اختبار." %}</b> {{ report.note }} — بتتمسح من شاشة «بيانات الاختبار».
 </div>
 {% endif %}
 
 <div class="dcp-note {% if not edit_open %}dcp-note--warn{% endif %}" style="margin-block-end:20px;">
   {% if edit_open %}
-    <b>نافذة التعديل مفتوحة.</b> {{ edit_window }}
+    <b>{% translate "نافذة التعديل مفتوحة." %}</b> {{ edit_window }}
   {% else %}
-    <b>نافذة التعديل مقفولة.</b> {{ edit_reason }}
+    <b>{% translate "نافذة التعديل مقفولة." %}</b> {{ edit_reason }}
   {% endif %}
-  <br>
-  رئيس الوردية والكميائي والمشرف ليهم ٤ ساعات بعد نهاية الوردية، وأي حد تاني نص ساعة،
-  ورئيس القسم والمدير في أي وقت.
-</div>
+  <br>{% translate "رئيس الوردية والكميائي والمشرف ليهم ٤ ساعات بعد نهاية الوردية، وأي حد تاني نص ساعة، ورئيس القسم والمدير في أي وقت." %}</div>
 
 <div class="dcp-note" style="margin-block-end:20px;">
   الترقيم متسلسل على المصنع كله جوه الدورة. آخر رقم محفوظ في الدورة {{ last_cycle.code }} هو
-  <b>{{ next_number|add:"-1" }}</b>، فالرقم اللي بعده <b>{{ next_number }}</b>.
-  التعارض بيتفحص على الدورة والرقم بس — السايلو جزء من الهوية مش من الفحص.
-</div>
+  <b>{{ next_number|add:"-1" }}</b>{% translate "، فالرقم اللي بعده" %}<b>{{ next_number }}</b>{% translate ". التعارض بيتفحص على الدورة والرقم بس — السايلو جزء من الهوية مش من الفحص." %}</div>
 
 <!-- عينة ممثلة جديدة -->
 <section class="dcp-card">
   <div class="dcp-card__head">
     <div>
-      <h2 class="dcp-card__title">عينة ممثلة جديدة</h2>
-      <p class="dcp-card__hint">التحاليل من المعمل الكيميائي. العينة الممثلة بتتحسب عينة واحدة، مش بتتكرر على كل بجزة.</p>
+      <h2 class="dcp-card__title">{% translate "عينة ممثلة جديدة" %}</h2>
+      <p class="dcp-card__hint">{% translate "التحاليل من المعمل الكيميائي. العينة الممثلة بتتحسب عينة واحدة، مش بتتكرر على كل بجزة." %}</p>
     </div>
   </div>
   <form method="post" class="dcp-form">
@@ -59,7 +55,7 @@
     <input type="hidden" name="action" value="add_group">
     <div class="dcp-grid">
       <div class="dcp-field">
-        <label for="cycle">الدورة</label>
+        <label for="cycle">{% translate "الدورة" %}</label>
         <select id="cycle" name="cycle">
           {% for cycle in cycles %}
           <option value="{{ cycle.number }}" {% if cycle.number == last_cycle.number %}selected{% endif %}>{{ cycle.code }}</option>
@@ -68,14 +64,14 @@
         </select>
       </div>
       <div class="dcp-field">
-        <label for="default_silo">السايلو</label>
+        <label for="default_silo">{% translate "السايلو" %}</label>
         <select id="default_silo" name="default_silo" required>
           {% for value, label in silos %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
         </select>
-        <small>افتراضي لكل الأرقام، وتقدر تغيّره لرقم واحد تحت.</small>
+        <small>{% translate "افتراضي لكل الأرقام، وتقدر تغيّره لرقم واحد تحت." %}</small>
       </div>
       <div class="dcp-field">
-        <label for="count">عدد أرقام العينة</label>
+        <label for="count">{% translate "عدد أرقام العينة" %}</label>
         <select id="count" name="count">
           <option value="4">4</option>
           <option value="5" selected>5</option>
@@ -94,7 +90,7 @@
       {% endfor %}
     </div>
     <div class="dcp-actions">
-      <button class="dcp-btn dcp-btn--primary" type="submit">سجّل المجموعة</button>
+      <button class="dcp-btn dcp-btn--primary" type="submit">{% translate "سجّل المجموعة" %}</button>
     </div>
   </form>
 </section>
@@ -110,12 +106,12 @@
       </p>
     </div>
     <div class="dcp-actions">
-      <span class="dcp-chip">التصنيف: <span class="dcp-badge dcp-badge--{{ row.group.classification|default:'none' }}">{{ row.group.classification|default:'—' }}</span></span>
+      <span class="dcp-chip">{% translate "التصنيف:" %}<span class="dcp-badge dcp-badge--{{ row.group.classification|default:'none' }}">{{ row.group.classification|default:'—' }}</span></span>
       <form method="post" onsubmit="return confirm('تشيل المجموعة ببجزاتها؟');">
         {% csrf_token %}
         <input type="hidden" name="action" value="delete_group">
         <input type="hidden" name="group_id" value="{{ row.group.pk }}">
-        <button class="dcp-btn dcp-btn--sm dcp-btn--danger" type="submit">حذف</button>
+        <button class="dcp-btn dcp-btn--sm dcp-btn--danger" type="submit">{% translate "حذف" %}</button>
       </form>
     </div>
   </div>
@@ -139,9 +135,9 @@
       <table class="dcp-table">
         <thead>
           <tr>
-            <th>الرقم</th><th>السايلو</th><th>الارتفاع (سم)</th><th>سبب فيزيائي</th>
-            <th>الحكم اليدوي</th><th>R-C</th><th>W-C</th><th>I.M</th>
-            <th>التصنيف</th><th>التسويق</th>
+            <th>{% translate "الرقم" %}</th><th>{% translate "السايلو" %}</th><th>{% translate "الارتفاع (سم)" %}</th><th>{% translate "سبب فيزيائي" %}</th>
+            <th>{% translate "الحكم اليدوي" %}</th><th>R-C</th><th>W-C</th><th>I.M</th>
+            <th>{% translate "التصنيف" %}</th><th>{% translate "التسويق" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -166,7 +162,7 @@
             </td>
             <td>
               <select name="bag-{{ bag.pk }}-override" style="min-inline-size:90px;">
-                <option value="">تلقائي</option>
+                <option value="">{% translate "تلقائي" %}</option>
                 <option value="W" {% if bag.classification_override == 'W' %}selected{% endif %}>W</option>
                 <option value="R" {% if bag.classification_override == 'R' %}selected{% endif %}>R</option>
               </select>
@@ -196,14 +192,14 @@
       </table>
     </div>
     <div class="dcp-actions" style="margin-block-start:14px;">
-      <button class="dcp-btn dcp-btn--primary" type="submit">حفظ البجزات</button>
-      <span class="dcp-card__hint">W و R لازم يكون ليهم سبب: R-C للأحمر، W-C للأبيض، أو سبب فيزيائي.</span>
+      <button class="dcp-btn dcp-btn--primary" type="submit">{% translate "حفظ البجزات" %}</button>
+      <span class="dcp-card__hint">{% translate "W و R لازم يكون ليهم سبب: R-C للأحمر، W-C للأبيض، أو سبب فيزيائي." %}</span>
     </div>
   </form>
 </section>
 {% empty %}
 <section class="dcp-card">
-  <p class="dcp-empty">لسه مفيش عينات في الوردية دي. سجّل العينة الممثلة من الفورم اللي فوق.</p>
+  <p class="dcp-empty">{% translate "لسه مفيش عينات في الوردية دي. سجّل العينة الممثلة من الفورم اللي فوق." %}</p>
 </section>
 {% endfor %}
 
@@ -211,8 +207,8 @@
 <section class="dcp-card">
   <div class="dcp-card__head">
     <div>
-      <h2 class="dcp-card__title">باتشات الوردية</h2>
-      <p class="dcp-card__hint">الباتش و TYPE و Q — للإنتاج بالطن لكل باتش.</p>
+      <h2 class="dcp-card__title">{% translate "باتشات الوردية" %}</h2>
+      <p class="dcp-card__hint">{% translate "الباتش و TYPE و Q — للإنتاج بالطن لكل باتش." %}</p>
     </div>
   </div>
   {% if batches %}
@@ -227,15 +223,15 @@
     <input type="hidden" name="action" value="add_batch">
     <div class="dcp-grid">
       <div class="dcp-field">
-        <label for="batch_code">كود الباتش</label>
-        <input id="batch_code" name="batch_code" placeholder="مثال: 1226A">
+        <label for="batch_code">{% translate "كود الباتش" %}</label>
+        <input id="batch_code" name="batch_code" placeholder="{% translate 'مثال: 1226A' %}">
       </div>
       <div class="dcp-field">
         <label for="batch_type">TYPE</label>
-        <input id="batch_type" name="batch_type" placeholder="اختياري">
+        <input id="batch_type" name="batch_type" placeholder="{% translate 'اختياري' %}">
       </div>
     </div>
-    <div class="dcp-actions"><button class="dcp-btn" type="submit">أضف باتش</button></div>
+    <div class="dcp-actions"><button class="dcp-btn" type="submit">{% translate "أضف باتش" %}</button></div>
   </form>
 </section>
 

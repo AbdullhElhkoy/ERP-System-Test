@@ -1,30 +1,31 @@
 {% extends "dcp/base.html" %}
-{% block title %}تقرير المصنع{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "تقرير المصنع" %}{% endblock %}
 {% block content %}
 
 <div class="dcp-head">
   <div>
-    <p class="dcp-eyebrow">C-1-10 · تقرير مصنع DCP</p>
-    <h1 class="dcp-h1">الورديات</h1>
-    <p class="dcp-sub">البجزة بتتولد هنا. الرقم لازم يكون موجود في التقرير قبل أي حركة عليه.</p>
+    <p class="dcp-eyebrow">{% translate "C-1-10 · تقرير مصنع DCP" %}</p>
+    <h1 class="dcp-h1">{% translate "الورديات" %}</h1>
+    <p class="dcp-sub">{% translate "البجزة بتتولد هنا. الرقم لازم يكون موجود في التقرير قبل أي حركة عليه." %}</p>
   </div>
   <div class="dcp-actions">
-    {% if can_manage %}<a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:test_data' %}">بيانات الاختبار</a>{% endif %}
-    <a class="dcp-btn dcp-btn--primary" href="{% url 'dcp:report_new' %}">+ وردية جديدة</a>
+    {% if can_manage %}<a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:test_data' %}">{% translate "بيانات الاختبار" %}</a>{% endif %}
+    <a class="dcp-btn dcp-btn--primary" href="{% url 'dcp:report_new' %}">{% translate "+ وردية جديدة" %}</a>
   </div>
 </div>
 
 <form class="dcp-card" method="get" style="margin-block-end:20px;">
   <div class="dcp-filters">
     <div class="dcp-field">
-      <label for="date_from">من تاريخ</label>
+      <label for="date_from">{% translate "من تاريخ" %}</label>
       <input id="date_from" type="date" name="date_from" value="{{ filters.date_from|default:'' }}">
     </div>
     <div class="dcp-field">
-      <label for="date_to">إلى تاريخ</label>
+      <label for="date_to">{% translate "إلى تاريخ" %}</label>
       <input id="date_to" type="date" name="date_to" value="{{ filters.date_to|default:'' }}">
     </div>
-    <button class="dcp-btn" type="submit">تصفية</button>
+    <button class="dcp-btn" type="submit">{% translate "تصفية" %}</button>
   </div>
 </form>
 
@@ -34,9 +35,9 @@
     <table class="dcp-table">
       <thead>
         <tr>
-          <th>الوردية</th><th>التاريخ</th><th>اليوم في الدورة</th>
-          <th class="num">مجموعات</th><th class="num">بجزات</th><th class="num">طن</th>
-          <th>اللي سجّله</th><th></th>
+          <th>{% translate "الوردية" %}</th><th>{% translate "التاريخ" %}</th><th>{% translate "اليوم في الدورة" %}</th>
+          <th class="num">{% translate "مجموعات" %}</th><th class="num">{% translate "بجزات" %}</th><th class="num">{% translate "طن" %}</th>
+          <th>{% translate "اللي سجّله" %}</th><th></th>
         </tr>
       </thead>
       <tbody>
@@ -44,7 +45,7 @@
         <tr>
           <td>
             <b>{{ report.code }}</b> <span class="dcp-chip">{{ report.shift_label }}</span>
-            {% if "بيانات تجريبية" in report.note %}<span class="dcp-chip dcp-chip--warn">تجريبي</span>{% endif %}
+            {% if "بيانات تجريبية" in report.note %}<span class="dcp-chip dcp-chip--warn">{% translate "تجريبي" %}</span>{% endif %}
           </td>
           <td>{{ report.date }}</td>
           <td>{{ report.cycle_day|default:"—" }}</td>
@@ -52,14 +53,14 @@
           <td class="num">{{ report.bags_count }}</td>
           <td class="num">{{ report.tons }}</td>
           <td>{{ report.created_by.get_full_name|default:report.created_by.username|default:"—" }}</td>
-          <td><a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:report_detail' report.pk %}">فتح</a></td>
+          <td><a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:report_detail' report.pk %}">{% translate "فتح" %}</a></td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <p class="dcp-empty">مفيش ورديات في الفترة دي.</p>
+  <p class="dcp-empty">{% translate "مفيش ورديات في الفترة دي." %}</p>
   {% endif %}
 </section>
 

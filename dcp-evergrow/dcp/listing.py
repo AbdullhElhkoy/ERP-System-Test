@@ -46,7 +46,7 @@ def _num(value, digits=2):
 
 
 def _shift_label(report):
-    return report.shift_label or ""
+    return str(report.shift_label or "")
 
 
 def filters_from(request):

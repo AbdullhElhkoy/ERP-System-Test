@@ -14,6 +14,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _t
 
 from dcp import charts, listing, rotation, stats, testdata
 from dcp.classification import classify_bag, evaluate, missing_reasons
@@ -116,6 +117,7 @@ def home(request):
         "can_manage": can_manage(request.user),
         "open_limits": SpecLimit.objects.count() == 0,
         "current_shift": current_shift,
+        "listing_bags": Bag.objects.count(),
     }
     return render(request, "dcp/home.html", context)
 
@@ -636,7 +638,7 @@ def build_phase2(ordered_groups):
                 "result": result,
                 "verdict": result["verdict"],
                 "primary": ("ANOVA" if result.get("primary") == "anova" else
-                            ("كروسكال-واليس" if result.get("primary") == "kruskal" else "—")),
+                            (_t("كروسكال-واليس") if result.get("primary") == "kruskal" else "—")),
                 "all_normal": result.get("all_normal"),
                 "anova_text": (f"F = {anova['f']:.2f} · df {anova['df1']}/{anova['df2']} · p = {_p_text(anova['p'])}"
                                if anova else "—"),
@@ -711,25 +713,25 @@ def build_phase2(ordered_groups):
     timing = {
         "available": False,
         "have": [
-            "وقت إنشاء كل بجزة (تاريخ الوردية ووقتها) — بيتسجل من أول يوم.",
+            _t("وقت إنشاء كل بجزة (تاريخ الوردية ووقتها) — بيتسجل من أول يوم."),
         ],
         "needs": [
-            "وقت التعبئة لكل بجزة (لما البجزة تتفتح للتعبئة).",
-            "وقت التسليم للمخزن لكل بجزة أو شكارة.",
-            "وقت التجهيز لكل بجزة.",
-            "وقت التحميل لكل بجزة أو شكارة، مع العميل والدولة.",
+            _t("وقت التعبئة لكل بجزة (لما البجزة تتفتح للتعبئة)."),
+            _t("وقت التسليم للمخزن لكل بجزة أو شكارة."),
+            _t("وقت التجهيز لكل بجزة."),
+            _t("وقت التحميل لكل بجزة أو شكارة، مع العميل والدولة."),
         ],
-        "note": "من غير أوقات الحركات الأربعة مفيش زمن دورة يتحسب، ومفيش عمر للرصيد الراكد.",
+        "note": _t("من غير أوقات الحركات الأربعة مفيش زمن دورة يتحسب، ومفيش عمر للرصيد الراكد."),
     }
     balance = {
         "available": False,
         "needs": [
-            "المسلَّم للمخزن (بجزات وطن).",
-            "المعبأ (شكاير وطن).",
-            "المحمّل (بجزات وشكاير وطن، بالعميل والدولة).",
-            "الكنسة ككمية منفصلة: منتجة، محمّلة، ومسلَّمة لمصنع تاني.",
+            _t("المسلَّم للمخزن (بجزات وطن)."),
+            _t("المعبأ (شكاير وطن)."),
+            _t("المحمّل (بجزات وشكاير وطن، بالعميل والدولة)."),
+            _t("الكنسة ككمية منفصلة: منتجة، محمّلة، ومسلَّمة لمصنع تاني."),
         ],
-        "note": "المنتج بيتحسب من البجزات المسجلة. باقي أطراف الميزان محتاجة حركات التسليم والتعبئة والتحميل والكنسة، ودي لسه مش موجودة في البرنامج.",
+        "note": _t("المنتج بيتحسب من البجزات المسجلة. باقي أطراف الميزان محتاجة حركات التسليم والتعبئة والتحميل والكنسة، ودي لسه مش موجودة في البرنامج."),
     }
 
     return {
@@ -850,7 +852,7 @@ def build_analysis(rows, filters, demo=False):
         day_tons[row["date"]] += tons
         shift_tons[row["shift_no"]] += tons
         silo_tons[row["silo"]] += tons
-        batch_tons[row["batch"] or "بدون باتش"] += tons
+        batch_tons[row["batch"] or _t("بدون باتش")] += tons
 
     day_series = sorted(day_tons.items(), key=lambda kv: kv[0])
     fit = stats.trend([v for _d, v in day_series])
@@ -863,7 +865,7 @@ def build_analysis(rows, filters, demo=False):
     production = {
         "total": _tons(lambda r: True),
         "by_day": [{"label": str(d), "value": v} for d, v in day_series],
-        "by_shift": [{"label": dict(SHIFT_CHOICES).get(s, s), "value": shift_tons[s]} for s in (1, 2, 3)],
+        "by_shift": [{"label": str(dict(SHIFT_CHOICES).get(s, s)), "value": shift_tons[s]} for s in (1, 2, 3)],
         "by_silo": [{"label": s, "value": silo_tons[s]} for s, _ in SILO_CHOICES],
         "by_batch": sorted(
             [{"label": b, "value": v} for b, v in batch_tons.items()],
@@ -903,7 +905,69 @@ def build_analysis(rows, filters, demo=False):
     }
 
 
+ENTRY_SCREENS = {
+    "loading": {
+        "name": "إدخال بيانات التحميل",
+        "name_en": "Loading entry",
+        "hint": "أرقام البجزات والشكاير اللي بتتحمّل، وبيانات الشحنة والعميل والدولة.",
+        "notes": [
+            "بيتغذّى منه نموذج التحميل EV-QC-P-10-F-08.",
+            "بياخد أرقام كل حاجة: البجزات والشكاير.",
+            "بيرفض رقم مش متجهّز، أو متحمّل قبل كده، أو من تصنيف تاني.",
+        ],
+    },
+    "preparation": {
+        "name": "التجهيز",
+        "name_en": "Preparation",
+        "hint": "الشكاير المتجهزة لكل باتش، والمتجهّز مقابل المسلَّم.",
+        "notes": [
+            "بيغذّي سؤال المتجهّز مقابل المسلَّم والفارق اللي في النص.",
+            "محتاج تحديد: الشكارة بتتجهز إمتى، وبأي رقم، وبتربط بأي باتش.",
+        ],
+    },
+    "production": {
+        "name": "الإنتاج",
+        "name_en": "Production",
+        "hint": "تقرير مصنع DCP — C-1-10.",
+        "notes": [],
+    },
+    "delivery": {
+        "name": "التسليم",
+        "name_en": "Delivery",
+        "hint": "البجزات المسلَّمة للمخزن، لكل تصنيف وباتش ووردية.",
+        "notes": [
+            "بيغذّي المسلَّم في ميزان المواد.",
+            "محتاج تحديد: التسليم بيتسجل بالبجزة ولا بالشكارة، ومين بيستلم.",
+        ],
+    },
+    "sacks": {
+        "name": "الشكاير",
+        "name_en": "Sacks",
+        "hint": "الشكاير المنتجة والمتعبة والمحمّلة، وعددها لكل باتش وتصنيف.",
+        "notes": [
+            "بيغذّي أسئلة الشكاير: لكل باتش، ولكل تصنيف، وفي الوردية.",
+            "محتاج تحديد: وزن الشكارة، ورقمها، وربطها بالبجزة.",
+        ],
+    },
+}
+
+
 @login_required(login_url="dcp:login")
+def entry_screen(request, slug):
+    """شاشات الإدخال: الإنتاج شغال، والباقي بيقول بصراحة إنه لسه ما اتبناش."""
+    if slug == "production":
+        return redirect("dcp:report_new")
+    screen = ENTRY_SCREENS.get(slug)
+    if screen is None:
+        messages.error(request, "الشاشة دي مش موجودة.")
+        return redirect("dcp:home")
+    return render(request, "dcp/entry_not_built.html", {
+        "entry_name": screen["name"],
+        "entry_hint": screen["hint"],
+        "entry_notes": screen["notes"],
+    })
+
+
 @login_required(login_url="dcp:login")
 def listing_view(request):
     """البيانات المسجلة — قايمة مسطحة بشكل شيت المستخدم، للعرض بس."""

@@ -1,17 +1,18 @@
 {% extends "dcp/base.html" %}
-{% block title %}البيانات المسجلة — طباعة{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "البيانات المسجلة — طباعة" %}{% endblock %}
 {% block content %}
 
 <div class="dcp-head">
   <div>
-    <p class="dcp-eyebrow">Dcp Evergrow · نسخة للطباعة</p>
-    <h1 class="dcp-h1">البيانات المسجلة</h1>
+    <p class="dcp-eyebrow">{% translate "Dcp Evergrow · نسخة للطباعة" %}</p>
+    <h1 class="dcp-h1">{% translate "البيانات المسجلة" %}</h1>
     <p class="dcp-sub">
       {{ data.bags_count }} بجزة · {{ data.samples_count }} عينة ممثلة · {{ data.reports_count }} وردية
     </p>
   </div>
   <div class="dcp-actions dcp-noprint">
-    <button class="dcp-btn dcp-btn--primary" onclick="window.print()">اطبع / احفظ PDF</button>
+    <button class="dcp-btn dcp-btn--primary" onclick="window.print()">{% translate "اطبع / احفظ PDF" %}</button>
   </div>
 </div>
 

@@ -1,0 +1,1012 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Dcp Evergrow\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "%(n)s samples only. Under 5 there is no calculation, so the number is not misleading."
+msgstr "%(n)s samples only. Under 5 there is no calculation, so the number is not misleading."
+
+msgid "%(n)s samples. Cp/Cpk and Pp/Ppk are available."
+msgstr "%(n)s samples. Cp/Cpk and Pp/Ppk are available."
+
+msgid "%(n)s samples. Cp/Cpk starts at 21 samples."
+msgstr "%(n)s samples. Cp/Cpk starts at 21 samples."
+
+msgid "%(n)s samples. Mean, SD and range, without Cp/Cpk."
+msgstr "%(n)s samples. Mean, SD and range, without Cp/Cpk."
+
+msgid "%(word)s (%(dir)s)"
+msgstr "%(word)s (%(dir)s)"
+
+msgid "+ وردية جديدة"
+msgstr "+ New shift"
+
+msgid ". التعارض بيتفحص على الدورة والرقم بس — السايلو جزء من الهوية مش من الفحص."
+msgstr ". Clashes are checked on the cycle and the number only — the silo is part of the identity, not of the check."
+
+msgid "8 حروف على الأقل."
+msgstr "At least 8 characters."
+
+msgid "8 حروف على الأقل، ومش كلمة شائعة."
+msgstr "At least 8 characters, and not a common password."
+
+msgid "C-1-10 · تقرير مصنع DCP"
+msgstr "C-1-10 · DCP factory report"
+
+msgid "Dcp Evergrow · مصنع DCP · إيفرجرو"
+msgstr "Dcp Evergrow · DCP plant · Evergrow"
+
+msgid "Dcp Evergrow · نسخة للطباعة"
+msgstr "Dcp Evergrow · print version"
+
+msgid "Every seeded shift is marked in its note with %(marker)s, and every bag is flagged as a test bag. The clear button removes only what is flagged and touches no real data."
+msgstr "Every seeded shift is marked in its note with %(marker)s, and every bag is flagged as a test bag. The clear button removes only what is flagged and touches no real data."
+
+msgid "Point %(i)s (%(v)s) is %(where)s the control limit"
+msgstr "Point %(i)s (%(v)s) is %(where)s the control limit"
+
+msgid "R-C · W-C · فيزيائي"
+msgstr "R-C · W-C · physical"
+
+msgid "Seeded on %(test_date)s: three shifts, %(bags_per_shift)s bags per shift, and one representative sample every %(group_size)s bags. The classification is computed by the app's own engine."
+msgstr "Seeded on %(test_date)s: three shifts, %(bags_per_shift)s bags per shift, and one representative sample every %(group_size)s bags. The classification is computed by the app's own engine."
+
+msgid "Seven consecutive points %(word)s up to point %(i)s"
+msgstr "Seven consecutive points %(word)s up to point %(i)s"
+
+msgid "Two of three above 2 sigma at point %(i)s"
+msgstr "Two of three above 2 sigma at point %(i)s"
+
+msgid "Two of three below 2 sigma at point %(i)s"
+msgstr "Two of three below 2 sigma at point %(i)s"
+
+msgid "W و R لازم يكون ليهم سبب: R-C للأحمر، W-C للأبيض، أو سبب فيزيائي."
+msgstr "W and R must carry a cause: R-C for red, W-C for white, or a physical cause."
+
+msgid "، أو شوف"
+msgstr ", or see"
+
+msgid "، فالرقم اللي بعده"
+msgstr ", so the next number is"
+
+msgid "أخصائي"
+msgstr "Specialist"
+
+msgid "أدنى"
+msgstr "LSL"
+
+msgid "أسباب التصنيف"
+msgstr "Classification causes"
+
+msgid "أضف الحساب"
+msgstr "Add account"
+
+msgid "أضف باتش"
+msgstr "Add batch"
+
+msgid "أطراف الميزان الناقصة"
+msgstr "Missing balance sides"
+
+msgid "أعلى"
+msgstr "USL"
+
+msgid "أقصى"
+msgstr "max"
+
+msgid "أقل"
+msgstr "min"
+
+msgid "أكبر الباتشات"
+msgstr "Largest batches"
+
+msgid "أنشئ الحساب"
+msgstr "Create account"
+
+msgid "أول حساب في التطبيق"
+msgstr "First account in the app"
+
+msgid "أول مرة"
+msgstr "First time"
+
+msgid "أولى"
+msgstr "First"
+
+msgid "إجمالي الإنتاج"
+msgstr "Total production"
+
+msgid "إحصاء كامل من غير قدرة"
+msgstr "Full statistics without capability"
+
+msgid "إحصاء وصفي بس"
+msgstr "Descriptive statistics only"
+
+msgid "إدخال البيانات"
+msgstr "Data entry"
+
+msgid "إدخال البيانات، والبيانات المسجلة، والتحليل، والتقارير."
+msgstr "Data entry, recorded data, analysis, and reports."
+
+msgid "إدخال بيانات التحميل"
+msgstr "Loading entry"
+
+msgid "إلى"
+msgstr "to"
+
+msgid "إلى تاريخ"
+msgstr "To date"
+
+msgid "اتجاه"
+msgstr "Trend"
+
+msgid "احفظ الحد"
+msgstr "Save limit"
+
+msgid "احفظ السبب"
+msgstr "Save cause"
+
+msgid "اختار اليوم والوردية والمجموعة، وبعدها تدخل العينات والبجزات."
+msgstr "Pick the day, shift and group, then enter the samples and bags."
+
+msgid "اختياري"
+msgstr "Optional"
+
+msgid "اختياري — 1 إلى 8"
+msgstr "Optional — 1 to 8"
+
+msgid "ازرع بيانات الاختبار"
+msgstr "Seed test data"
+
+msgid "استخراج التقارير"
+msgstr "Reports"
+
+msgid "اسم المستخدم"
+msgstr "Username"
+
+msgid "اطبع / احفظ PDF"
+msgstr "Print / Save PDF"
+
+msgid "افتراضي لكل الأرقام، وتقدر تغيّره لرقم واحد تحت."
+msgstr "default for all numbers; you can change it to one number below."
+
+msgid "الأساس الإحصائي"
+msgstr "Basic statistics"
+
+msgid "الأساس الإحصائي، I-MR، المطابقة والقدرة، باريتو وخريطة p، الإنتاج، مقارنة الورديات والسيلوهات، والارتباطات. كل رقم محسوب من البيانات، وحدود التحكم من البيانات، وحدود المواصفة من الشاشة."
+msgstr "Basic statistics, I-MR, conformance and capability, Pareto and the p chart, production, shift and silo comparison, and correlations. Every number is computed from the data, control limits come from the data, and spec limits come from the screen."
+
+msgid "الأسباب"
+msgstr "Causes"
+
+msgid "الأسباب اللي بتتكتب في عمودَي R-C و W-C، والأسباب الفيزيائية IM و OVER و COLOR. رئيس القسم هو اللي بيحدّث القايمة."
+msgstr "The causes written in the R-C and W-C columns, and the physical causes IM, OVER and COLOR. The department head keeps the list."
+
+msgid "الإجمالي"
+msgstr "Total"
+
+msgid "الإحصاء، وحدود التحكم، والمقارنة، والارتباطات."
+msgstr "Statistics, control limits, comparison, and correlations."
+
+msgid "الإنتاج"
+msgstr "Production"
+
+msgid "الاختبار المعتمد"
+msgstr "Adopted test"
+
+msgid "الاختبار مش ممكن على البيانات دي."
+msgstr "The test is not possible on this data."
+
+msgid "الارتباطات"
+msgstr "Correlations"
+
+msgid "الارتفاع (سم)"
+msgstr "Height (cm)"
+
+msgid "الاسم"
+msgstr "Name"
+
+msgid "الاسم اللي بيظهر، والدور، ومجموعة الوردية."
+msgstr "The displayed name, the role, and the shift group."
+
+msgid "الانحراف"
+msgstr "SD"
+
+msgid "الباتش"
+msgstr "Batch"
+
+msgid "الباتش و TYPE و Q — للإنتاج بالطن لكل باتش."
+msgstr "The batch, TYPE and Q — for production in tons per batch."
+
+msgid "البجزات المسجلة"
+msgstr "Recorded bags"
+
+msgid "البجزة بتتولد هنا. الرقم لازم يكون موجود في التقرير قبل أي حركة عليه."
+msgstr "A bag is born here. Its number must exist in the report before any movement on it."
+
+msgid "البيانات المسجلة"
+msgstr "Recorded data"
+
+msgid "التاريخ"
+msgstr "Date"
+
+msgid "التجهيز"
+msgstr "Preparation"
+
+msgid "التحاليل من المعمل الكيميائي. العينة الممثلة بتتحسب عينة واحدة، مش بتتكرر على كل بجزة."
+msgstr "Analyses come from the lab. The representative sample counts once, not once per bag."
+
+msgid "التحليل"
+msgstr "Analysis"
+
+msgid "التسليم"
+msgstr "Delivery"
+
+msgid "التسويق"
+msgstr "Disposition"
+
+msgid "التصنيف"
+msgstr "Class"
+
+msgid "التصنيف:"
+msgstr "Class:"
+
+msgid "التصنيفات"
+msgstr "Classes"
+
+msgid "التغير عن الشهر السابق:"
+msgstr "Change on the previous month:"
+
+msgid "التوزيع على التسويق"
+msgstr "Disposition split"
+
+msgid "الجزء ده لسه مستني بيانات."
+msgstr "This part is still waiting for data."
+
+msgid "الحالة"
+msgstr "Status"
+
+msgid "الحالة الحالية"
+msgstr "Current state"
+
+msgid "الحساب ده بيبقى رئيس القسم، وهو اللي يعمل باقي الحسابات من شاشة المستخدمين. الشاشة دي بتشتغل مرة واحدة بس، وبتتقفل أول ما يبقى فيه رئيس قسم."
+msgstr "This account becomes the department head, and he creates the rest from the users screen. This screen runs once only and closes as soon as a department head exists."
+
+msgid "الحسابات"
+msgstr "Accounts"
+
+msgid "الحكم اليدوي"
+msgstr "Manual override"
+
+msgid "الخاصية"
+msgstr "Property"
+
+msgid "الخاصية على التصنيف"
+msgstr "Property by class"
+
+msgid "الدور"
+msgstr "Role"
+
+msgid "الدورة"
+msgstr "Cycle"
+
+msgid "الرئيسية"
+msgstr "Home"
+
+msgid "الرقم"
+msgstr "Number"
+
+msgid "الزمن وميزان المواد"
+msgstr "Timing and material balance"
+
+msgid "الساري النهارده:"
+msgstr "In force today:"
+
+msgid "السايلو"
+msgstr "Silo"
+
+msgid "السيلوهات"
+msgstr "Silos"
+
+msgid "الشاشة دي لسه ما اتبنتش."
+msgstr "This screen is not built yet."
+
+msgid "الشكاير"
+msgstr "Sacks"
+
+msgid "الشهر"
+msgstr "Month"
+
+msgid "الطن المنتج"
+msgstr "Tons produced"
+
+msgid "العينات الممثلة"
+msgstr "Representative samples"
+
+msgid "القايمة فاضية."
+msgstr "The list is empty."
+
+msgid "القدرة على اليوم كله"
+msgstr "Capability over the whole day"
+
+msgid "القوة"
+msgstr "Strength"
+
+msgid "الكل"
+msgstr "All"
+
+msgid "الكنسة ككمية منفصلة: منتجة، محمّلة، ومسلَّمة لمصنع تاني."
+msgstr "The broom as a separate quantity: produced, loaded, and delivered to another plant."
+
+msgid "الكود"
+msgstr "Code"
+
+msgid "الكود هو اللي بيظهر في التقرير."
+msgstr "The code is what shows in the report."
+
+msgid "اللي سجّله"
+msgstr "Entered by"
+
+msgid "المتوسط"
+msgstr "Mean"
+
+msgid "المجموعة"
+msgstr "Group"
+
+msgid "المحمّل (بجزات وشكاير وطن، بالعميل والدولة)."
+msgstr "Loaded (bags and sacks and tons, by customer and country)."
+
+msgid "المدى"
+msgstr "Range"
+
+msgid "المرحلة الأولى · البند ١"
+msgstr "Phase one · item 1"
+
+msgid "المرحلتين الأولى والتانية · البنود ٢ إلى ١١"
+msgstr "Phases one and two · items 2 to 11"
+
+msgid "المستخدمين"
+msgstr "Users"
+
+msgid "المسلَّم للمخزن (بجزات وطن)."
+msgstr "Delivered to store (bags and tons)."
+
+msgid "المطابق = G و Y و G+Y و B (تصدير) · المحلي = W · غير المطابق = R. Cp/Cpk و Pp/Ppk على اليوم كله بس، ومن 21 عينة وطالع. Cp/Cpk بسيجما اللي جوه، وPp/Ppk بالسيجما الكلية."
+msgstr "Conforming = G, Y, G+Y and B (export) · Local = W · Non-conforming = R. Cp/Cpk and Pp/Ppk are for the whole day only, from 21 samples up. Cp/Cpk use within sigma, Pp/Ppk use overall sigma."
+
+msgid "المطابقة والقدرة"
+msgstr "Conformance and capability"
+
+msgid "المطلوب لتشغيله:"
+msgstr "Needed to run it:"
+
+msgid "المعبأ (شكاير وطن)."
+msgstr "Packed (sacks and tons)."
+
+msgid "المعروف عنها لحد دلوقتي"
+msgstr "What is known about it so far"
+
+msgid "المنتج بيتحسب من البجزات المسجلة. باقي أطراف الميزان محتاجة حركات التسليم والتعبئة والتحميل والكنسة، ودي لسه مش موجودة في البرنامج."
+msgstr "Produced is computed from the recorded bags. The other sides of the balance need the delivery, packing, loading and broom movements, and those do not exist in the app yet."
+
+msgid "المنتج في الفترة"
+msgstr "Produced in the period"
+
+msgid "الموجود النهارده:"
+msgstr "Available today:"
+
+msgid "النسبة"
+msgstr "Share"
+
+msgid "النهارده في المصنع"
+msgstr "Today in the plant"
+
+msgid "النوع"
+msgstr "Kind"
+
+msgid "الورديات"
+msgstr "Shifts"
+
+msgid "الوردية"
+msgstr "Shift"
+
+msgid "الوردية الحالية"
+msgstr "Current shift"
+
+msgid "الوردية والمجموعة بيتحددوا من الساعة على دورة الورديات المسجّلة — مفيش اختيار يدوي."
+msgstr "The shift and the group are derived from the clock on the recorded shift rotation — nothing is picked by hand."
+
+msgid "الوسيط"
+msgstr "Median"
+
+msgid "الوصف"
+msgstr "Description"
+
+msgid "اليوم"
+msgstr "Day"
+
+msgid "اليوم في الدورة"
+msgstr "Day in cycle"
+
+msgid "اليوم في دورة الـ8 أيام"
+msgstr "Day in the 8-day cycle"
+
+msgid "امسح بيانات الاختبار كلها"
+msgstr "Clear all test data"
+
+msgid "باتشات الوردية"
+msgstr "Shift batches"
+
+msgid "باريتو"
+msgstr "Pareto"
+
+msgid "باريتو لكل تصنيف، وخريطة p لنسبة البجزات غير G لكل يوم."
+msgstr "Pareto per class, and a p chart for the share of non-G bags each day."
+
+msgid "باريتو وخريطة p"
+msgstr "Pareto and p chart"
+
+msgid "بجزات"
+msgstr "Bags"
+
+msgid "بجزة"
+msgstr "bags"
+
+msgid "بجزة مطابقة (تصدير)"
+msgstr "conforming bags (export)"
+
+msgid "بدون باتش"
+msgstr "No batch"
+
+msgid "بره حد التحكم"
+msgstr "Outside the control limit"
+
+msgid "بيانات إنتاج تجريبية"
+msgstr "Test production data"
+
+msgid "بيانات الاختبار"
+msgstr "Test data"
+
+msgid "بيانات غير كافية"
+msgstr "Insufficient data"
+
+msgid "بيانات غير كافية لحساب الارتباط."
+msgstr "Not enough data to compute a correlation."
+
+msgid "بيانات غير كافية للمقارنة — محتاج ٣ عينات على الأقل في كل مجموعة ومجموعتين على الأقل."
+msgstr "Not enough data to compare — needs at least 3 samples in every group and at least two groups."
+
+msgid "بيانات غير كافية."
+msgstr "Insufficient data."
+
+msgid "بيرسون"
+msgstr "Pearson"
+
+msgid "بيرسون (خطي) وسبيرمان (رتب) بين كل خاصيتين على العينة الممثلة، مع احتمال كل ارتباط. أقوى تلات ارتباطات ليهم رسم scatter."
+msgstr "Pearson (linear) and Spearman (ranks) between every pair of properties on the representative sample, with each correlation's p value. The three strongest pairs get a scatter chart."
+
+msgid "بيرسون r"
+msgstr "Pearson r"
+
+msgid "تأكيد كلمة السر"
+msgstr "Confirm password"
+
+msgid "تاريخ السريان"
+msgstr "Effective from"
+
+msgid "تجريبي"
+msgstr "Test"
+
+msgid "تحت"
+msgstr "below"
+
+msgid "تحليل البيانات"
+msgstr "Data analysis"
+
+msgid "تحليل اليوم"
+msgstr "Day analysis"
+
+msgid "تسجيل الدخول"
+msgstr "Sign in"
+
+msgid "تصدير Excel"
+msgstr "Export Excel"
+
+msgid "تصفية"
+msgstr "Filter"
+
+msgid "تعديل"
+msgstr "Edit"
+
+msgid "تعديل الحساب"
+msgstr "Edit account"
+
+msgid "تغيير"
+msgstr "Change"
+
+msgid "تغيير كلمة السر"
+msgstr "Change password"
+
+msgid "تقدر تغيّر كلمة السر أو توقف أي حساب من الجدول تحت."
+msgstr "You can change a password or disable any account from the table below."
+
+msgid "تقرير المصنع"
+msgstr "Factory report"
+
+msgid "تقرير المصنع C-1-10، والتصدير والطباعة."
+msgstr "The C-1-10 factory report, export and print."
+
+msgid "تلات قواعد تنبيه: نقطة بره حد التحكم، سبع نقط متتالية صاعدة أو نازلة، واتنين من تلاتة بره ٢ سيجما. الحدود محسوبة من البيانات (المدى المتحرك)."
+msgstr "Three alert rules: a point outside a control limit, seven consecutive points rising or falling, and two of three beyond 2 sigma. Limits are computed from the data (moving range)."
+
+msgid "تلقائي"
+msgstr "Auto"
+
+msgid "تنبيهات"
+msgstr "Alerts"
+
+msgid "تنزيل Excel"
+msgstr "Download Excel"
+
+msgid "توزيع طبيعي"
+msgstr "Normal distribution"
+
+msgid "توزيع كل خاصية جوه كل تصنيف — يوضّح الخاصية اللي بتفرّق بين G وR."
+msgstr "The distribution of each property inside each class — showing which property separates G from R."
+
+msgid "ثالثة"
+msgstr "Third"
+
+msgid "ثانية"
+msgstr "Second"
+
+msgid "جاهز"
+msgstr "Ready"
+
+msgid "حد أدنى"
+msgstr "Min limit"
+
+msgid "حد أقصى"
+msgstr "Max limit"
+
+msgid "حد العينات"
+msgstr "Sample threshold"
+
+msgid "حد جديد"
+msgstr "New limit"
+
+msgid "حد واحد للصنف كله، مش لكل تصنيف. كل تعديل بيتحفظ بتاريخ سريان، فالقديم مايتكتبش فوقه، وأي تحليل بيستخدم الحدود السارية على تاريخ العينة نفسها."
+msgstr "One set of limits for the whole product, not per class. Every change is saved with an effective date, the old one is never overwritten, and any analysis uses the limits in force on the sample's own date."
+
+msgid "حدود المواصفة"
+msgstr "Spec limits"
+
+msgid "حدود المواصفة السارية"
+msgstr "Spec limits in force"
+
+msgid "حدود المواصفة بيدخلها رئيس القسم أو المدير. انت شايف الحدود السارية بس."
+msgstr "Spec limits are entered by the department head or the manager. You only see the limits in force."
+
+msgid "حدّث"
+msgstr "Refresh"
+
+msgid "حذف"
+msgstr "Delete"
+
+msgid "حذف الوردية"
+msgstr "Delete shift"
+
+msgid "حساب جديد"
+msgstr "New account"
+
+msgid "حفظ"
+msgstr "Save"
+
+msgid "حفظ البجزات"
+msgstr "Save bags"
+
+msgid "خروج"
+msgstr "Sign out"
+
+msgid "خريطة p — نسبة غير G"
+msgstr "p chart — share not G"
+
+msgid "خمس شاشات إدخال، كل واحدة لخطوة في المصنع."
+msgstr "Five entry screens, one per plant step."
+
+msgid "دخول"
+msgstr "Sign in"
+
+msgid "دخول · Dcp Evergrow"
+msgstr "Sign in · Dcp Evergrow"
+
+msgid "دي معاينة ببيانات تجريبية، مش بيانات المصنع. الأرقام دي مش بتتحفظ ومش بتدخل في أي حساب."
+msgstr "This is a preview with test data, not plant data. These numbers are not saved and do not enter any calculation."
+
+msgid "دي وردية اختبار."
+msgstr "This is a test shift."
+
+msgid "رئيس الوردية والكميائي والمشرف ليهم ٤ ساعات بعد نهاية الوردية، وأي حد تاني نص ساعة، ورئيس القسم والمدير في أي وقت."
+msgstr "Shift head, chemist and supervisor get 4 hours after the shift ends; everyone else 30 minutes; the department head and manager any time."
+
+msgid "رئيس قسم"
+msgstr "Department head"
+
+msgid "رئيس وردية"
+msgstr "Shift head"
+
+msgid "رجوع"
+msgstr "Back"
+
+msgid "رجوع للتقارير"
+msgstr "Back to reports"
+
+msgid "رجوع للرئيسية"
+msgstr "Back to home"
+
+msgid "رجوع للمستخدمين"
+msgstr "Back to users"
+
+msgid "زمن الدورة بين الإنتاج والتسليم والتجهيز والتحميل، وأعمار الرصيد الراكد، وميزان المواد: منتج مقابل مسلّم ومعبأ ومحمّل ورصيد، والكنسة ككمية منفصلة."
+msgstr "Cycle times between production, delivery, preparation and loading, the age of stagnant stock, and the material balance: produced against delivered, packed, loaded and remaining, with the broom as a separate quantity."
+
+msgid "ساري"
+msgstr "in force"
+
+msgid "سبب الأبيض (W-C)"
+msgstr "White cause (W-C)"
+
+msgid "سبب الأحمر (R-C)"
+msgstr "Red cause (R-C)"
+
+msgid "سبب جديد"
+msgstr "New cause"
+
+msgid "سبب فيزيائي"
+msgstr "Physical cause"
+
+msgid "سبيرمان"
+msgstr "Spearman"
+
+msgid "سبيرمان ρ"
+msgstr "Spearman ρ"
+
+msgid "سجّل المجموعة"
+msgstr "Save the sample"
+
+msgid "شاذة"
+msgstr "Outliers"
+
+msgid "شهر بشهر"
+msgstr "Month by month"
+
+msgid "شوف التحليل"
+msgstr "View analysis"
+
+msgid "شوف التقارير"
+msgstr "View reports"
+
+msgid "صاعدة"
+msgstr "rising"
+
+msgid "ضعيف"
+msgstr "weak"
+
+msgid "طباعة / PDF"
+msgstr "Print / PDF"
+
+msgid "طردي"
+msgstr "direct"
+
+msgid "طن"
+msgstr "ton"
+
+msgid "عدد أرقام العينة"
+msgstr "Number of bags in the sample"
+
+msgid "عربي"
+msgstr "عربي"
+
+msgid "عرض فقط · مش شاشة إدخال"
+msgstr "View only · not an entry screen"
+
+msgid "عشان كده Cp/Cpk ناقص للخواص دي."
+msgstr "so Cp/Cpk is missing for these properties."
+
+msgid "عكسي"
+msgstr "inverse"
+
+msgid "عينات ممثلة"
+msgstr "Representative samples"
+
+msgid "عينة ممثلة جديدة"
+msgstr "New representative sample"
+
+msgid "غير مطابق"
+msgstr "Non-conforming"
+
+msgid "غير مطابق:"
+msgstr "Non-conforming:"
+
+msgid "غيّر"
+msgstr "Change"
+
+msgid "فتح"
+msgstr "Open"
+
+msgid "فوق"
+msgstr "above"
+
+msgid "في الفترة المختارة"
+msgstr "in the selected period"
+
+msgid "في فرق معنوي بين المجموعات."
+msgstr "There is a significant difference between the groups."
+
+msgid "قدرة العملية"
+msgstr "Process capability"
+
+msgid "قوي"
+msgstr "strong"
+
+msgid "كروسكال-واليس"
+msgstr "Kruskal-Wallis"
+
+msgid "كل اللي اتسجل زي ما هو، صف لكل بجزة، وقبل كل مجموعة بجزات صف العينة الممثلة برقم البالتة وأرقام البجزات — بنفس شكل الشيت."
+msgstr "Everything recorded, as it is: one row per bag, and before each group of bags the sample row carrying the pallet number and the bag numbers — the same shape as the sheet."
+
+msgid "كل اللي اتسجل، مسطح بنفس شكل الشيت."
+msgstr "Everything recorded, flat in the sheet's own shape."
+
+msgid "كل الورديات"
+msgstr "All shifts"
+
+msgid "كل جدول وكل رسم ليهم تصدير. Excel بملف واحد فيه الشيتات كلها، والـ PDF من الطباعة."
+msgstr "Every table and every chart has an export. Excel as one file with all sheets, and PDF from printing."
+
+msgid "كل مجموعة عينة واحدة"
+msgstr "Each group is one sample"
+
+msgid "كل واحد بياخد حساب باسمه ودوره. الأخصائي هو اللي بيدخل البيانات، ورئيس الوردية والكميائي والمشرف بيمرّروا ويعدّلوا، ورئيس القسم والمدير بيديروا الحدود والأسباب والحسابات."
+msgstr "Everyone gets an account with their own name and role. The specialist enters data, the shift head, chemist and supervisor review and edit, and the department head and manager run the limits, the causes and the accounts."
+
+msgid "كلمة السر"
+msgstr "Password"
+
+msgid "كلمة السر الجديدة"
+msgstr "New password"
+
+msgid "كلمة السر الحالية"
+msgstr "Current password"
+
+msgid "كلمة سر جديدة"
+msgstr "New password"
+
+msgid "كميائي"
+msgstr "Chemist"
+
+msgid "كود الباتش"
+msgstr "Batch code"
+
+msgid "لسه"
+msgstr "Soon"
+
+msgid "لسه مفيش عينات في الوردية دي. سجّل العينة الممثلة من الفورم اللي فوق."
+msgstr "No samples in this shift yet. Record the representative sample from the form above."
+
+msgid "لسه."
+msgstr "yet."
+
+msgid "لكل خاصية: صندوق وشنب لمجموعات الورديات A وB وC وD، وتحليل تباين (ANOVA). ولو التوزيع مش طبيعي، الاختبار المعتمد كروسكال-واليس والـ ANOVA بيتعرض للمقارنة بس."
+msgstr "Per property: a box plot for shift groups A, B, C and D, and an analysis of variance (ANOVA). When the distribution is not normal the adopted test is Kruskal-Wallis, and ANOVA is shown for comparison only."
+
+msgid "لكل خاصية، على العينة الممثلة كعينة واحدة. أقل من 5 عينات = بيانات غير كافية، و5 إلى 15 = متوسط وانحراف ومدى بس."
+msgstr "Per property, on the representative sample as one sample. Under 5 samples = insufficient data, 5 to 15 = mean, SD and range only."
+
+msgid "لكل سايلو"
+msgstr "Per silo"
+
+msgid "لكل وردية"
+msgstr "Per shift"
+
+msgid "للتجربة بس · مش بيانات مصنع"
+msgstr "For testing only · not plant data"
+
+msgid "لو حد أدنى أو أقصى مش موجود، سيبه فاضي."
+msgstr "If a min or max does not exist, leave it empty."
+
+msgid "متوسط"
+msgstr "moderate"
+
+msgid "مثال: 1226A"
+msgstr "e.g. 1226A"
+
+msgid "مثال: IM"
+msgstr "e.g. IM"
+
+msgid "مجموعات"
+msgstr "Groups"
+
+msgid "مجموعات الورديات"
+msgstr "Shift groups"
+
+msgid "مجموعة الوردية"
+msgstr "Shift group"
+
+msgid "محلي"
+msgstr "Local"
+
+msgid "محلي:"
+msgstr "Local:"
+
+msgid "مدير"
+msgstr "Manager"
+
+msgid "مش طبيعي"
+msgstr "Not normal"
+
+msgid "مشرف"
+msgstr "Supervisor"
+
+msgid "مصنع DCP"
+msgstr "DCP plant"
+
+msgid "مصنع DCP · إيفرجرو"
+msgstr "DCP plant · Evergrow"
+
+msgid "مطابق — تصدير"
+msgstr "Conforming — export"
+
+msgid "مطابق:"
+msgstr "Conforming:"
+
+msgid "مع"
+msgstr "with"
+
+msgid "معاينة ببيانات تجريبية"
+msgstr "Preview with test data"
+
+msgid "معنوي"
+msgstr "Significant"
+
+msgid "مفعّل"
+msgstr "Active"
+
+msgid "مفيش"
+msgstr "none"
+
+msgid "مفيش باتشات مسجّلة."
+msgstr "No batches recorded."
+
+msgid "مفيش بجزات في الفترة والفلاتر دي. سجّل وردية من"
+msgstr "No bags in this period and these filters. Record a shift from"
+
+msgid "مفيش بيانات اختبار دلوقتي."
+msgstr "No test data right now."
+
+msgid "مفيش بيانات ترسم."
+msgstr "Nothing to plot."
+
+msgid "مفيش بيانات مسجلة في الفترة والفلاتر دي."
+msgstr "No recorded data for this period and these filters."
+
+msgid "مفيش تاريخ لحد"
+msgstr "No date yet for"
+
+msgid "مفيش حد ساري"
+msgstr "No limit in force"
+
+msgid "مفيش حد مواصفة على:"
+msgstr "No spec limit on:"
+
+msgid "مفيش حدود مسجّلة."
+msgstr "No limits recorded."
+
+msgid "مفيش حقول ولا شاشة بتتخترع من غير ما تحددها. لما تقول إيه المطلوب فيها، بتتبني زي شاشة الإنتاج."
+msgstr "No fields or screens are invented before you define them. Once you say what belongs in it, it gets built like the production screen."
+
+msgid "مفيش فرق معنوي بين المجموعات."
+msgstr "No significant difference between the groups."
+
+msgid "مفيش ورديات في الفترة دي."
+msgstr "No shifts in this period."
+
+msgid "مقارنة السيلوهات"
+msgstr "Silo comparison"
+
+msgid "مقارنة الورديات"
+msgstr "Shift comparison"
+
+msgid "ملاحظة"
+msgstr "Note"
+
+msgid "من"
+msgstr "from"
+
+msgid "من تاريخ"
+msgstr "From date"
+
+msgid "من غير أوقات الحركات الأربعة مفيش زمن دورة يتحسب، ومفيش عمر للرصيد الراكد."
+msgstr "Without the timestamps of those four movements there is no cycle time to compute, and no age for stagnant stock."
+
+msgid "موقوف"
+msgstr "Disabled"
+
+msgid "نازلة"
+msgstr "falling"
+
+msgid "نافذة التعديل مفتوحة."
+msgstr "The entry window is open."
+
+msgid "نافذة التعديل مقفولة."
+msgstr "The entry window is closed."
+
+msgid "ناقص:"
+msgstr "Missing:"
+
+msgid "نسبة المطابقة"
+msgstr "Conformance"
+
+msgid "نسخة للطباعة / PDF"
+msgstr "Print / PDF version"
+
+msgid "نفس المقارنة على السيلوهات A وB وC وS."
+msgstr "The same comparison across silos A, B, C and S."
+
+msgid "ورديات"
+msgstr "Shifts"
+
+msgid "وردية جديدة"
+msgstr "New shift"
+
+msgid "وقت إنشاء كل بجزة (تاريخ الوردية ووقتها) — بيتسجل من أول يوم."
+msgstr "When each bag was created (the shift's date and time) — recorded from day one."
+
+msgid "وقت التجهيز لكل بجزة."
+msgstr "Preparation time for each bag."
+
+msgid "وقت التحميل لكل بجزة أو شكارة، مع العميل والدولة."
+msgstr "Loading time for each bag or sack, with the customer and country."
+
+msgid "وقت التسليم للمخزن لكل بجزة أو شكارة."
+msgstr "Delivery-to-store time for each bag or sack."
+
+msgid "وقت التعبئة لكل بجزة (لما البجزة تتفتح للتعبئة)."
+msgstr "Packing time for each bag (when the bag is opened for packing)."
+
+msgid "يوم ووردية وسايلو وباتش، مع خط اتجاه ومقارنة شهرية."
+msgstr "Day, shift, silo and batch, with a trend line and a monthly comparison."
+
+msgid "١ · الأساس الإحصائي"
+msgstr "1 · Basic statistics"
+
+msgid "١٠ · التصدير"
+msgstr "10 · Export"
+
+msgid "٢ · I-MR لكل خاصية"
+msgstr "2 · I-MR per property"
+
+msgid "٢ من ٣"
+msgstr "Two of three"
+
+msgid "٣ · المطابقة والقدرة"
+msgstr "3 · Conformance and capability"
+
+msgid "٤ · باريتو التصنيفات وخريطة p"
+msgstr "4 · Class Pareto and p chart"
+
+msgid "٥ · الإنتاج بالطن"
+msgstr "5 · Production in tons"
+
+msgid "٦ · مقارنة الورديات"
+msgstr "6 · Shift comparison"
+
+msgid "٧ · مقارنة السيلوهات"
+msgstr "7 · Silo comparison"
+
+msgid "٨ · الارتباطات والـ scatter"
+msgstr "8 · Correlations and scatter"
+
+msgid "٩ · الزمن وميزان المواد"
+msgstr "9 · Timing and material balance"

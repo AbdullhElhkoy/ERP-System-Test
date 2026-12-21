@@ -1,10 +1,11 @@
 {% extends "dcp/base.html" %}
-{% block title %}تحليل للطباعة{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "تحليل للطباعة" %}{% endblock %}
 {% block content %}
 
 <div class="dcp-head">
   <div>
-    <p class="dcp-eyebrow">Dcp Evergrow · نسخة للطباعة</p>
+    <p class="dcp-eyebrow">{% translate "Dcp Evergrow · نسخة للطباعة" %}</p>
     <h1 class="dcp-h1">تحليل الفترة {{ filters.date_from }} — {{ filters.date_to }}</h1>
     <p class="dcp-sub">
       {{ data.groups_count }} عينة ممثلة · {{ data.bags_count }} بجزة ·
@@ -13,16 +14,16 @@
     </p>
   </div>
   <div class="dcp-actions dcp-noprint">
-    <button class="dcp-btn dcp-btn--primary" onclick="window.print()">اطبع / احفظ PDF</button>
+    <button class="dcp-btn dcp-btn--primary" onclick="window.print()">{% translate "اطبع / احفظ PDF" %}</button>
   </div>
 </div>
 
 <section class="dcp-card">
-  <h2 class="dcp-card__title">الأساس الإحصائي</h2>
+  <h2 class="dcp-card__title">{% translate "الأساس الإحصائي" %}</h2>
   <table class="dcp-table">
     <thead>
-      <tr><th>الخاصية</th><th class="num">n</th><th class="num">المتوسط</th><th class="num">الانحراف</th>
-      <th class="num">أقل</th><th class="num">أعلى</th><th class="num">المدى</th><th class="num">أدنى</th><th class="num">أقصى</th></tr>
+      <tr><th>{% translate "الخاصية" %}</th><th class="num">n</th><th class="num">{% translate "المتوسط" %}</th><th class="num">{% translate "الانحراف" %}</th>
+      <th class="num">{% translate "أقل" %}</th><th class="num">{% translate "أعلى" %}</th><th class="num">{% translate "المدى" %}</th><th class="num">{% translate "أدنى" %}</th><th class="num">{% translate "أقصى" %}</th></tr>
     </thead>
     <tbody>
     {% for prop in data.properties %}
@@ -62,11 +63,11 @@
 </section>
 
 <section class="dcp-card">
-  <h2 class="dcp-card__title">المطابقة والقدرة</h2>
+  <h2 class="dcp-card__title">{% translate "المطابقة والقدرة" %}</h2>
   <table class="dcp-table">
     <thead>
-      <tr><th>اليوم</th><th class="num">n</th>
-      {% for prop in data.properties %}<th class="num">{{ prop.label }}</th>{% endfor %}<th>الحالة</th></tr>
+      <tr><th>{% translate "اليوم" %}</th><th class="num">n</th>
+      {% for prop in data.properties %}<th class="num">{{ prop.label }}</th>{% endfor %}<th>{% translate "الحالة" %}</th></tr>
     </thead>
     <tbody>
     {% for day in data.capability_rows %}
@@ -88,35 +89,35 @@
 </section>
 
 <section class="dcp-card">
-  <h2 class="dcp-card__title">باريتو وخريطة p</h2>
+  <h2 class="dcp-card__title">{% translate "باريتو وخريطة p" %}</h2>
   {{ data.pareto_svg|safe }}
   {{ data.pchart_svg|safe }}
 </section>
 
 <section class="dcp-card">
-  <h2 class="dcp-card__title">الإنتاج</h2>
+  <h2 class="dcp-card__title">{% translate "الإنتاج" %}</h2>
   {{ data.production.trend_svg|safe }}
   <div class="dcp-split">
     <table class="dcp-table">
-      <thead><tr><th>الوردية</th><th class="num">طن</th></tr></thead>
+      <thead><tr><th>{% translate "الوردية" %}</th><th class="num">{% translate "طن" %}</th></tr></thead>
       <tbody>
       {% for item in data.production.by_shift %}<tr><td>{{ item.label }}</td><td class="num">{{ item.value|floatformat:2 }}</td></tr>{% endfor %}
       </tbody>
     </table>
     <table class="dcp-table">
-      <thead><tr><th>السايلو</th><th class="num">طن</th></tr></thead>
+      <thead><tr><th>{% translate "السايلو" %}</th><th class="num">{% translate "طن" %}</th></tr></thead>
       <tbody>
       {% for item in data.production.by_silo %}<tr><td>{{ item.label }}</td><td class="num">{{ item.value|floatformat:2 }}</td></tr>{% endfor %}
       </tbody>
     </table>
     <table class="dcp-table">
-      <thead><tr><th>الشهر</th><th class="num">طن</th></tr></thead>
+      <thead><tr><th>{% translate "الشهر" %}</th><th class="num">{% translate "طن" %}</th></tr></thead>
       <tbody>
       {% for item in data.production.month_rows %}<tr><td>{{ item.label }}</td><td class="num">{{ item.value|floatformat:2 }}</td></tr>{% endfor %}
       </tbody>
     </table>
     <table class="dcp-table">
-      <thead><tr><th>الباتش</th><th class="num">طن</th></tr></thead>
+      <thead><tr><th>{% translate "الباتش" %}</th><th class="num">{% translate "طن" %}</th></tr></thead>
       <tbody>
       {% for item in data.production.by_batch %}<tr><td>{{ item.label }}</td><td class="num">{{ item.value|floatformat:2 }}</td></tr>{% endfor %}
       </tbody>
@@ -125,7 +126,7 @@
 </section>
 
 <section class="dcp-card">
-  <h2 class="dcp-card__title">مقارنة الورديات</h2>
+  <h2 class="dcp-card__title">{% translate "مقارنة الورديات" %}</h2>
   {% for prop in data.phase2.compare_shift %}
     {% if prop.result.groups %}
     <div class="dcp-prop">
@@ -135,7 +136,7 @@
       </div>
       {{ prop.svg|safe }}
       <table class="dcp-table">
-        <thead><tr><th>المجموعة</th><th class="num">n</th><th class="num">المتوسط</th><th class="num">الوسيط</th>
+        <thead><tr><th>{% translate "المجموعة" %}</th><th class="num">n</th><th class="num">{% translate "المتوسط" %}</th><th class="num">{% translate "الوسيط" %}</th>
           <th class="num">Q1</th><th class="num">Q3</th></tr></thead>
         <tbody>
         {% for g in prop.result.groups %}
@@ -146,7 +147,7 @@
         </tbody>
       </table>
       {% if prop.result.enough %}
-        <p class="dcp-card__hint">ANOVA: {{ prop.anova_text }} · كروسكال-واليس: {{ prop.kruskal_text }}</p>
+        <p class="dcp-card__hint">ANOVA: {{ prop.anova_text }} · {% translate "كروسكال-واليس" %}: {{ prop.kruskal_text }}</p>
       {% endif %}
     </div>
     {% endif %}
@@ -154,7 +155,7 @@
 </section>
 
 <section class="dcp-card">
-  <h2 class="dcp-card__title">مقارنة السيلوهات</h2>
+  <h2 class="dcp-card__title">{% translate "مقارنة السيلوهات" %}</h2>
   {% for prop in data.phase2.compare_silo %}
     {% if prop.result.groups %}
     <div class="dcp-prop">
@@ -169,17 +170,17 @@
 </section>
 
 <section class="dcp-card">
-  <h2 class="dcp-card__title">الارتباطات</h2>
+  <h2 class="dcp-card__title">{% translate "الارتباطات" %}</h2>
   <table class="dcp-table">
-    <thead><tr><th>الخاصية</th><th>مع</th><th class="num">n</th><th class="num">بيرسون</th>
-      <th class="num">p</th><th class="num">سبيرمان</th><th>القوة</th></tr></thead>
+    <thead><tr><th>{% translate "الخاصية" %}</th><th>{% translate "مع" %}</th><th class="num">n</th><th class="num">{% translate "بيرسون" %}</th>
+      <th class="num">p</th><th class="num">{% translate "سبيرمان" %}</th><th>{% translate "القوة" %}</th></tr></thead>
     <tbody>
     {% for pair in data.phase2.correlations.pairs %}
       <tr><td>{{ pair.a }}</td><td>{{ pair.b }}</td><td class="num">{{ pair.n }}</td>
         <td class="num">{{ pair.r_text }}</td><td class="num">{{ pair.p_text }}</td>
         <td class="num">{{ pair.rho_text }}</td><td>{{ pair.strength }}</td></tr>
     {% empty %}
-      <tr><td colspan="7" class="dcp-empty">بيانات غير كافية.</td></tr>
+      <tr><td colspan="7" class="dcp-empty">{% translate "بيانات غير كافية." %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -193,15 +194,15 @@
 </section>
 
 <section class="dcp-card">
-  <h2 class="dcp-card__title">الزمن وميزان المواد</h2>
+  <h2 class="dcp-card__title">{% translate "الزمن وميزان المواد" %}</h2>
   <p class="dcp-card__hint">{{ data.phase2.timing.note }}</p>
   <table class="dcp-table">
     <tbody>
-      <tr><td>البجزات المسجلة</td><td class="num">{{ data.produced_bags }}</td></tr>
-      <tr><td>الطن المنتج</td><td class="num">{{ data.produced_tons|floatformat:2 }}</td></tr>
+      <tr><td>{% translate "البجزات المسجلة" %}</td><td class="num">{{ data.produced_bags }}</td></tr>
+      <tr><td>{% translate "الطن المنتج" %}</td><td class="num">{{ data.produced_tons|floatformat:2 }}</td></tr>
     </tbody>
   </table>
-  <p class="dcp-card__hint"><b>ناقص:</b></p>
+  <p class="dcp-card__hint"><b>{% translate "ناقص:" %}</b></p>
   <ul>{% for item in data.phase2.balance.needs %}<li>{{ item }}</li>{% endfor %}</ul>
 </section>
 

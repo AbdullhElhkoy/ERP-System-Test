@@ -2,6 +2,8 @@
 
 from html import escape
 
+from django.utils.translation import gettext as _
+
 
 W = 820
 PAD_L = 54
@@ -34,7 +36,7 @@ def line_svg(series, labels=None, center=None, ucl=None, lcl=None, sigma_lines=(
     series: [{"name": "...", "values": [...], "color": "#1e448d", "dash": ""}]
     """
     if not series or not any(s["values"] for s in series):
-        return '<p class="dcp-empty">مفيش بيانات ترسم.</p>'
+        return '<p class="dcp-empty">' + _("مفيش بيانات ترسم.") + '</p>'
 
     plot_w = W - PAD_L - PAD_R
     plot_h = height - PAD_T - PAD_B
@@ -133,7 +135,7 @@ def line_svg(series, labels=None, center=None, ucl=None, lcl=None, sigma_lines=(
 def bars_svg(rows, height=240, value_key="count", label_key="code", color="#1e448d"):
     """أعمدة بسيطة — باريتو."""
     if not rows:
-        return '<p class="dcp-empty">مفيش بيانات ترسم.</p>'
+        return '<p class="dcp-empty">' + _("مفيش بيانات ترسم.") + '</p>'
     plot_w = W - PAD_L - PAD_R
     plot_h = height - PAD_T - PAD_B
     peak = max(r[value_key] for r in rows) or 1
@@ -163,7 +165,7 @@ def bars_svg(rows, height=240, value_key="count", label_key="code", color="#1e44
 def pchart_svg(rows, center, height=250):
     """خريطة p لنسبة غير G."""
     if not rows:
-        return '<p class="dcp-empty">مفيش بيانات ترسم.</p>'
+        return '<p class="dcp-empty">' + _("مفيش بيانات ترسم.") + '</p>'
     plot_w = W - PAD_L - PAD_R
     plot_h = height - PAD_T - PAD_B
     values = [r["p"] for r in rows]
@@ -222,7 +224,7 @@ def box_svg(items, unit="", height=260):
     """
     items = [i for i in items if i.get("box")]
     if not items:
-        return '<p class="dcp-empty">مفيش بيانات ترسم.</p>'
+        return '<p class="dcp-empty">' + _("مفيش بيانات ترسم.") + '</p>'
 
     plot_w = W - PAD_L - PAD_R
     plot_h = height - PAD_T - PAD_B
@@ -281,7 +283,7 @@ def scatter_svg(points, x_label="", y_label="", height=250):
     """
     points = [(float(x), float(y)) for x, y in points if x is not None and y is not None]
     if not points:
-        return '<p class="dcp-empty">مفيش بيانات ترسم.</p>'
+        return '<p class="dcp-empty">' + _("مفيش بيانات ترسم.") + '</p>'
 
     plot_w = W - PAD_L - PAD_R
     plot_h = height - PAD_T - PAD_B

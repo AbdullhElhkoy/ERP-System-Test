@@ -13,6 +13,8 @@
 import math
 from decimal import Decimal
 
+from django.utils.translation import gettext as _
+
 
 D2_N2 = 1.128  # ثابت المتوسط المتحرك لمدى 2
 D4_N2 = 3.267  # حد المدى العلوي لمدى 2
@@ -57,31 +59,31 @@ def sufficiency(n):
     if n < 5:
         return {
             "level": "insufficient",
-            "label": "بيانات غير كافية",
-            "hint": f"{n} عينة بس. أقل من 5 مفيش حساب، عشان الرقم ما يبقاش misleading.",
+            "label": _("بيانات غير كافية"),
+            "hint": _("%(n)s samples only. Under 5 there is no calculation, so the number is not misleading.") % {"n": n},
             "show_stats": False,
             "show_capability": False,
         }
     if n <= 15:
         return {
             "level": "basic",
-            "label": "إحصاء وصفي بس",
-            "hint": f"{n} عينة. المتوسط والانحراف والمدى، من غير Cp/Cpk.",
+            "label": _("إحصاء وصفي بس"),
+            "hint": _("%(n)s samples. Mean, SD and range, without Cp/Cpk.") % {"n": n},
             "show_stats": True,
             "show_capability": False,
         }
     if n <= 20:
         return {
             "level": "full",
-            "label": "إحصاء كامل من غير قدرة",
-            "hint": f"{n} عينة. Cp/Cpk بيبدأ من 21 عينة.",
+            "label": _("إحصاء كامل من غير قدرة"),
+            "hint": _("%(n)s samples. Cp/Cpk starts at 21 samples.") % {"n": n},
             "show_stats": True,
             "show_capability": False,
         }
     return {
         "level": "capability",
-        "label": "قدرة العملية",
-        "hint": f"{n} عينة. Cp/Cpk و Pp/Ppk متاحين.",
+        "label": _("قدرة العملية"),
+        "hint": _("%(n)s samples. Cp/Cpk and Pp/Ppk are available.") % {"n": n},
         "show_stats": True,
         "show_capability": True,
     }
@@ -131,8 +133,8 @@ def imr(values):
             where = "فوق" if value > result["ucl"] else "تحت"
             signals.append({
                 "index": i,
-                "rule": "بره حد التحكم",
-                "text": f"النقطة {i + 1} ({value:g}) {where} حد التحكم",
+                "rule": _("بره حد التحكم"),
+                "text": _("Point %(i)s (%(v)s) is %(where)s the control limit") % {"i": i + 1, "v": f"{value:g}", "where": _("فوق") if value > result["ucl"] else _("تحت")},
             })
 
     # القاعدة 2: سبع نقط متتالية صاعدة أو نازلة
@@ -153,8 +155,8 @@ def imr(values):
             word = "صاعدة" if direction > 0 else "نازلة"
             signals.append({
                 "index": i,
-                "rule": "اتجاه",
-                "text": f"سبع نقط متتالية {word} لحد النقطة {i + 1}",
+                "rule": _("اتجاه"),
+                "text": _("Seven consecutive points %(word)s up to point %(i)s") % {"word": _("صاعدة") if direction > 0 else _("نازلة"), "i": i + 1},
             })
             run = 1  # ما يتكررش على كل نقطة بعد كده
 
@@ -167,14 +169,14 @@ def imr(values):
             if above >= 2:
                 signals.append({
                     "index": i,
-                    "rule": "٢ من ٣",
-                    "text": f"اتنين من تلاتة فوق ٢ سيجما عند النقطة {i + 1}",
+                    "rule": _("٢ من ٣"),
+                    "text": _("Two of three above 2 sigma at point %(i)s") % {"i": i + 1},
                 })
             if below >= 2:
                 signals.append({
                     "index": i,
                     "rule": "٢ من ٣",
-                    "text": f"اتنين من تلاتة تحت ٢ سيجما عند النقطة {i + 1}",
+                    "text": _("Two of three below 2 sigma at point %(i)s") % {"i": i + 1},
                 })
 
     result["signals"] = signals
@@ -627,14 +629,16 @@ def strength(r):
         return "—"
     a = abs(r)
     if a >= 0.7:
-        word = "قوي"
+        word = _("قوي")
     elif a >= 0.4:
-        word = "متوسط"
+        word = _("متوسط")
     elif a >= 0.2:
-        word = "ضعيف"
+        word = _("ضعيف")
     else:
-        word = "مفيش"
-    return f"{word} ({'طردي' if r > 0 else 'عكسي'})" if word != "مفيش" else word
+        word = _("مفيش")
+    if word == _("مفيش"):
+        return word
+    return _("%(word)s (%(dir)s)") % {"word": word, "dir": _("طردي") if r > 0 else _("عكسي")}
 
 
 MIN_GROUP_N = 3
@@ -668,7 +672,7 @@ def compare_groups(labeled):
         "anova": None,
         "kruskal": None,
         "primary": None,
-        "verdict": "بيانات غير كافية للمقارنة — محتاج ٣ عينات على الأقل في كل مجموعة ومجموعتين على الأقل.",
+        "verdict": _("بيانات غير كافية للمقارنة — محتاج ٣ عينات على الأقل في كل مجموعة ومجموعتين على الأقل."),
     }
     if not enough:
         return result
@@ -684,12 +688,12 @@ def compare_groups(labeled):
 
     test = result[result["primary"]]
     if test is None:
-        result["verdict"] = "الاختبار مش ممكن على البيانات دي."
+        result["verdict"] = _("الاختبار مش ممكن على البيانات دي.")
         return result
     p = test["p"]
     if p < 0.05:
-        result["verdict"] = "في فرق معنوي بين المجموعات."
+        result["verdict"] = _("في فرق معنوي بين المجموعات.")
     else:
-        result["verdict"] = "مفيش فرق معنوي بين المجموعات."
+        result["verdict"] = _("مفيش فرق معنوي بين المجموعات.")
     result["p"] = p
     return result

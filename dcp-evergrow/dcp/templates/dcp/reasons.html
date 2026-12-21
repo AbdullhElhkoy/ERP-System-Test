@@ -1,15 +1,13 @@
 {% extends "dcp/base.html" %}
-{% block title %}الأسباب{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "الأسباب" %}{% endblock %}
 {% block content %}
 
 <div class="dcp-head">
   <div>
-    <p class="dcp-eyebrow">R-C · W-C · فيزيائي</p>
-    <h1 class="dcp-h1">أسباب التصنيف</h1>
-    <p class="dcp-sub">
-      الأسباب اللي بتتكتب في عمودَي R-C و W-C، والأسباب الفيزيائية IM و OVER و COLOR.
-      رئيس القسم هو اللي بيحدّث القايمة.
-    </p>
+    <p class="dcp-eyebrow">{% translate "R-C · W-C · فيزيائي" %}</p>
+    <h1 class="dcp-h1">{% translate "أسباب التصنيف" %}</h1>
+    <p class="dcp-sub">{% translate "الأسباب اللي بتتكتب في عمودَي R-C و W-C، والأسباب الفيزيائية IM و OVER و COLOR. رئيس القسم هو اللي بيحدّث القايمة." %}</p>
   </div>
 </div>
 
@@ -17,29 +15,29 @@
 <section class="dcp-card">
   <div class="dcp-card__head">
     <div>
-      <h2 class="dcp-card__title">سبب جديد</h2>
-      <p class="dcp-card__hint">الكود هو اللي بيظهر في التقرير.</p>
+      <h2 class="dcp-card__title">{% translate "سبب جديد" %}</h2>
+      <p class="dcp-card__hint">{% translate "الكود هو اللي بيظهر في التقرير." %}</p>
     </div>
   </div>
   <form method="post" class="dcp-form">
     {% csrf_token %}
     <div class="dcp-grid">
       <div class="dcp-field">
-        <label for="kind">النوع</label>
+        <label for="kind">{% translate "النوع" %}</label>
         <select id="kind" name="kind">
           {% for value, label in kind_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
         </select>
       </div>
       <div class="dcp-field">
-        <label for="code">الكود</label>
-        <input id="code" name="code" required placeholder="مثال: IM">
+        <label for="code">{% translate "الكود" %}</label>
+        <input id="code" name="code" required placeholder="{% translate 'مثال: IM' %}">
       </div>
       <div class="dcp-field">
-        <label for="label">الوصف</label>
-        <input id="label" name="label" placeholder="اختياري">
+        <label for="label">{% translate "الوصف" %}</label>
+        <input id="label" name="label" placeholder="{% translate 'اختياري' %}">
       </div>
     </div>
-    <div class="dcp-actions"><button class="dcp-btn dcp-btn--primary" type="submit">احفظ السبب</button></div>
+    <div class="dcp-actions"><button class="dcp-btn dcp-btn--primary" type="submit">{% translate "احفظ السبب" %}</button></div>
   </form>
 </section>
 {% endif %}
@@ -52,20 +50,20 @@
   {% if items %}
   <div class="dcp-table-wrap">
     <table class="dcp-table">
-      <thead><tr><th>الكود</th><th>الوصف</th><th>مفعّل</th></tr></thead>
+      <thead><tr><th>{% translate "الكود" %}</th><th>{% translate "الوصف" %}</th><th>{% translate "مفعّل" %}</th></tr></thead>
       <tbody>
       {% for reason in items %}
         <tr>
           <td><b>{{ reason.code }}</b></td>
           <td>{{ reason.label|default:"—" }}</td>
-          <td>{% if reason.is_active %}<span class="dcp-chip dcp-chip--ok">مفعّل</span>{% else %}<span class="dcp-chip">موقوف</span>{% endif %}</td>
+          <td>{% if reason.is_active %}<span class="dcp-chip dcp-chip--ok">{% translate "مفعّل" %}</span>{% else %}<span class="dcp-chip">{% translate "موقوف" %}</span>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <p class="dcp-empty">القايمة فاضية.</p>
+  <p class="dcp-empty">{% translate "القايمة فاضية." %}</p>
   {% endif %}
 </section>
 {% endfor %}

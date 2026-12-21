@@ -190,3 +190,50 @@ table.dcp-table tfoot td { font-weight: 700; background: var(--surface-2); }
   .dcp-table--flat td, .dcp-table--flat th { padding: 1px 3px; }
 }
 .dcp-table--flat { text-align: left; }
+
+/* مفتاح اللغة — نفس فكرة cfx-lang في الـERP */
+.dcp-lang { display: inline-flex; gap: 0; margin-inline-end: 10px; border: 1px solid #d7e0ea; border-radius: 999px; overflow: hidden; }
+.dcp-lang button {
+  border: 0; background: #fff; color: #334155; font: inherit; font-size: 11.5px;
+  padding: 4px 10px; cursor: pointer;
+}
+.dcp-lang button[aria-pressed="true"] { background: #1e448d; color: #fff; font-weight: 700; }
+
+/* الشعار أعلى الصفحة الرئيسية — زي هيدر الـERP */
+.dcp-logo-band {
+  display: flex; justify-content: center; align-items: center;
+  padding: 6px 0 18px;
+}
+.dcp-logo-band__img { height: 44px; width: auto; }
+
+/* بلاطات الرئيسية */
+.dcp-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+  margin-block-start: 6px;
+}
+.dcp-tile {
+  display: block;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 18px 20px;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+a.dcp-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 23, 42, .08); border-color: #b6cf8a; }
+.dcp-tile--entry { grid-column: span 2; }
+.dcp-tile__title { margin: 0 0 6px; font-size: 17px; color: #1e448d; }
+.dcp-tile__hint { margin: 0 0 10px; font-size: 12.5px; color: #64748b; line-height: 1.7; }
+.dcp-tile__count { font-size: 26px; font-weight: 800; color: #2c4a1e; }
+.dcp-tile__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dcp-tile__link {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 12px; border-radius: 10px; background: #f6f9f2;
+  color: #1f2937; text-decoration: none; font-size: 13.5px;
+}
+.dcp-tile__link:hover { background: #eaf1de; }
+@media (max-width: 720px) { .dcp-tile--entry { grid-column: span 1; } }

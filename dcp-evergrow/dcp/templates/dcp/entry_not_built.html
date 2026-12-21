@@ -1,0 +1,27 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{{ entry_name }}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "إدخال البيانات" %}</p>
+    <h1 class="dcp-h1">{{ entry_name }}</h1>
+    <p class="dcp-sub">{{ entry_hint }}</p>
+  </div>
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:home' %}">{% translate "رجوع للرئيسية" %}</a>
+</div>
+
+<div class="dcp-note dcp-note--warn" style="margin-block-end:18px;">
+  <b>{% translate "الشاشة دي لسه ما اتبنتش." %}</b>
+  {% translate "مفيش حقول ولا شاشة بتتخترع من غير ما تحددها. لما تقول إيه المطلوب فيها، بتتبني زي شاشة الإنتاج." %}
+</div>
+
+<section class="dcp-card">
+  <h2 class="dcp-card__title">{% translate "المعروف عنها لحد دلوقتي" %}</h2>
+  <ul>
+    {% for line in entry_notes %}<li>{{ line }}</li>{% endfor %}
+  </ul>
+</section>
+
+{% endblock %}

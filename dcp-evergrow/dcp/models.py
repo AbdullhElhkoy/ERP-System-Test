@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 # ---------------------------------------------------------------------------
@@ -56,9 +57,9 @@ DISPOSITION = {
 }
 
 DISPOSITION_LABELS = {
-    "EXP": "مطابق — تصدير",
-    "DOM": "محلي",
-    "NC": "غير مطابق",
+    "EXP": _("مطابق — تصدير"),
+    "DOM": _("محلي"),
+    "NC": _("غير مطابق"),
 }
 
 SILO_CHOICES = [
@@ -69,9 +70,9 @@ SILO_CHOICES = [
 ]
 
 SHIFT_CHOICES = [
-    (1, "أولى"),
-    (2, "ثانية"),
-    (3, "ثالثة"),
+    (1, _("أولى")),
+    (2, _("ثانية")),
+    (3, _("ثالثة")),
 ]
 
 SHIFT_GROUP_CHOICES = [
@@ -164,9 +165,9 @@ class Reason(models.Model):
     KIND_W = "W"
     KIND_PHYS = "PHYS"
     KIND_CHOICES = [
-        (KIND_R, "سبب الأحمر (R-C)"),
-        (KIND_W, "سبب الأبيض (W-C)"),
-        (KIND_PHYS, "سبب فيزيائي"),
+        (KIND_R, _("سبب الأحمر (R-C)")),
+        (KIND_W, _("سبب الأبيض (W-C)")),
+        (KIND_PHYS, _("سبب فيزيائي")),
     ]
 
     kind = models.CharField(max_length=4, choices=KIND_CHOICES)

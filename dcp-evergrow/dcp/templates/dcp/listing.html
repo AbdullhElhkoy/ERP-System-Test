@@ -1,76 +1,74 @@
 {% extends "dcp/base.html" %}
-{% block title %}البيانات المسجلة{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "البيانات المسجلة" %}{% endblock %}
 {% block content %}
 
 <div class="dcp-head">
   <div>
-    <p class="dcp-eyebrow">عرض فقط · مش شاشة إدخال</p>
-    <h1 class="dcp-h1">البيانات المسجلة</h1>
-    <p class="dcp-sub">
-      كل اللي اتسجل زي ما هو، صف لكل بجزة، وقبل كل مجموعة بجزات صف العينة الممثلة
-      برقم البالتة وأرقام البجزات — بنفس شكل الشيت.
-    </p>
+    <p class="dcp-eyebrow">{% translate "عرض فقط · مش شاشة إدخال" %}</p>
+    <h1 class="dcp-h1">{% translate "البيانات المسجلة" %}</h1>
+    <p class="dcp-sub">{% translate "كل اللي اتسجل زي ما هو، صف لكل بجزة، وقبل كل مجموعة بجزات صف العينة الممثلة برقم البالتة وأرقام البجزات — بنفس شكل الشيت." %}</p>
   </div>
   <div class="dcp-actions dcp-noprint">
-    <a class="dcp-btn" href="{% url 'dcp:listing_xlsx' %}?{{ request.GET.urlencode }}">تصدير Excel</a>
-    <a class="dcp-btn" href="{% url 'dcp:listing_print' %}?{{ request.GET.urlencode }}" target="_blank">طباعة / PDF</a>
+    <a class="dcp-btn" href="{% url 'dcp:listing_xlsx' %}?{{ request.GET.urlencode }}">{% translate "تصدير Excel" %}</a>
+    <a class="dcp-btn" href="{% url 'dcp:listing_print' %}?{{ request.GET.urlencode }}" target="_blank">{% translate "طباعة / PDF" %}</a>
   </div>
 </div>
 
 <form method="get" class="dcp-card dcp-noprint" style="margin-block-end:20px;">
   <div class="dcp-filters">
     <div class="dcp-field">
-      <label for="date_from">من تاريخ</label>
+      <label for="date_from">{% translate "من تاريخ" %}</label>
       <input id="date_from" type="date" name="date_from" value="{{ filters.date_from }}">
     </div>
     <div class="dcp-field">
-      <label for="date_to">إلى تاريخ</label>
+      <label for="date_to">{% translate "إلى تاريخ" %}</label>
       <input id="date_to" type="date" name="date_to" value="{{ filters.date_to }}">
     </div>
     <div class="dcp-field">
-      <label for="cycle">الدورة</label>
+      <label for="cycle">{% translate "الدورة" %}</label>
       <select id="cycle" name="cycle">
-        <option value="">الكل</option>
+        <option value="">{% translate "الكل" %}</option>
         {% for cycle in cycles %}
         <option value="{{ cycle.number }}" {% if filters.cycle == cycle.number|stringformat:"s" %}selected{% endif %}>{{ cycle.code }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="dcp-field">
-      <label for="shift_no">الوردية</label>
+      <label for="shift_no">{% translate "الوردية" %}</label>
       <select id="shift_no" name="shift_no">
-        <option value="">الكل</option>
+        <option value="">{% translate "الكل" %}</option>
         {% for value, label in shifts %}
         <option value="{{ value }}" {% if filters.shift_no == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="dcp-field">
-      <label for="silo">السايلو</label>
+      <label for="silo">{% translate "السايلو" %}</label>
       <select id="silo" name="silo">
-        <option value="">الكل</option>
+        <option value="">{% translate "الكل" %}</option>
         {% for value, label in silos %}
         <option value="{{ value }}" {% if filters.silo == value %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="dcp-field">
-      <button class="dcp-btn dcp-btn--primary" type="submit">حدّث</button>
+      <button class="dcp-btn dcp-btn--primary" type="submit">{% translate "حدّث" %}</button>
     </div>
   </div>
 </form>
 
 <div class="dcp-kpis" style="margin-block-end:16px;">
   <div class="dcp-kpi">
-    <div class="dcp-kpi__label">بجزات</div>
+    <div class="dcp-kpi__label">{% translate "بجزات" %}</div>
     <div class="dcp-kpi__value">{{ data.bags_count }}</div>
   </div>
   <div class="dcp-kpi">
-    <div class="dcp-kpi__label">عينات ممثلة</div>
+    <div class="dcp-kpi__label">{% translate "عينات ممثلة" %}</div>
     <div class="dcp-kpi__value">{{ data.samples_count }}</div>
   </div>
   <div class="dcp-kpi">
-    <div class="dcp-kpi__label">ورديات</div>
+    <div class="dcp-kpi__label">{% translate "ورديات" %}</div>
     <div class="dcp-kpi__value">{{ data.reports_count }}</div>
   </div>
 </div>
@@ -94,7 +92,7 @@
     </table>
   </div>
   {% else %}
-  <p class="dcp-empty">مفيش بيانات مسجلة في الفترة والفلاتر دي.</p>
+  <p class="dcp-empty">{% translate "مفيش بيانات مسجلة في الفترة والفلاتر دي." %}</p>
   {% endif %}
 </section>
 

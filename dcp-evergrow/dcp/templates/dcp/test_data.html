@@ -1,41 +1,40 @@
 {% extends "dcp/base.html" %}
-{% block title %}بيانات الاختبار{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "بيانات الاختبار" %}{% endblock %}
 {% block content %}
 
 <div class="dcp-head">
   <div>
-    <p class="dcp-eyebrow">للتجربة بس · مش بيانات مصنع</p>
-    <h1 class="dcp-h1">بيانات إنتاج تجريبية</h1>
+    <p class="dcp-eyebrow">{% translate "للتجربة بس · مش بيانات مصنع" %}</p>
+    <h1 class="dcp-h1">{% translate "بيانات إنتاج تجريبية" %}</h1>
     <p class="dcp-sub">
-      بتتزرع يوم {{ test_date }}: ٣ ورديات، {{ bags_per_shift }} بجزة لكل وردية،
-      وعينة ممثلة كل {{ group_size }} بجزات. التصنيف بيتحسب بمحرك التصنيف نفسه.
+      {% blocktranslate %}Seeded on {{ test_date }}: three shifts, {{ bags_per_shift }} bags per shift, and one representative sample every {{ group_size }} bags. The classification is computed by the app's own engine.{% endblocktranslate %}
     </p>
   </div>
-  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:reports' %}">رجوع للتقارير</a>
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:reports' %}">{% translate "رجوع للتقارير" %}</a>
 </div>
 
 <div class="dcp-note dcp-note--warn" style="margin-block-end:18px;">
-  كل وردية مزروعة متعلّمة في الملاحظة بـ «{{ marker }}»، وكل بجزة متعلّمة كبجزة اختبار.
-  زرار المسح بيمسح اللي متعلّم بس، ومايلمسش أي بيانات حقيقية.
+  {% blocktranslate %}Every seeded shift is marked in its note with {{ marker }}, and every bag is flagged as a test bag. The clear button removes only what is flagged and touches no real data.{% endblocktranslate %}
 </div>
 
 <section class="dcp-card">
   <div class="dcp-card__head">
     <div>
-      <h2 class="dcp-card__title">الحالة الحالية</h2>
+      <h2 class="dcp-card__title">{% translate "الحالة الحالية" %}</h2>
     </div>
   </div>
   {% if state.seeded %}
   <table class="dcp-table" style="margin-block-end:16px;">
     <tbody>
-      <tr><td>ورديات</td><td class="num">{{ state.reports }}</td></tr>
-      <tr><td>عينات ممثلة</td><td class="num">{{ state.groups }}</td></tr>
-      <tr><td>بجزات</td><td class="num">{{ state.bags }}</td></tr>
-      <tr><td>طن</td><td class="num">{{ state.tons }}</td></tr>
-      <tr><td>مجموعات الورديات</td><td class="num">{{ state.shift_groups|join:"، " }}</td></tr>
-      <tr><td>السيلوهات</td><td class="num">{{ state.silos|join:"، " }}</td></tr>
+      <tr><td>{% translate "ورديات" %}</td><td class="num">{{ state.reports }}</td></tr>
+      <tr><td>{% translate "عينات ممثلة" %}</td><td class="num">{{ state.groups }}</td></tr>
+      <tr><td>{% translate "بجزات" %}</td><td class="num">{{ state.bags }}</td></tr>
+      <tr><td>{% translate "طن" %}</td><td class="num">{{ state.tons }}</td></tr>
+      <tr><td>{% translate "مجموعات الورديات" %}</td><td class="num">{{ state.shift_groups|join:"، " }}</td></tr>
+      <tr><td>{% translate "السيلوهات" %}</td><td class="num">{{ state.silos|join:"، " }}</td></tr>
       <tr>
-        <td>التصنيفات</td>
+        <td>{% translate "التصنيفات" %}</td>
         <td class="num">
           {% for code, count in state.by_class.items %}{{ code }}: {{ count }}{% if not forloop.last %} · {% endif %}{% endfor %}
         </td>
@@ -47,18 +46,18 @@
     <form method="post">
       {% csrf_token %}
       <input type="hidden" name="action" value="clear">
-      <button class="dcp-btn dcp-btn--danger" type="submit">امسح بيانات الاختبار كلها</button>
+      <button class="dcp-btn dcp-btn--danger" type="submit">{% translate "امسح بيانات الاختبار كلها" %}</button>
     </form>
-    <a class="dcp-btn" href="{% url 'dcp:reports' %}">شوف التقارير</a>
-    <a class="dcp-btn" href="{% url 'dcp:analysis' %}">شوف التحليل</a>
+    <a class="dcp-btn" href="{% url 'dcp:reports' %}">{% translate "شوف التقارير" %}</a>
+    <a class="dcp-btn" href="{% url 'dcp:analysis' %}">{% translate "شوف التحليل" %}</a>
   </div>
   {% else %}
-  <p class="dcp-card__hint">مفيش بيانات اختبار دلوقتي.</p>
+  <p class="dcp-card__hint">{% translate "مفيش بيانات اختبار دلوقتي." %}</p>
   <div class="dcp-actions">
     <form method="post">
       {% csrf_token %}
       <input type="hidden" name="action" value="seed">
-      <button class="dcp-btn dcp-btn--primary" type="submit">ازرع بيانات الاختبار</button>
+      <button class="dcp-btn dcp-btn--primary" type="submit">{% translate "ازرع بيانات الاختبار" %}</button>
     </form>
   </div>
   {% endif %}
