@@ -53,6 +53,13 @@ from dcp.models import (
 )
 
 
+def is_department_head(user):
+    """حدود المواصفة: رئيس القسم بس — لا المدير ولا أي دور تاني."""
+    if not user.is_authenticated:
+        return False
+    return getattr(user, "role", "") == "department_head"
+
+
 def can_manage(user):
     """حدود المواصفة والأسباب والحسابات: رئيس القسم أو المدير."""
     if not user.is_authenticated:
@@ -413,11 +420,11 @@ def _update_group(request, report):
 
 @login_required(login_url="dcp:login")
 def limits(request):
-    if request.method == "POST":
-        if not can_manage(request.user):
-            messages.error(request, "حدود المواصفة بيدخلها رئيس القسم أو المدير.")
-            return redirect("dcp:limits")
+    # الصلاحية على الشاشة وعلى الحفظ مع بعض: المدير وأي دور تاني بيترفض.
+    if not is_department_head(request.user):
+        return render(request, "dcp/forbidden.html", status=403)
 
+    if request.method == "POST":
         prop = (request.POST.get("property") or "").strip()
         effective_from = request.POST.get("effective_from") or ""
         min_value = _dec(request.POST.get("min_value"))

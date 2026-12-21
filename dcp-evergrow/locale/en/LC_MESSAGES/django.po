@@ -1238,3 +1238,12 @@ msgstr "8 · Correlations and scatter"
 
 msgid "٩ · الزمن وميزان المواد"
 msgstr "9 · Timing and material balance"
+
+msgid "مش مسموح"
+msgstr "Not allowed"
+
+msgid "صلاحيات"
+msgstr "Permissions"
+
+msgid "الشاشة دي لرئيس القسم بس، ومش مسموح لك تدخلها أو تحفظ فيها."
+msgstr "This screen is for the department head only. You are not allowed to open it or save anything in it."
