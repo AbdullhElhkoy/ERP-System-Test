@@ -288,8 +288,10 @@
 
   if (pasteBtn) {
     pasteBtn.addEventListener("click", async function () {
-      // من غير خانة مختارة، البلوك بيتحط من أول خانة كيمياء (M.C) في أول صف
-      var target = lastCell || cellAt(0, "MC");
+      // البلوك بيتحط من الخانة المختارة لو كانت كيمياء، وإلا من أول خانة كيمياء
+      var chem = ["MC", "P2O5", "F", "CL", "BD", "CA"];
+      var focused = lastCell && lastCell.getAttribute("data-col");
+      var target = (focused && chem.indexOf(focused) >= 0) ? lastCell : cellAt(0, "MC");
       if (target && !target.disabled) target.focus();
       var text = "";
       try {
