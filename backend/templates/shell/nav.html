@@ -17,6 +17,28 @@
       <span>{% if CUR_LANG == "ar" %}الرئيسية{% else %}Home{% endif %}</span>
     </a>
 
+    {% if active_company %}
+    <a class="cfx-rail__link cfx-rail__link--home{% if request.path == '/company/' %} is-active{% endif %}" href="{% url 'company_home' %}" title="{{ active_company.name }}">
+      <span class="cfx-rail__icon">{% include "shell/appicon.html" with key="building" %}</span>
+      <span>{{ active_company.name }}</span>
+    </a>
+
+    <section class="cfx-rail__grp" data-open="1">
+      <button type="button" class="cfx-rail__grphead" aria-expanded="true" aria-controls="cfx-grp-plants">
+        <span class="cfx-rail__icon">{% include "shell/appicon.html" with key="factory" %}</span>
+        <span class="cfx-rail__grpname">{% if CUR_LANG == "ar" %}المصانع{% else %}Plants{% endif %}</span>
+        <span class="cfx-rail__grpchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+      </button>
+      <ul class="cfx-rail__subs" id="cfx-grp-plants">
+        {% for p in company_plants %}
+        <li><a class="cfx-rail__sub" href="{% url 'plant_detail' p.plant_id %}">{{ p.plant_name }}</a></li>
+        {% empty %}
+        <li><a class="cfx-rail__sub" href="{% url 'company_home' %}">{% if CUR_LANG == "ar" %}أضف أول مصنع{% else %}Add the first plant{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
     {% for app in available_apps %}
     <section class="cfx-rail__grp" data-open="{% for m in app.models %}{% if m.admin_url and request.path == m.admin_url %}1{% endif %}{% endfor %}{% if request.path == '/analytics/stock-issues/' or request.path == '/factory/quality-batches/' or request.path == '/factory/sampling-rules/' or request.path == '/lab/sampling/' or request.path == '/orders/batch-allocation/' or request.path == '/orders/loading/' or request.path == '/orders/preparation/' or request.path == '/orders/documents/' or request.path == '/orders/reports/' or request.path == '/orders/sales/' or request.path == '/orders/export/' or request.path == '/quality/ncr/' or request.path == '/quality/decisions/' %}1{% endif %}">
       <button type="button" class="cfx-rail__grphead" aria-expanded="false" aria-controls="cfx-grp-{{ forloop.counter }}">

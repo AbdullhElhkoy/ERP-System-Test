@@ -26,6 +26,18 @@ class Company(models.Model):
     def __str__(self):
         return self.name
 
+    def get_absolute_url(self):
+        return f"/company/{self.pk}/"
+
+    @property
+    def plant_count(self):
+        return self.plants.count()
+
+    @property
+    def initial(self):
+        """حرف واحد للشعار المؤقت لما الشركة ما رفعتش لوجو."""
+        return (self.name or "؟").strip()[:1]
+
 
 class SectorKind(models.Model):
     """نوع القطاع: إنتاج، جودة، معمل، مخازن، موارد بشرية … يضيفه المستخدم."""

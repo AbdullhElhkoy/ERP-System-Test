@@ -91,6 +91,9 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # الشركة الحالية في كل طلب، وقفل أول تشغيل قبل ما توجد شركة
+    'plants.middleware.CompanyContextMiddleware',
+    'plants.middleware.CompanyGateMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]

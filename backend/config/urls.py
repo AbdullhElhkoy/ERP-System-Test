@@ -4,6 +4,7 @@ from django.conf import settings
 from django.urls import re_path
 from django.views.static import serve as static_serve
 
+from plants.company_views import company_edit, company_home, company_setup, company_switch, plant_detail
 from plants.org_views import company_branding, org_tree
 from django.conf.urls.i18n import i18n_patterns
 
@@ -12,6 +13,13 @@ from config import views as config_views
 from core import reset_views
 
 urlpatterns = [
+    # الشركة جذر النظام: أول تشغيل، صفحة الشركة، مصانعها، وتبديل الشركة
+    path("company/setup/", company_setup, name="company_setup"),
+    path("company/switch/", company_switch, name="company_switch"),
+    path("company/", company_home, name="company_home"),
+    path("company/<int:company_id>/", company_home, name="company_home"),
+    path("company/<int:company_id>/edit/", company_edit, name="company_edit"),
+    path("plant/<int:plant_id>/", plant_detail, name="plant_detail"),
     path("org/structure/", org_tree, name="org_tree"),
     path("org/company/<int:company_id>/branding/", company_branding, name="company_branding"),
     # ملفات الشعار المرفوعة: الوسائط محلية على السيرفر (on-prem). على استضافة بقرص مؤقت

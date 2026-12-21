@@ -11,6 +11,24 @@
     <p class="cfx-homebar__sub">{% t "اضغط على القسم تشوف شاشاته كلها" %}</p>
   </div>
 
+  {% if active_company %}
+  <div class="cfx-hier" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block-end:14px;">
+    <a class="cfx-chip cfx-chip--on" href="{% url 'company_home' %}">{% t "الشركة" %}: {{ active_company.name }}</a>
+    <span aria-hidden="true">‹</span>
+    <span class="cfx-chip">{% t "المصانع" %} ({{ company_plants|length }})</span>
+    <span aria-hidden="true">‹</span>
+    <span class="cfx-chip">{% t "شاشات العمل" %}</span>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-block-end:22px;">
+    {% for p in company_plants %}
+    <a class="cfx-chip" href="{% url 'plant_detail' p.plant_id %}" style="text-decoration:none;">{{ p.plant_name }}</a>
+    {% empty %}
+    <a class="cfx-chip" href="{% url 'company_home' %}" style="text-decoration:none;">{% t "أضف مصنع" %}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   <div class="cfx-sections">
     {% for s in sections %}
     <a class="cfx-section" href="{{ s.url }}" data-name="{{ s.name }}">

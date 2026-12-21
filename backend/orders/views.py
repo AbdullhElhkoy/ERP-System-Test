@@ -624,6 +624,7 @@ def _orders_page(request, export_only):
                 return JsonResponse({"status": "error", "message": _t("الكمية غير صحيحة", "Invalid quantity")}, status=400)
 
             order = SalesOrder.objects.create(
+                company=getattr(request, "company", None),
                 order_number=number[:50],
                 customer_name=customer[:150],
                 status=SalesOrder.STATUS_DRAFT,

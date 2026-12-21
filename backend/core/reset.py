@@ -5,8 +5,23 @@
 والقائمة دي هي المكان اللي يتزود فيه.
 """
 
+import functools
+
 from django.apps import apps
 from django.db import connection, transaction
+
+from plants.tenancy import all_companies_scope
+
+
+def _every_company(fn):
+    """التصفير بيشوف كل الشركات، مش الشركة الشغالة بس."""
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        with all_companies_scope():
+            return fn(*args, **kwargs)
+
+    return wrapper
 
 
 def _m(spec):
@@ -133,6 +148,7 @@ def _reset_sequences():
     return done
 
 
+@_every_company
 def collect_counts():
     """كل صنف: كام صف هيتشال — للعرض قبل التنفيذ."""
     rows = []
@@ -153,6 +169,7 @@ def total_rows(rows=None):
     return sum(r["total"] for r in rows)
 
 
+@_every_company
 @transaction.atomic
 def run_reset(user, phrase):
     """المسح نفسه. بيرجع (العدّادات اللي اتشالت، الجداول اللي عدّادها اتصفّر)."""

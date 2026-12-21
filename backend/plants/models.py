@@ -1,8 +1,12 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
+from .tenancy import CompanyScopedManager
+
 
 class Plant(models.Model):
+    """المصنع — تابع لشركة واحدة، وكل اللي بيحصل في النظام بيحصل جواه."""
+
     plant_id = models.AutoField(primary_key=True, db_column="plant_id")
     plant_name = models.CharField(
         max_length=50, unique=True, db_column="plant_name"
@@ -11,9 +15,15 @@ class Plant(models.Model):
         max_length=50, blank=True, db_column="product_type"
     )
     company = models.ForeignKey(
-        "plants.Company", on_delete=models.PROTECT, null=True, blank=True,
+        "plants.Company", on_delete=models.PROTECT,
         related_name="plants", db_column="company_id",
+        help_text="الشركة التي يتبعها المصنع — مفيش مصنع من غير شركة",
     )
+
+    # المقفول على الشركة الحالية: كل شاشة، كل قائمة منسدلة، وكل تقرير بيشوف مصانع
+    # الشركة اللي شغال عليها المستخدم بس. بره الطلبات بيرجّع الكل.
+    objects = CompanyScopedManager()
+    all_companies = models.Manager()
 
     class Meta:
         db_table = "plants"
@@ -21,6 +31,10 @@ class Plant(models.Model):
 
     def __str__(self):
         return self.plant_name
+
+    @property
+    def company_name(self):
+        return self.company.name if self.company_id else ""
 
 class Department(models.Model):
     department_id = models.AutoField(primary_key=True, db_column="department_id")

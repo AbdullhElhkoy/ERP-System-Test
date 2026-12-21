@@ -61,6 +61,26 @@
 
     <span class="cfx-topbar__sep cfx-topbar__sep--end" aria-hidden="true"></span>
 
+    {% if active_company %}
+    <form class="cfx-topbar__co" method="post" action="{% url 'company_switch' %}" style="display:flex;align-items:center;gap:6px;">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% if companies|length > 1 %}
+      <label class="cfx-topbar__co-label" for="cfx-company-switch" style="font-size:11.5px;color:var(--muted);">{% if CUR_LANG == "ar" %}الشركة{% else %}Company{% endif %}</label>
+      <select id="cfx-company-switch" name="company" onchange="this.form.submit()"
+              style="block-size:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:13px;background:#fff;color:var(--navy-900);max-inline-size:190px;">
+        {% for c in companies %}<option value="{{ c.pk }}"{% if c.pk == active_company.pk %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+      <noscript><button class="cfx-btn" type="submit">{% if CUR_LANG == "ar" %}تبديل{% else %}Switch{% endif %}</button></noscript>
+      {% else %}
+      <a href="{% url 'company_home' %}" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--navy-900);text-decoration:none;">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 20V8l7-4 7 4v12"/><path d="M9 20v-6h6v6"/></svg>
+        {{ active_company.name }}
+      </a>
+      {% endif %}
+    </form>
+    {% endif %}
+
     <div class="cfx-userchip">
       <span class="cfx-userchip__text">
         <span class="cfx-userchip__name">{{ user.get_full_name|default:user.username }}</span>

@@ -99,11 +99,17 @@ class Command(BaseCommand):
                     self.stdout.write(_("Deleted OrgPosition: %(count)s") % {"count": n})
 
             # حذف المصانع نفسها
-            n = Plant.objects.filter(pk__in=[p.pk for p in plants]).delete()[0]
+            n = Plant.objects.all_companies.filter(pk__in=[p.pk for p in plants]).delete()[0]
             self.stdout.write(_("Deleted factories: %(count)s") % {"count": n})
 
-            # إنشاء مصنع جديد فارغ
-            new_plant = Plant.objects.create(plant_name=_("New Factory"))
+            # إنشاء مصنع جديد فارغ تحت نفس الشركة
+            from plants.models import Company
+
+            company = Company.objects.order_by("pk").first()
+            if company is None:
+                self.stderr.write(_("No company exists: create the company first."))
+                return
+            new_plant = Plant.objects.all_companies.create(plant_name=_("New Factory"), company=company)
             self.stdout.write(
                 self.style.SUCCESS(
                     _("All factories deleted. New factory: [%(pk)s] %(name)s") % {"pk": new_plant.pk, "name": new_plant.plant_name}

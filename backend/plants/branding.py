@@ -75,6 +75,10 @@ def active_company(request):
     """الشركة الحالية: اللي اتفتحت في الجلسة، أو الشركة الوحيدة لو فيه واحدة بس."""
     from plants.models import Company
 
+    # middleware الشركة بيحط الشركة الحالية على الطلب، وهي المرجع الأول
+    company = getattr(request, "company", None)
+    if company is not None:
+        return company
     company_id = request.session.get("org_company_id") if hasattr(request, "session") else None
     if company_id:
         company = Company.objects.filter(pk=company_id).first()
@@ -95,6 +99,16 @@ def brand_context(request):
     product_name = getattr(settings, "PRODUCT_NAME", "Chem Flow ERP System")
     try:
         company = active_company(request)
-        return {"brand": brand_for(company), "brand_company": company, "product_name": product_name}
+        return {
+            "brand": brand_for(company),
+            "brand_company": company,
+            "product_name": product_name,
+            "active_company": company,
+            "companies": getattr(request, "companies", []) or [],
+            "company_plants": getattr(request, "company_plants", []) or [],
+        }
     except Exception:  # قاعدة البيانات لسه بتتبني وقت الـ migrate
-        return {"brand": brand_for(None), "brand_company": None, "product_name": product_name}
+        return {
+            "brand": brand_for(None), "brand_company": None, "product_name": product_name,
+            "active_company": None, "companies": [], "company_plants": [],
+        }

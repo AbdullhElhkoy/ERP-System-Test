@@ -3,6 +3,8 @@ from django.conf import settings
 from django.db import models, transaction
 from django.db.models import Sum, Case, When, DecimalField
 
+from plants.tenancy import CompanyScopedManager
+
 
 class Material(models.Model):
     material_code = models.CharField(max_length=20, unique=True)
@@ -111,6 +113,10 @@ class MaterialStorage(models.Model):
     description = models.TextField(blank=True)
     allow_estimated_issue = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
+
+    # المخزن تابع للشركة زي المصنع: الشاشات بتشوف مخازن الشركة الحالية بس.
+    objects = CompanyScopedManager()
+    all_companies = models.Manager()
 
     class Meta:
         db_table = "material_storages"

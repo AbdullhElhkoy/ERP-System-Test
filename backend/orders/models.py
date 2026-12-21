@@ -4,6 +4,8 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from plants.tenancy import CompanyScopedOrderManager
+
 
 # ---------------------------------------------------------------------------
 # Customer
@@ -126,6 +128,10 @@ class SalesOrder(models.Model):
     ]
 
     order_number = models.CharField(max_length=50, unique=True)
+    company = models.ForeignKey(
+        "plants.Company", on_delete=models.PROTECT, null=True, blank=True,
+        related_name="sales_orders", help_text="الشركة التي تتبعها الطلبية",
+    )
     customer = models.ForeignKey(
         Customer, on_delete=models.PROTECT, null=True, blank=True, related_name="sales_orders"
     )
@@ -145,6 +151,10 @@ class SalesOrder(models.Model):
     export_destination = models.CharField(max_length=100, blank=True, default="",
                                           help_text="دولة/ميناء الوصول لطلبيات التصدير")
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # الطلبيات مقفولة على الشركة الحالية زي المصانع
+    objects = CompanyScopedOrderManager()
+    all_companies = models.Manager()
 
     class Meta:
         db_table = "sales_orders"

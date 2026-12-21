@@ -1,0 +1,68 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <a href="{% url 'company_home' %}">{% t "الشركة" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{{ company.name }}</span>
+      <span aria-hidden="true">›</span>
+      <span>{{ plant.plant_name }}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{{ plant.plant_name }}</h1>
+        <p class="cf-hero__sub">
+          {{ company.name }} · {{ plant.product_type|default:_("بدون نوع منتج") }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cfx-hier" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:16px 20px;">
+    <a class="cfx-chip" href="{% url 'company_home' %}">{% t "الشركة" %}: {{ company.name }}</a>
+    <span aria-hidden="true">‹</span>
+    <span class="cfx-chip cfx-chip--on">{% t "المصنع" %}: {{ plant.plant_name }}</span>
+    <span aria-hidden="true">‹</span>
+    <a class="cfx-chip" href="{% url 'core:all_screens' %}">{% t "شاشات العمل" %}</a>
+  </div>
+
+  <div class="cfx-stock" style="margin-block-end:20px;">
+    <table class="cfx-stock__table">
+      <tbody>
+        <tr><th>{% t "اللوطات" %}</th><td class="cfx-stock__num">{{ counts.lots|default:0 }}</td>
+            <th>{% t "الباتشات" %}</th><td class="cfx-stock__num">{{ counts.batches|default:0 }}</td></tr>
+        <tr><th>{% t "العينات" %}</th><td class="cfx-stock__num">{{ counts.samples|default:0 }}</td>
+            <th>{% t "الشحنات" %}</th><td class="cfx-stock__num">{{ counts.shipments|default:0 }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-homebar" style="margin-block-end:10px;">
+    <h2 class="cfx-homebar__title">{% t "شاشات المصنع" %}</h2>
+    <p class="cfx-homebar__sub">{% t "كل اللي بتحتاجه لشغل المصنع ده، من الاستلام للتسليم." %}</p>
+  </div>
+
+  <div class="cfx-tiles cfx-tiles--section">
+    <a class="cfx-tile" href="{% url 'factory:production_hub' %}"><span class="cfx-tile__icon">{% include "shell/appicon.html" with key="factory" %}</span><span class="cfx-tile__label">{% t "الإنتاج" %}</span></a>
+    <a class="cfx-tile" href="{% url 'warehousing:raw_materials_hub' %}"><span class="cfx-tile__icon">{% include "shell/appicon.html" with key="box" %}</span><span class="cfx-tile__label">{% t "الخام" %}</span></a>
+    <a class="cfx-tile" href="{% url 'factory:quality_batches' %}"><span class="cfx-tile__icon">{% include "shell/appicon.html" with key="clipboard" %}</span><span class="cfx-tile__label">{% t "الباتشات" %}</span></a>
+    <a class="cfx-tile" href="{% url 'quality_control:quality_decisions' %}"><span class="cfx-tile__icon">{% include "shell/appicon.html" with key="shield" %}</span><span class="cfx-tile__label">{% t "القرارات" %}</span></a>
+    <a class="cfx-tile" href="{% url 'orders:batch_allocation' %}"><span class="cfx-tile__icon">{% include "shell/appicon.html" with key="box" %}</span><span class="cfx-tile__label">{% t "التخصيص" %}</span></a>
+    <a class="cfx-tile" href="{% url 'orders:shipment_loading' %}"><span class="cfx-tile__icon">{% include "shell/appicon.html" with key="cart" %}</span><span class="cfx-tile__label">{% t "التحميل" %}</span></a>
+    <a class="cfx-tile" href="{% url 'factory:production_report' %}"><span class="cfx-tile__icon">{% include "shell/appicon.html" with key="chart" %}</span><span class="cfx-tile__label">{% t "التقارير" %}</span></a>
+    <a class="cfx-tile" href="{% url 'core:all_screens' %}"><span class="cfx-tile__icon">{% include "shell/appicon.html" with key="lines" %}</span><span class="cfx-tile__label">{% t "الشاشات" %}</span></a>
+  </div>
+
+  <div class="cfx-actions" style="margin-block-start:20px;display:flex;gap:10px;flex-wrap:wrap;">
+    <a class="cfx-btn" href="{% url 'company_home' %}">{% t "رجوع للشركة" %}</a>
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+  </div>
+</div>
+{% endblock %}

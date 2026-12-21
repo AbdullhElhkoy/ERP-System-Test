@@ -1,0 +1,115 @@
+{% extends "shell/base.html" %}
+{% load i18n cfx_i18n %}
+{% block content_title %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="cfx-page">
+  <section class="cf-hero">
+    <nav class="cf-hero__crumbs" aria-label="Breadcrumbs">
+      <a href="{% url 'admin:index' %}">{% t "الرئيسية" %}</a>
+      <span aria-hidden="true">›</span>
+      <span>{% t "الشركة" %}</span>
+    </nav>
+    <div class="cf-hero__row">
+      <div>
+        <h1 class="cf-hero__title">{{ current_company.name }}</h1>
+        <p class="cf-hero__sub">
+          {% t "الشركة" %} · {{ current_company.code }} ·
+          {{ plants|length }} {% t "مصنع" %}
+        </p>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  {# الهيكل: الشركة ← المصانع ← الشاشات #}
+  <div class="cfx-hier" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:16px 20px;">
+    <a class="cfx-chip cfx-chip--on" href="{% url 'company_home' %}">{% t "الشركة" %}: {{ current_company.name }}</a>
+    <span aria-hidden="true">‹</span>
+    <span class="cfx-chip">{% t "المصانع" %} ({{ plants|length }})</span>
+    <span aria-hidden="true">‹</span>
+    <a class="cfx-chip" href="{% url 'core:all_screens' %}">{% t "شاشات العمل" %}</a>
+  </div>
+
+  <div class="cfx-homebar" style="margin-block-end:10px;">
+    <h2 class="cfx-homebar__title">{% t "المصانع" %}</h2>
+    <p class="cfx-homebar__sub">{% t "كل مصنع تحت الشركة دي، وكل شاشة في النظام بتفتح جواه." %}</p>
+  </div>
+
+  <div class="cfx-stock" style="margin-block-end:20px;">
+    <table class="cfx-stock__table">
+      <thead>
+        <tr>
+          <th>{% t "المصنع" %}</th>
+          <th>{% t "نوع المنتج" %}</th>
+          <th class="cfx-stock__num">{% t "لوطات" %}</th>
+          <th class="cfx-stock__num">{% t "باتشات" %}</th>
+          <th class="cfx-stock__num">{% t "شحنات" %}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in plants %}
+        <tr>
+          <td><strong>{{ p.plant_name }}</strong></td>
+          <td class="cfx-muted">{{ p.product_type|default:"—" }}</td>
+          <td class="cfx-stock__num">{{ p.lot_total }}</td>
+          <td class="cfx-stock__num">{{ p.batch_total }}</td>
+          <td class="cfx-stock__num">{{ p.shipment_total }}</td>
+          <td><a class="cfx-btn" href="{% url 'plant_detail' p.plant_id %}">{% t "افتح المصنع" %}</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="cfx-muted">{% t "مفيش مصانع تحت الشركة دي بعد." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cfx-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;">
+    <section class="cfx-card" style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;">
+      <h3 style="margin:0 0 10px;font-size:15px;">{% t "مصنع جديد تحت" %} {{ current_company.name }}</h3>
+      <form method="post" action="{% url 'company_home' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_plant">
+        <div class="setup-field" style="display:flex;flex-direction:column;gap:6px;margin-block-end:10px;">
+          <label for="plant_name" style="font-size:13px;font-weight:600;">{% t "اسم المصنع" %}</label>
+          <input id="plant_name" name="plant_name" required maxlength="50"
+                 style="block-size:42px;border:1px solid var(--line);border-radius:var(--r-md);padding:0 10px;">
+        </div>
+        <div class="setup-field" style="display:flex;flex-direction:column;gap:6px;margin-block-end:12px;">
+          <label for="product_type" style="font-size:13px;font-weight:600;">{% t "نوع المنتج (اختياري)" %}</label>
+          <input id="product_type" name="product_type" maxlength="50"
+                 style="block-size:42px;border:1px solid var(--line);border-radius:var(--r-md);padding:0 10px;">
+        </div>
+        <button class="cfx-btn cfx-btn--primary" type="submit">{% t "أضف المصنع" %}</button>
+      </form>
+    </section>
+
+    <section class="cfx-card" style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;">
+      <h3 style="margin:0 0 10px;font-size:15px;">{% t "بيانات الشركة" %}</h3>
+      <form method="post" action="{% url 'company_edit' current_company.pk %}">
+        {% csrf_token %}
+        <div class="setup-field" style="display:flex;flex-direction:column;gap:6px;margin-block-end:10px;">
+          <label for="company_name" style="font-size:13px;font-weight:600;">{% t "الاسم" %}</label>
+          <input id="company_name" name="name" value="{{ current_company.name }}" required maxlength="150"
+                 style="block-size:42px;border:1px solid var(--line);border-radius:var(--r-md);padding:0 10px;">
+        </div>
+        <div class="setup-field" style="display:flex;flex-direction:column;gap:6px;margin-block-end:12px;">
+          <label for="company_code" style="font-size:13px;font-weight:600;">{% t "الكود" %}</label>
+          <input id="company_code" name="code" value="{{ current_company.code }}" maxlength="20"
+                 style="block-size:42px;border:1px solid var(--line);border-radius:var(--r-md);padding:0 10px;">
+        </div>
+        <button class="cfx-btn" type="submit">{% t "حفظ" %}</button>
+        <a class="cfx-btn" href="{% url 'org_tree' %}?company={{ current_company.pk }}">{% t "الهيكل التنظيمي" %}</a>
+      </form>
+    </section>
+  </div>
+
+  <div class="cfx-actions" style="margin-block-start:20px;display:flex;gap:10px;flex-wrap:wrap;">
+    <a class="cfx-btn" href="{% url 'core:all_screens' %}">{% t "كل الشاشات" %}</a>
+    <a class="cfx-btn" href="{% url 'admin:plants_plant_changelist' %}">{% t "المصانع (أدمن)" %}</a>
+    <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع للرئيسية" %}</a>
+  </div>
+</div>
+{% endblock %}

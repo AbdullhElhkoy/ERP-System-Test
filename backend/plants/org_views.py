@@ -27,23 +27,23 @@ def scope_plants_for_position(position):
     """نطاق المنصب: مصانعه المحددة، أو مصانع قسمه ← إدارته ← قطاعه."""
     narrowed = list(position.plant_scopes.values_list("plant_id", flat=True))
     if narrowed:
-        return Plant.objects.filter(plant_id__in=narrowed)
+        return Plant.all_companies.filter(plant_id__in=narrowed)
     if position.section_id and position.section.department_id:
         department = position.section.department
     elif position.department_id:
         department = position.department
     else:
-        return Plant.objects.none()
+        return Plant.all_companies.none()
     if department.sector_id:
         return department.sector.plants.all()
     from .models import DepartmentPlantScope
-    return Plant.objects.filter(plant_id__in=DepartmentPlantScope.objects.filter(department=department).values_list("plant_id", flat=True))
+    return Plant.all_companies.filter(plant_id__in=DepartmentPlantScope.objects.filter(department=department).values_list("plant_id", flat=True))
 
 
 def scope_plants_for_user(user):
     profile = getattr(user, "profile", None)
     if not profile or not profile.org_position_id:
-        return Plant.objects.none()
+        return Plant.all_companies.none()
     return scope_plants_for_position(profile.org_position)
 
 
@@ -106,7 +106,7 @@ def org_tree(request):
             if not company:
                 return JsonResponse({"status": "error", "message": "اختر الشركة"}, status=400)
             from warehousing.raw_materials.models import MaterialStorage
-            unowned_plants = Plant.objects.filter(company__isnull=True).count()
+            unowned_plants = Plant.all_companies.filter(company__isnull=True).count()
             unowned_sectors = Sector.objects.filter(company__isnull=True).count()
             unowned_storages = MaterialStorage.objects.filter(company__isnull=True).count()
             if Company.objects.count() > 1 and not payload.get("confirm"):
@@ -115,7 +115,7 @@ def org_tree(request):
                     "message": f"أكثر من شركة موجودة. هيتحول {unowned_plants} مصنع و{unowned_sectors} قطاع و{unowned_storages} مخزن للشركة {company.name}. أرسل confirm=true للتنفيذ.",
                     "plants": unowned_plants, "sectors": unowned_sectors, "storages": unowned_storages,
                 })
-            Plant.objects.filter(company__isnull=True).update(company=company)
+            Plant.all_companies.filter(company__isnull=True).update(company=company)
             Sector.objects.filter(company__isnull=True).update(company=company)
             MaterialStorage.objects.filter(company__isnull=True).update(company=company)
             return JsonResponse({"status": "ok", "assigned_plants": unowned_plants, "assigned_sectors": unowned_sectors, "assigned_storages": unowned_storages})
@@ -129,7 +129,7 @@ def org_tree(request):
             company = Company.objects.filter(pk=payload.get("company_id")).first()
             sector = Sector.objects.create(code=code[:20], name=name[:100], kind=kind, company=company)
             for plant_id in payload.get("plant_ids") or []:
-                plant = Plant.objects.filter(pk=plant_id).first()
+                plant = Plant.all_companies.filter(pk=plant_id).first()
                 if plant:
                     sector.plants.add(plant)
             return JsonResponse({"status": "ok", "id": sector.pk})
@@ -194,7 +194,7 @@ def org_tree(request):
                 hierarchy_level=(level.rank if level else 1),
             )
             for plant_id in payload.get("plant_ids") or []:
-                plant = Plant.objects.filter(pk=plant_id).first()
+                plant = Plant.all_companies.filter(pk=plant_id).first()
                 if plant:
                     OrgPositionPlantScope.objects.get_or_create(position=position, plant=plant)
             if employee:
@@ -212,9 +212,13 @@ def org_tree(request):
 
         return JsonResponse({"status": "error", "message": "إجراء غير معروف"}, status=400)
 
-    company_id = request.GET.get("company") or request.session.get("org_company_id")
+    from .middleware import SESSION_KEY
+
+    company_id = request.GET.get("company") or request.session.get(SESSION_KEY) or request.session.get("org_company_id")
     current_company = Company.objects.filter(pk=company_id).first() if company_id else None
     if current_company:
+        # نفس الشركة الشغالة في كل النظام: الشاشة دي والـ switcher بيمشوا على جلسة واحدة
+        request.session[SESSION_KEY] = current_company.pk
         request.session["org_company_id"] = current_company.pk
 
     sectors_qs = Sector.objects.all()
@@ -255,7 +259,7 @@ def org_tree(request):
         "title": _pick("الهيكل التنظيمي", "Organisation structure"),
         "tree": tree,
         "sector_kinds": list(SectorKind.objects.filter(is_active=True)),
-        "plants": list(Plant.objects.order_by("plant_name")),
+        "plants": list(Plant.all_companies.order_by("plant_name")),
         "titles": list(JobTitle.objects.filter(is_active=True)),
         "grades": list(JobGrade.objects.filter(is_active=True)),
         "levels": list(PositionLevel.objects.filter(is_active=True)),
@@ -263,7 +267,7 @@ def org_tree(request):
         "companies": list(Company.objects.all()),
         "current_company": current_company,
         "unowned_counts": {
-            "plants": Plant.objects.filter(company__isnull=True).count(),
+            "plants": Plant.all_companies.filter(company__isnull=True).count(),
             "sectors": Sector.objects.filter(company__isnull=True).count(),
         },
         "sector_count": Sector.objects.count(),
