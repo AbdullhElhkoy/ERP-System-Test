@@ -33,9 +33,14 @@
   table.pc td.pc-mark button + button { margin-inline-start: 3px; }
   table.pc td.pc-mark button.is-on.pg-w { background: #fdf6e3; border-color: #ecd9a3; color: #6b5312; }
   table.pc td.pc-mark button.is-on.pg-r { background: #fdecec; border-color: #e5b3b3; color: #a32222; }
-  /* عمود الارتفاع: ↑105 / ↓105 — رمز قصير بدل الكلام، فالعمود بقى أضيق */
-  table.pc select.pc-h { inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 700; padding: 4px 0; color: var(--ink); text-align: center; text-align-last: center; white-space: nowrap; }
-  table.pc select.pc-h:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
+  /* عمود الارتفاع: ↑105 / ↓105 — سهم رفيع وراه الرقم، والاتنين جنب بعض من غير إطار */
+  table.pc td.pc-height { padding: 0 2px; white-space: nowrap; }
+  table.pc .pc-hopt { border: 0; background: transparent; font: inherit; font-size: 11.5px; font-weight: 700; padding: 4px 1px; color: var(--ink-3, #9aa0ab); cursor: pointer; direction: ltr; unicode-bidi: isolate; }
+  table.pc .pc-hopt + .pc-hopt { margin-inline-start: 3px; }
+  table.pc .pc-hopt.on { color: var(--ink); }
+  table.pc .pc-hopt:hover { color: var(--navy-600); }
+  table.pc .pc-hopt:focus-visible { outline: 2px solid var(--navy-600); outline-offset: 1px; border-radius: 4px; }
+  table.pc .pc-hopt[disabled] { cursor: default; }
   /* عرض كل عمود من محتواه: رأس العمود على سطر واحد ومايتقصّش، والجدول بيملا
      الصفحة. لو المجموع أكبر من الصفحة الشريط بيزحلق بدل قص الكلام. */
   /* عرض الأعمدة بنسب من صفحة واحدة: الشيت بيملا الشاشة من غير أي شريط أفقي */
@@ -43,11 +48,11 @@
   table.pc col.c-silo { inline-size: 4%; }
   table.pc col.c-mc, table.pc col.c-p2o5, table.pc col.c-f,
   table.pc col.c-cl, table.pc col.c-bd, table.pc col.c-ca { inline-size: 4.4%; }
-  table.pc col.c-height { inline-size: 5.5%; }
+  table.pc col.c-height { inline-size: 8%; }
   table.pc col.c-class { inline-size: 4.6%; }
   table.pc col.c-rc, table.pc col.c-wc { inline-size: 5.6%; }
   table.pc col.c-im, table.pc col.c-over, table.pc col.c-color { inline-size: 5.2%; }
-  table.pc col.c-note, table.pc col.c-note2 { inline-size: 10.85%; }
+  table.pc col.c-note, table.pc col.c-note2 { inline-size: 9.6%; }
   /* صف العينة: كود العينة كامل، وتحاليلها، ونتيجتها، وملاحظتها الكيميائية */
   table.pc tr.pc-sample-row td { background: var(--surface-2); }
   table.pc td.pc-sample-code { text-align: center; padding: 5px 2px; font-size: 11px; font-weight: 800; color: var(--navy-700, #1e448d); direction: ltr; white-space: nowrap; line-height: 1.25; }
@@ -66,7 +71,7 @@
     table.pc { font-size: 14px; min-inline-size: 1180px; table-layout: auto; }
     table.pc thead th { font-size: 12px; padding: 4px 2px; }
     table.pc td.num { font-size: 14px; }
-    table.pc select.pc-h { font-size: 14px; min-inline-size: 112px; }
+    table.pc .pc-hopt { font-size: 13px; }
     table.pc textarea.pc-note { font-size: 14px; }
   }
   table.pc textarea.pc-note[readonly] { color: var(--muted); background: var(--surface-3, #f1f2f6); cursor: not-allowed; }
@@ -157,12 +162,10 @@
           <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="CL" data-group="{{ row.group.pk }}" name="bag{{ bag.pk }}_cl" value="{% if bag.values.CL is not None %}{{ bag.values.CL|trimnum }}{% endif %}" {% if not can_edit %}disabled{% endif %}></td>
           <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="BD" data-group="{{ row.group.pk }}" name="bag{{ bag.pk }}_bd" value="{% if bag.values.BD is not None %}{{ bag.values.BD|trimnum }}{% endif %}" {% if not can_edit %}disabled{% endif %}></td>
           <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="CA" data-group="{{ row.group.pk }}" name="bag{{ bag.pk }}_ca" value="{% if bag.values.CA is not None %}{{ bag.values.CA|trimnum }}{% endif %}" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num" data-height-cell>
+          <td class="num pc-height" data-height-cell>
             <span data-pick-wrap{% if not bag.yg_branch %} hidden{% endif %}>
-              <select class="pc-h" data-pick data-ro="{% if can_edit %}0{% else %}1{% endif %}" name="bag{{ bag.pk }}_pick" {% if not can_edit or not bag.yg_branch %}disabled{% endif %}>
-                <option value="Y" {% if bag.height_pick != 'G' %}selected{% endif %}>↑105</option>
-                <option value="G" {% if bag.height_pick == 'G' %}selected{% endif %}>↓105</option>
-              </select>
+              <input type="hidden" data-pick data-ro="{% if can_edit %}0{% else %}1{% endif %}" name="bag{{ bag.pk }}_pick" value="{{ bag.height_pick|default:'Y' }}" {% if not can_edit or not bag.yg_branch %}disabled{% endif %}>
+              <button type="button" class="pc-hopt{% if bag.height_pick != 'G' %} on{% endif %}" data-opt="Y" data-ro="{% if can_edit %}0{% else %}1{% endif %}" {% if not can_edit or not bag.yg_branch %}disabled{% endif %}><span class="arr">↑</span>105</button><button type="button" class="pc-hopt{% if bag.height_pick == 'G' %} on{% endif %}" data-opt="G" data-ro="{% if can_edit %}0{% else %}1{% endif %}" {% if not can_edit or not bag.yg_branch %}disabled{% endif %}><span class="arr">↓</span>105</button>
             </span>
             <span data-pick-dash{% if bag.yg_branch %} hidden{% endif %}>—</span>
           </td>
@@ -284,6 +287,9 @@
       pickWrap.hidden = !yg;
       pickDash.hidden = yg;
       pickSelect.disabled = !yg || pickSelect.getAttribute("data-ro") === "1";
+      Array.prototype.forEach.call(tr.querySelectorAll("[data-opt]"), function (b) {
+        b.disabled = !yg || b.getAttribute("data-ro") === "1";
+      });
     }
 
     var clsCell = tr.querySelector("[data-class]");
@@ -323,11 +329,32 @@
     );
   });
 
+  // الارتفاع: ↑105 و ↓105 جنب بعض، واللي مختاره هو اللي غامق والتاني باهت
+  function paintHeight(tr) {
+    var inp = tr.querySelector("[data-pick]");
+    if (!inp) return;
+    Array.prototype.forEach.call(tr.querySelectorAll("[data-opt]"), function (b) {
+      b.classList.toggle("on", b.getAttribute("data-opt") === inp.value);
+    });
+  }
+
+  table.addEventListener("click", function (e) {
+    var opt = e.target.closest("[data-opt]");
+    if (!opt) return;
+    var tr = opt.closest("tr");
+    var inp = tr.querySelector("[data-pick]");
+    if (!inp || inp.disabled || opt.disabled) return;
+    inp.value = opt.getAttribute("data-opt");
+    paintHeight(tr);
+    recompute(tr);
+  });
+
   table.addEventListener("change", function (e) {
     if (e.target.matches("[data-pick]")) recompute(e.target.closest("tr"));
   });
 
   Array.prototype.forEach.call(table.querySelectorAll("tr[data-bag]"), function (tr) {
+    paintHeight(tr);
     tr.querySelectorAll(".pc-mark button").forEach(function (b) {
       var inp = b.closest("td.pc-mark").querySelector("input");
       b.classList.toggle("is-on", b.getAttribute("data-v") === inp.value);

@@ -111,7 +111,7 @@
           <td>{{ bag.silo }}</td>
           <td>{{ bag.values.MC|trimnum }}</td><td>{{ bag.values.P2O5|trimnum }}</td><td>{{ bag.values.F|trimnum }}</td>
           <td>{{ bag.values.CL|trimnum }}</td><td>{{ bag.values.BD|trimnum }}</td><td>{{ bag.values.CA|trimnum }}</td>
-          <td><span class="rs-h">{% if bag.height_pick == 'Y' %}↑105{% elif bag.height_pick == 'G' %}↓105{% else %}—{% endif %}</span></td>
+          <td><span class="rs-h">{% if bag.height_pick == 'Y' %}<span class="arr">↑</span>105{% elif bag.height_pick == 'G' %}<span class="arr">↓</span>105{% else %}—{% endif %}</span></td>
           <td class="rs-class">{{ bag.classification|class_label }}</td>
           <td class="rs-codes">{{ bag.rc_codes|default:"—" }}</td><td class="rs-codes">{{ bag.wc_codes|default:"—" }}</td>
           <td class="rs-mark">{{ bag.im_mark|default:"—" }}</td>
@@ -128,7 +128,7 @@
           <td>{{ report.shift_label }}</td>
           <td><b>{{ bag.number }}</b></td><td>{{ bag.silo }}</td>
           <td colspan="6">{{ bag.values.MC|trimnum }} · {{ bag.values.P2O5|trimnum }} · {{ bag.values.F|trimnum }} · {{ bag.values.CL|trimnum }} · {{ bag.values.BD|trimnum }} · {{ bag.values.CA|trimnum }}</td>
-          <td><span class="rs-h">{% if bag.height_pick == 'Y' %}↑105{% elif bag.height_pick == 'G' %}↓105{% else %}—{% endif %}</span></td>
+          <td><span class="rs-h">{% if bag.height_pick == 'Y' %}<span class="arr">↑</span>105{% elif bag.height_pick == 'G' %}<span class="arr">↓</span>105{% else %}—{% endif %}</span></td>
           <td class="rs-class">{{ bag.classification|class_label }}</td>
           <td class="rs-codes">{{ bag.rc_codes|default:"—" }}</td><td class="rs-codes">{{ bag.wc_codes|default:"—" }}</td>
           <td class="rs-mark">{{ bag.im_mark|default:"—" }}</td>
