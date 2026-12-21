@@ -3,7 +3,7 @@
 {% block title %}{% translate "إنتاج البجزات" %}{% endblock %}
 {% block extrahead %}
 <style>
-  .pg-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .pg-wrap { overflow-x: auto; inline-size: fit-content; max-inline-size: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   /* الشبكة: خط 14، خانات أضيق، وكل حاجة في النص. الجدول بعرض أعمدته بس — مش
      ممدود على عرض الشاشة، عشان الخانات تفضل ضيقة. على الموبايل بيتزحلق أفقي
      بدل ما الخانات تتزنق والأرقام تبقى شرائح. */
@@ -74,7 +74,7 @@
   <div class="pg-wrap">
     <table class="pg" id="pg-table" data-cycle="{{ cycle_number }}C" data-first="{{ next_number }}">
       <colgroup>
-        <col style="inline-size:160px;"><col style="inline-size:52px;"><col style="inline-size:50px;">
+        <col style="inline-size:180px;"><col style="inline-size:52px;"><col style="inline-size:50px;">
         <col style="inline-size:54px;"><col style="inline-size:56px;"><col style="inline-size:50px;">
         <col style="inline-size:46px;"><col style="inline-size:50px;"><col style="inline-size:46px;">
         <col class="c-note" style="inline-size:120px;">
