@@ -226,6 +226,7 @@
     var startCol = ORDER.indexOf(col);
     if (startRow < 0 || startCol < 0) return 0;
     var filled = 0;
+    var touched = [];
     grid.forEach(function (cells, dr) {
       cells.forEach(function (value, dc) {
         var targetCol = ORDER[startCol + dc];
@@ -236,7 +237,15 @@
         if (clean === "") return;
         setCell(target, clean);
         filled += 1;
+        if (touched.indexOf(startRow + dr) < 0) touched.push(startRow + dr);
       });
+    });
+    // الصفوف اللي اتلزق فيها تحاليل ومالهاش عدد بجزات تاخد الافتراضي
+    touched.forEach(function (r) {
+      var tr = rows[r];
+      if (!tr) return;
+      var countEl = tr.querySelector('[data-col="count"]');
+      if (countEl && !countEl.value) countEl.value = 5;
     });
     updateLabels();
     return filled;
