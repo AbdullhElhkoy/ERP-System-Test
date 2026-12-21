@@ -1419,8 +1419,11 @@ msgstr "Loading"
 msgid "التسليم للمخزن"
 msgstr "Warehouse Delivery"
 
-msgid "ملاحظة المعمل"
-msgstr "Lab note"
+msgid "ملاحظة كيميائية"
+msgstr "Chemical note"
 
-msgid "ملاحظة مفتوحة"
-msgstr "Open note"
+msgid "ملاحظات أخرى"
+msgstr "Other notes"
+
+msgid "حفظ البجزات المعدّلة في الجدول اللي تحت."
+msgstr "Save the edited bags in the table below."

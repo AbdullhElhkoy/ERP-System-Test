@@ -77,11 +77,11 @@
   {% if row.group.note or row.group.open_note %}
   <div class="dcp-grid" style="margin-block-end:14px;">
     <div class="dcp-field">
-      <label>{% translate "ملاحظة المعمل" %}</label>
+      <label>{% translate "ملاحظة كيميائية" %}</label>
       <div class="dcp-note" style="white-space:pre-wrap; min-block-size:38px;">{{ row.group.note|default:"—" }}</div>
     </div>
     <div class="dcp-field">
-      <label>{% translate "ملاحظة مفتوحة" %}</label>
+      <label>{% translate "ملاحظات أخرى" %}</label>
       <div class="dcp-note" style="white-space:pre-wrap; min-block-size:38px;">{{ row.group.open_note|default:"—" }}</div>
     </div>
   </div>
@@ -91,6 +91,10 @@
     {% csrf_token %}
     <input type="hidden" name="action" value="update_group">
     <input type="hidden" name="group_id" value="{{ row.group.pk }}">
+    <div class="dcp-actions" style="margin-block-end:12px;">
+      <button class="dcp-btn dcp-btn--primary" type="submit">{% translate "حفظ البجزات" %}</button>
+      <span class="dcp-card__hint">{% translate "حفظ البجزات المعدّلة في الجدول اللي تحت." %}</span>
+    </div>
     <div class="dcp-table-wrap">
       <table class="dcp-table">
         <thead>
@@ -137,7 +141,7 @@
       </table>
     </div>
     <div class="dcp-actions" style="margin-block-start:14px;">
-      <button class="dcp-btn dcp-btn--primary" type="submit">{% translate "حفظ البجزات" %}</button>
+      <button class="dcp-btn dcp-btn--ghost" type="submit">{% translate "حفظ البجزات" %}</button>
       <span class="dcp-card__hint">{% translate "W و R لازم يكون ليهم سبب: R-C للأحمر، W-C للأبيض، أو سبب فيزيائي." %}</span>
     </div>
   </form>
