@@ -326,3 +326,370 @@ def pct(value, digits=1):
     if value is None:
         return "—"
     return f"{value * 100:.{digits}f}%"
+
+
+# ---------------------------------------------------------------------------
+# المرحلة التانية: المقارنة والارتباط
+# ---------------------------------------------------------------------------
+
+def _gammaln(x):
+    """لوغاريتم جاما — تقريب Lanczos."""
+    cof = [76.18009172947146, -86.50532032941677, 24.01409824083091,
+           -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5]
+    y = x
+    tmp = x + 5.5
+    tmp -= (x + 0.5) * math.log(tmp)
+    ser = 1.000000000190015
+    for c in cof:
+        y += 1
+        ser += c / y
+    return -tmp + math.log(2.5066282746310005 * ser / x)
+
+
+def _betacf(a, b, x):
+    """الكسر المستمر لدالة بيتا — طريقة Lentz."""
+    tiny = 1e-30
+    qab, qap, qam = a + b, a + 1.0, a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    if abs(d) < tiny:
+        d = tiny
+    d = 1.0 / d
+    h = d
+    for m in range(1, 200):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < tiny:
+            d = tiny
+        c = 1.0 + aa / c
+        if abs(c) < tiny:
+            c = tiny
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < tiny:
+            d = tiny
+        c = 1.0 + aa / c
+        if abs(c) < tiny:
+            c = tiny
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < 3e-12:
+            break
+    return h
+
+
+def _betai(a, b, x):
+    """دالة بيتا الناقصة المنتظمة."""
+    if x <= 0:
+        return 0.0
+    if x >= 1:
+        return 1.0
+    lbeta = _gammaln(a + b) - _gammaln(a) - _gammaln(b)
+    front = math.exp(lbeta + a * math.log(x) + b * math.log(1 - x))
+    if x < (a + 1) / (a + b + 2):
+        return front * _betacf(a, b, x) / a
+    return 1.0 - front * _betacf(b, a, 1 - x) / b
+
+
+def _gammaincc(a, x):
+    """دالة جاما الناقصة العليا المنتظمة Q(a, x)."""
+    if x <= 0:
+        return 1.0
+    if x < a + 1:
+        # سلسلة
+        ap = a
+        total = 1.0 / a
+        delta = total
+        for _ in range(200):
+            ap += 1
+            delta *= x / ap
+            total += delta
+            if abs(delta) < abs(total) * 1e-14:
+                break
+        return 1.0 - total * math.exp(-x + a * math.log(x) - _gammaln(a))
+    # كسر مستمر
+    tiny = 1e-30
+    b = x + 1 - a
+    c = 1 / tiny
+    d = 1 / b
+    h = d
+    for i in range(1, 200):
+        an = -i * (i - a)
+        b += 2
+        d = an * d + b
+        if abs(d) < tiny:
+            d = tiny
+        c = b + an / c
+        if abs(c) < tiny:
+            c = tiny
+        d = 1 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1) < 1e-14:
+            break
+    return math.exp(-x + a * math.log(x) - _gammaln(a)) * h
+
+
+def f_p_value(f, df1, df2):
+    """احتمال F — الطرف الأعلى."""
+    if f is None or f <= 0:
+        return 1.0
+    return _betai(df2 / 2.0, df1 / 2.0, df2 / (df2 + df1 * f))
+
+
+def chi2_p_value(x, df):
+    if x is None or x <= 0:
+        return 1.0
+    return _gammaincc(df / 2.0, x / 2.0)
+
+
+def t_p_value(t, df):
+    """احتمال t من الطرفين."""
+    if t is None or df <= 0:
+        return 1.0
+    return _betai(df / 2.0, 0.5, df / (df + t * t))
+
+
+def _quantile(sorted_values, q):
+    """ربع بترتيب خطي — نفس طريقة numpy الافتراضية."""
+    n = len(sorted_values)
+    if n == 0:
+        return None
+    if n == 1:
+        return sorted_values[0]
+    pos = (n - 1) * q
+    lo = int(math.floor(pos))
+    hi = int(math.ceil(pos))
+    if lo == hi:
+        return sorted_values[lo]
+    return sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * (pos - lo)
+
+
+def box_stats(values):
+    """صندوق وشنب: الربيعات، الوسيط، الأسوار، والقيم الشاذة."""
+    data = sorted(_floats(values))
+    n = len(data)
+    if n == 0:
+        return None
+    q1 = _quantile(data, 0.25)
+    med = _quantile(data, 0.5)
+    q3 = _quantile(data, 0.75)
+    iqr = q3 - q1
+    low_fence = q1 - 1.5 * iqr
+    high_fence = q3 + 1.5 * iqr
+    inside = [v for v in data if low_fence <= v <= high_fence]
+    return {
+        "n": n,
+        "min": data[0],
+        "max": data[-1],
+        "q1": q1,
+        "median": med,
+        "q3": q3,
+        "iqr": iqr,
+        "low_fence": low_fence,
+        "high_fence": high_fence,
+        "whisker_low": inside[0] if inside else data[0],
+        "whisker_high": inside[-1] if inside else data[-1],
+        "outliers": [v for v in data if v < low_fence or v > high_fence],
+        "mean": sum(data) / n,
+    }
+
+
+def jarque_bera(values):
+    """اختبار جارك-بيرا للتوزيع الطبيعي — على العينة نفسها."""
+    data = _floats(values)
+    n = len(data)
+    if n < 8:
+        return {"n": n, "jb": None, "p": None, "normal": None,
+                "note": "أقل من 8 عينات — الاختبار مش موثوق"}
+    mean = sum(data) / n
+    m2 = sum((x - mean) ** 2 for x in data) / n
+    if m2 == 0:
+        return {"n": n, "jb": None, "p": None, "normal": None, "note": "القيم كلها زي بعضها"}
+    m3 = sum((x - mean) ** 3 for x in data) / n
+    m4 = sum((x - mean) ** 4 for x in data) / n
+    skew = m3 / (m2 ** 1.5)
+    kurt = m4 / (m2 ** 2)
+    jb = n / 6.0 * (skew ** 2 + ((kurt - 3) ** 2) / 4.0)
+    p = chi2_p_value(jb, 2)
+    return {"n": n, "jb": jb, "p": p, "skew": skew, "kurt": kurt,
+            "normal": p > 0.05, "note": ""}
+
+
+def anova(groups):
+    """تحليل التباين في اتجاه واحد."""
+    groups = [[float(v) for v in _floats(g)] for g in groups if _floats(g)]
+    k = len(groups)
+    n_total = sum(len(g) for g in groups)
+    if k < 2 or n_total - k < 1:
+        return None
+    grand = sum(sum(g) for g in groups) / n_total
+    ss_between = sum(len(g) * ((sum(g) / len(g)) - grand) ** 2 for g in groups)
+    ss_within = sum(sum((x - sum(g) / len(g)) ** 2 for x in g) for g in groups)
+    df1, df2 = k - 1, n_total - k
+    if ss_within == 0:
+        return None
+    ms_between = ss_between / df1
+    ms_within = ss_within / df2
+    f = ms_between / ms_within
+    return {
+        "f": f,
+        "df1": df1,
+        "df2": df2,
+        "p": f_p_value(f, df1, df2),
+        "ss_between": ss_between,
+        "ss_within": ss_within,
+        "eta2": ss_between / (ss_between + ss_within) if (ss_between + ss_within) else None,
+    }
+
+
+def _ranks(values):
+    """رتب بمتوسط للقيم المتساوية."""
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    ranks = [0.0] * len(values)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and values[order[j + 1]] == values[order[i]]:
+            j += 1
+        avg = (i + j) / 2.0 + 1
+        for k in range(i, j + 1):
+            ranks[order[k]] = avg
+        i = j + 1
+    return ranks
+
+
+def kruskal(groups):
+    """اختبار كروسكال-واليس — بديل ANOVA لما البيانات مش طبيعية."""
+    groups = [[float(v) for v in _floats(g)] for g in groups if _floats(g)]
+    k = len(groups)
+    n_total = sum(len(g) for g in groups)
+    if k < 2 or n_total < 3:
+        return None
+    flat = [v for g in groups for v in g]
+    ranks = _ranks(flat)
+    pos = 0
+    rank_sums = []
+    for g in groups:
+        rank_sums.append(sum(ranks[pos:pos + len(g)]))
+        pos += len(g)
+    h = 12.0 / (n_total * (n_total + 1)) * sum(rs ** 2 / len(g) for rs, g in zip(rank_sums, groups)) - 3 * (n_total + 1)
+    # تصحيح التساوي
+    counts = {}
+    for v in flat:
+        counts[v] = counts.get(v, 0) + 1
+    ties = sum(c ** 3 - c for c in counts.values())
+    if n_total > 1:
+        h = h / (1 - ties / float(n_total ** 3 - n_total)) if (n_total ** 3 - n_total) else h
+    df = k - 1
+    return {"h": h, "df": df, "p": chi2_p_value(h, df)}
+
+
+def pearson(xs, ys):
+    """ارتباط بيرسون مع احتماله."""
+    pairs = [(float(x), float(y)) for x, y in zip(xs, ys) if x is not None and y is not None]
+    n = len(pairs)
+    if n < 3:
+        return {"r": None, "n": n, "p": None}
+    mx = sum(p[0] for p in pairs) / n
+    my = sum(p[1] for p in pairs) / n
+    sxy = sum((p[0] - mx) * (p[1] - my) for p in pairs)
+    sxx = sum((p[0] - mx) ** 2 for p in pairs)
+    syy = sum((p[1] - my) ** 2 for p in pairs)
+    if sxx == 0 or syy == 0:
+        return {"r": None, "n": n, "p": None}
+    r = sxy / math.sqrt(sxx * syy)
+    r = max(-1.0, min(1.0, r))
+    df = n - 2
+    t = r * math.sqrt(df / (1 - r * r)) if abs(r) < 1 else None
+    return {"r": r, "n": n, "p": t_p_value(t, df) if t is not None else 0.0}
+
+
+def spearman(xs, ys):
+    """ارتباط سبيرمان — رتب، من غير افتراض التوزيع الطبيعي."""
+    pairs = [(float(x), float(y)) for x, y in zip(xs, ys) if x is not None and y is not None]
+    n = len(pairs)
+    if n < 3:
+        return {"rho": None, "n": n, "p": None}
+    rx = _ranks([p[0] for p in pairs])
+    ry = _ranks([p[1] for p in pairs])
+    res = pearson(rx, ry)
+    return {"rho": res["r"], "n": n, "p": res["p"]}
+
+
+def strength(r):
+    """وصف قوة الارتباط بالكلام."""
+    if r is None:
+        return "—"
+    a = abs(r)
+    if a >= 0.7:
+        word = "قوي"
+    elif a >= 0.4:
+        word = "متوسط"
+    elif a >= 0.2:
+        word = "ضعيف"
+    else:
+        word = "مفيش"
+    return f"{word} ({'طردي' if r > 0 else 'عكسي'})" if word != "مفيش" else word
+
+
+MIN_GROUP_N = 3
+
+
+def compare_groups(labeled):
+    """مقارنة مجموعات (وردية / سايلو / تصنيف) لخاصية واحدة.
+
+    labeled: [(اسم المجموعة، القيم)]
+    """
+    groups = []
+    for label, values in labeled:
+        data = _floats(values)
+        if not data:
+            continue
+        groups.append({
+            "label": label,
+            "n": len(data),
+            "box": box_stats(data),
+            "mean": sum(data) / len(data),
+            "sd": describe(data)["sd"],
+            "jb": jarque_bera(data),
+        })
+
+    n_total = sum(g["n"] for g in groups)
+    enough = len(groups) >= 2 and all(g["n"] >= MIN_GROUP_N for g in groups)
+    result = {
+        "groups": groups,
+        "n_total": n_total,
+        "enough": enough,
+        "anova": None,
+        "kruskal": None,
+        "primary": None,
+        "verdict": "بيانات غير كافية للمقارنة — محتاج ٣ عينات على الأقل في كل مجموعة ومجموعتين على الأقل.",
+    }
+    if not enough:
+        return result
+
+    values_lists = [_floats(v) for _l, v in labeled if _floats(v)]
+    result["anova"] = anova(values_lists)
+    result["kruskal"] = kruskal(values_lists)
+
+    normals = [g["jb"] for g in groups if g["jb"]["normal"] is not None]
+    all_normal = bool(normals) and all(g["normal"] for g in normals)
+    result["all_normal"] = all_normal
+    result["primary"] = "anova" if all_normal else "kruskal"
+
+    test = result[result["primary"]]
+    if test is None:
+        result["verdict"] = "الاختبار مش ممكن على البيانات دي."
+        return result
+    p = test["p"]
+    if p < 0.05:
+        result["verdict"] = "في فرق معنوي بين المجموعات."
+    else:
+        result["verdict"] = "مفيش فرق معنوي بين المجموعات."
+    result["p"] = p
+    return result

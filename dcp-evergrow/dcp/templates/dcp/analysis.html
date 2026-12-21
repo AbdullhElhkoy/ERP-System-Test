@@ -4,10 +4,11 @@
 
 <div class="dcp-head">
   <div>
-    <p class="dcp-eyebrow">المرحلة الأولى · البنود ٢ إلى ٧</p>
+    <p class="dcp-eyebrow">المرحلتين الأولى والتانية · البنود ٢ إلى ١١</p>
     <h1 class="dcp-h1">تحليل البيانات</h1>
     <p class="dcp-sub">
-      الأساس الإحصائي، I-MR، المطابقة والقدرة، باريتو وخريطة p، والإنتاج.
+      الأساس الإحصائي، I-MR، المطابقة والقدرة، باريتو وخريطة p، الإنتاج،
+      مقارنة الورديات والسيلوهات، والارتباطات.
       كل رقم محسوب من البيانات، وحدود التحكم من البيانات، وحدود المواصفة من الشاشة.
     </p>
   </div>
@@ -389,11 +390,220 @@
   </div>
 </section>
 
-<!-- ٧. التصدير -->
+<!-- ٦. مقارنة الورديات -->
+<section class="dcp-card">
+  <div class="dcp-card__head">
+    <div>
+      <h2 class="dcp-card__title">٦ · مقارنة الورديات</h2>
+      <p class="dcp-card__hint">
+        لكل خاصية: صندوق وشنب لمجموعات الورديات A وB وC وD، وتحليل تباين (ANOVA).
+        ولو التوزيع مش طبيعي، الاختبار المعتمد كروسكال-واليس والـ ANOVA بيتعرض للمقارنة بس.
+      </p>
+    </div>
+  </div>
+
+  {% for prop in data.phase2.compare_shift %}
+  <div class="dcp-prop">
+    <div class="dcp-prop__head">
+      <div class="dcp-prop__name">{{ prop.label }} <span class="dcp-prop__unit">{{ prop.unit }}</span></div>
+      <div class="dcp-stats">
+        {% if prop.result.enough %}
+          <span>الاختبار المعتمد <b>{{ prop.primary }}</b></span>
+          {% if prop.all_normal %}<span class="dcp-chip dcp-chip--ok">توزيع طبيعي</span>
+          {% else %}<span class="dcp-chip dcp-chip--warn">مش طبيعي</span>{% endif %}
+        {% else %}
+          <span class="dcp-chip dcp-chip--bad">بيانات غير كافية</span>
+        {% endif %}
+      </div>
+    </div>
+    {{ prop.svg|safe }}
+    {% if prop.result.groups %}
+    <div class="dcp-table-wrap">
+      <table class="dcp-table">
+        <thead><tr><th>المجموعة</th><th class="num">n</th><th class="num">المتوسط</th><th class="num">الوسيط</th>
+          <th class="num">Q1</th><th class="num">Q3</th><th class="num">أقل</th><th class="num">أعلى</th><th class="num">شاذة</th></tr></thead>
+        <tbody>
+        {% for g in prop.result.groups %}
+          <tr>
+            <td><b>{{ g.label|default:"—" }}</b></td>
+            <td class="num">{{ g.n }}</td>
+            <td class="num">{{ g.mean|floatformat:3 }}</td>
+            <td class="num">{{ g.box.median|floatformat:3 }}</td>
+            <td class="num">{{ g.box.q1|floatformat:3 }}</td>
+            <td class="num">{{ g.box.q3|floatformat:3 }}</td>
+            <td class="num">{{ g.box.min|floatformat:3 }}</td>
+            <td class="num">{{ g.box.max|floatformat:3 }}</td>
+            <td class="num">{{ g.box.outliers|length }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    <p class="dcp-card__hint">
+      {{ prop.verdict }}
+      {% if prop.result.enough %} · ANOVA: {{ prop.anova_text }} · كروسكال-واليس: {{ prop.kruskal_text }}{% endif %}
+    </p>
+  </div>
+  {% endfor %}
+</section>
+
+<!-- ٧. مقارنة السيلوهات -->
+<section class="dcp-card">
+  <div class="dcp-card__head">
+    <div>
+      <h2 class="dcp-card__title">٧ · مقارنة السيلوهات</h2>
+      <p class="dcp-card__hint">نفس المقارنة على السيلوهات A وB وC وS.</p>
+    </div>
+  </div>
+
+  {% for prop in data.phase2.compare_silo %}
+  <div class="dcp-prop">
+    <div class="dcp-prop__head">
+      <div class="dcp-prop__name">{{ prop.label }} <span class="dcp-prop__unit">{{ prop.unit }}</span></div>
+      <div class="dcp-stats">
+        {% if prop.result.enough %}
+          <span>الاختبار المعتمد <b>{{ prop.primary }}</b></span>
+          {% if prop.all_normal %}<span class="dcp-chip dcp-chip--ok">توزيع طبيعي</span>
+          {% else %}<span class="dcp-chip dcp-chip--warn">مش طبيعي</span>{% endif %}
+        {% else %}
+          <span class="dcp-chip dcp-chip--bad">بيانات غير كافية</span>
+        {% endif %}
+      </div>
+    </div>
+    {{ prop.svg|safe }}
+    <p class="dcp-card__hint">
+      {{ prop.verdict }}
+      {% if prop.result.enough %} · ANOVA: {{ prop.anova_text }} · كروسكال-واليس: {{ prop.kruskal_text }}{% endif %}
+    </p>
+  </div>
+  {% endfor %}
+</section>
+
+<!-- ٨. الارتباطات -->
+<section class="dcp-card">
+  <div class="dcp-card__head">
+    <div>
+      <h2 class="dcp-card__title">٨ · الارتباطات والـ scatter</h2>
+      <p class="dcp-card__hint">
+        بيرسون (خطي) وسبيرمان (رتب) بين كل خاصيتين على العينة الممثلة، مع احتمال كل ارتباط.
+        أقوى تلات ارتباطات ليهم رسم scatter.
+      </p>
+    </div>
+  </div>
+
+  {% if data.phase2.correlations.note %}
+    <p class="dcp-empty">{{ data.phase2.correlations.note }}</p>
+  {% endif %}
+
+  <div class="dcp-table-wrap">
+    <table class="dcp-table">
+      <thead><tr><th>الخاصية</th><th>مع</th><th class="num">n</th><th class="num">بيرسون r</th>
+        <th class="num">p</th><th class="num">سبيرمان ρ</th><th class="num">p</th><th>القوة</th></tr></thead>
+      <tbody>
+      {% for pair in data.phase2.correlations.pairs %}
+        <tr>
+          <td>{{ pair.a }}</td>
+          <td>{{ pair.b }}</td>
+          <td class="num">{{ pair.n }}</td>
+          <td class="num">{{ pair.r_text }}</td>
+          <td class="num">{{ pair.p_text }}</td>
+          <td class="num">{{ pair.rho_text }}</td>
+          <td class="num">{{ pair.rho_p_text }}</td>
+          <td>
+            {{ pair.strength }}
+            {% if pair.significant %}<span class="dcp-chip dcp-chip--ok">معنوي</span>{% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="dcp-empty">بيانات غير كافية لحساب الارتباط.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% for sc in data.phase2.correlations.scatters %}
+    <div class="dcp-prop">
+      <div class="dcp-prop__head">
+        <div class="dcp-prop__name">{{ sc.a }} × {{ sc.b }}</div>
+        <div class="dcp-stats"><span>r = <b>{{ sc.r_text }}</b></span></div>
+      </div>
+      {{ sc.svg|safe }}
+    </div>
+  {% endfor %}
+
+  <h3 class="dcp-card__title" style="font-size:14px;margin-block:14px 8px;">الخاصية على التصنيف</h3>
+  <p class="dcp-card__hint">توزيع كل خاصية جوه كل تصنيف — يوضّح الخاصية اللي بتفرّق بين G وR.</p>
+  {% for prop in data.phase2.compare_class %}
+    {% if prop.result.groups %}
+    <div class="dcp-prop">
+      <div class="dcp-prop__head">
+        <div class="dcp-prop__name">{{ prop.label }} <span class="dcp-prop__unit">{{ prop.unit }}</span></div>
+        <div class="dcp-stats">
+          {% if prop.result.enough %}
+            <span>{{ prop.primary }}</span>
+            <span>p = <b>{{ prop.result.p|floatformat:3 }}</b></span>
+          {% else %}
+            <span class="dcp-chip dcp-chip--bad">بيانات غير كافية</span>
+          {% endif %}
+        </div>
+      </div>
+      {{ prop.svg|safe }}
+    </div>
+    {% endif %}
+  {% endfor %}
+</section>
+
+<!-- ٩. الزمن وميزان المواد -->
+<section class="dcp-card">
+  <div class="dcp-card__head">
+    <div>
+      <h2 class="dcp-card__title">٩ · الزمن وميزان المواد</h2>
+      <p class="dcp-card__hint">
+        زمن الدورة بين الإنتاج والتسليم والتجهيز والتحميل، وأعمار الرصيد الراكد، وميزان المواد:
+        منتج مقابل مسلّم ومعبأ ومحمّل ورصيد، والكنسة ككمية منفصلة.
+      </p>
+    </div>
+  </div>
+
+  <div class="dcp-note dcp-note--warn">
+    <b>الجزء ده لسه مستني بيانات.</b> {{ data.phase2.timing.note }}
+    <br>
+    <b>المطلوب لتشغيله:</b>
+    <ul>
+      {% for item in data.phase2.timing.needs %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+    <b>الموجود النهارده:</b>
+    <ul>
+      {% for item in data.phase2.timing.have %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+  </div>
+
+  <div class="dcp-grid" style="margin-block-start:14px;">
+    <div>
+      <h3 class="dcp-card__title" style="font-size:14px;margin-block-end:8px;">المنتج في الفترة</h3>
+      <table class="dcp-table">
+        <tbody>
+          <tr><td>البجزات المسجلة</td><td class="num">{{ data.produced_bags }}</td></tr>
+          <tr><td>العينات الممثلة</td><td class="num">{{ data.groups_count }}</td></tr>
+          <tr><td>الطن المنتج</td><td class="num">{{ data.produced_tons|floatformat:2 }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3 class="dcp-card__title" style="font-size:14px;margin-block-end:8px;">أطراف الميزان الناقصة</h3>
+      <ul>
+        {% for item in data.phase2.balance.needs %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ١٠. التصدير -->
 <section class="dcp-card dcp-noprint">
   <div class="dcp-card__head">
     <div>
-      <h2 class="dcp-card__title">٦ · التصدير</h2>
+      <h2 class="dcp-card__title">١٠ · التصدير</h2>
       <p class="dcp-card__hint">كل جدول وكل رسم ليهم تصدير. Excel بملف واحد فيه الشيتات كلها، والـ PDF من الطباعة.</p>
     </div>
   </div>

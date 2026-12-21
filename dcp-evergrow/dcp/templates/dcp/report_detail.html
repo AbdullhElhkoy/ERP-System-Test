@@ -23,6 +23,17 @@
   </div>
 </div>
 
+<div class="dcp-note {% if not edit_open %}dcp-note--warn{% endif %}" style="margin-block-end:20px;">
+  {% if edit_open %}
+    <b>نافذة التعديل مفتوحة.</b> {{ edit_window }}
+  {% else %}
+    <b>نافذة التعديل مقفولة.</b> {{ edit_reason }}
+  {% endif %}
+  <br>
+  رئيس الوردية والكميائي والمشرف ليهم ٤ ساعات بعد نهاية الوردية، وأي حد تاني نص ساعة،
+  ورئيس القسم والمدير في أي وقت.
+</div>
+
 <div class="dcp-note" style="margin-block-end:20px;">
   الترقيم متسلسل على المصنع كله جوه الدورة. آخر رقم محفوظ في الدورة {{ last_cycle.code }} هو
   <b>{{ next_number|add:"-1" }}</b>، فالرقم اللي بعده <b>{{ next_number }}</b>.

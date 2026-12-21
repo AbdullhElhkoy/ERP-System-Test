@@ -11,39 +11,34 @@
 </div>
 
 <section class="dcp-card" style="max-inline-size:640px;">
+  <div class="dcp-card__head">
+    <div>
+      <h2 class="dcp-card__title">الوردية الحالية</h2>
+      <p class="dcp-card__hint">
+        الوردية والمجموعة بيتحددوا من الساعة على دورة الورديات المسجّلة — مفيش اختيار يدوي.
+      </p>
+    </div>
+  </div>
+
+  <table class="dcp-table" style="margin-block-end:16px;">
+    <tbody>
+      <tr><td>المجموعة</td><td class="num"><b>{{ shift.group }}</b></td></tr>
+      <tr><td>الوردية</td><td class="num">{{ shift.slot_label }}</td></tr>
+      <tr><td>التاريخ</td><td class="num">{{ shift.date }}</td></tr>
+      <tr><td>من</td><td class="num">{{ shift.start|time:"H:i" }}</td></tr>
+      <tr><td>إلى</td><td class="num">{{ shift.end|time:"H:i" }}</td></tr>
+    </tbody>
+  </table>
+
   <form method="post" class="dcp-form">
     {% csrf_token %}
-    <div class="dcp-grid">
-      <div class="dcp-field">
-        <label for="date">التاريخ</label>
-        <input id="date" type="date" name="date" value="{{ form.date|default:'' }}" required>
-      </div>
-      <div class="dcp-field">
-        <label for="shift_no">الوردية</label>
-        <select id="shift_no" name="shift_no" required>
-          <option value="">—</option>
-          {% for value, label in shift_choices %}
-          <option value="{{ value }}">{{ label }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="dcp-field">
-        <label for="shift_group">المجموعة</label>
-        <select id="shift_group" name="shift_group" required>
-          <option value="">—</option>
-          {% for value, label in group_choices %}
-          <option value="{{ value }}">{{ label }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="dcp-field">
-        <label for="cycle_day">اليوم في دورة الـ8 أيام</label>
-        <input id="cycle_day" type="number" min="1" max="8" name="cycle_day">
-        <small>اختياري — 1 إلى 8</small>
-      </div>
+    <div class="dcp-field">
+      <label for="cycle_day">اليوم في دورة الـ8 أيام</label>
+      <input id="cycle_day" type="number" min="1" max="8" name="cycle_day">
+      <small>اختياري — 1 إلى 8</small>
     </div>
     <div class="dcp-actions">
-      <button class="dcp-btn dcp-btn--primary" type="submit">افتح الوردية</button>
+      <button class="dcp-btn dcp-btn--primary" type="submit">افتح وردية {{ shift.group }} — {{ shift.slot_label }}</button>
       <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:reports' %}">رجوع</a>
     </div>
   </form>

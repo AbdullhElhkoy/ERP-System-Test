@@ -1,5 +1,87 @@
 {% extends "dcp/base.html" %}
-{% block title %}تحليل للطباعة{% endblock %}
+{% block title %}تحليل للطباعة
+<section class="dcp-card">
+  <h2 class="dcp-card__title">مقارنة الورديات</h2>
+  {% for prop in data.phase2.compare_shift %}
+    {% if prop.result.groups %}
+    <div class="dcp-prop">
+      <div class="dcp-prop__head">
+        <div class="dcp-prop__name">{{ prop.label }} <span class="dcp-prop__unit">{{ prop.unit }}</span></div>
+        <div class="dcp-stats"><span>{{ prop.verdict }}</span></div>
+      </div>
+      {{ prop.svg|safe }}
+      <table class="dcp-table">
+        <thead><tr><th>المجموعة</th><th class="num">n</th><th class="num">المتوسط</th><th class="num">الوسيط</th>
+          <th class="num">Q1</th><th class="num">Q3</th></tr></thead>
+        <tbody>
+        {% for g in prop.result.groups %}
+          <tr><td>{{ g.label }}</td><td class="num">{{ g.n }}</td><td class="num">{{ g.mean|floatformat:3 }}</td>
+            <td class="num">{{ g.box.median|floatformat:3 }}</td><td class="num">{{ g.box.q1|floatformat:3 }}</td>
+            <td class="num">{{ g.box.q3|floatformat:3 }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if prop.result.enough %}
+        <p class="dcp-card__hint">ANOVA: {{ prop.anova_text }} · كروسكال-واليس: {{ prop.kruskal_text }}</p>
+      {% endif %}
+    </div>
+    {% endif %}
+  {% endfor %}
+</section>
+
+<section class="dcp-card">
+  <h2 class="dcp-card__title">مقارنة السيلوهات</h2>
+  {% for prop in data.phase2.compare_silo %}
+    {% if prop.result.groups %}
+    <div class="dcp-prop">
+      <div class="dcp-prop__head">
+        <div class="dcp-prop__name">{{ prop.label }} <span class="dcp-prop__unit">{{ prop.unit }}</span></div>
+        <div class="dcp-stats"><span>{{ prop.verdict }}</span></div>
+      </div>
+      {{ prop.svg|safe }}
+    </div>
+    {% endif %}
+  {% endfor %}
+</section>
+
+<section class="dcp-card">
+  <h2 class="dcp-card__title">الارتباطات</h2>
+  <table class="dcp-table">
+    <thead><tr><th>الخاصية</th><th>مع</th><th class="num">n</th><th class="num">بيرسون</th>
+      <th class="num">p</th><th class="num">سبيرمان</th><th>القوة</th></tr></thead>
+    <tbody>
+    {% for pair in data.phase2.correlations.pairs %}
+      <tr><td>{{ pair.a }}</td><td>{{ pair.b }}</td><td class="num">{{ pair.n }}</td>
+        <td class="num">{{ pair.r_text }}</td><td class="num">{{ pair.p_text }}</td>
+        <td class="num">{{ pair.rho_text }}</td><td>{{ pair.strength }}</td></tr>
+    {% empty %}
+      <tr><td colspan="7" class="dcp-empty">بيانات غير كافية.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% for sc in data.phase2.correlations.scatters %}
+    <div class="dcp-prop">
+      <div class="dcp-prop__head"><div class="dcp-prop__name">{{ sc.a }} × {{ sc.b }}</div>
+        <div class="dcp-stats"><span>r = <b>{{ sc.r_text }}</b></span></div></div>
+      {{ sc.svg|safe }}
+    </div>
+  {% endfor %}
+</section>
+
+<section class="dcp-card">
+  <h2 class="dcp-card__title">الزمن وميزان المواد</h2>
+  <p class="dcp-card__hint">{{ data.phase2.timing.note }}</p>
+  <table class="dcp-table">
+    <tbody>
+      <tr><td>البجزات المسجلة</td><td class="num">{{ data.produced_bags }}</td></tr>
+      <tr><td>الطن المنتج</td><td class="num">{{ data.produced_tons|floatformat:2 }}</td></tr>
+    </tbody>
+  </table>
+  <p class="dcp-card__hint"><b>ناقص:</b></p>
+  <ul>{% for item in data.phase2.balance.needs %}<li>{{ item }}</li>{% endfor %}</ul>
+</section>
+
+{% endblock %}
 {% block content %}
 
 <div class="dcp-head">

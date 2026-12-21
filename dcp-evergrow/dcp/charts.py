@@ -213,3 +213,103 @@ def trend_svg(labels, values, fit=None, height=240, unit=""):
     if fit:
         series.append({"name": "الاتجاه", "values": fit, "color": "#91bf40", "dash": "7 4"})
     return line_svg(series, labels=labels, height=height, unit=unit)
+
+
+def box_svg(items, unit="", height=260):
+    """صندوق وشنب لكل مجموعة على محور واحد.
+
+    items: [{"label": "A", "box": {...}}]
+    """
+    items = [i for i in items if i.get("box")]
+    if not items:
+        return '<p class="dcp-empty">مفيش بيانات ترسم.</p>'
+
+    plot_w = W - PAD_L - PAD_R
+    plot_h = height - PAD_T - PAD_B
+    pool = []
+    for item in items:
+        box = item["box"]
+        pool += [box["min"], box["max"], box["q1"], box["q3"]]
+        pool += list(box["outliers"])
+    lo, hi = _bounds([pool])
+    slot = plot_w / len(items)
+    half = min(slot * 0.22, 26)
+
+    def y_at(v):
+        return PAD_T + _scale([v], lo, hi, plot_h)[0]
+
+    parts = [f'<svg viewBox="0 0 {W} {height}" role="img" class="dcp-chart" preserveAspectRatio="xMidYMid meet">']
+    parts.append(f'<rect x="{PAD_L}" y="{PAD_T}" width="{plot_w}" height="{plot_h}" fill="#fff" stroke="#e2e8f0"/>')
+    for k in range(5):
+        v = lo + (hi - lo) * k / 4
+        y = y_at(v)
+        parts.append(f'<line x1="{PAD_L}" y1="{y:.1f}" x2="{PAD_L + plot_w}" y2="{y:.1f}" stroke="#eef2f7"/>')
+        parts.append(f'<text x="{PAD_L - 8}" y="{y + 4:.1f}" text-anchor="end" font-size="10" fill="#64748b">{v:.2f}</text>')
+
+    for i, item in enumerate(items):
+        box = item["box"]
+        cx = PAD_L + slot * i + slot / 2
+        y_q1, y_q3 = y_at(box["q1"]), y_at(box["q3"])
+        y_med = y_at(box["median"])
+        y_lo, y_hi = y_at(box["whisker_low"]), y_at(box["whisker_high"])
+        y_min, y_max = y_at(box["min"]), y_at(box["max"])
+        parts.append(f'<line x1="{cx:.1f}" y1="{y_hi:.1f}" x2="{cx:.1f}" y2="{y_min:.1f}" stroke="#1e448d" stroke-width="1.2"/>')
+        parts.append(f'<line x1="{cx:.1f}" y1="{y_q3:.1f}" x2="{cx:.1f}" y2="{y_max:.1f}" stroke="#1e448d" stroke-width="1.2"/>')
+        parts.append(f'<line x1="{cx - half * 0.6:.1f}" y1="{y_min:.1f}" x2="{cx + half * 0.6:.1f}" y2="{y_min:.1f}" stroke="#1e448d" stroke-width="1.2"/>')
+        parts.append(f'<line x1="{cx - half * 0.6:.1f}" y1="{y_max:.1f}" x2="{cx + half * 0.6:.1f}" y2="{y_max:.1f}" stroke="#1e448d" stroke-width="1.2"/>')
+        parts.append(
+            f'<rect x="{cx - half:.1f}" y="{y_q3:.1f}" width="{half * 2:.1f}" height="{max(y_q1 - y_q3, 1):.1f}" '
+            f'rx="3" fill="#dbe7fb" stroke="#1e448d" stroke-width="1.2"/>'
+        )
+        parts.append(f'<line x1="{cx - half:.1f}" y1="{y_med:.1f}" x2="{cx + half:.1f}" y2="{y_med:.1f}" stroke="#1e448d" stroke-width="2.4"/>')
+        for out in box["outliers"]:
+            parts.append(f'<circle cx="{cx:.1f}" cy="{y_at(out):.1f}" r="2.6" fill="#b91c1c"/>')
+        parts.append(
+            f'<text x="{cx:.1f}" y="{PAD_T + plot_h + 16}" text-anchor="middle" font-size="11" fill="#475569">'
+            f'{escape(str(item["label"]))} (n={box["n"]})</text>'
+        )
+    if unit:
+        parts.append(f'<text x="{PAD_L}" y="{PAD_T - 4}" font-size="10" fill="#64748b">{escape(unit)}</text>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def scatter_svg(points, x_label="", y_label="", height=250):
+    """نقاط مبعثرة بين خاصيتين.
+
+    points: [(x, y)]
+    """
+    points = [(float(x), float(y)) for x, y in points if x is not None and y is not None]
+    if not points:
+        return '<p class="dcp-empty">مفيش بيانات ترسم.</p>'
+
+    plot_w = W - PAD_L - PAD_R
+    plot_h = height - PAD_T - PAD_B
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    x_lo, x_hi = _bounds([xs])
+    y_lo, y_hi = _bounds([ys])
+
+    def px(v):
+        return PAD_L + (v - x_lo) / ((x_hi - x_lo) or 1) * plot_w
+
+    def py(v):
+        return PAD_T + plot_h - (v - y_lo) / ((y_hi - y_lo) or 1) * plot_h
+
+    parts = [f'<svg viewBox="0 0 {W} {height}" role="img" class="dcp-chart" preserveAspectRatio="xMidYMid meet">']
+    parts.append(f'<rect x="{PAD_L}" y="{PAD_T}" width="{plot_w}" height="{plot_h}" fill="#fff" stroke="#e2e8f0"/>')
+    for k in range(5):
+        v = y_lo + (y_hi - y_lo) * k / 4
+        y = py(v)
+        parts.append(f'<line x1="{PAD_L}" y1="{y:.1f}" x2="{PAD_L + plot_w}" y2="{y:.1f}" stroke="#eef2f7"/>')
+        parts.append(f'<text x="{PAD_L - 8}" y="{y + 4:.1f}" text-anchor="end" font-size="10" fill="#64748b">{v:.2f}</text>')
+        vx = x_lo + (x_hi - x_lo) * k / 4
+        parts.append(f'<text x="{px(vx):.1f}" y="{PAD_T + plot_h + 14}" text-anchor="middle" font-size="10" fill="#64748b">{vx:.2f}</text>')
+    for x, y in points:
+        parts.append(f'<circle cx="{px(x):.1f}" cy="{py(y):.1f}" r="3" fill="#1e448d" opacity=".65"/>')
+    if x_label:
+        parts.append(f'<text x="{PAD_L + plot_w / 2:.1f}" y="{height - 4}" text-anchor="middle" font-size="10" fill="#475569">{escape(x_label)}</text>')
+    if y_label:
+        parts.append(f'<text x="{PAD_L - 2}" y="{PAD_T - 4}" font-size="10" fill="#475569">{escape(y_label)}</text>')
+    parts.append("</svg>")
+    return "".join(parts)

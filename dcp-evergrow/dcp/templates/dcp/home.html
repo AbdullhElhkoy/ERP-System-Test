@@ -14,6 +14,15 @@
   </div>
 </div>
 
+<div class="dcp-note" style="margin-block-end:18px;">
+  <b>الوردية الحالية: {{ current_shift.group }} — {{ current_shift.slot_label }}</b>
+  · من {{ current_shift.start|time:"H:i" }} إلى {{ current_shift.end|time:"H:i" }}
+  · {{ current_shift.date }}
+  {% if user.shift_group and user.shift_group != current_shift.group %}
+    <span class="dcp-chip dcp-chip--warn">ورديتك {{ user.shift_group }}</span>
+  {% endif %}
+</div>
+
 <div class="dcp-kpis">
   <div class="dcp-kpi">
     <div class="dcp-kpi__label">إنتاج النهارده</div>

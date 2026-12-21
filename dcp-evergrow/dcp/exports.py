@@ -225,6 +225,77 @@ def analysis_workbook(data, filters, demo=False):
         ws.cell(row=row, column=2, value=round(data["production"]["month_change"] * 100, 2))
     _widths(ws, [24, 14])
 
+    # ---------------- المرحلة التانية: المقارنة ----------------
+    phase2 = data.get("phase2") or {}
+    ws = wb.create_sheet("المقارنة")
+    ws["A1"] = "مقارنة الورديات والسيلوهات والتصنيفات — صندوق وشنب واختبارات"
+    ws["A1"].font = TITLE_FONT
+    row = 3
+    for title, key in (("الورديات", "compare_shift"), ("السيلوهات", "compare_silo"),
+                       ("التصنيفات", "compare_class")):
+        ws.cell(row=row, column=1, value=title).font = Font(bold=True, size=12, color="1E448D")
+        row += 1
+        for prop in phase2.get(key, []):
+            result = prop["result"]
+            ws.cell(row=row, column=1, value=f"{prop['label']} ({prop['unit'] or '—'})").font = Font(bold=True)
+            row += 1
+            if not result["groups"]:
+                ws.cell(row=row, column=1, value="مفيش بيانات.")
+                row += 2
+                continue
+            _header(ws, row, ["المجموعة", "n", "المتوسط", "الوسيط", "Q1", "Q3",
+                              "أقل", "أعلى", "شاذة", "الحد الأدنى للشنب", "الحد الأعلى للشنب"])
+            row += 1
+            for g in result["groups"]:
+                box = g["box"]
+                ws.cell(row=row, column=1, value=g["label"] or "—")
+                ws.cell(row=row, column=2, value=g["n"])
+                ws.cell(row=row, column=3, value=_num(g["mean"], 4))
+                ws.cell(row=row, column=4, value=_num(box["median"], 4))
+                ws.cell(row=row, column=5, value=_num(box["q1"], 4))
+                ws.cell(row=row, column=6, value=_num(box["q3"], 4))
+                ws.cell(row=row, column=7, value=_num(box["min"], 4))
+                ws.cell(row=row, column=8, value=_num(box["max"], 4))
+                ws.cell(row=row, column=9, value=len(box["outliers"]))
+                ws.cell(row=row, column=10, value=_num(box["whisker_low"], 4))
+                ws.cell(row=row, column=11, value=_num(box["whisker_high"], 4))
+                row += 1
+            anova = result.get("anova")
+            kruskal = result.get("kruskal")
+            if anova:
+                ws.cell(row=row, column=1, value="ANOVA")
+                ws.cell(row=row, column=2, value=f"F = {anova['f']:.3f}")
+                ws.cell(row=row, column=3, value=f"df {anova['df1']}/{anova['df2']}")
+                ws.cell(row=row, column=4, value=f"p = {anova['p']:.4f}")
+                row += 1
+            if kruskal:
+                ws.cell(row=row, column=1, value="كروسكال-واليس")
+                ws.cell(row=row, column=2, value=f"H = {kruskal['h']:.3f}")
+                ws.cell(row=row, column=3, value=f"df {kruskal['df']}")
+                ws.cell(row=row, column=4, value=f"p = {kruskal['p']:.4f}")
+                row += 1
+            ws.cell(row=row, column=1, value=result["verdict"])
+            row += 2
+    _widths(ws, [26, 14, 12, 12, 12, 12, 12, 12, 10, 16, 16])
+
+    # ---------------- الارتباطات ----------------
+    ws = wb.create_sheet("الارتباطات")
+    ws["A1"] = "الارتباطات بين الخواص — بيرسون وسبيرمان"
+    ws["A1"].font = TITLE_FONT
+    _header(ws, 3, ["الخاصية", "مع", "n", "بيرسون r", "p", "سبيرمان rho", "p", "القوة"])
+    row = 4
+    for pair in (phase2.get("correlations") or {}).get("pairs", []):
+        ws.cell(row=row, column=1, value=pair["a"])
+        ws.cell(row=row, column=2, value=pair["b"])
+        ws.cell(row=row, column=3, value=pair["n"])
+        ws.cell(row=row, column=4, value=pair["r"] if pair["r"] is not None else "—")
+        ws.cell(row=row, column=5, value=pair["p_text"])
+        ws.cell(row=row, column=6, value=pair["rho"] if pair["rho"] is not None else "—")
+        ws.cell(row=row, column=7, value=pair["rho_p_text"])
+        ws.cell(row=row, column=8, value=pair["strength"])
+        row += 1
+    _widths(ws, [12, 12, 8, 12, 12, 14, 12, 20])
+
     buffer = io.BytesIO()
     wb.save(buffer)
     return buffer.getvalue()

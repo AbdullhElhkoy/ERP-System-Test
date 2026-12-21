@@ -15,10 +15,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from dcp import charts, stats
+from dcp import charts, rotation, stats
 from dcp.classification import classify_bag, evaluate, missing_reasons
 from dcp.exports import analysis_workbook
 from dcp.models import (
+    CLASS_CHOICES,
     CLASS_LABELS,
     DISPOSITION,
     DISPOSITION_LABELS,
@@ -82,6 +83,7 @@ def dcp_logout(request):
 
 @login_required(login_url="dcp:login")
 def home(request):
+    current_shift = rotation.shift_at(timezone.now())
     today = timezone.localdate()
     month_start = today.replace(day=1)
 
@@ -113,6 +115,7 @@ def home(request):
         "limits_missing": limits_missing,
         "can_manage": can_manage(request.user),
         "open_limits": SpecLimit.objects.count() == 0,
+        "current_shift": current_shift,
     }
     return render(request, "dcp/home.html", context)
 
@@ -134,50 +137,36 @@ def report_list(request):
 
 @login_required(login_url="dcp:login")
 def report_new(request):
+    """يفتح وردية. المجموعة والخانة بيتحددوا من الساعة — مش باختيار يدوي."""
+    current = rotation.shift_at(timezone.now())
+
     if request.method == "POST":
-        date_value = request.POST.get("date") or str(timezone.localdate())
-        shift_no = request.POST.get("shift_no") or ""
-        shift_group = request.POST.get("shift_group") or ""
         cycle_day = request.POST.get("cycle_day") or None
-
-        missing = []
-        if not date_value:
-            missing.append("التاريخ")
-        if not shift_no:
-            missing.append("الوردية")
-        if not shift_group:
-            missing.append("المجموعة")
-        if missing:
-            messages.error(request, "ناقص: " + "، ".join(missing))
-            return render(request, "dcp/report_new.html", {"form": request.POST})
-
         try:
             report, created = DcpReport.objects.get_or_create(
-                date=date_value,
-                shift_no=int(shift_no),
-                shift_group=shift_group,
+                date=current["date"],
+                shift_no=current["slot"],
+                shift_group=current["group"],
                 defaults={"cycle_day": int(cycle_day) if cycle_day else None,
                           "created_by": request.user},
             )
         except (ValueError, IntegrityError):
             messages.error(request, "الوردية دي مسجّلة قبل كده بنفس اليوم.")
-            return render(request, "dcp/report_new.html", {"form": request.POST})
+            return render(request, "dcp/report_new.html", {"shift": current})
 
         if not created:
             messages.info(request, "التقرير موجود، فتحناه لك.")
         return redirect("dcp:report_detail", report_id=report.pk)
 
-    return render(request, "dcp/report_new.html", {
-        "form": {"date": str(timezone.localdate())},
-        "shift_choices": SHIFT_CHOICES,
-        "group_choices": SHIFT_GROUP_CHOICES,
-    })
+    return render(request, "dcp/report_new.html", {"shift": current})
 
 
 @login_required(login_url="dcp:login")
 def report_detail(request, report_id):
     report = get_object_or_404(DcpReport, pk=report_id)
     last_cycle = Cycle.objects.order_by("-number").first() or Cycle.default()
+    can_edit, cannot_reason = rotation.can_edit(request.user, report)
+    window = rotation.window_text(request.user, report)
 
     if request.method == "POST":
         action = request.POST.get("action") or ""
@@ -238,6 +227,9 @@ def report_detail(request, report_id):
         "batches": report.batches.all(),
         "can_manage": can_manage(request.user),
         "properties": PROPERTIES,
+        "edit_open": can_edit,
+        "edit_reason": cannot_reason,
+        "edit_window": window,
     }
     return render(request, "dcp/report_detail.html", context)
 
@@ -261,6 +253,10 @@ def _dec(value):
 
 def _add_group(request, report):
     """إضافة عينة ممثلة: تحاليلها وأرقام بجزاتها."""
+    allowed, why = rotation.can_edit(request.user, report)
+    if not allowed:
+        messages.error(request, why)
+        return redirect("dcp:report_detail", report_id=report.pk)
     cycle_number = request.POST.get("cycle") or ""
     default_silo = (request.POST.get("default_silo") or "").strip()
     count_raw = request.POST.get("count") or "5"
@@ -595,6 +591,148 @@ DEMO_LIMITS = {
 }
 
 
+def _p_text(p):
+    """احتمال بصيغة مقروءة."""
+    if p is None:
+        return "—"
+    if p < 0.001:
+        return "أقل من 0.001"
+    return f"{p:.3f}"
+
+
+def build_phase2(ordered_groups):
+    """المرحلة التانية: مقارنة الورديات والسيلوهات، الارتباطات، والزمن والميزان."""
+    # ---- المقارنة: وردية وسايلو وتصنيف ----
+    def _compare(key, labels, order=None):
+        out = []
+        for code in PROPERTY_CODES:
+            labeled = []
+            buckets = OrderedDict()
+            for group in ordered_groups:
+                value = group["values"].get(code)
+                if value is None:
+                    continue
+                label = group.get(key) or ""
+                buckets.setdefault(label, []).append(value)
+            for label in (order or sorted(buckets.keys())):
+                if label in buckets:
+                    labeled.append((label, buckets[label]))
+            result = stats.compare_groups(labeled)
+            anova = result.get("anova")
+            kruskal = result.get("kruskal")
+            out.append({
+                "code": code,
+                "label": PROPERTY_LABELS[code],
+                "unit": PROPERTY_UNITS[code],
+                "result": result,
+                "verdict": result["verdict"],
+                "primary": ("ANOVA" if result.get("primary") == "anova" else
+                            ("كروسكال-واليس" if result.get("primary") == "kruskal" else "—")),
+                "all_normal": result.get("all_normal"),
+                "anova_text": (f"F = {anova['f']:.2f} · df {anova['df1']}/{anova['df2']} · p = {_p_text(anova['p'])}"
+                               if anova else "—"),
+                "kruskal_text": (f"H = {kruskal['h']:.2f} · df {kruskal['df']} · p = {_p_text(kruskal['p'])}"
+                                 if kruskal else "—"),
+                "svg": charts.box_svg(
+                    [{"label": g["label"], "box": g["box"]} for g in result["groups"]],
+                    unit=PROPERTY_UNITS[code],
+                ) if result["groups"] else "",
+                "anova_p": _p_text(result["anova"]["p"]) if result.get("anova") else "—",
+                "kruskal_p": _p_text(result["kruskal"]["p"]) if result.get("kruskal") else "—",
+            })
+        return out
+
+    shift_order = [code for code, _label in SHIFT_GROUP_CHOICES]
+    silo_order = [code for code, _label in SILO_CHOICES]
+    class_order = [code for code, _label in CLASS_CHOICES]
+    compare_shift = _compare("shift_group", None, shift_order)
+    compare_silo = _compare("silo", None, silo_order)
+    compare_class = _compare("classification", None, class_order)
+
+    # ---- الارتباطات ----
+    series = {}
+    for code in PROPERTY_CODES:
+        series[code] = [g["values"].get(code) for g in ordered_groups]
+
+    pairs = []
+    for i, code_a in enumerate(PROPERTY_CODES):
+        for code_b in PROPERTY_CODES[i + 1:]:
+            pe = stats.pearson(series[code_a], series[code_b])
+            sp = stats.spearman(series[code_a], series[code_b])
+            pairs.append({
+                "a": PROPERTY_LABELS[code_a],
+                "b": PROPERTY_LABELS[code_b],
+                "r": pe["r"],
+                "r_text": f"{pe['r']:.3f}" if pe["r"] is not None else "—",
+                "p_text": _p_text(pe["p"]),
+                "rho": sp["rho"],
+                "rho_text": f"{sp['rho']:.3f}" if sp["rho"] is not None else "—",
+                "rho_p_text": _p_text(sp["p"]),
+                "n": pe["n"],
+                "strength": stats.strength(pe["r"]),
+                "significant": (pe["p"] is not None and pe["p"] < 0.05),
+            })
+    pairs_sorted = sorted(
+        [p for p in pairs if p["r"] is not None],
+        key=lambda p: -abs(p["r"]),
+    )
+    scatters = []
+    for pair in pairs_sorted[:3]:
+        code_a = next(c for c in PROPERTY_CODES if PROPERTY_LABELS[c] == pair["a"])
+        code_b = next(c for c in PROPERTY_CODES if PROPERTY_LABELS[c] == pair["b"])
+        scatters.append({
+            "a": pair["a"],
+            "b": pair["b"],
+            "r_text": pair["r_text"],
+            "svg": charts.scatter_svg(
+                [(x, y) for x, y in zip(series[code_a], series[code_b]) if x is not None and y is not None],
+                x_label=pair["a"], y_label=pair["b"],
+            ),
+        })
+
+    correlations = {
+        "pairs": pairs_sorted,
+        "all_pairs": len(pairs),
+        "scatters": scatters,
+        "enough": len(ordered_groups) >= 3,
+        "note": "" if len(ordered_groups) >= 3 else "أقل من 3 عينات ممثلة — الارتباط مش محسوب.",
+    }
+
+    # ---- الزمن وميزان المواد: اللي ينفع النهارده واللي مستني بيانات ----
+    timing = {
+        "available": False,
+        "have": [
+            "وقت إنشاء كل بجزة (تاريخ الوردية ووقتها) — بيتسجل من أول يوم.",
+        ],
+        "needs": [
+            "وقت التعبئة لكل بجزة (لما البجزة تتفتح للتعبئة).",
+            "وقت التسليم للمخزن لكل بجزة أو شكارة.",
+            "وقت التجهيز لكل بجزة.",
+            "وقت التحميل لكل بجزة أو شكارة، مع العميل والدولة.",
+        ],
+        "note": "من غير أوقات الحركات الأربعة مفيش زمن دورة يتحسب، ومفيش عمر للرصيد الراكد.",
+    }
+    balance = {
+        "available": False,
+        "needs": [
+            "المسلَّم للمخزن (بجزات وطن).",
+            "المعبأ (شكاير وطن).",
+            "المحمّل (بجزات وشكاير وطن، بالعميل والدولة).",
+            "الكنسة ككمية منفصلة: منتجة، محمّلة، ومسلَّمة لمصنع تاني.",
+        ],
+        "note": "المنتج بيتحسب من البجزات المسجلة. باقي أطراف الميزان محتاجة حركات التسليم والتعبئة والتحميل والكنسة، ودي لسه مش موجودة في البرنامج.",
+    }
+
+    return {
+        "compare_shift": compare_shift,
+        "compare_silo": compare_silo,
+        "compare_class": compare_class,
+        "correlations": correlations,
+        "timing": timing,
+        "balance": balance,
+    }
+
+
 def build_analysis(rows, filters, demo=False):
     """يبني كل أقسام التحليل من صفوف البجزات — نفس الكود للبيانات الحقيقية والتجريبية."""
     date_to = _as_date(filters["date_to"])
@@ -610,9 +748,11 @@ def build_analysis(rows, filters, demo=False):
             groups[key] = {
                 "date": row["date"],
                 "shift_no": row["shift_no"],
+                "shift_group": row.get("shift_group") or "",
                 "silo": row["silo"],
                 "code": row["group_code"],
                 "values": row["values"],
+                "classification": row.get("classification") or "",
             }
 
     ordered_groups = sorted(groups.values(), key=lambda g: (g["date"], g["shift_no"], g["code"] or ""))
@@ -730,6 +870,8 @@ def build_analysis(rows, filters, demo=False):
         if prev:
             production["month_change"] = (last - prev) / prev
 
+    phase2 = build_phase2(ordered_groups)
+
     return {
         "groups_count": len(ordered_groups),
         "bags_count": total_bags,
@@ -746,6 +888,9 @@ def build_analysis(rows, filters, demo=False):
         "production": production,
         "limits": limits_for_day,
         "limits_missing": [c for c in PROPERTY_CODES if c not in limits_for_day],
+        "phase2": phase2,
+        "produced_tons": production["total"],
+        "produced_bags": total_bags,
     }
 
 
