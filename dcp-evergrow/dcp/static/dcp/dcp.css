@@ -261,7 +261,7 @@ a.dcp-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 
 }
 .dcp-back:hover { background: #f6f9f2; border-color: #b6cf8a; }
 .dcp-back svg { inline-size: 18px; block-size: 18px; }
-[dir="rtl"] .dcp-back svg { transform: scaleX(-1); }
+[dir="ltr"] .dcp-back svg { transform: scaleX(-1); }
 
 /* شاشات الإدخال الخمسة: صف واحد على اللابتوب، تحت بعضها على الموبايل */
 .dcp-tiles--entries { grid-template-columns: repeat(5, minmax(0, 1fr)); }
