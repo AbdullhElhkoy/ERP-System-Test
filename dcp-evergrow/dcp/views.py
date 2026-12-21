@@ -219,8 +219,18 @@ def production_grid(request):
         )
         return redirect("dcp:report_detail", report_id=report.pk)
 
-    rows = [dict(production._blank_row(), index=i) for i in range(1, production.MAX_ROWS + 1)]
+    try:
+        samples = int(request.GET.get("samples") or request.session.get("pg_samples") or production.SAMPLES_DEFAULT)
+    except ValueError:
+        samples = production.SAMPLES_DEFAULT
+    if samples not in production.SAMPLES_CHOICES:
+        samples = production.SAMPLES_DEFAULT
+    request.session["pg_samples"] = samples
+
+    rows = production.prefill_rows(samples, production.next_number(last_cycle))
     return render(request, "dcp/production.html", {
+        "samples": samples,
+        "sample_choices": production.SAMPLES_CHOICES,
         "rows": rows,
         "cycle_number": last_cycle.number,
         "last_cycle": last_cycle,

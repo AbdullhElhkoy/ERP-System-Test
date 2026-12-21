@@ -8,11 +8,21 @@
   table.pg th, table.pg td { border: 1px solid var(--line); padding: 0; text-align: start; }
   table.pg thead th { background: var(--surface-2); color: var(--ink-2); font-size: 11.5px; font-weight: 700; padding: 6px 8px; white-space: nowrap; position: sticky; inset-block-start: 0; z-index: 2; }
   table.pg td.pg-row { background: var(--surface-2); font-weight: 700; text-align: center; padding: 4px 6px; color: var(--ink-2); inline-size: 34px; }
-  table.pg input, table.pg select { border: 0; background: transparent; font: inherit; padding: 6px 7px; inline-size: 100%; min-inline-size: 62px; color: var(--ink); }
+  table.pg input, table.pg select { border: 0; background: transparent; font: inherit; font-size: 12.5px; padding: 5px 4px; inline-size: 100%; min-inline-size: 0; color: var(--ink); }
+  /* كل عمود على قد اللي فيه — مفيش فراغات */
+  table.pg th, table.pg td { inline-size: 1px; }
+  table.pg td[data-col="first"] input, table.pg td[data-col="last"] input { inline-size: 42px; min-inline-size: 42px; }
+  table.pg td[data-col="count"] input { inline-size: 28px; min-inline-size: 28px; }
+  table.pg td:has(select[data-col="silo"]) select { inline-size: 40px; min-inline-size: 40px; }
+  table.pg td[data-col="MC"] input, table.pg td[data-col="P2O5"] input, table.pg td[data-col="F"] input,
+  table.pg td[data-col="CL"] input, table.pg td[data-col="CA"] input, table.pg td[data-col="BD"] input { inline-size: 48px; min-inline-size: 48px; }
+  table.pg td[data-col="height"] input { inline-size: 40px; min-inline-size: 40px; }
+  table.pg td[data-col="note"] input { inline-size: 96px; min-inline-size: 96px; }
+  table.pg thead th { padding: 5px 4px; font-size: 11px; }
   table.pg input.num, table.pg td.num input { text-align: end; direction: ltr; font-variant-numeric: tabular-nums; }
   table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pg input.pg-filled { background: #f4f8ee; }
-  table.pg td.pg-class { text-align: center; font-weight: 800; font-size: 14px; min-inline-size: 54px; }
+  table.pg td.pg-class { text-align: center; font-weight: 800; font-size: 13px; min-inline-size: 40px; }
   /* الألوان على قد الكلمة: G أخضر، Y أصفر، G+Y الاتنين، B أزرق، W أبيض، R أحمر */
   table.pg td.pg-class.is-G { background: #d9f2d0; color: #1f6b1f; }
   table.pg td.pg-class.is-Y { background: #fdf0b5; color: #7a5b06; }
@@ -21,11 +31,11 @@
   table.pg td.pg-class.is-W { background: #ffffff; color: #334155; box-shadow: inset 0 0 0 1px #cbd5e1; }
   table.pg td.pg-class.is-R { background: #f9c9c9; color: #a30000; }
   table.pg td.pg-mark { padding: 3px 4px; text-align: center; white-space: nowrap; }
-  table.pg td.pg-mark button { border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; cursor: pointer; color: var(--ink-2); }
+  table.pg td.pg-mark button { border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 11px; font-weight: 700; padding: 2px 5px; border-radius: 5px; cursor: pointer; color: var(--ink-2); }
   table.pg td.pg-mark button + button { margin-inline-start: 3px; }
   table.pg td.pg-mark button.is-on.pg-w { background: #fdf6e3; border-color: #ecd9a3; color: #6b5312; }
   table.pg td.pg-mark button.is-on.pg-r { background: #fdecec; border-color: #e5b3b3; color: #a32222; }
-  table.pg td.pg-calc { min-inline-size: 78px; padding: 6px 8px; font-size: 12px; font-variant-numeric: tabular-nums; direction: ltr; color: var(--ink-2); }
+  table.pg td.pg-calc { min-inline-size: 56px; padding: 6px 8px; font-size: 12px; font-variant-numeric: tabular-nums; direction: ltr; color: var(--ink-2); }
   table.pg select.pg-need { background: #fdf6e3; box-shadow: inset 0 0 0 2px #ecd9a3; }
   .pg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-block-end: 14px; }
   .pg-bar .dcp-field { margin: 0; }
@@ -62,6 +72,12 @@
       <label>{% translate "أول رقم متاح" %}</label>
       <input value="{{ next_number }}" readonly tabindex="-1" style="inline-size:110px; background:var(--surface-2);">
     </div>
+    <form method="get" class="dcp-field" style="margin:0;">
+      <label for="samples">{% translate "عدد العينات" %}</label>
+      <select id="samples" name="samples" onchange="this.form.submit()" style="inline-size:80px;">
+        {% for n in sample_choices %}<option value="{{ n }}" {% if n == samples %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+    </form>
     <div class="pg-hint">{% translate "الصق بلوك من الإكسل في أي خانة وبيتوزع على الصفوف والأعمدة. Enter بينزل صف، وTab بينقل عمود." %}</div>
   </div>
 

@@ -24,6 +24,10 @@ from dcp.models import (
 )
 
 MAX_ROWS = 10
+# عدد العينات اللي الشاشة بتفتح بيها، والبجزات في العينة الواحدة
+SAMPLES_DEFAULT = 5
+SAMPLES_CHOICES = (4, 5, 6)
+BAGS_PER_SAMPLE = 5
 MAX_BAGS_PER_ROW = 12
 SILO_CODES = [code for code, _label in SILO_CHOICES]
 
@@ -103,6 +107,22 @@ def next_number(cycle):
         return 1
     last = Bag.objects.filter(cycle=cycle).aggregate(Max("number"))["number__max"] or 0
     return last + 1
+
+
+def prefill_rows(count, start_number, bags_per_sample=BAGS_PER_SAMPLE):
+    """صفوف العينات جاهزة: كل صف بجزاته وأرقامه من الترقيم المتسلسل بتاع البرنامج."""
+    rows = []
+    number = start_number
+    for index in range(1, MAX_ROWS + 1):
+        row = _blank_row()
+        row["index"] = index
+        if index <= count:
+            row["first"] = str(number)
+            row["last"] = str(number + bags_per_sample - 1)
+            row["count"] = str(bags_per_sample)
+            number += bags_per_sample
+        rows.append(row)
+    return rows
 
 
 def validate_rows(rows, cycle, today):
