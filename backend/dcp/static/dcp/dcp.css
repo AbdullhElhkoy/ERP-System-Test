@@ -134,7 +134,7 @@ table.dcp-table tfoot td { font-weight: 700; background: var(--surface-2); }
 .dcp-btn--sm { block-size: 32px; padding-inline: 10px; font-size: 12.5px; }
 
 /* ---------- الرسومات ---------- */
-.dcp-chart { inline-size: 100%; block-size: auto; }
+.dcp-chart { inline-size: 100%; block-size: auto; direction: ltr; }
 .dcp-empty { color: var(--muted); font-size: 13px; margin: 0; }
 .dcp-split { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 

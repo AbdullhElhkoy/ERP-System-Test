@@ -106,7 +106,7 @@
   <div class="dcp-stats" style="margin-block-end:14px;">
     {% for code, detail in row.detail.items %}
       {% if code != 'combination' %}
-      <span>{{ code }}: <b>{{ detail.value|default:"—" }}</b></span>
+      <span>{{ code }}: <b>{{ detail.value|floatformat:"-3"|default:"—" }}</b></span>
       {% endif %}
     {% endfor %}
   </div>
