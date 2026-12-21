@@ -34,10 +34,6 @@
   table.pc td.pc-mark button.is-on.pg-w { background: #fdf6e3; border-color: #ecd9a3; color: #6b5312; }
   table.pc td.pc-mark button.is-on.pg-r { background: #fdecec; border-color: #e5b3b3; color: #a32222; }
   /* عمود الارتفاع: ↑105 / ↓105 — سهم رفيع وراه الرقم، والاتنين جنب بعض من غير إطار */
-  /* شريط أعلى الصفحة: التنقل التلاتة على اليمين، والحفظ والتنزيل على الطرف التاني */
-  .pc-topbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-block-end: 16px; }
-  .pc-topbar .shift-nav { margin-block: 0; }
-  .pc-topbar__acts { margin-inline-start: auto; }
   table.pc td.pc-height { padding: 0 2px; white-space: nowrap; }
   table.pc .pc-hopt { border: 0; background: transparent; font: inherit; font-size: 11.5px; font-weight: 700; padding: 4px 1px; color: var(--ink-3, #9aa0ab); cursor: pointer; direction: ltr; unicode-bidi: isolate; }
   table.pc .pc-hopt + .pc-hopt { margin-inline-start: 3px; }
@@ -107,11 +103,10 @@
 </div>
 {% else %}
 {# الهيدر: نفس شريط التنقل التلاتة، وجنبه على الطرف التاني «حفظ» و«تنزيل الشيت» #}
-<div class="pc-topbar dcp-noprint">
+<div class="shift-topbar dcp-noprint">
   {% include "dcp/_shift_nav.html" %}
-  <div class="dcp-actions pc-topbar__acts">
+  <div class="dcp-actions shift-topbar__acts">
     <button class="dcp-btn dcp-btn--primary" type="submit" form="pc-form" {% if not can_edit %}disabled{% endif %}>{% translate "حفظ" %}</button>
-    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:classify_xlsx' %}?report={{ report.pk }}">{% translate "تنزيل الشيت" %}</a>
   </div>
 </div>
 <form id="pc-form" method="post">

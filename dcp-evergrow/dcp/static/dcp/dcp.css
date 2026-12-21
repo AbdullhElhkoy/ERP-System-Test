@@ -272,6 +272,10 @@ a.dcp-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 
 .pg-btnstack__cap { display: block; min-block-size: 1.2em; font-size: 11.5px; line-height: 1.4; color: var(--muted); text-align: center; }
 
 /* شريط التنقل بين الإدخال والتصنيف وبيانات الوردية */
+/* شريط أعلى الصفحة: التنقل التلاتة على اليمين، وأزرار الصفحة على الطرف التاني */
+.shift-topbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-block-end: 16px; }
+.shift-topbar .shift-nav { margin-block: 0; }
+.shift-topbar__acts { margin-inline-start: auto; }
 .shift-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 0 18px; }
 .shift-nav__btn {
   display: inline-flex; align-items: center; justify-content: center;

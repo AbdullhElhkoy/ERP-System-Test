@@ -39,7 +39,12 @@
   </div>
 </div>
 
-{% include "dcp/_shift_nav.html" %}
+<div class="shift-topbar dcp-noprint">
+  {% include "dcp/_shift_nav.html" %}
+  <div class="dcp-actions shift-topbar__acts">
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:classify_xlsx' %}?report={{ report.pk }}">{% translate "تنزيل الشيت" %}</a>
+  </div>
+</div>
 
 {% if "بيانات تجريبية" in report.note %}
 <div class="dcp-note dcp-note--warn" style="margin-block-end:14px;">
@@ -64,9 +69,6 @@
     <div>
       <h2 class="dcp-card__title">{% translate "بيانات الوردية المسجلة" %}</h2>
       <p class="dcp-card__hint">{% translate "نفس شكل شيت التصنيف: صف العينة وتحته بجزاتها، ومعاه التاريخ والوردية." %}</p>
-    </div>
-    <div class="dcp-actions">
-      <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:classify_xlsx' %}?report={{ report.pk }}">{% translate "تنزيل الشيت" %}</a>
     </div>
   </div>
   <div class="dcp-table-wrap">
