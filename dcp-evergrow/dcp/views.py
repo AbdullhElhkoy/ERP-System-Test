@@ -213,6 +213,13 @@ def production_grid(request):
 
         saved = production.save_rows(report, prepared, cycle, request.user)
         total = sum(len(group.bags.all()) for group in saved)
+        next_step = (request.POST.get("next") or "classify").strip()
+        if next_step == "stay":
+            messages.success(
+                request,
+                f"اتحفظت {len(saved)} عينة و{total} بجزة على الوردية {report.code} — دورة {cycle.code}.",
+            )
+            return redirect("dcp:production")
         messages.success(
             request,
             f"اتحفظت {len(saved)} عينة و{total} بجزة على الوردية {report.code} — دورة {cycle.code}. "
@@ -277,8 +284,8 @@ def production_classify(request):
         if problems:
             messages.error(request, "مفيش حاجة اتحفظت — " + " · ".join(problems[:8]))
             return redirect("dcp:production_classify")
-        messages.success(request, f"اتصنّفت {count} بجزة على الوردية {report.code}.")
-        return redirect("dcp:report_detail", report_id=report.pk)
+        messages.success(request, f"اتحفظ: اتصنّفت {count} بجزة على الوردية {report.code}.")
+        return redirect("dcp:production_classify")
 
     bags = list(
         report.bags.select_related("group").order_by("number")

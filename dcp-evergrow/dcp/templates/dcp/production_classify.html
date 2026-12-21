@@ -7,6 +7,8 @@
   table.pc { border-collapse: collapse; font-size: 11.5px; inline-size: 100%; table-layout: fixed; }
   table.pc th, table.pc td { border: 1px solid var(--line); padding: 4px 3px; text-align: center; overflow: hidden; }
   table.pc thead th { background: var(--surface-2); color: var(--ink-2); font-size: 10.5px; font-weight: 700; white-space: normal; line-height: 1.15; }
+  table.pc input.pc-h { inline-size: 100%; border: 0; background: transparent; font: inherit; font-size: 11px; text-align: end; direction: ltr; padding: 3px 2px; color: var(--ink); }
+  table.pc input.pc-h:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
   table.pc td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: end; padding-inline-end: 4px; font-size: 10.5px; }
   table.pc td.pc-sample { font-size: 10.5px; color: var(--ink-3, #6b7280); white-space: nowrap; }
   table.pc td.pc-class { font-weight: 800; font-size: 13px; }
@@ -88,7 +90,7 @@
           <td class="num">{{ bag.group.cl|fixed:"4" }}</td>
           <td class="num">{{ bag.group.ca|fixed:"4" }}</td>
           <td class="num">{{ bag.group.bd|fixed:"4" }}</td>
-          <td class="num">{{ bag.height_cm|fixed:"1" }}</td>
+          <td class="num"><input class="pc-h" data-height-input name="bag{{ bag.pk }}_height" value="{{ bag.height_cm|fixed:"1" }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td class="pc-class" data-class>{{ bag.classification|class_label }}</td>
           <td class="pc-codes" data-rc>{{ bag.rc_codes|default:"—" }}</td>
           <td class="pc-codes" data-wc>{{ bag.wc_codes|default:"—" }}</td>
@@ -113,7 +115,7 @@
   </div>
 
   <div class="dcp-actions" style="margin-block-start:14px;">
-    <button class="dcp-btn dcp-btn--primary" type="submit" {% if not can_edit %}disabled{% endif %}>{% translate "احفظ التصنيف" %}</button>
+    <button class="dcp-btn dcp-btn--primary" type="submit" {% if not can_edit %}disabled{% endif %}>{% translate "حفظ" %}</button>
     <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:production' %}">{% translate "خطوة التحاليل" %}</a>
     <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:report_detail' report.pk %}">{% translate "الوردية والمسجل" %}</a>
   </div>
@@ -132,7 +134,9 @@
 
   function recompute(tr) {
     var d = tr.dataset;
-    var mc = num(d.mc), p = num(d.p2o5), f = num(d.f), cl = num(d.cl), ca = num(d.ca), h = num(d.height);
+    var heightInput = tr.querySelector("[data-height-input]");
+    var mc = num(d.mc), p = num(d.p2o5), f = num(d.f), cl = num(d.cl), ca = num(d.ca);
+    var h = heightInput ? num({ value: heightInput.value }) : num(d.height);
     var rc = [], wc = [];
     function add(level, name) { if (level === "R") rc.push(name); else if (level === "W") wc.push(name); }
     var levels = [];
@@ -190,6 +194,10 @@
       b.classList.toggle("is-on", b.getAttribute("data-v") === input.value);
     });
     recompute(btn.closest("tr"));
+  });
+
+  table.addEventListener("input", function (e) {
+    if (e.target.matches("[data-height-input]")) recompute(e.target.closest("tr"));
   });
 
   Array.prototype.forEach.call(table.querySelectorAll("tr[data-bag]"), function (tr) {

@@ -241,6 +241,9 @@ def save_rows(report, prepared, cycle, user):
 
 
 MARK_FIELDS = (("im", "IM"), ("over", "OVER"), ("color", "COLOR"))
+# ارتفاع القفير بيتسجل على البجزة نفسها. القيمة الافتراضية عشان المستخدم مش
+# مضطر يكتبها على كل بجزة، وبيقدر يغيّرها.
+DEFAULT_HEIGHT = Decimal("100")
 
 
 def read_marks(post, bag):
@@ -266,8 +269,15 @@ def save_classification(report, post):
             problems.append(f"البجزة {bag.number}: علامة {'، '.join(bad)} لازم W أو R")
             continue
 
+        raw_height = (post.get(f"bag{bag.pk}_height") or "").strip()
+        height = _dec(raw_height)
+        if raw_height and height is None:
+            problems.append(f"البجزة {bag.number}: الارتفاع مش رقم")
+            continue
+        if height is None:
+            height = bag.height_cm if bag.height_cm is not None else DEFAULT_HEIGHT
+
         values = bag.group.values if bag.group is not None else {}
-        height = bag.height_cm
         classification = final_classification(
             values, height, marks["im"], marks["over"], marks["color"]
         )
@@ -280,13 +290,14 @@ def save_classification(report, post):
         if classification == "W" and not wc_codes:
             problems.append(f"البجزة {bag.number}: التصنيف W ومفيش سبب")
             continue
-        ready.append((bag, marks, classification, rc_codes, wc_codes))
+        ready.append((bag, marks, classification, rc_codes, wc_codes, height))
 
     if problems:
         return 0, problems
 
     with transaction.atomic():
-        for bag, marks, classification, rc_codes, wc_codes in ready:
+        for bag, marks, classification, rc_codes, wc_codes, height in ready:
+            bag.height_cm = height
             bag.im_mark = marks["im"]
             bag.over_mark = marks["over"]
             bag.color_mark = marks["color"]
@@ -294,7 +305,7 @@ def save_classification(report, post):
             bag.rc_codes = rc_codes
             bag.wc_codes = wc_codes
             bag.save(update_fields=[
-                "im_mark", "over_mark", "color_mark", "classification",
+                "height_cm", "im_mark", "over_mark", "color_mark", "classification",
                 "rc_codes", "wc_codes", "updated_at",
             ])
     return len(ready), []
