@@ -235,6 +235,9 @@
       if (v === "R") rcParts.push(pair[1]);
       else if (v === "W") wcParts.push(pair[1]);
     });
+    // الأسباب بتتبع التصنيف النهائي: R مالوش W-C، وW مالوش R-C
+    if (out === "R") wcParts = [];
+    else if (out === "W") rcParts = [];
     var rcCell = tr.querySelector("[data-rc-cell]"), wcCell = tr.querySelector("[data-wc-cell]");
     if (rcCell) rcCell.textContent = rcParts.join("+");
     if (wcCell) wcCell.textContent = wcParts.join("+");
