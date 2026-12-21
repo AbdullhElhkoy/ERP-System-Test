@@ -248,3 +248,5 @@ a.dcp-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 
   border-radius: var(--r-pill); background: #eef2f7; color: #64748b; vertical-align: middle;
 }
 .dcp-chip--sm { font-size: 11px; padding: 1px 8px; }
+.dcp-tiles--five { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+@media (max-width: 720px) { .dcp-tiles--five { grid-template-columns: 1fr 1fr; } }
