@@ -321,6 +321,9 @@ class ChemistryEdit(models.Model):
         on_delete=models.SET_NULL, related_name="dcp_chem_edits",
     )
     edited_at = models.DateTimeField(auto_now_add=True)
+    bag = models.ForeignKey(
+        "Bag", null=True, blank=True, on_delete=models.CASCADE, related_name="chem_edits"
+    )
     param = models.CharField(max_length=12)
     old_value = models.CharField(max_length=40, blank=True)
     new_value = models.CharField(max_length=40, blank=True)
@@ -422,6 +425,14 @@ class SampleGroup(models.Model):
 
 
 class Bag(models.Model):
+    # تحاليل البجزة نفسها (اختياري): لو فاضية، البجزة بتاخد تحاليل عينتها.
+    mc = models.DecimalField(max_digits=8, decimal_places=4, null=True, blank=True)
+    p2o5 = models.DecimalField(max_digits=8, decimal_places=4, null=True, blank=True)
+    f_ppm = models.DecimalField(max_digits=10, decimal_places=4, null=True, blank=True)
+    cl = models.DecimalField(max_digits=8, decimal_places=4, null=True, blank=True)
+    bd = models.DecimalField(max_digits=8, decimal_places=4, null=True, blank=True)
+    ca = models.DecimalField(max_digits=8, decimal_places=4, null=True, blank=True)
+
     """البجزة: سجل واحد، بحالة واحدة، وبتنتمي لدورة ورقم وسايلو."""
 
     report = models.ForeignKey(DcpReport, on_delete=models.CASCADE, related_name="bags")
@@ -482,6 +493,19 @@ class Bag(models.Model):
     @property
     def label(self):
         return f"{self.silo} {self.number}"
+
+    @property
+    def values(self):
+        """تحاليل البجزة: قيمها هي لو اتكتبت، وإلا تحاليل عينتها."""
+        group = self.group.values if self.group is not None else {}
+        return {
+            "MC": self.mc if self.mc is not None else group.get("MC"),
+            "P2O5": self.p2o5 if self.p2o5 is not None else group.get("P2O5"),
+            "F": self.f_ppm if self.f_ppm is not None else group.get("F"),
+            "CL": self.cl if self.cl is not None else group.get("CL"),
+            "BD": self.bd if self.bd is not None else group.get("BD"),
+            "CA": self.ca if self.ca is not None else group.get("CA"),
+        }
 
     @property
     def disposition(self):

@@ -129,18 +129,18 @@
       <tbody>
         {% for bag in bags %}
         <tr data-bag="{{ bag.pk }}" data-group="{{ bag.group_id }}"
-            data-mc="{{ bag.group.mc|trimnum }}" data-p2o5="{{ bag.group.p2o5|trimnum }}"
-            data-f="{{ bag.group.f_ppm|trimnum }}" data-cl="{{ bag.group.cl|trimnum }}"
-            data-ca="{{ bag.group.ca|trimnum }}" data-bd="{{ bag.group.bd|trimnum }}"
+            data-mc="{{ bag.values.MC|trimnum }}" data-p2o5="{{ bag.values.P2O5|trimnum }}"
+            data-f="{{ bag.values.F|trimnum }}" data-cl="{{ bag.values.CL|trimnum }}"
+            data-ca="{{ bag.values.CA|trimnum }}" data-bd="{{ bag.values.BD|trimnum }}"
             data-height="{{ bag.height_cm|fixed:"1" }}">
           <td class="num"><b>{{ bag.number }}</b></td>
           <td>{{ bag.silo }}</td>
-          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="MC" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_mc" value="{{ bag.group.mc|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="P2O5" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_p2o5" value="{{ bag.group.p2o5|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="F" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_f_ppm" value="{{ bag.group.f_ppm|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="CL" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_cl" value="{{ bag.group.cl|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="BD" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_bd" value="{{ bag.group.bd|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="CA" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_ca" value="{{ bag.group.ca|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="MC" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_mc" value="{{ bag.values.MC|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="P2O5" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_p2o5" value="{{ bag.values.P2O5|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="F" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_f_ppm" value="{{ bag.values.F|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="CL" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_cl" value="{{ bag.values.CL|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="BD" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_bd" value="{{ bag.values.BD|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="CA" data-group="{{ bag.group_id }}" name="bag{{ bag.pk }}_ca" value="{{ bag.values.CA|trimnum }}" {% if not can_edit %}disabled{% endif %}></td>
           <td class="num" data-height-cell>
             <span data-pick-wrap{% if not bag.yg_branch %} hidden{% endif %}>
               <select class="pc-h" data-pick data-ro="{% if can_edit %}0{% else %}1{% endif %}" name="bag{{ bag.pk }}_pick" {% if not can_edit or not bag.yg_branch %}disabled{% endif %}>
@@ -166,7 +166,7 @@
             <input type="hidden" name="bag{{ bag.pk }}_color" value="{{ bag.color_mark }}" {% if not can_edit %}disabled{% endif %}>
           </td>
           <td class="pc-sample">{{ bag.group.code|default:"—" }}</td>
-          <td class="pc-note"><textarea class="pc-note" data-note name="bag{{ bag.pk }}_note" rows="2" {% if not can_edit %}disabled{% elif not can_edit_note %}readonly{% endif %} title="{% translate 'الملاحظة الكيميائية بعد الحفظ بتتعدّل من رئيس القسم بس.' %}">{{ bag.group.note|default:'' }}</textarea>{% if bag.note_edit %}<span class="pc-editline">{{ bag.note_edit.line }}</span>{% endif %}{% for e in bag.chem_edits %}<span class="pc-editline">{{ e.line }} <span class="pc-was">({{ e.was }})</span></span>{% endfor %}</td>
+          <td class="pc-note"><textarea class="pc-note" data-note name="bag{{ bag.pk }}_note" rows="2" {% if not can_edit %}disabled{% elif not can_edit_note %}readonly{% endif %} title="{% translate 'الملاحظة الكيميائية بعد الحفظ بتتعدّل من رئيس القسم بس.' %}">{{ bag.group.note|default:'' }}</textarea>{% if bag.note_edit %}<span class="pc-editline">{{ bag.note_edit.line }}</span>{% endif %}{% for e in bag.trail_edits %}<span class="pc-editline">{{ e.line }} <span class="pc-was">({{ e.was }})</span></span>{% endfor %}</td>
           <td class="pc-note2"><textarea class="pc-note" data-note name="bag{{ bag.pk }}_open_note" rows="2" {% if not can_edit %}disabled{% endif %}>{{ bag.group.open_note|default:'' }}</textarea></td>
         </tr>
         {% endfor %}
@@ -263,22 +263,6 @@
     tr.querySelector("[data-rc]").textContent = rc.join("+") || "—";
     tr.querySelector("[data-wc]").textContent = wc.join("+") || "—";
   }
-
-  // تحاليل العينة واحدة لكل بجزاتها: أي تعديل في صف بيتنقل لباقي صفوف نفس العينة
-  table.addEventListener("input", function (e) {
-    var inp = e.target.closest("[data-chem]");
-    if (!inp) return;
-    var tr = inp.closest("tr");
-    var gid = tr.getAttribute("data-group");
-    var code = inp.getAttribute("data-chem");
-    var rows = Array.prototype.slice.call(table.querySelectorAll('tr[data-group="' + gid + '"]'));
-    rows.forEach(function (other) {
-      if (other === tr) return;
-      var sib = other.querySelector('[data-chem="' + code + '"]');
-      if (sib && sib !== document.activeElement) sib.value = inp.value;
-    });
-    rows.forEach(recompute);
-  });
 
   table.addEventListener("click", function (e) {
     var btn = e.target.closest(".pc-mark button");

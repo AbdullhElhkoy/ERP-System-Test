@@ -348,23 +348,20 @@ def save_group_edits(report, post, allow_note=True, user=None):
 
     problems = []
     for group in report.groups.all():
-        posted = {}
-        for field, code, _label, _trail in CHEM_FIELDS:
-            raw = post.get(f"group{group.pk}_{field}")
-            if raw is None:
-                # الجدول المسطح: الخانة في كل صف بجزة، والقيمة بتتطبق على العينة.
-                for bag in group.bags.all():
-                    if f"bag{bag.pk}_{field}" in post:
-                        raw = post.get(f"bag{bag.pk}_{field}")
-            if raw is not None:
-                posted[code] = (raw or "").strip()
-
-        if posted:
+        # تحاليل كل بجزة بتتعدل في صفها هي، مستقلة عن باقي بجزات العينة.
+        for bag in group.bags.all():
+            posted = {}
+            for field, code, _label, _trail in CHEM_FIELDS:
+                raw = post.get(f"bag{bag.pk}_{field}")
+                if raw is not None:
+                    posted[field] = (raw or "").strip()
+            if not posted:
+                continue
             values = {}
             missing = []
             bad = ""
             for field, code, label, _trail in CHEM_FIELDS:
-                raw = posted.get(code, "")
+                raw = posted.get(field, "")
                 if raw == "":
                     if code in CHEM_REQUIRED:
                         missing.append(label)
@@ -372,33 +369,34 @@ def save_group_edits(report, post, allow_note=True, user=None):
                     continue
                 number = _dec(raw)
                 if number is None:
-                    bad = f"العينة {group.code}: {label} مش رقم"
+                    bad = f"البجزة {bag.number}: {label} مش رقم"
                     break
                 values[field] = number
             if bad:
                 problems.append(bad)
-            elif missing:
-                problems.append(f"العينة {group.code} ناقصها: " + "، ".join(missing))
-            else:
-                trail = {
-                    field: (label, trail_name)
-                    for field, _code, label, trail_name in CHEM_FIELDS
-                }
-                changed = [f for f, v in values.items() if getattr(group, f) != v]
-                if changed:
-                    # سطر في السجل لكل بارامتر بيتغيّر — بيتكتب من نفسه ومفيش حد بيمسحه.
-                    for field in changed:
-                        label, trail_name = trail[field]
-                        ChemistryEdit.objects.create(
-                            group=group, edited_by=user, param=trail_name,
-                            old_value=_value_text(getattr(group, field)),
-                            new_value=_value_text(values[field]),
-                        )
-                    for field, value in values.items():
-                        setattr(group, field, value)
-                    group.classification = evaluate(group.values, None)[0]
-                    group.rc_codes, group.wc_codes = compose_codes(group.values, None)
-                    group.save(update_fields=list(values) + ["classification", "rc_codes", "wc_codes"])
+                continue
+            if missing:
+                problems.append(f"البجزة {bag.number} ناقصها: " + "، ".join(missing))
+                continue
+            trail = {field: (label, trail_name) for field, _c, label, trail_name in CHEM_FIELDS}
+            # المقارنة بالقيمة الفعلية للبجزة (قيمتها أو قيم عينتها) — عشان مايتسجلش
+            # تعديل وهمي لما الحقل يتبعت زي ما هو.
+            effective = bag.values
+            changed = [
+                field for field, _code, _label, _trail in CHEM_FIELDS
+                if effective.get(_code) != values[field]
+            ]
+            if changed:
+                for field in changed:
+                    label, trail_name = trail[field]
+                    ChemistryEdit.objects.create(
+                        group=group, bag=bag, edited_by=user, param=trail_name,
+                        old_value=_value_text(getattr(bag, field)),
+                        new_value=_value_text(values[field]),
+                    )
+                for field in changed:
+                    setattr(bag, field, values[field])
+                bag.save(update_fields=changed)
 
         if allow_note:
             note = post.get(f"group{group.pk}_note")
@@ -452,7 +450,7 @@ def save_classification(report, post, allow_note=True, user=None):
             problems.append(f"البجزة {bag.number}: علامة {'، '.join(bad)} لازم W أو R")
             continue
 
-        values = bag.group.values if bag.group is not None else {}
+        values = bag.values
 
         # الارتفاع بيتسجل بس لما التحليل يطلع أصفر أو أخضر. ساعتها الاختيار بين
         # G و Y، والافتراضي Y. أي لون تاني: مفيش ارتفاع خالص ومش بيمنع الحفظ.

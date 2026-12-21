@@ -359,12 +359,12 @@ def production_classify(request):
     for edit in ChemistryEdit.objects.filter(
         group__report=report
     ).select_related("edited_by").order_by("-edited_at", "-id"):
-        chem_edits.setdefault(edit.group_id, []).append(edit)
+        chem_edits.setdefault(edit.bag_id, []).append(edit)
 
     for bag in bags:
         # الارتفاع بيظهر بس لما التصنيف النهائي (التحليل + علامات IM/OVER/COLOR)
         # يطلع أصفر أو أخضر. أي لون تاني — R أو W أو B أو G+Y — الخانة «—».
-        values = bag.group.values if bag.group is not None else {}
+        values = bag.values
         final_class = final_classification(
             values, height_for_pick(bag.height_pick),
             bag.im_mark, bag.over_mark, bag.color_mark,
@@ -373,7 +373,7 @@ def production_classify(request):
 
     for bag in bags:
         bag.note_edit = latest_note.get(bag.group_id)
-        bag.chem_edits = chem_edits.get(bag.group_id, [])
+        bag.trail_edits = chem_edits.get(bag.pk, [])
 
     return render(request, "dcp/production_classify.html", {
         "shift": current,
