@@ -141,7 +141,7 @@
     var rc = [], wc = [];
     function add(level, name) { if (level === "R") rc.push(name); else if (level === "W") wc.push(name); }
     var levels = [];
-    if (mc !== null) { var l = mc > 4 ? "R" : (mc > 3 ? "W" : ""); levels.push(l); add(l, "M.C"); }
+    if (mc !== null) { var l = mc > 4 ? "R" : (mc > 3 ? "W" : ""); levels.push(l); add(l, "MC"); }
     if (p !== null) {
       var lp = p < 39 ? "R" : (p <= 40.5 ? "W" : ((h !== null && h > 105) ? "Y" : "G"));
       levels.push(lp); add(lp, "P2O5");

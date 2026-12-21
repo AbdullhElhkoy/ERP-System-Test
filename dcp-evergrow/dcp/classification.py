@@ -156,7 +156,7 @@ def classify_bag(bag):
 
 # اسم الخاصية القصير اللي بيتكتب في R-C و W-C
 PROPERTY_SHORT = {
-    "MC": "M.C",
+    "MC": "MC",
     "P2O5": "P2O5",
     "F": "F",
     "CL": "Cl",
