@@ -1,0 +1,10 @@
+{% load i18n %}
+{# شريط تنقل وحدة تعبئة الشكاير — شاشته هو، مش شاشات البجزات. #}
+<nav class="shift-nav dcp-noprint" aria-label="{% translate 'التنقل بين شاشات تعبئة الشكاير' %}">
+  <a class="shift-nav__btn{% if request.resolver_match.url_name == 'sacks' %} is-active{% endif %}"
+     href="{% url 'dcp:sacks' %}"{% if request.resolver_match.url_name == 'sacks' %} aria-current="page"{% endif %}>{% translate "إدخال البيانات" %}</a>
+  <a class="shift-nav__btn{% if request.resolver_match.url_name == 'packing_classify' %} is-active{% endif %}"
+     href="{% url 'dcp:packing_classify' %}"{% if request.resolver_match.url_name == 'packing_classify' %} aria-current="page"{% endif %}>{% translate "تصنيف البجزات" %}</a>
+  <a class="shift-nav__btn{% if request.resolver_match.url_name == 'packing_shift' %} is-active{% endif %}"
+     href="{% url 'dcp:packing_shift' %}"{% if request.resolver_match.url_name == 'packing_shift' %} aria-current="page"{% endif %}>{% translate "بيانات الوردية" %}</a>
+</nav>

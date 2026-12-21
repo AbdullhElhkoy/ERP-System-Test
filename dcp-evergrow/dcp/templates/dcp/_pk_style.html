@@ -1,0 +1,50 @@
+<style>
+  .pk-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  /* نفس شكل شيت التصنيف: خط 16، الجدول بعرض الصفحة، وكل خانة مربع بإطار. */
+  table.pk { border-collapse: collapse; font-size: 16px; inline-size: 100%; table-layout: fixed; }
+  table.pk th, table.pk td { border: 1px solid var(--line); padding: 0; text-align: center; overflow: hidden; }
+  table.pk thead th { background: var(--surface-2); color: var(--ink-2); font-size: 12px; font-weight: 700; white-space: normal; line-height: 1.2; padding: 5px 2px; }
+  table.pk td { block-size: 32px; }
+  table.pk td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; font-size: 14.5px; padding: 3px 1px; }
+  table.pk td.pk-rowno { background: var(--surface-2); color: var(--ink-3, #6b7280); font-size: 12.5px; font-weight: 700; direction: ltr; }
+  table.pk td.pk-cell { font-size: 13px; padding: 3px 3px; white-space: nowrap; }
+  table.pk tr.pk-saved td { background: var(--surface-2); }
+  table.pk tr.pk-saved td.pk-rowno { background: var(--surface-3, #eef0f5); }
+  table.pk input { inline-size: 100%; min-inline-size: 0; block-size: 100%; border: 0; background: transparent; font: inherit; font-size: 14.5px; padding: 4px 2px; color: var(--ink); text-align: center; }
+  table.pk input.pk-code { direction: ltr; font-weight: 700; }
+  table.pk input.pk-ton { direction: ltr; font-variant-numeric: tabular-nums; font-weight: 700; }
+  table.pk input:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
+  table.pk td.pk-class { font-weight: 800; }
+  table.pk td.pk-class.is-G { background: #d9f2d0; color: #1f6b1f; }
+  table.pk td.pk-class.is-Y { background: #fdf0b5; color: #7a5b06; }
+  table.pk td.pk-class.is-GY { background: linear-gradient(90deg, #d9f2d0 0 50%, #fdf0b5 50% 100%); color: #4a5a1c; }
+  table.pk td.pk-class.is-B { background: #d7e6fb; color: #1e448d; }
+  table.pk td.pk-class.is-W { background: #ffffff; color: #334155; box-shadow: inset 0 0 0 1px #cbd5e1; }
+  table.pk td.pk-class.is-R { background: #f9c9c9; color: #a30000; }
+  table.pk td.pk-status.is-taken { color: #a30000; font-weight: 700; }
+  table.pk td.pk-status.is-free { color: #1f6b1f; }
+  .pk-default { display: flex; align-items: center; gap: 8px; margin-block: 0 10px; }
+  .pk-default label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .pk-default input { inline-size: 96px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font: inherit; font-size: 15px; text-align: center; direction: ltr; font-weight: 700; background: var(--surface); color: var(--ink); }
+  .pk-default input:focus { outline: 2px solid var(--navy-600); outline-offset: -1px; background: var(--navy-50, #eef2fb); }
+  .pk-hint { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block: 8px 12px; }
+  @media (max-width: 720px) {
+    table.pk { font-size: 14px; }
+    table.pk thead th { font-size: 10px; padding: 4px 1px; }
+    table.pk td { block-size: 30px; }
+    table.pk td.num, table.pk input { font-size: 13px; }
+    table.pk input { block-size: 24px; line-height: 1; padding: 0 2px; }
+    table.pk td.pk-cell { font-size: 11.5px; }
+    table.pk td.pk-rowno { font-size: 11px; }
+    table.pk col.c-rowno { inline-size: 6%; }
+    table.pk col.c-ton { inline-size: 11%; }
+    table.pk col.c-code { inline-size: 12%; }
+    table.pk col.c-date { inline-size: 20%; }
+    table.pk col.c-class { inline-size: 13%; }
+    table.pk col.c-reason { inline-size: 17%; }
+    table.pk col.c-status { inline-size: 21%; }
+    /* نفس قاعدة شيت التصنيف: الشيت نفسه هو اللي بيتزحلق، فرأس الجدول بيفضل ثابت. */
+    .pk-wrap { max-block-size: calc(100vh - 130px); max-block-size: calc(100dvh - 130px); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    table.pk thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
+  }
+</style>

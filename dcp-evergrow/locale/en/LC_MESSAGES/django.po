@@ -1508,3 +1508,21 @@ msgstr "Entry screens, one for each step in the plant."
 
 msgid "رقم C للصفوف"
 msgstr "C number for rows"
+
+msgid "التنقل بين شاشات تعبئة الشكاير"
+msgstr "Navigation between bag-filling screens"
+
+msgid "أطنان التعبئة بتصنيفها، قراية بس. التصنيف بيتحسب في شاشة البجزات وبيوصل هنا لوحده."
+msgstr "Packing tons with their classification, read only. The classification is computed on the bags screen and arrives here by itself."
+
+msgid "أطنان الوردية"
+msgstr "Shift tons"
+
+msgid "أطنان التعبئة المسجّلة على الوردية: وقت التسجيل ومين سجّلها، ومعاها الإجماليات."
+msgstr "Packing tons recorded on the shift: when they were recorded and by whom, with the totals."
+
+msgid "وقت التسجيل"
+msgstr "Recorded at"
+
+msgid "مفيش أطنان متعبة على الوردية دي لسه."
+msgstr "No packed tons on this shift yet."

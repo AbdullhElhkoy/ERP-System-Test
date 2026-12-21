@@ -1744,6 +1744,79 @@ def sacks_entry(request):
     })
 
 
+def _packing_report(request):
+    """وردية تعبئة الشكاير: نفس وردية المصنع، أو اللي في اللينك."""
+    current = rotation.shift_at(timezone.now())
+    chosen = request.GET.get("report") or ""
+    report = None
+    if chosen:
+        report = DcpReport.objects.filter(pk=chosen).first() if str(chosen).isdigit() else None
+    if report is None:
+        report, _created = DcpReport.objects.get_or_create(
+            date=current["date"],
+            shift_no=current["slot"],
+            shift_group=current["group"],
+            defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
+        )
+    return report, current
+
+
+def _packing_rows(report):
+    """سطور تعبئة الشكاير للوردية: الطن وكوده وتصنيفه وسببه وحالته."""
+    rows = []
+    for group in (
+        SackGroup.objects.filter(report=report)
+        .select_related("source_bag__group", "source_bag__report", "created_by")
+        .order_by("opened_at", "pk")
+    ):
+        bag = group.source_bag
+        rows.append({
+            "group": group,
+            "bag": bag,
+            "code": bag.group.code if bag.group_id else "",
+            "date": bag.report.date if bag.report_id else None,
+            "classification": group.classification,
+            "reason": _colour_reason(bag),
+            "sacks": group.sacks_count,
+        })
+    return rows
+
+
+@login_required(login_url="dcp:login")
+def packing_classify(request):
+    """تصنيف أطنان تعبئة الشكاير: نفس الشيت، قراية بس، ومجمّع بالتصنيف."""
+    report, current = _packing_report(request)
+    rows = _packing_rows(report)
+    counts = OrderedDict()
+    for row in rows:
+        key = row["classification"] or "—"
+        bucket = counts.setdefault(key, {"label": CLASS_LABELS.get(key, key), "tons": 0, "sacks": 0})
+        bucket["tons"] += 1
+        bucket["sacks"] += row["sacks"]
+    return render(request, "dcp/packing_classify.html", {
+        "report": report,
+        "shift": current,
+        "rows": rows,
+        "counts": counts,
+        "total_tons": len(rows),
+        "total_sacks": sum(row["sacks"] for row in rows),
+    })
+
+
+@login_required(login_url="dcp:login")
+def packing_shift(request):
+    """بيانات وردية تعبئة الشكاير: السطور المحفوظة بوقتها ومين سجّلها، والإجماليات."""
+    report, current = _packing_report(request)
+    rows = _packing_rows(report)
+    return render(request, "dcp/packing_shift.html", {
+        "report": report,
+        "shift": current,
+        "rows": rows,
+        "total_tons": len(rows),
+        "total_sacks": sum(row["sacks"] for row in rows),
+    })
+
+
 @login_required(login_url="dcp:login")
 def lists_view(request):
     """قوايم التحميل: العملاء والدول — رئيس القسم أو المدير."""
