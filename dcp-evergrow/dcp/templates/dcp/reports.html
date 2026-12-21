@@ -52,7 +52,7 @@
           <td class="num">{{ report.groups.count }}</td>
           <td class="num">{{ report.bags_count }}</td>
           <td class="num">{{ report.tons }}</td>
-          <td>{{ report.created_by.get_full_name|default:report.created_by.username|default:"—" }}</td>
+          <td>{% firstof report.created_by.get_full_name report.created_by.username "—" %}</td>
           <td><a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:report_detail' report.pk %}">{% translate "فتح" %}</a></td>
         </tr>
       {% endfor %}

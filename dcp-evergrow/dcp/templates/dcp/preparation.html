@@ -54,7 +54,7 @@
           <td>{{ row.bag.label }}</td>
           <td>{{ row.packing_batch }}</td>
           <td class="num">{{ row.sacks_count }}</td>
-          <td>{{ row.created_by.get_full_name|default:row.created_by.username|default:"—" }}</td>
+          <td>{% firstof row.created_by.get_full_name row.created_by.username "—" %}</td>
         </tr>
       {% endfor %}
       </tbody>

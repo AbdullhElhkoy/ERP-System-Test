@@ -83,7 +83,7 @@
           <td class="num">{{ limit.min_value|default_if_none:"—" }}</td>
           <td class="num">{{ limit.max_value|default_if_none:"—" }}</td>
           <td>{{ limit.note|default:"—" }}</td>
-          <td>{{ limit.created_by.get_full_name|default:limit.created_by.username|default:"—" }}</td>
+          <td>{% firstof limit.created_by.get_full_name limit.created_by.username "—" %}</td>
         </tr>
       {% endfor %}
       </tbody>

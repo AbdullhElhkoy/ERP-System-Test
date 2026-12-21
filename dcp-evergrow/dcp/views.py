@@ -134,6 +134,12 @@ def home(request):
     return render(request, "dcp/home.html", context)
 
 
+@login_required(login_url="dcp:login")
+def entries_page(request):
+    """شاشة إدخال البيانات — الخمس شاشات جوه التابعة، مش على الرئيسية."""
+    return render(request, "dcp/entries.html", {"current_shift": rotation.shift_at(timezone.now())})
+
+
 # ---------------------------------------------------------------------------
 # تقرير مصنع DCP
 # ---------------------------------------------------------------------------
@@ -159,13 +165,12 @@ def report_new(request):
     current = rotation.shift_at(timezone.now())
 
     if request.method == "POST":
-        cycle_day = request.POST.get("cycle_day") or None
         try:
             report, created = DcpReport.objects.get_or_create(
                 date=current["date"],
                 shift_no=current["slot"],
                 shift_group=current["group"],
-                defaults={"cycle_day": int(cycle_day) if cycle_day else None,
+                defaults={"cycle_day": current.get("cycle_day"),
                           "created_by": request.user},
             )
         except (ValueError, IntegrityError):

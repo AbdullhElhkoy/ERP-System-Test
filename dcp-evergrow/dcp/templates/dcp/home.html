@@ -24,42 +24,10 @@
 
 <div class="dcp-tiles">
 
-  <section class="dcp-tile dcp-tile--entry">
+  <a class="dcp-tile" href="{% url 'dcp:entries' %}">
     <h2 class="dcp-tile__title">{% translate "إدخال البيانات" %}</h2>
     <p class="dcp-tile__hint">{% translate "خمس شاشات إدخال، كل واحدة لخطوة في المصنع." %}</p>
-    <ul class="dcp-tile__list">
-      <li>
-        <a class="dcp-tile__link" href="{% url 'dcp:loading' %}">
-          <b>{% translate "إدخال بيانات التحميل" %}</b>
-          <span class="dcp-chip dcp-chip--ok">{% translate "جاهز" %}</span>
-        </a>
-      </li>
-      <li>
-        <a class="dcp-tile__link" href="{% url 'dcp:preparation' %}">
-          <b>{% translate "التجهيز" %}</b>
-          <span class="dcp-chip dcp-chip--ok">{% translate "جاهز" %}</span>
-        </a>
-      </li>
-      <li>
-        <a class="dcp-tile__link" href="{% url 'dcp:report_new' %}">
-          <b>{% translate "الإنتاج" %}</b>
-          <span class="dcp-chip dcp-chip--ok">{% translate "جاهز" %}</span>
-        </a>
-      </li>
-      <li>
-        <a class="dcp-tile__link" href="{% url 'dcp:delivery' %}">
-          <b>{% translate "التسليم" %}</b>
-          <span class="dcp-chip dcp-chip--ok">{% translate "جاهز" %}</span>
-        </a>
-      </li>
-      <li>
-        <a class="dcp-tile__link" href="{% url 'dcp:sacks' %}">
-          <b>{% translate "الشكاير" %}</b>
-          <span class="dcp-chip dcp-chip--ok">{% translate "جاهز" %}</span>
-        </a>
-      </li>
-    </ul>
-  </section>
+  </a>
 
   <a class="dcp-tile" href="{% url 'dcp:listing' %}">
     <h2 class="dcp-tile__title">{% translate "البيانات المسجلة" %}</h2>

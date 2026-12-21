@@ -12,6 +12,7 @@
 from datetime import datetime, timedelta
 
 from django.utils import timezone
+from django.utils.translation import gettext
 
 
 ROTATION = [
@@ -71,9 +72,11 @@ def shift_at(moment=None):
         "end": end,
         "date": local_start.date(),
         "slot": slot,
-        "slot_label": SLOT_LABELS.get(slot, ""),
+        "slot_label": gettext(SLOT_LABELS.get(slot, "")),
         "beyond_sequence": index >= len(ROTATION),
         "cycle_number": index // len(ROTATION) + 1,
+        # يوم الدورة (1..8) مشتق من موضع الوردية: كل 3 ورديات = يوم.
+        "cycle_day": position // 3 + 1,
         "repeats_confirmed": SEQUENCE_REPEATS,
     }
 
