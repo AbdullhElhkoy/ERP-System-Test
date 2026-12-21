@@ -17,6 +17,7 @@ urlpatterns = [
     path("entry/loading/", views.loading_entry, name="loading"),
     path("entry/preparation/", views.preparation_entry, name="preparation"),
     path("entry/production/", views.production_grid, name="production"),
+    path("entry/production/classify/", views.production_classify, name="production_classify"),
     path("entry/delivery/", views.delivery_entry, name="delivery"),
     path("entry/sacks/", views.sacks_entry, name="sacks"),
     path("lists/", views.lists_view, name="lists"),

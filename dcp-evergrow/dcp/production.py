@@ -79,9 +79,6 @@ def _blank_row():
         "height": "",
         "rc": "",
         "wc": "",
-        "im": "",
-        "over": "",
-        "color": "",
         "note": "",
     }
 
@@ -195,16 +192,6 @@ def validate_rows(rows, cycle, today):
         if row["height"] and height is None:
             missing.append("ارتفاع القفير مش رقم")
 
-        im_mark = row["im"] if row["im"] in ("W", "R") else ""
-        over_mark = row["over"] if row["over"] in ("W", "R") else ""
-        color_mark = row["color"] if row["color"] in ("W", "R") else ""
-        if row["im"] and not im_mark:
-            missing.append("علامة IM لازم W أو R")
-        if row["over"] and not over_mark:
-            missing.append("علامة OVER لازم W أو R")
-        if row["color"] and not color_mark:
-            missing.append("علامة COLOR لازم W أو R")
-
         classification = ""
         rc_codes = ""
         wc_codes = ""
@@ -213,7 +200,7 @@ def validate_rows(rows, cycle, today):
                 missing.append("ارتفاع القفير (P2O5 أكبر من 40.5)")
             classification, _detail = evaluate(chemistry, height)
             # R-C و W-C بيتحسبوا من الكيمياء + علامات IM و OVER و COLOR.
-            rc_codes, wc_codes = compose_codes(chemistry, height, im_mark, over_mark, color_mark)
+            rc_codes, wc_codes = compose_codes(chemistry, height)
 
         if classification == "R" and not rc_codes:
             missing.append("سبب R-C (التصنيف R)")
@@ -245,9 +232,6 @@ def validate_rows(rows, cycle, today):
             "classification": classification,
             "rc_codes": rc_codes,
             "wc_codes": wc_codes,
-            "im": im_mark,
-            "over": over_mark,
-            "color": color_mark,
             "note": row["note"],
         })
 
@@ -273,9 +257,6 @@ def save_rows(report, prepared, cycle, user):
                 classification=row["classification"],
                 rc_codes=row["rc_codes"],
                 wc_codes=row["wc_codes"],
-                im_mark=row["im"],
-                over_mark=row["over"],
-                color_mark=row["color"],
                 note=row["note"],
                 created_by=user,
             )
@@ -294,13 +275,70 @@ def save_rows(report, prepared, cycle, user):
                     classification_override="",
                     rc_codes=row["rc_codes"],
                     wc_codes=row["wc_codes"],
-                    im_mark=row["im"],
-                    over_mark=row["over"],
-                    color_mark=row["color"],
                 )
                 bag.save()
             saved.append(group)
     return saved
+
+
+MARK_FIELDS = (("im", "IM"), ("over", "OVER"), ("color", "COLOR"))
+
+
+def read_marks(post, bag):
+    prefix = f"bag{bag.pk}_"
+    return {key: (post.get(prefix + key) or "").strip() for key, _label in MARK_FIELDS}
+
+
+def save_classification(report, post):
+    """الخطوة التانية: تصنيف كل بجزة وعلامات IM و OVER و COLOR.
+
+    بيرجّع (عدد البجزات اللي اتحفظت, مشاكل).
+    """
+    from dcp.classification import compose_codes, final_classification
+
+    bags = list(report.bags.select_related("group").order_by("number"))
+    problems = []
+    ready = []
+
+    for bag in bags:
+        marks = read_marks(post, bag)
+        bad = [label for key, label in MARK_FIELDS if marks[key] not in ("", "W", "R")]
+        if bad:
+            problems.append(f"البجزة {bag.number}: علامة {'، '.join(bad)} لازم W أو R")
+            continue
+
+        values = bag.group.values if bag.group is not None else {}
+        height = bag.height_cm
+        classification = final_classification(
+            values, height, marks["im"], marks["over"], marks["color"]
+        )
+        rc_codes, wc_codes = compose_codes(
+            values, height, marks["im"], marks["over"], marks["color"]
+        )
+        if classification == "R" and not rc_codes:
+            problems.append(f"البجزة {bag.number}: التصنيف R ومفيش سبب")
+            continue
+        if classification == "W" and not wc_codes:
+            problems.append(f"البجزة {bag.number}: التصنيف W ومفيش سبب")
+            continue
+        ready.append((bag, marks, classification, rc_codes, wc_codes))
+
+    if problems:
+        return 0, problems
+
+    with transaction.atomic():
+        for bag, marks, classification, rc_codes, wc_codes in ready:
+            bag.im_mark = marks["im"]
+            bag.over_mark = marks["over"]
+            bag.color_mark = marks["color"]
+            bag.classification = classification
+            bag.rc_codes = rc_codes
+            bag.wc_codes = wc_codes
+            bag.save(update_fields=[
+                "im_mark", "over_mark", "color_mark", "classification",
+                "rc_codes", "wc_codes", "updated_at",
+            ])
+    return len(ready), []
 
 
 def problems_text(problems):

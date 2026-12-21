@@ -1,0 +1,203 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "تصنيف البجزات" %}{% endblock %}
+{% block extrahead %}
+<style>
+  .pc-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  table.pc { border-collapse: collapse; font-size: 12px; inline-size: 100%; table-layout: fixed; }
+  table.pc th, table.pc td { border: 1px solid var(--line); padding: 4px 3px; text-align: center; overflow: hidden; }
+  table.pc thead th { background: var(--surface-2); color: var(--ink-2); font-size: 10.5px; font-weight: 700; white-space: normal; line-height: 1.15; }
+  table.pc td.num { direction: ltr; font-variant-numeric: tabular-nums; }
+  table.pc td.pc-sample { font-size: 10.5px; color: var(--ink-3, #6b7280); white-space: nowrap; }
+  table.pc td.pc-class { font-weight: 800; font-size: 13px; }
+  td.pc-class.is-G { background: #d9f2d0; color: #1f6b1f; }
+  td.pc-class.is-Y { background: #fdf0b5; color: #7a5b06; }
+  td.pc-class.is-GY { background: linear-gradient(90deg, #d9f2d0 0 50%, #fdf0b5 50% 100%); color: #4a5a1c; }
+  td.pc-class.is-B { background: #d7e6fb; color: #1e448d; }
+  td.pc-class.is-W { background: #ffffff; color: #334155; box-shadow: inset 0 0 0 1px #cbd5e1; }
+  td.pc-class.is-R { background: #f9c9c9; color: #a30000; }
+  table.pc td.pc-codes { direction: ltr; font-size: 10.5px; }
+  table.pc td.pc-mark { white-space: nowrap; padding: 3px 2px; }
+  table.pc td.pc-mark button { border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 10.5px; font-weight: 700; padding: 2px 5px; border-radius: 5px; cursor: pointer; color: var(--ink-2); }
+  table.pc td.pc-mark button + button { margin-inline-start: 2px; }
+  table.pc td.pc-mark button.is-on.pg-w { background: #fdf6e3; border-color: #ecd9a3; color: #6b5312; }
+  table.pc td.pc-mark button.is-on.pg-r { background: #fdecec; border-color: #e5b3b3; color: #a32222; }
+  .pc-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
+  .pc-step { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block-end: 10px; }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
+    <h1 class="dcp-h1">{% translate "تصنيف البجزات" %}</h1>
+    <p class="dcp-sub">Bag classification · {% translate "كل بجزة صف لوحدها، وتحاليل عينتها قدامها، وبعدها علامات IM و OVER و COLOR." %}</p>
+  </div>
+</div>
+
+{% if not can_edit %}
+<div class="pc-warn">{% translate "مش مسموح بالإدخال دلوقتي" %}: {{ edit_reason }} — {{ window }}</div>
+{% endif %}
+
+{% if empty %}
+<div class="pc-warn">{% translate "مفيش بجزات على الوردية دي لسه. سجّل التحاليل في الخطوة الأولى الأول." %}</div>
+<div class="dcp-actions">
+  <a class="dcp-btn dcp-btn--primary" href="{% url 'dcp:production' %}">{% translate "خطوة التحاليل" %}</a>
+</div>
+{% else %}
+<form method="post">
+  {% csrf_token %}
+  <div class="pc-step">{% translate "الخطوة ٢ من ٢ — التصنيف والعلامات" %}</div>
+  <div class="pc-wrap">
+    <table class="pc">
+      <colgroup>
+        <col style="inline-size:46px;"><col style="inline-size:34px;">
+        <col style="inline-size:26px;"><col style="inline-size:26px;"><col style="inline-size:26px;">
+        <col style="inline-size:26px;"><col style="inline-size:26px;"><col style="inline-size:24px;">
+        <col style="inline-size:34px;"><col style="inline-size:44px;">
+        <col style="inline-size:44px;"><col style="inline-size:44px;">
+        <col style="inline-size:56px;"><col style="inline-size:56px;">
+        <col style="inline-size:58px;"><col style="inline-size:58px;"><col style="inline-size:58px;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>{% translate "البجزة" %}</th>
+          <th>{% translate "السايلو" %}</th>
+          <th>M.C</th><th>P2O5</th><th>F</th><th>Cl</th><th>Ca</th><th>B.D</th>
+          <th>{% translate "الارتفاع" %}</th>
+          <th>{% translate "التصنيف" %}</th>
+          <th>R-C</th><th>W-C</th>
+          <th>IM</th><th>OVER</th><th>COLOR</th>
+          <th>{% translate "العينة" %}</th>
+          <th>{% translate "الملاحظة" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for bag in bags %}
+        <tr data-bag="{{ bag.pk }}"
+            data-mc="{{ bag.group.mc|default_if_none:'' }}" data-p2o5="{{ bag.group.p2o5|default_if_none:'' }}"
+            data-f="{{ bag.group.f_ppm|default_if_none:'' }}" data-cl="{{ bag.group.cl|default_if_none:'' }}"
+            data-ca="{{ bag.group.ca|default_if_none:'' }}" data-bd="{{ bag.group.bd|default_if_none:'' }}"
+            data-height="{{ bag.height_cm|default_if_none:'' }}">
+          <td class="num"><b>{{ bag.number }}</b></td>
+          <td>{{ bag.silo }}</td>
+          <td class="num">{{ bag.group.mc|default_if_none:"—" }}</td>
+          <td class="num">{{ bag.group.p2o5|default_if_none:"—" }}</td>
+          <td class="num">{{ bag.group.f_ppm|default_if_none:"—" }}</td>
+          <td class="num">{{ bag.group.cl|default_if_none:"—" }}</td>
+          <td class="num">{{ bag.group.ca|default_if_none:"—" }}</td>
+          <td class="num">{{ bag.group.bd|default_if_none:"—" }}</td>
+          <td class="num">{{ bag.height_cm|default_if_none:"—" }}</td>
+          <td class="pc-class" data-class>{{ bag.classification|default:"—" }}</td>
+          <td class="pc-codes" data-rc>{{ bag.rc_codes|default:"—" }}</td>
+          <td class="pc-codes" data-wc>{{ bag.wc_codes|default:"—" }}</td>
+          <td class="pc-mark">
+            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
+            <input type="hidden" name="bag{{ bag.pk }}_im" value="{{ bag.im_mark }}" {% if not can_edit %}disabled{% endif %}>
+          </td>
+          <td class="pc-mark">
+            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
+            <input type="hidden" name="bag{{ bag.pk }}_over" value="{{ bag.over_mark }}" {% if not can_edit %}disabled{% endif %}>
+          </td>
+          <td class="pc-mark">
+            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
+            <input type="hidden" name="bag{{ bag.pk }}_color" value="{{ bag.color_mark }}" {% if not can_edit %}disabled{% endif %}>
+          </td>
+          <td class="pc-sample">{{ bag.group.code|default:"—" }}</td>
+          <td class="pc-sample">{{ bag.group.note|default:"" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="dcp-actions" style="margin-block-start:14px;">
+    <button class="dcp-btn dcp-btn--primary" type="submit" {% if not can_edit %}disabled{% endif %}>{% translate "احفظ التصنيف" %}</button>
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:production' %}">{% translate "خطوة التحاليل" %}</a>
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:report_detail' report.pk %}">{% translate "الوردية والمسجل" %}</a>
+  </div>
+</form>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var table = document.querySelector("table.pc");
+  if (!table) return;
+
+  function num(v) { if (v === null || v === undefined || v === "") return null; var n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? null : n; }
+
+  function recompute(tr) {
+    var d = tr.dataset;
+    var mc = num(d.mc), p = num(d.p2o5), f = num(d.f), cl = num(d.cl), ca = num(d.ca), h = num(d.height);
+    var rc = [], wc = [];
+    function add(level, name) { if (level === "R") rc.push(name); else if (level === "W") wc.push(name); }
+    var levels = [];
+    if (mc !== null) { var l = mc > 4 ? "R" : (mc > 3 ? "W" : ""); levels.push(l); add(l, "M.C"); }
+    if (p !== null) {
+      var lp = p < 39 ? "R" : (p <= 40.5 ? "W" : ((h !== null && h > 105) ? "Y" : "G"));
+      levels.push(lp); add(lp, "P2O5");
+    }
+    if (ca !== null) levels.push(ca > 27 ? "B" : (ca < 26 ? "GY" : ""));
+    if (cl !== null) { var lc = cl > 1 ? "R" : ""; levels.push(lc); add(lc, "Cl"); }
+    if (f !== null) { var lf = f > 1800 ? "R" : (f >= 1600 ? "W" : ""); levels.push(lf); add(lf, "F"); }
+    var combo = (ca !== null && ca > 27) && (f !== null && f >= 1600 && f <= 1800);
+    var chemical = "";
+    if (combo || levels.indexOf("R") >= 0) chemical = "R";
+    else if (levels.indexOf("W") >= 0) chemical = "W";
+    else if (levels.indexOf("GY") >= 0) chemical = "GY";
+    else if (levels.indexOf("B") >= 0) chemical = "B";
+    else if (levels.indexOf("Y") >= 0) chemical = "Y";
+    else if (levels.indexOf("G") >= 0) chemical = "G";
+    if (combo) {
+      if (rc.indexOf("Ca") < 0) rc.push("Ca");
+      if (rc.indexOf("F") < 0) rc.push("F");
+      wc = wc.filter(function (x) { return x !== "F"; });
+    }
+
+    var marks = ["im", "over", "color"].map(function (k) {
+      var inp = tr.querySelector('input[name$="_' + k + '"]');
+      return inp ? inp.value : "";
+    });
+    var marked = marks.indexOf("R") >= 0 ? "R" : (marks.indexOf("W") >= 0 ? "W" : "");
+    var finalCls = marked || chemical;
+    if (finalCls === "R") wc = [];
+    else if (finalCls === "W") rc = [];
+    ["IM", "OVER", "COLOR"].forEach(function (name, i) {
+      if (marks[i] === "R") rc.push(name); else if (marks[i] === "W") wc.push(name);
+    });
+    if (finalCls === "R") wc = [];
+    else if (finalCls === "W") rc = [];
+
+    var clsCell = tr.querySelector("[data-class]");
+    clsCell.textContent = finalCls ? (finalCls === "GY" ? "G+Y" : finalCls) : "—";
+    clsCell.className = "pc-class" + (finalCls ? " is-" + finalCls : "");
+    tr.querySelector("[data-rc]").textContent = rc.join("+") || "—";
+    tr.querySelector("[data-wc]").textContent = wc.join("+") || "—";
+  }
+
+  table.addEventListener("click", function (e) {
+    var btn = e.target.closest(".pc-mark button");
+    if (!btn) return;
+    var cell = btn.closest("td.pc-mark");
+    var input = cell.querySelector("input");
+    var value = btn.getAttribute("data-v");
+    input.value = (input.value === value) ? "" : value;
+    cell.querySelectorAll("button").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-v") === input.value);
+    });
+    recompute(btn.closest("tr"));
+  });
+
+  Array.prototype.forEach.call(table.querySelectorAll("tr[data-bag]"), function (tr) {
+    tr.querySelectorAll(".pc-mark button").forEach(function (b) {
+      var inp = b.closest("td.pc-mark").querySelector("input");
+      b.classList.toggle("is-on", b.getAttribute("data-v") === inp.value);
+    });
+  });
+})();
+</script>
+{% endblock %}

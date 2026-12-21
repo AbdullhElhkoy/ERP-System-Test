@@ -5,41 +5,21 @@
 <style>
   .pg-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   table.pg { border-collapse: collapse; font-size: 12px; table-layout: fixed; inline-size: 100%; }
-  table.pg th, table.pg td { border: 1px solid var(--line); padding: 0; text-align: start; }
-  table.pg thead th { background: var(--surface-2); color: var(--ink-2); font-size: 11.5px; font-weight: 700; padding: 6px 8px; white-space: nowrap; position: sticky; inset-block-start: 0; z-index: 2; }
-  table.pg td.pg-row { background: var(--surface-2); font-weight: 700; text-align: center; padding: 4px 6px; color: var(--ink-2); inline-size: 34px; }
-  table.pg input, table.pg select { border: 0; background: transparent; font: inherit; font-size: 12.5px; padding: 5px 4px; inline-size: 100%; min-inline-size: 0; color: var(--ink); }
-  /* كل عمود على قد اللي فيه — مفيش فراغات */
-  table.pg th, table.pg td { overflow: hidden; }
-  table.pg thead th { padding: 4px 3px; font-size: 10.5px; white-space: normal; line-height: 1.15; }
-  table.pg input, table.pg select { padding: 4px 3px; font-size: 11.5px; }
-  /* على الموبايل: عمود الملاحظة يتشال والعلامات تضيق عشان الشبكة تدخل */
-  @media (max-width: 720px) {
-    table.pg col.c-note, table.pg th.c-note, table.pg td.c-note { display: none; }
-    table.pg td.pg-mark button { padding: 2px 3px; font-size: 10px; }
-  }
-  table.pg input.num, table.pg td.num input { text-align: end; direction: ltr; font-variant-numeric: tabular-nums; }
+  table.pg th, table.pg td { border: 1px solid var(--line); padding: 0; text-align: start; overflow: hidden; }
+  table.pg thead th { background: var(--surface-2); color: var(--ink-2); font-size: 10.5px; font-weight: 700; padding: 4px 3px; white-space: normal; line-height: 1.15; position: sticky; inset-block-start: 0; z-index: 2; }
+  table.pg td.pg-row { background: var(--surface-2); font-weight: 700; text-align: center; padding: 4px 2px; color: var(--ink-2); }
+  table.pg input, table.pg select { border: 0; background: transparent; font: inherit; font-size: 11.5px; padding: 5px 3px; inline-size: 100%; min-inline-size: 0; color: var(--ink); }
+  table.pg input.num { text-align: end; direction: ltr; font-variant-numeric: tabular-nums; }
   table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pg input.pg-filled { background: #f4f8ee; }
-  table.pg td.pg-class { text-align: center; font-weight: 800; font-size: 13px; min-inline-size: 40px; }
-  /* الألوان على قد الكلمة: G أخضر، Y أصفر، G+Y الاتنين، B أزرق، W أبيض، R أحمر */
-  table.pg td.pg-class.is-G { background: #d9f2d0; color: #1f6b1f; }
-  table.pg td.pg-class.is-Y { background: #fdf0b5; color: #7a5b06; }
-  table.pg td.pg-class.is-GY { background: linear-gradient(90deg, #d9f2d0 0 50%, #fdf0b5 50% 100%); color: #4a5a1c; }
-  table.pg td.pg-class.is-B { background: #d7e6fb; color: #1e448d; }
-  table.pg td.pg-class.is-W { background: #ffffff; color: #334155; box-shadow: inset 0 0 0 1px #cbd5e1; }
-  table.pg td.pg-class.is-R { background: #f9c9c9; color: #a30000; }
-  table.pg td.pg-mark { padding: 3px 4px; text-align: center; white-space: nowrap; }
-  table.pg td.pg-mark button { border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 11px; font-weight: 700; padding: 2px 5px; border-radius: 5px; cursor: pointer; color: var(--ink-2); }
-  table.pg td.pg-mark button + button { margin-inline-start: 3px; }
-  table.pg td.pg-mark button.is-on.pg-w { background: #fdf6e3; border-color: #ecd9a3; color: #6b5312; }
-  table.pg td.pg-mark button.is-on.pg-r { background: #fdecec; border-color: #e5b3b3; color: #a32222; }
-  table.pg td.pg-calc { min-inline-size: 56px; padding: 6px 8px; font-size: 12px; font-variant-numeric: tabular-nums; direction: ltr; color: var(--ink-2); }
-  table.pg select.pg-need { background: #fdf6e3; box-shadow: inset 0 0 0 2px #ecd9a3; }
   .pg-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-block-end: 14px; }
   .pg-bar .dcp-field { margin: 0; }
   .pg-hint { font-size: 12.5px; color: var(--ink-3, #6b7280); }
   .pg-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
+  .pg-step { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block-end: 10px; }
+  @media (max-width: 720px) {
+    table.pg col.c-note, table.pg th.c-note, table.pg td.c-note { display: none; }
+  }
 </style>
 {% endblock %}
 {% block content %}
@@ -48,7 +28,7 @@
   <div>
     <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
     <h1 class="dcp-h1">{% translate "إنتاج البجزات" %}</h1>
-    <p class="dcp-sub">Big bags production · {% translate "صف لكل عينة ممثلة، تحاليلها وأرقام بجزاتها، وحفظ واحد للكل." %}</p>
+    <p class="dcp-sub">Big bags production · {% translate "صف لكل عينة ممثلة: التحاليل وأرقام البجزات. بعدها زر التصنيف بينقلك لتصنيف كل بجزة." %}</p>
   </div>
 </div>
 
@@ -60,37 +40,38 @@
 <div class="pg-warn">{% translate "مفيش حاجة اتحفظت. صحّح الصفوف اللي تحت وبعدين احفظ تاني." %}</div>
 {% endif %}
 
+<div class="pg-step">{% translate "الخطوة ١ من ٢ — التحاليل" %}</div>
+
+<form method="get" class="dcp-field" style="margin:0 0 10px;">
+  <label for="samples">{% translate "عدد العينات" %}</label>
+  <select id="samples" name="samples" onchange="this.form.submit()" style="inline-size:76px;">
+    {% for n in sample_choices %}<option value="{{ n }}" {% if n == samples %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select>
+</form>
+
 <form method="post" id="pg-form">
   {% csrf_token %}
   <div class="pg-bar">
     <div class="dcp-field">
       <label for="cycle">{% translate "الدورة" %}</label>
-      <input id="cycle" name="cycle" type="number" min="1" value="{{ cycle_number }}" style="inline-size:110px;">
+      <input id="cycle" name="cycle" type="number" min="1" value="{{ cycle_number }}" style="inline-size:90px;">
     </div>
     <div class="dcp-field">
       <label>{% translate "أول رقم متاح" %}</label>
-      <input value="{{ next_number }}" readonly tabindex="-1" style="inline-size:110px; background:var(--surface-2);">
+      <input value="{{ next_number }}" readonly tabindex="-1" style="inline-size:90px; background:var(--surface-2);">
     </div>
-    <form method="get" class="dcp-field" style="margin:0;">
-      <label for="samples">{% translate "عدد العينات" %}</label>
-      <select id="samples" name="samples" onchange="this.form.submit()" style="inline-size:80px;">
-        {% for n in sample_choices %}<option value="{{ n }}" {% if n == samples %}selected{% endif %}>{{ n }}</option>{% endfor %}
-      </select>
-    </form>
     <div class="pg-hint">{% translate "الصق بلوك من الإكسل في أي خانة وبيتوزع على الصفوف والأعمدة. Enter بينزل صف، وTab بينقل عمود." %}</div>
   </div>
 
   <div class="pg-wrap">
     <table class="pg" id="pg-table">
       <colgroup>
-        <col style="inline-size:20px;"><col style="inline-size:44px;"><col style="inline-size:44px;">
-        <col style="inline-size:30px;"><col style="inline-size:34px;">
-        <col style="inline-size:40px;"><col style="inline-size:44px;"><col style="inline-size:40px;">
-        <col style="inline-size:36px;"><col style="inline-size:38px;"><col style="inline-size:34px;">
-        <col style="inline-size:38px;"><col style="inline-size:38px;">
-        <col style="inline-size:48px;"><col style="inline-size:48px;">
-        <col style="inline-size:46px;"><col style="inline-size:48px;"><col style="inline-size:50px;">
-        <col class="c-note" style="inline-size:72px;">
+        <col style="inline-size:20px;"><col style="inline-size:46px;"><col style="inline-size:46px;">
+        <col style="inline-size:32px;"><col style="inline-size:36px;">
+        <col style="inline-size:46px;"><col style="inline-size:50px;"><col style="inline-size:46px;">
+        <col style="inline-size:40px;"><col style="inline-size:42px;"><col style="inline-size:38px;">
+        <col style="inline-size:44px;">
+        <col class="c-note" style="inline-size:110px;">
       </colgroup>
       <thead>
         <tr>
@@ -106,12 +87,6 @@
           <th>Ca</th>
           <th>B.D</th>
           <th>{% translate "ارتفاع القفير" %}</th>
-          <th>{% translate "التصنيف" %}</th>
-          <th>R-C</th>
-          <th>W-C</th>
-          <th>IM</th>
-          <th>OVER</th>
-          <th>COLOR</th>
           <th class="c-note">{% translate "ملاحظة" %}</th>
         </tr>
       </thead>
@@ -119,37 +94,22 @@
         {% for row in rows %}
         <tr data-row="{{ row.index }}">
           <td class="pg-row">{{ row.index }}</td>
-          <td class="num"><input class="num" data-col="first" name="row{{ row.index }}_first" value="{{ row.first }}" inputmode="numeric" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num"><input class="num" data-col="last" name="row{{ row.index }}_last" value="{{ row.last }}" inputmode="numeric" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num"><input class="num" data-col="count" name="row{{ row.index }}_count" value="{{ row.count }}" inputmode="numeric" tabindex="-1" style="background:var(--surface-2);" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="num" data-col="first" name="row{{ row.index }}_first" value="{{ row.first }}" inputmode="numeric" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="num" data-col="last" name="row{{ row.index }}_last" value="{{ row.last }}" inputmode="numeric" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="num" data-col="count" name="row{{ row.index }}_count" value="{{ row.count }}" inputmode="numeric" tabindex="-1" style="background:var(--surface-2);" {% if not can_edit %}disabled{% endif %}></td>
           <td>
             <select data-col="silo" name="row{{ row.index }}_silo" {% if not can_edit %}disabled{% endif %}>
               <option value=""></option>
               {% for code, label in silos %}<option value="{{ code }}" {% if row.silo == code %}selected{% endif %}>{{ code }}</option>{% endfor %}
             </select>
           </td>
-          <td class="num"><input class="num" data-col="MC" data-prop="MC" name="row{{ row.index }}_MC" value="{{ row.MC }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num"><input class="num" data-col="P2O5" data-prop="P2O5" name="row{{ row.index }}_P2O5" value="{{ row.P2O5 }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num"><input class="num" data-col="F" data-prop="F" name="row{{ row.index }}_F" value="{{ row.F }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num"><input class="num" data-col="CL" data-prop="CL" name="row{{ row.index }}_CL" value="{{ row.CL }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num"><input class="num" data-col="CA" data-prop="CA" name="row{{ row.index }}_CA" value="{{ row.CA }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num"><input class="num" data-col="BD" data-prop="BD" name="row{{ row.index }}_BD" value="{{ row.BD }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="num"><input class="num" data-col="height" data-prop="height" name="row{{ row.index }}_height" value="{{ row.height }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="pg-class" data-class-cell="{{ row.index }}">{{ row.classification|default:"" }}</td>
-          <td class="pg-calc" data-rc-cell="{{ row.index }}"></td>
-          <td class="pg-calc" data-wc-cell="{{ row.index }}"></td>
-          <td class="pg-mark" data-mark="im" data-row="{{ row.index }}">
-            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
-            <input type="hidden" name="row{{ row.index }}_im" value="{{ row.im }}" {% if not can_edit %}disabled{% endif %}>
-          </td>
-          <td class="pg-mark" data-mark="over" data-row="{{ row.index }}">
-            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
-            <input type="hidden" name="row{{ row.index }}_over" value="{{ row.over }}" {% if not can_edit %}disabled{% endif %}>
-          </td>
-          <td class="pg-mark" data-mark="color" data-row="{{ row.index }}">
-            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
-            <input type="hidden" name="row{{ row.index }}_color" value="{{ row.color }}" {% if not can_edit %}disabled{% endif %}>
-          </td>
+          <td><input class="num" data-col="MC" name="row{{ row.index }}_MC" value="{{ row.MC }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="num" data-col="P2O5" name="row{{ row.index }}_P2O5" value="{{ row.P2O5 }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="num" data-col="F" name="row{{ row.index }}_F" value="{{ row.F }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="num" data-col="CL" name="row{{ row.index }}_CL" value="{{ row.CL }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="num" data-col="CA" name="row{{ row.index }}_CA" value="{{ row.CA }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="num" data-col="BD" name="row{{ row.index }}_BD" value="{{ row.BD }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="num" data-col="height" name="row{{ row.index }}_height" value="{{ row.height }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td class="c-note"><input data-col="note" name="row{{ row.index }}_note" value="{{ row.note }}" {% if not can_edit %}disabled{% endif %}></td>
         </tr>
         {% endfor %}
@@ -158,8 +118,8 @@
   </div>
 
   <div class="dcp-actions" style="margin-block-start:14px;">
-    <button class="dcp-btn dcp-btn--primary" type="submit" {% if not can_edit %}disabled{% endif %}>{% translate "احفظ كل الصفوف" %}</button>
-    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:report_detail' report.pk %}">{% translate "الوردية والمسجل" %}</a>
+    <button class="dcp-btn dcp-btn--primary" type="submit" {% if not can_edit %}disabled{% endif %}>{% translate "التصنيف" %}</button>
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:production_classify' %}">{% translate "خطوة التصنيف" %}</a>
     <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:entries' %}">{% translate "رجوع" %}</a>
   </div>
 </form>
@@ -172,37 +132,27 @@
   var table = document.getElementById("pg-table");
   if (!table) return;
   var rows = Array.prototype.slice.call(table.querySelectorAll("tbody tr"));
+  var ORDER = ["first","last","count","silo","MC","P2O5","F","CL","CA","BD","height","note"];
+  var TAB_ORDER = ["first","last","silo","MC","P2O5","F","CL","CA","BD","height","note"];
 
   function cellAt(r, c) {
     if (r < 0 || r >= rows.length) return null;
     return rows[r].querySelector('[data-col="' + c + '"]');
   }
-  function indexOfCell(el) {
-    var tr = el.closest("tr");
-    return { row: rows.indexOf(tr), col: el.getAttribute("data-col") };
-  }
-
-  // ترتيب الأعمدة زي ما هي على الشاشة — اللصق من الإكسل بيمشي على الترتيب ده
-  var ORDER = ["first","last","count","silo","MC","P2O5","F","CL","CA","BD","height","note"];
-  // Tab بيتخطى عمود العدد لأنه محسوب
-  var TAB_ORDER = ["first","last","silo","MC","P2O5","F","CL","CA","BD","height","note"];
-
   function setCell(el, value) {
     if (!el) return;
     if (el.tagName === "SELECT") {
       var v = String(value).trim();
       var hit = null;
       Array.prototype.forEach.call(el.options, function (o) {
-        if (!hit && (o.value === v || o.textContent.trim() === v || o.textContent.trim().split(" — ")[0] === v)) hit = o;
+        if (!hit && (o.value === v || o.textContent.trim() === v)) hit = o;
       });
       if (hit) el.value = hit.value;
       return;
     }
     el.value = String(value).trim();
     el.classList.add("pg-filled");
-    if (el.getAttribute("data-prop")) updateClass(rows.indexOf(el.closest("tr")));
   }
-
   function num(el) {
     if (!el) return null;
     var v = String(el.value).trim().replace(",", ".");
@@ -210,64 +160,6 @@
     var n = parseFloat(v);
     return isNaN(n) ? null : n;
   }
-
-  function updateClass(rowIndex) {
-    var tr = rows[rowIndex];
-    if (!tr) return;
-    var g = function (col) { return num(tr.querySelector('[data-col="' + col + '"]')); };
-    var mc = g("MC"), p = g("P2O5"), f = g("F"), cl = g("CL"), ca = g("CA"), h = g("height");
-    var cell = tr.querySelector("[data-class-cell]");
-    cell.className = "pg-class";
-    if (mc === null && p === null && f === null && cl === null && ca === null) { cell.textContent = ""; return; }
-    var levels = [];
-    if (mc !== null) levels.push(mc > 4 ? "R" : (mc > 3 ? "W" : ""));
-    if (p !== null) {
-      if (p < 39) levels.push("R");
-      else if (p <= 40.5) levels.push("W");
-      else if (h !== null && h > 105) levels.push("Y");
-      else levels.push("G");
-    }
-    if (ca !== null) { if (ca > 27) levels.push("B"); else if (ca < 26) levels.push("GY"); else levels.push(""); }
-    if (cl !== null) levels.push(cl > 1 ? "R" : "");
-    if (f !== null) levels.push(f > 1800 ? "R" : (f >= 1600 ? "W" : ""));
-    var combo = (ca !== null && ca > 27) && (f !== null && f >= 1600 && f <= 1800);
-    var out = "";
-    if (combo || levels.indexOf("R") >= 0) out = "R";
-    else if (levels.indexOf("W") >= 0) out = "W";
-    else if (levels.indexOf("GY") >= 0) out = "GY";
-    else if (levels.indexOf("B") >= 0) out = "B";
-    else if (levels.indexOf("Y") >= 0) out = "Y";
-    else if (levels.indexOf("G") >= 0) out = "G";
-    cell.textContent = out === "GY" ? "G+Y" : out;
-    if (out) cell.classList.add("is-" + out);
-    // R-C و W-C من الكيمياء: اسم كل خاصية خرّجت أحمر أو أبيض، متوصلة بـ +
-    var rcParts = [], wcParts = [];
-    function add(level, name) { if (level === "R") rcParts.push(name); else if (level === "W") wcParts.push(name); }
-    if (mc !== null) add(mc > 4 ? "R" : (mc > 3 ? "W" : ""), "M.C");
-    if (p !== null) add(p < 39 ? "R" : (p <= 40.5 ? "W" : ""), "P2O5");
-    if (ca !== null) add("", "Ca");
-    if (cl !== null) add(cl > 1 ? "R" : "", "Cl");
-    if (f !== null) add(f > 1800 ? "R" : (f >= 1600 ? "W" : ""), "F");
-    if (ca !== null && ca > 27 && f !== null && f >= 1600 && f <= 1800) {
-      if (rcParts.indexOf("Ca") < 0) rcParts.push("Ca");
-      if (rcParts.indexOf("F") < 0) rcParts.push("F");
-      wcParts = wcParts.filter(function (x) { return x !== "F"; });
-    }
-    [["im","IM"],["over","OVER"],["color","COLOR"]].forEach(function (pair) {
-      var holder = tr.querySelector('[data-mark="' + pair[0] + '"]');
-      if (!holder) return;
-      var v = holder.querySelector("input").value;
-      if (v === "R") rcParts.push(pair[1]);
-      else if (v === "W") wcParts.push(pair[1]);
-    });
-    // الأسباب بتتبع التصنيف النهائي: R مالوش W-C، وW مالوش R-C
-    if (out === "R") wcParts = [];
-    else if (out === "W") rcParts = [];
-    var rcCell = tr.querySelector("[data-rc-cell]"), wcCell = tr.querySelector("[data-wc-cell]");
-    if (rcCell) rcCell.textContent = rcParts.join("+");
-    if (wcCell) wcCell.textContent = wcParts.join("+");
-  }
-
   function updateCount(rowIndex) {
     var tr = rows[rowIndex];
     if (!tr) return;
@@ -282,16 +174,14 @@
     var el = e.target;
     var col = el.getAttribute("data-col");
     if (!col) return;
-    var idx = rows.indexOf(el.closest("tr"));
-    if (col === "first" || col === "last") updateCount(idx);
-    if (el.getAttribute("data-prop")) updateClass(idx);
+    if (col === "first" || col === "last") updateCount(rows.indexOf(el.closest("tr")));
   });
 
   table.addEventListener("keydown", function (e) {
     var el = e.target;
     var col = el.getAttribute("data-col");
     if (!col) return;
-    var pos = indexOfCell(el);
+    var pos = { row: rows.indexOf(el.closest("tr")), col: col };
     if (e.key === "Enter") {
       e.preventDefault();
       var next = cellAt(pos.row + 1, col);
@@ -317,19 +207,6 @@
     }
   });
 
-  table.addEventListener("click", function (e) {
-    var btn = e.target.closest(".pg-mark button");
-    if (!btn) return;
-    var holder = btn.closest(".pg-mark");
-    var input = holder.querySelector("input");
-    var value = btn.getAttribute("data-v");
-    input.value = (input.value === value) ? "" : value;
-    holder.querySelectorAll("button").forEach(function (b) {
-      b.classList.toggle("is-on", b.getAttribute("data-v") === input.value);
-    });
-    updateClass(rows.indexOf(holder.closest("tr")));
-  });
-
   table.addEventListener("paste", function (e) {
     var el = e.target;
     var col = el.getAttribute("data-col");
@@ -337,18 +214,19 @@
     var text = (e.clipboardData || window.clipboardData).getData("text");
     if (!text || (text.indexOf("\t") < 0 && text.indexOf("\n") < 0)) return;
     e.preventDefault();
-    var grid = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(function (l, i, a) { return !(l === "" && i === a.length - 1); }).map(function (line) { return line.split("\t"); });
-    var start = indexOfCell(el);
+    var grid = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n")
+      .filter(function (l, i, a) { return !(l === "" && i === a.length - 1); })
+      .map(function (line) { return line.split("\t"); });
+    var startRow = rows.indexOf(el.closest("tr"));
     var startCol = ORDER.indexOf(col);
     grid.forEach(function (cells, dr) {
       cells.forEach(function (value, dc) {
         var targetCol = ORDER[startCol + dc];
         if (!targetCol) return;
-        var target = cellAt(start.row + dr, targetCol);
+        var target = cellAt(startRow + dr, targetCol);
         if (target && !target.disabled) setCell(target, value);
       });
-      updateCount(start.row + dr);
-      updateClass(start.row + dr);
+      updateCount(startRow + dr);
     });
   });
 })();

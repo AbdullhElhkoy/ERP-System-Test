@@ -215,9 +215,10 @@ def production_grid(request):
         total = sum(len(group.bags.all()) for group in saved)
         messages.success(
             request,
-            f"اتحفظ {len(saved)} عينة و{total} بجزة على الوردية {report.code} — دورة {cycle.code}.",
+            f"اتحفظت {len(saved)} عينة و{total} بجزة على الوردية {report.code} — دورة {cycle.code}. "
+            "دلوقتي صنّف كل بجزة.",
         )
-        return redirect("dcp:report_detail", report_id=report.pk)
+        return redirect("dcp:production_classify")
 
     try:
         samples = int(request.GET.get("samples") or request.session.get("pg_samples") or production.SAMPLES_DEFAULT)
@@ -246,6 +247,45 @@ def production_grid(request):
         "silos": SILO_CHOICES,
         "properties": PROPERTIES,
         "max_rows": production.MAX_ROWS,
+    })
+
+
+@login_required(login_url="dcp:login")
+def production_classify(request):
+    """الخطوة التانية: تصنيف كل بجزة على حدة، وتحاليل عينتها قدامها."""
+    current = rotation.shift_at(timezone.now())
+    report, _created = DcpReport.objects.get_or_create(
+        date=current["date"],
+        shift_no=current["slot"],
+        shift_group=current["group"],
+        defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
+    )
+    can_edit, cannot_reason = rotation.can_edit(request.user, report)
+    window = rotation.window_text(request.user, report)
+
+    if request.method == "POST":
+        if not can_edit:
+            messages.error(request, cannot_reason)
+            return redirect("dcp:production_classify")
+        count, problems = production.save_classification(report, request.POST)
+        if problems:
+            messages.error(request, "مفيش حاجة اتحفظت — " + " · ".join(problems[:8]))
+            return redirect("dcp:production_classify")
+        messages.success(request, f"اتصنّفت {count} بجزة على الوردية {report.code}.")
+        return redirect("dcp:report_detail", report_id=report.pk)
+
+    bags = list(
+        report.bags.select_related("group").order_by("number")
+    )
+    return render(request, "dcp/production_classify.html", {
+        "shift": current,
+        "report": report,
+        "bags": bags,
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "window": window,
+        "properties": PROPERTIES,
+        "empty": not bags,
     })
 
 

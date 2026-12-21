@@ -139,7 +139,7 @@ def evaluate(values, height_cm=None):
 
 
 def classify_bag(bag):
-    """تصنيف البجزة: من العينة الممثلة، إلا لو الشخص حكم بالطبيعة."""
+    """تصنيف البجزة: من العينة الممثلة، إلا لو الشخص حكم بالطبيعة (IM/OVER/COLOR)."""
     override = (bag.classification_override or "").strip()
     if override in ("W", "R"):
         return override
@@ -148,8 +148,10 @@ def classify_bag(bag):
     if group is None:
         return LEVEL_NONE
 
-    computed, _detail = evaluate(group.values, bag.height_cm)
-    return computed
+    return final_classification(
+        group.values, bag.height_cm,
+        bag.im_mark, bag.over_mark, bag.color_mark,
+    )
 
 
 # اسم الخاصية القصير اللي بيتكتب في R-C و W-C
@@ -191,13 +193,30 @@ def reasons_for(values, height_cm=None):
 PHYSICAL_MARKS = (("im_mark", "IM"), ("over_mark", "OVER"), ("color_mark", "COLOR"))
 
 
+def marks_choice(im="", over="", color=""):
+    """علامات IM و OVER و COLOR: أي R بيخلي البجزة R، وإلا أي W بيخليها W."""
+    marks = (im, over, color)
+    if "R" in marks:
+        return "R"
+    if "W" in marks:
+        return "W"
+    return ""
+
+
+def final_classification(values, height_cm=None, im="", over="", color=""):
+    """تصنيف البجزة النهائي: الكيمياء، إلا لو الطبيعة (IM/OVER/COLOR) حكمت."""
+    chemical, _detail = evaluate(values, height_cm)
+    marked = marks_choice(im, over, color)
+    return marked or chemical
+
+
 def compose_codes(values, height_cm=None, im="", over="", color=""):
     """R-C و W-C النهائيين: أسباب الكيمياء + علامات IM و OVER و COLOR.
 
     كل علامة R بتتضاف على R-C، وكل علامة W على W-C، متوصلة بـ +.
     والأسباب بتتبع التصنيف النهائي: صف R مالوش W-C، وصف W مالوش R-C.
     """
-    classification, _detail = evaluate(values, height_cm)
+    classification = final_classification(values, height_cm, im, over, color)
     rc, wc = reasons_for(values, height_cm)
     rc_parts = [p for p in rc.split("+") if p]
     wc_parts = [p for p in wc.split("+") if p]

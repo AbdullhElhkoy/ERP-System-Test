@@ -1289,3 +1289,42 @@ msgstr "Physical cause"
 
 msgid "عدد العينات"
 msgstr "Number of samples"
+
+msgid "تصنيف البجزات"
+msgstr "Bag classification"
+
+msgid "كل بجزة صف لوحدها، وتحاليل عينتها قدامها، وبعدها علامات IM و OVER و COLOR."
+msgstr "Each bag is its own row, with its sample's analysis in front of it, then the IM, OVER and COLOR marks."
+
+msgid "الخطوة ١ من ٢ — التحاليل"
+msgstr "Step 1 of 2 - chemistry"
+
+msgid "الخطوة ٢ من ٢ — التصنيف والعلامات"
+msgstr "Step 2 of 2 - classification and marks"
+
+msgid "صف لكل عينة ممثلة: التحاليل وأرقام البجزات. بعدها زر التصنيف بينقلك لتصنيف كل بجزة."
+msgstr "One row per representative sample: its chemistry and bag numbers. Then the classification button takes you to per-bag classification."
+
+msgid "البجزة"
+msgstr "Bag"
+
+msgid "الارتفاع"
+msgstr "Height"
+
+msgid "العينة"
+msgstr "Sample"
+
+msgid "الملاحظة"
+msgstr "Note"
+
+msgid "احفظ التصنيف"
+msgstr "Save the classification"
+
+msgid "خطوة التصنيف"
+msgstr "Classification step"
+
+msgid "خطوة التحاليل"
+msgstr "Chemistry step"
+
+msgid "مفيش بجزات على الوردية دي لسه. سجّل التحاليل في الخطوة الأولى الأول."
+msgstr "No bags on this shift yet. Enter the chemistry in step 1 first."
