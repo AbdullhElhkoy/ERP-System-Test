@@ -1,5 +1,5 @@
 {% extends "dcp/base.html" %}
-{% load i18n %}
+{% load i18n dcp_numbers %}
 {% block title %}{% translate "الشكاير" %}{% endblock %}
 {% block content %}
 
@@ -60,7 +60,7 @@
           <td>{{ row.source_bag.label }}</td>
           <td class="num">{{ row.sacks_count }}</td>
           <td>{{ row.packing_batch }}</td>
-          <td>{{ row.classification|default:"—" }}</td>
+          <td>{{ row.classification|class_label }}</td>
         </tr>
       {% endfor %}
       </tbody>

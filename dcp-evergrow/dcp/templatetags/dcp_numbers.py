@@ -18,3 +18,13 @@ def fixed(value, digits=4):
         return f"{float(value):.{places}f}"
     except (TypeError, ValueError):
         return str(value)
+
+
+@register.filter
+def class_label(value):
+    """التصنيف زي ما بيتكتب: G+Y مش GY."""
+    from dcp.models import CLASS_LABELS
+
+    if not value:
+        return "—"
+    return CLASS_LABELS.get(str(value), str(value))

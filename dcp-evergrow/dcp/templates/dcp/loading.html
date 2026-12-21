@@ -1,5 +1,5 @@
 {% extends "dcp/base.html" %}
-{% load i18n %}
+{% load i18n dcp_numbers %}
 {% block title %}{% translate "إدخال بيانات التحميل" %}{% endblock %}
 {% block content %}
 
@@ -83,7 +83,7 @@
           <td>{{ row.country.name|default:"—" }}</td>
           <td>{{ row.get_loading_type_display }}</td>
           <td>{{ row.container_no|default:"—" }}</td>
-          <td>{{ row.classification|default:"—" }}</td>
+          <td>{{ row.classification|class_label }}</td>
           <td class="num">{{ row.bags_count }}</td>
           <td class="num">{{ row.tons|floatformat:2 }}</td>
         </tr>

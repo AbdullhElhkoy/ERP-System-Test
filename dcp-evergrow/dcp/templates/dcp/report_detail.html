@@ -1,5 +1,5 @@
 {% extends "dcp/base.html" %}
-{% load i18n %}
+{% load i18n dcp_numbers %}
 {% block title %}{{ report.code }} · {{ report.date }}{% endblock %}
 {% block content %}
 
@@ -106,7 +106,7 @@
       </p>
     </div>
     <div class="dcp-actions">
-      <span class="dcp-chip">{% translate "التصنيف:" %}<span class="dcp-badge dcp-badge--{{ row.group.classification|default:'none' }}">{{ row.group.classification|default:'—' }}</span></span>
+      <span class="dcp-chip">{% translate "التصنيف:" %}<span class="dcp-badge dcp-badge--{{ row.group.classification|default:'none' }}">{{ row.group.classification|class_label }}</span></span>
       <form method="post" onsubmit="return confirm('تشيل المجموعة ببجزاتها؟');">
         {% csrf_token %}
         <input type="hidden" name="action" value="delete_group">
@@ -162,7 +162,7 @@
             <td style="direction:ltr;">{% firstof bag.rc_codes bag.rc_reason.code "—" %}</td>
             <td style="direction:ltr;">{% firstof bag.wc_codes bag.wc_reason.code "—" %}</td>
             <td style="text-align:center;"><input type="checkbox" name="bag-{{ bag.pk }}-im" {% if bag.is_im %}checked{% endif %}></td>
-            <td><span class="dcp-badge dcp-badge--{{ bag.classification|default:'none' }}">{{ bag.classification|default:'—' }}</span></td>
+            <td><span class="dcp-badge dcp-badge--{{ bag.classification|default:'none' }}">{{ bag.classification|class_label }}</span></td>
             <td>{{ bag.disposition|default:'—' }}</td>
           </tr>
         {% endfor %}
