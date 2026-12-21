@@ -52,7 +52,8 @@ def _company_rows(companies):
 @staff_member_required(login_url="/admin/login/")
 def company_setup(request):
     """أول تشغيل: الشركة بس. مفيش أي حاجة تانية في الشاشة."""
-    if Company.objects.exists():
+    adding_another = request.GET.get("new") == "1"
+    if Company.objects.exists() and not adding_another:
         return redirect("company_home")
 
     error = ""
@@ -76,7 +77,7 @@ def company_setup(request):
             company = Company.objects.create(code=candidate, name=name[:150])
             request.session[SESSION_KEY] = company.pk
             messages.success(request, _t(f"اتعملت شركة {company.name}. دلوقتي أضف مصانعها.", f"{company.name} is created. Add its plants now."))
-            return redirect("company_home")
+            return redirect("company_home", company_id=company.pk)
 
     return render(
         request,
@@ -177,7 +178,11 @@ def company_switch(request):
         return redirect("company_home")
     request.session[SESSION_KEY] = company.pk
     messages.success(request, _t(f"شغال دلوقتي على شركة {company.name}", f"Working on {company.name}"))
-    return redirect(_safe_next(request, reverse("company_home", args=[company.pk])))
+    target = _safe_next(request, reverse("company_home"))
+    # لو جاي من صفحة شركة تانية، اقف على صفحة الشركة الشغالة الجديدة
+    if target.startswith("/company/") and not target.startswith("/company/switch"):
+        target = reverse("company_home")
+    return redirect(target)
 
 
 @staff_member_required(login_url="/admin/login/")

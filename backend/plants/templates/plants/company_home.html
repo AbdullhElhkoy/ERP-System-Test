@@ -32,6 +32,16 @@
     <a class="cfx-chip" href="{% url 'core:all_screens' %}">{% t "شاشات العمل" %}</a>
   </div>
 
+  {% if has_many_companies %}
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block-end:18px;">
+    <span class="cfx-muted" style="font-size:12.5px;">{% t "الشركات" %}:</span>
+    {% for c in companies %}
+    <a class="cfx-chip{% if c.pk == current_company.pk %} cfx-chip--on{% endif %}" href="{% url 'company_home' c.pk %}" style="text-decoration:none;">{{ c.name }} <span class="cfx-muted">({{ c.plant_total }})</span></a>
+    {% endfor %}
+    <a class="cfx-chip" href="{% url 'company_setup' %}?new=1" style="text-decoration:none;">+ {% t "شركة" %}</a>
+  </div>
+  {% endif %}
+
   <div class="cfx-homebar" style="margin-block-end:10px;">
     <h2 class="cfx-homebar__title">{% t "المصانع" %}</h2>
     <p class="cfx-homebar__sub">{% t "كل مصنع تحت الشركة دي، وكل شاشة في النظام بتفتح جواه." %}</p>
@@ -107,6 +117,7 @@
   </div>
 
   <div class="cfx-actions" style="margin-block-start:20px;display:flex;gap:10px;flex-wrap:wrap;">
+    <a class="cfx-btn" href="{% url 'company_setup' %}?new=1">{% t "شركة جديدة" %}</a>
     <a class="cfx-btn" href="{% url 'core:all_screens' %}">{% t "كل الشاشات" %}</a>
     <a class="cfx-btn" href="{% url 'admin:plants_plant_changelist' %}">{% t "المصانع (أدمن)" %}</a>
     <a class="cfx-btn" href="{% url 'admin:index' %}">{% t "رجوع للرئيسية" %}</a>
