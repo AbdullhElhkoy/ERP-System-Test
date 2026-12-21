@@ -13,17 +13,18 @@
   table.pg td.pg-sample { background: var(--surface-2); font-size: 16px; font-weight: 700; color: var(--ink-2); padding: 4px 4px; direction: ltr; white-space: nowrap; }
   table.pg input, table.pg select { border: 0; background: transparent; font: inherit; font-size: 16px; padding: 6px 3px; inline-size: 100%; min-inline-size: 0; color: var(--ink); text-align: center; }
   table.pg input.num { text-align: center; direction: ltr; font-variant-numeric: tabular-nums; }
-  /* عرض كل عمود على الديسكتوب — الجدول بيمد العرض الزيادة على الأعمدة بنسبها */
-  table.pg col.c-sample { width: 210px; }
-  table.pg col.c-count { width: 96px; }
-  table.pg col.c-silo { width: 64px; }
-  table.pg col.c-mc { width: 56px; }
-  table.pg col.c-p2o5 { width: 64px; }
-  table.pg col.c-f { width: 46px; }
-  table.pg col.c-cl { width: 48px; }
-  table.pg col.c-bd { width: 54px; }
-  table.pg col.c-ca { width: 48px; }
-  table.pg col.c-note { width: 120px; }
+  /* الأعمدة بنسب من العرض المتاح — الجدول بيملا الصفحة والأعمدة بتتقاسم العرض
+     كله، مفيش مقاسات ثابتة بالبكسل. */
+  table.pg col.c-sample { width: 24%; }
+  table.pg col.c-count { width: 11%; }
+  table.pg col.c-silo { width: 8%; }
+  table.pg col.c-mc { width: 8%; }
+  table.pg col.c-p2o5 { width: 9%; }
+  table.pg col.c-f { width: 7%; }
+  table.pg col.c-cl { width: 7%; }
+  table.pg col.c-bd { width: 8%; }
+  table.pg col.c-ca { width: 7%; }
+  table.pg col.c-note { width: 11%; }
   table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pg input.pg-filled { background: #f4f8ee; }
   .pg-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-block-end: 14px; }
@@ -41,14 +42,14 @@
     table.pg { font-size: 14px; }
     table.pg thead th { font-size: 11px; padding: 4px 1px; white-space: normal; line-height: 1.1; }
     table.pg input, table.pg select { font-size: 14px; padding: 6px 1px; }
-    table.pg col.c-count { width: 48px; }
-    table.pg col.c-silo { width: 44px; }
-    table.pg col.c-mc { width: 44px; }
-    table.pg col.c-p2o5 { width: 48px; }
-    table.pg col.c-f { width: 42px; }
-    table.pg col.c-cl { width: 42px; }
-    table.pg col.c-bd { width: 44px; }
-    table.pg col.c-ca { width: 42px; }
+    table.pg col.c-count { width: 14%; }
+    table.pg col.c-silo { width: 12%; }
+    table.pg col.c-mc { width: 13%; }
+    table.pg col.c-p2o5 { width: 14%; }
+    table.pg col.c-f { width: 12%; }
+    table.pg col.c-cl { width: 12%; }
+    table.pg col.c-bd { width: 12%; }
+    table.pg col.c-ca { width: 11%; }
   }
 </style>
 {% endblock %}
