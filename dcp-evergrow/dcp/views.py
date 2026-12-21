@@ -285,7 +285,7 @@ def production_classify(request):
             messages.error(request, "مفيش حاجة اتحفظت — " + " · ".join(problems[:8]))
             return redirect("dcp:production_classify")
         messages.success(request, f"اتحفظ: اتصنّفت {count} بجزة على الوردية {report.code}.")
-        return redirect("dcp:production_classify")
+        return redirect(f"{reverse('dcp:production_classify')}?report={report.pk}")
 
     bags = list(
         report.bags.select_related("group").order_by("number")
