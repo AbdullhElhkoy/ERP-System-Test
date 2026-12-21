@@ -1,5 +1,5 @@
 {% extends "dcp/base.html" %}
-{% load i18n %}
+{% load i18n dcp_numbers %}
 {% block title %}{% translate "تصنيف البجزات" %}{% endblock %}
 {% block extrahead %}
 <style>
@@ -7,7 +7,7 @@
   table.pc { border-collapse: collapse; font-size: 12px; inline-size: 100%; table-layout: fixed; }
   table.pc th, table.pc td { border: 1px solid var(--line); padding: 4px 3px; text-align: center; overflow: hidden; }
   table.pc thead th { background: var(--surface-2); color: var(--ink-2); font-size: 10.5px; font-weight: 700; white-space: normal; line-height: 1.15; }
-  table.pc td.num { direction: ltr; font-variant-numeric: tabular-nums; }
+  table.pc td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: end; padding-inline-end: 5px; }
   table.pc td.pc-sample { font-size: 10.5px; color: var(--ink-3, #6b7280); white-space: nowrap; }
   table.pc td.pc-class { font-weight: 800; font-size: 13px; }
   td.pc-class.is-G { background: #d9f2d0; color: #1f6b1f; }
@@ -54,7 +54,7 @@
       <colgroup>
         <col style="inline-size:46px;"><col style="inline-size:34px;">
         <col style="inline-size:26px;"><col style="inline-size:26px;"><col style="inline-size:26px;">
-        <col style="inline-size:26px;"><col style="inline-size:26px;"><col style="inline-size:24px;">
+        <col style="inline-size:30px;"><col style="inline-size:32px;"><col style="inline-size:30px;">
         <col style="inline-size:34px;"><col style="inline-size:44px;">
         <col style="inline-size:44px;"><col style="inline-size:44px;">
         <col style="inline-size:56px;"><col style="inline-size:56px;">
@@ -82,13 +82,13 @@
             data-height="{{ bag.height_cm|default_if_none:'' }}">
           <td class="num"><b>{{ bag.number }}</b></td>
           <td>{{ bag.silo }}</td>
-          <td class="num">{{ bag.group.mc|default_if_none:"—" }}</td>
-          <td class="num">{{ bag.group.p2o5|default_if_none:"—" }}</td>
-          <td class="num">{{ bag.group.f_ppm|default_if_none:"—" }}</td>
-          <td class="num">{{ bag.group.cl|default_if_none:"—" }}</td>
-          <td class="num">{{ bag.group.ca|default_if_none:"—" }}</td>
-          <td class="num">{{ bag.group.bd|default_if_none:"—" }}</td>
-          <td class="num">{{ bag.height_cm|default_if_none:"—" }}</td>
+          <td class="num">{{ bag.group.mc|fixed:"4" }}</td>
+          <td class="num">{{ bag.group.p2o5|fixed:"4" }}</td>
+          <td class="num">{{ bag.group.f_ppm|fixed:"4" }}</td>
+          <td class="num">{{ bag.group.cl|fixed:"4" }}</td>
+          <td class="num">{{ bag.group.ca|fixed:"4" }}</td>
+          <td class="num">{{ bag.group.bd|fixed:"4" }}</td>
+          <td class="num">{{ bag.height_cm|fixed:"1" }}</td>
           <td class="pc-class" data-class>{{ bag.classification|default:"—" }}</td>
           <td class="pc-codes" data-rc>{{ bag.rc_codes|default:"—" }}</td>
           <td class="pc-codes" data-wc>{{ bag.wc_codes|default:"—" }}</td>
