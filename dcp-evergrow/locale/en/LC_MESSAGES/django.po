@@ -1370,3 +1370,27 @@ msgstr "Above 105"
 
 msgid "أقل من 105"
 msgstr "Below 105"
+
+msgid "أدوات وإعدادات"
+msgstr "Tools and settings"
+
+msgid "حدود المواصفة وصورة قواعد التصنيف."
+msgstr "Specification limits and the classification rules sheet."
+
+msgid "أسباب R-C و W-C، والأسباب الفيزيائية."
+msgstr "R-C and W-C reasons, and the physical reasons."
+
+msgid "الحسابات والأدوار وكلمات السر."
+msgstr "Accounts, roles and passwords."
+
+msgid "قوالب التحميل"
+msgstr "Loading lists"
+
+msgid "العملاء والدول المستخدمة في شاشة التحميل."
+msgstr "The customers and countries used on the loading screen."
+
+msgid "زرع ومسح ورديات تجريبية للتجربة."
+msgstr "Seed and clear trial shifts for testing."
+
+msgid "لرئيس القسم والمدير"
+msgstr "For the department head and the manager"

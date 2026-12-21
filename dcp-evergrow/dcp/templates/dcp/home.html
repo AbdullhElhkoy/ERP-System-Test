@@ -1,12 +1,7 @@
 {% extends "dcp/base.html" %}
-{% load i18n %}
 {% load i18n static %}
 {% block title %}{% translate "الرئيسية" %}{% endblock %}
 {% block content %}
-
-<div class="dcp-logo-band">
-  <img src="{% static 'branding/evergrow/evergrow-logo.svg' %}" alt="EVERGROW" class="dcp-logo-band__img">
-</div>
 
 <div class="dcp-head">
   <div>
@@ -47,16 +42,54 @@
 
 </div>
 
-{% if can_manage %}
-<div class="dcp-card dcp-noprint" style="margin-block-start:18px;">
-  <div class="dcp-actions">
-    <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:spec' %}">{% translate "المواصفة" %}</a>
-    <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:reasons' %}">{% translate "الأسباب" %}</a>
-    <a class="dcp-btn dcp-btn--sm" href="{% url 'accounts:users' %}">{% translate "المستخدمين" %}</a>
-    <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:lists' %}">{% translate "قوايم التحميل" %}</a>
-    <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:test_data' %}">{% translate "بيانات الاختبار" %}</a>
+<h2 class="dcp-h2 dcp-tiles__head">{% translate "أدوات وإعدادات" %}</h2>
+
+<div class="dcp-tiles">
+
+  <a class="dcp-tile" href="{% url 'dcp:spec' %}">
+    <h2 class="dcp-tile__title">{% translate "المواصفة" %}</h2>
+    <p class="dcp-tile__hint">{% translate "حدود المواصفة وصورة قواعد التصنيف." %}</p>
+  </a>
+
+  {% if can_manage %}
+  <a class="dcp-tile" href="{% url 'dcp:reasons' %}">
+    <h2 class="dcp-tile__title">{% translate "الأسباب" %}</h2>
+    <p class="dcp-tile__hint">{% translate "أسباب R-C و W-C، والأسباب الفيزيائية." %}</p>
+  </a>
+
+  <a class="dcp-tile" href="{% url 'accounts:users' %}">
+    <h2 class="dcp-tile__title">{% translate "المستخدمين" %} <span class="dcp-chip dcp-chip--sm">{{ user_count }}</span></h2>
+    <p class="dcp-tile__hint">{% translate "الحسابات والأدوار وكلمات السر." %}</p>
+  </a>
+
+  <a class="dcp-tile" href="{% url 'dcp:lists' %}">
+    <h2 class="dcp-tile__title">{% translate "قوالب التحميل" %}</h2>
+    <p class="dcp-tile__hint">{% translate "العملاء والدول المستخدمة في شاشة التحميل." %}</p>
+  </a>
+
+  <a class="dcp-tile" href="{% url 'dcp:test_data' %}">
+    <h2 class="dcp-tile__title">{% translate "بيانات الاختبار" %}</h2>
+    <p class="dcp-tile__hint">{% translate "زرع ومسح ورديات تجريبية للتجربة." %}</p>
+  </a>
+  {% else %}
+  <div class="dcp-tile dcp-tile--locked">
+    <h2 class="dcp-tile__title">{% translate "الأسباب" %} <span class="dcp-tile__lock">{% translate "لرئيس القسم والمدير" %}</span></h2>
+    <p class="dcp-tile__hint">{% translate "أسباب R-C و W-C، والأسباب الفيزيائية." %}</p>
   </div>
+  <div class="dcp-tile dcp-tile--locked">
+    <h2 class="dcp-tile__title">{% translate "المستخدمين" %} <span class="dcp-tile__lock">{% translate "لرئيس القسم والمدير" %}</span></h2>
+    <p class="dcp-tile__hint">{% translate "الحسابات والأدوار وكلمات السر." %}</p>
+  </div>
+  <div class="dcp-tile dcp-tile--locked">
+    <h2 class="dcp-tile__title">{% translate "قوالب التحميل" %} <span class="dcp-tile__lock">{% translate "لرئيس القسم والمدير" %}</span></h2>
+    <p class="dcp-tile__hint">{% translate "العملاء والدول المستخدمة في شاشة التحميل." %}</p>
+  </div>
+  <div class="dcp-tile dcp-tile--locked">
+    <h2 class="dcp-tile__title">{% translate "بيانات الاختبار" %} <span class="dcp-tile__lock">{% translate "لرئيس القسم والمدير" %}</span></h2>
+    <p class="dcp-tile__hint">{% translate "زرع ومسح ورديات تجريبية للتجربة." %}</p>
+  </div>
+  {% endif %}
+
 </div>
-{% endif %}
 
 {% endblock %}

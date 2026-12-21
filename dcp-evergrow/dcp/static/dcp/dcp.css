@@ -237,3 +237,14 @@ a.dcp-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 
 }
 .dcp-tile__link:hover { background: #eaf1de; }
 @media (max-width: 720px) { .dcp-tile--entry { grid-column: span 1; } }
+
+/* الرئيسية: كروت بدل تبويبات فوق */
+.dcp-lang { margin-inline-start: auto; }
+.dcp-tiles__head { margin-block: 26px 10px; font-size: 15px; color: var(--ink-2); font-weight: 700; }
+.dcp-tile--locked { background: #f8fafc; border-style: dashed; color: #94a3b8; }
+.dcp-tile--locked .dcp-tile__title { color: #94a3b8; }
+.dcp-tile__lock {
+  display: inline-block; font-size: 10.5px; font-weight: 600; padding: 2px 8px;
+  border-radius: var(--r-pill); background: #eef2f7; color: #64748b; vertical-align: middle;
+}
+.dcp-chip--sm { font-size: 11px; padding: 1px 8px; }

@@ -9,6 +9,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
+from accounts.models import User
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.db.models import Max
@@ -158,6 +159,7 @@ def home(request):
         "open_limits": SpecLimit.objects.count() == 0,
         "current_shift": current_shift,
         "listing_bags": Bag.objects.count(),
+        "user_count": User.objects.filter(is_active=True).count(),
     }
     return render(request, "dcp/home.html", context)
 

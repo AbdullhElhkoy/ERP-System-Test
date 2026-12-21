@@ -32,17 +32,6 @@
       <button type="submit" name="language" value="ar" aria-pressed="{% if ui_lang == 'ar' %}true{% else %}false{% endif %}">{% translate "عربي" %}</button>
       <button type="submit" name="language" value="en" aria-pressed="{% if ui_lang == 'en' %}true{% else %}false{% endif %}">EN</button>
     </form>
-    <nav class="dcp-nav">
-      <a href="{% url 'dcp:home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-on{% endif %}">{% translate "الرئيسية" %}</a>
-      <a href="{% url 'dcp:reports' %}" class="{% if request.resolver_match.url_name == 'reports' or request.resolver_match.url_name == 'report_new' or request.resolver_match.url_name == 'report_detail' %}is-on{% endif %}">{% translate "تقرير المصنع" %}</a>
-      <a href="{% url 'dcp:spec' %}" class="{% if request.resolver_match.url_name == 'spec' %}is-on{% endif %}">{% translate "المواصفة" %}</a>
-      <a href="{% url 'dcp:listing' %}" class="{% if request.resolver_match.url_name == 'listing' or request.resolver_match.url_name == 'listing_print' %}is-on{% endif %}">{% translate "البيانات المسجلة" %}</a>
-      <a href="{% url 'dcp:analysis' %}" class="{% if request.resolver_match.url_name == 'analysis' or request.resolver_match.url_name == 'analysis_print' %}is-on{% endif %}">{% translate "التحليل" %}</a>
-      <a href="{% url 'dcp:reasons' %}" class="{% if request.resolver_match.url_name == 'reasons' %}is-on{% endif %}">{% translate "الأسباب" %}</a>
-      {% if user.can_manage %}
-      <a href="{% url 'accounts:users' %}" class="{% if request.resolver_match.url_name == 'users' %}is-on{% endif %}">{% translate "المستخدمين" %}</a>
-      {% endif %}
-    </nav>
     <div class="dcp-user">
       <a class="dcp-user__name" href="{% url 'accounts:own_password' %}" title="{% translate "تغيير كلمة السر" %}">{{ user.get_full_name|default:user.username }}</a>
       <a class="dcp-user__out" href="{% url 'dcp:logout' %}">{% translate "خروج" %}</a>
