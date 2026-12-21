@@ -1439,3 +1439,15 @@ msgstr "Shift screens navigation"
 
 msgid "بيانات الوردية"
 msgstr "Shift data"
+
+msgid "صف العينة فوق بجزاتها: كودها وتحاليلها ونتيجتها وملاحظتها الكيميائية. وكل بجزة صف لوحدها بعلاماتها وارتفاعها وملاحظاتها."
+msgstr "Sample row above its bags: its code, analyses, result and chemical note. Each bag is its own row with its marks, height and notes."
+
+msgid "تنزيل الشيت"
+msgstr "Download sheet"
+
+msgid "بيانات الوردية المسجلة"
+msgstr "Saved shift records"
+
+msgid "نفس شكل شيت التصنيف: صف العينة وتحته بجزاتها، ومعاه التاريخ والوردية."
+msgstr "Same shape as the classification sheet: the sample row with its bags, plus the date and the shift."

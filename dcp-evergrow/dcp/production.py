@@ -291,6 +291,7 @@ def save_rows(report, prepared, cycle, user):
                     classification_override="",
                     rc_codes=row["rc_codes"],
                     wc_codes=row["wc_codes"],
+                    open_note=row["open_note"],
                 )
                 bag.save()
             saved.append(group)
@@ -339,24 +340,52 @@ def chem_text(values):
 
 
 def save_group_edits(report, post, allow_note=True, user=None):
-    """تحاليل العينة وملاحظتيها: بتتعدل على العينة نفسها مرة واحدة.
+    """تحاليل العينة وملاحظاتها: تحليل واحد لكل عينة، وملاحظات أخرى لكل بجزة.
 
-    كل تعديل على التحاليل بيسيب سطر باسم اللي عدّل ووقته، زي الملاحظة الكيميائية.
+    تحاليل العينة بتتكتب على العينة نفسها مرة واحدة — كل بجزاتها بتاخد نفس
+    الرقم، وأي رقم قديم اتكتب على بجزة بيتوحّد مع تحليل عينتها. كل تعديل على
+    التحاليل بيسيب سطر باسم اللي عدّل ووقته، زي الملاحظة الكيميائية.
     """
-    from dcp.classification import compose_codes, evaluate
     from dcp.models import ChemistryEdit, NoteEdit
+
+    trail = {field: (label, trail_name) for field, _c, label, trail_name in CHEM_FIELDS}
 
     problems = []
     for group in report.groups.all():
-        # تحاليل كل بجزة بتتعدل في صفها هي، مستقلة عن باقي بجزات العينة.
-        for bag in group.bags.all():
-            posted = {}
-            for field, code, _label, _trail in CHEM_FIELDS:
-                raw = post.get(f"bag{bag.pk}_{field}")
-                if raw is not None:
-                    posted[field] = (raw or "").strip()
-            if not posted:
+        bags = list(group.bags.all())
+        numbers = [str(b.number) for b in bags]
+        glabel = (group.code + " " + "+".join(numbers)).strip() if numbers else group.code
+
+        # تحليل العينة: خانة صف العينة هي الأصل. لو مش موجودة (شاشة قديمة)
+        # بناخد أول رقم مبعوت من صفوف البجزات.
+        posted = {}
+        for field, _code, _label, _trail in CHEM_FIELDS:
+            raw = post.get(f"group{group.pk}_{field}")
+            if raw is None:
+                for bag in bags:
+                    value = post.get(f"bag{bag.pk}_{field}")
+                    if value is not None:
+                        raw = value
+                        break
+            if raw is not None:
+                posted[field] = (raw or "").strip()
+
+        # لو رقم اتكتب في صف بجزة واتناقض مع اللي في صف العينة، المكتوب في
+        # صف البجزة هو الأحدث (بيحصل لما الصفحة تشتغل من غير الجافاسكريبت).
+        for field, _code, _label, _trail in CHEM_FIELDS:
+            current = posted.get(field)
+            if current is None:
                 continue
+            for bag in bags:
+                raw = post.get(f"bag{bag.pk}_{field}")
+                if raw is None:
+                    continue
+                raw = (raw or "").strip()
+                if raw != current:
+                    posted[field] = raw
+                    break
+
+        if posted:
             values = {}
             missing = []
             bad = ""
@@ -369,40 +398,40 @@ def save_group_edits(report, post, allow_note=True, user=None):
                     continue
                 number = _dec(raw)
                 if number is None:
-                    bad = f"البجزة {bag.number}: {label} مش رقم"
+                    bad = f"العينة {glabel}: {label} مش رقم"
                     break
                 values[field] = number
             if bad:
                 problems.append(bad)
-                continue
-            if missing:
-                problems.append(f"البجزة {bag.number} ناقصها: " + "، ".join(missing))
-                continue
-            trail = {field: (label, trail_name) for field, _c, label, trail_name in CHEM_FIELDS}
-            # المقارنة بالقيمة الفعلية للبجزة (قيمتها أو قيم عينتها) — عشان مايتسجلش
-            # تعديل وهمي لما الحقل يتبعت زي ما هو.
-            effective = bag.values
-            changed = [
-                field for field, _code, _label, _trail in CHEM_FIELDS
-                if effective.get(_code) != values[field]
-            ]
-            if changed:
-                for field in changed:
-                    label, trail_name = trail[field]
-                    ChemistryEdit.objects.create(
-                        group=group, bag=bag, edited_by=user, param=trail_name,
-                        old_value=_value_text(getattr(bag, field)),
-                        new_value=_value_text(values[field]),
+            elif missing:
+                problems.append(f"العينة {glabel} ناقصها: " + "، ".join(missing))
+            else:
+                stored = group.values
+                changed = [
+                    field for field, code, _label, _trail in CHEM_FIELDS
+                    if stored.get(code) != values[field]
+                ]
+                if changed:
+                    for field in changed:
+                        label, trail_name = trail[field]
+                        ChemistryEdit.objects.create(
+                            group=group, bag=None, edited_by=user, param=trail_name,
+                            old_value=_value_text(getattr(group, field)),
+                            new_value=_value_text(values[field]),
+                        )
+                    for field in changed:
+                        setattr(group, field, values[field])
+                    group.save(update_fields=changed)
+                    # تحليل واحد لكل عينة: بجزاتها بتاخد نفس الرقم، ورقم بجزة
+                    # قديم بيتوحّد مع تحليل عينتها.
+                    Bag.objects.filter(group=group).update(
+                        **{field: values[field] for field in changed}
                     )
-                for field in changed:
-                    setattr(bag, field, values[field])
-                bag.save(update_fields=changed)
 
         if allow_note:
             note = post.get(f"group{group.pk}_note")
             if note is None:
-                # الشاشة القديمة كانت بتبعت الملاحظة مع كل بجزة — بنقبلها برضه.
-                for bag in group.bags.all():
+                for bag in bags:
                     if f"bag{bag.pk}_note" in post:
                         note = post.get(f"bag{bag.pk}_note")
                         break
@@ -414,15 +443,15 @@ def save_group_edits(report, post, allow_note=True, user=None):
                 group.note = note.strip()[:200]
                 group.save(update_fields=["note"])
 
-        open_note = post.get(f"group{group.pk}_open_note")
-        if open_note is None:
-            for bag in group.bags.all():
-                if f"bag{bag.pk}_open_note" in post:
-                    open_note = post.get(f"bag{bag.pk}_open_note")
-                    break
-        if open_note is not None and group.open_note != open_note.strip():
-            group.open_note = open_note.strip()
-            group.save(update_fields=["open_note"])
+        # ملاحظات أخرى: بقت على البجزة نفسها.
+        for bag in bags:
+            raw = post.get(f"bag{bag.pk}_open_note")
+            if raw is None:
+                continue
+            text = raw.strip()
+            if bag.open_note != text:
+                bag.open_note = text
+                bag.save(update_fields=["open_note", "updated_at"])
 
     return problems
 

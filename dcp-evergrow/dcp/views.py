@@ -24,7 +24,7 @@ from dcp.classification import (
     classify_bag, compose_codes, evaluate, final_classification, height_for_pick,
     missing_reasons,
 )
-from dcp.exports import analysis_workbook, listing_workbook
+from dcp.exports import analysis_workbook, classify_workbook, listing_workbook
 from dcp.templatetags.dcp_numbers import trimnum
 from dcp.models import (
     CLASS_CHOICES,
@@ -314,6 +314,23 @@ def production_grid(request):
     })
 
 
+def _report_or_current(request):
+    """الوردية المطلوبة من الرابط، وإلا وردية الحساب الحالية."""
+    chosen = request.GET.get("report") or ""
+    if chosen:
+        report = DcpReport.objects.filter(pk=chosen).first() if str(chosen).isdigit() else None
+        if report is not None:
+            return report
+    current = rotation.shift_at(timezone.now())
+    report, _created = DcpReport.objects.get_or_create(
+        date=current["date"],
+        shift_no=current["slot"],
+        shift_group=current["group"],
+        defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
+    )
+    return report
+
+
 @login_required(login_url="dcp:login")
 def production_classify(request):
     """الخطوة التانية: تصنيف كل بجزة على حدة، وتحاليل عينتها قدامها."""
@@ -359,7 +376,7 @@ def production_classify(request):
     for edit in ChemistryEdit.objects.filter(
         group__report=report
     ).select_related("edited_by").order_by("-edited_at", "-id"):
-        chem_edits.setdefault(edit.bag_id, []).append(edit)
+        chem_edits.setdefault(edit.group_id, []).append(edit)
 
     for bag in bags:
         # الارتفاع بيظهر بس لما التصنيف النهائي (التحليل + علامات IM/OVER/COLOR)
@@ -371,14 +388,40 @@ def production_classify(request):
         )
         bag.yg_branch = final_class in ("Y", "G")
 
+    # صف العينة وفوقه بجزاتها: تحليل واحد للعينة، وكل بجزة صف لوحدها.
+    rows = []
+    orphans = []
+    by_group = OrderedDict()
     for bag in bags:
-        bag.note_edit = latest_note.get(bag.group_id)
-        bag.trail_edits = chem_edits.get(bag.pk, [])
+        if bag.group_id is None:
+            orphans.append(bag)
+        else:
+            by_group.setdefault(bag.group_id, []).append(bag)
+
+    for group_id, group_bags in by_group.items():
+        group = group_bags[0].group
+        chemical, _detail = evaluate(group.values, None)
+        rc_codes, wc_codes = compose_codes(group.values, None, "", "", "")
+        rows.append({
+            "group": group,
+            "bags": group_bags,
+            "cells": [
+                (field, code, group.values.get(code))
+                for field, code, _label, _trail in production.CHEM_FIELDS
+            ],
+            "classification": chemical,
+            "rc_codes": rc_codes or "—",
+            "wc_codes": wc_codes or "—",
+            "note_edit": latest_note.get(group_id),
+            "trail_edits": chem_edits.get(group_id, []),
+        })
 
     return render(request, "dcp/production_classify.html", {
         "shift": current,
         "report": report,
         "bags": bags,
+        "rows": rows,
+        "orphans": orphans,
         "can_edit": can_edit,
         "edit_reason": cannot_reason,
         "window": window,
@@ -392,6 +435,19 @@ def production_classify(request):
 # ---------------------------------------------------------------------------
 # تقرير مصنع DCP
 # ---------------------------------------------------------------------------
+
+@login_required(login_url="dcp:login")
+def classify_xlsx(request):
+    """تنزيل شيت التصنيف — نفس صفوف الشاشة ونفس أعمدةها."""
+    report = _report_or_current(request)
+    content = classify_workbook(report)
+    response = HttpResponse(
+        content,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = f'attachment; filename="dcp-sheet-{report.code}.xlsx"'
+    return response
+
 
 @login_required(login_url="dcp:login")
 def report_current(request):
@@ -506,10 +562,19 @@ def report_detail(request, report_id):
     group_rows = []
     for group in groups:
         trail = edits_by_group.get(group.pk, [])
+        chemical, detail = evaluate(group.values, None)
+        rc_codes, wc_codes = compose_codes(group.values, None, "", "", "")
         group_rows.append({
             "group": group,
             "bags": list(group.bags.all()),
-            "detail": evaluate(group.values, None)[1],
+            "detail": detail,
+            "classification": chemical,
+            "rc_codes": rc_codes or "—",
+            "wc_codes": wc_codes or "—",
+            "cells": [
+                (field, code, group.values.get(code))
+                for field, code, _label, _trail in production.CHEM_FIELDS
+            ],
             "note_edit": trail[0] if trail else None,
             "note_edits": trail,
             "chem_edits": chem_by_group.get(group.pk, []),

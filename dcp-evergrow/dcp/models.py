@@ -476,6 +476,9 @@ class Bag(models.Model):
     wc_reason = models.ForeignKey(
         Reason, null=True, blank=True, on_delete=models.SET_NULL, related_name="bags_wc"
     )
+    open_note = models.TextField(
+        blank=True, default="", help_text="ملاحظات أخرى على البجزة نفسها",
+    )
     is_im = models.BooleanField("I.M", default=False)
     is_test = models.BooleanField("بجزة اختبار", default=False)
     created_at = models.DateTimeField(auto_now_add=True)

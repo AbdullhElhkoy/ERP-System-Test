@@ -82,6 +82,110 @@ def listing_workbook(data, filters):
     return buffer.getvalue()
 
 
+SHEET_HEADERS = [
+    "البجزة", "السايلو", "M.C", "P2O5", "F", "Cl", "B.D", "Ca",
+    "الارتفاع", "التصنيف", "R-C", "W-C", "IM", "OVER", "COLOR",
+    "ملاحظة كيميائية", "ملاحظات أخرى",
+]
+SHEET_WIDTHS = [12, 7, 7, 8, 8, 7, 7, 7, 13, 8, 10, 10, 6, 7, 7, 22, 24]
+SHEET_FILL = PatternFill("solid", fgColor="EAF1DE")
+
+
+def _sheet_num(value):
+    if value is None:
+        return "—"
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return str(value)
+    return int(number) if number == int(number) else number
+
+
+def _pick_text(pick):
+    if pick == "Y":
+        return "أعلى من 105"
+    if pick == "G":
+        return "أقل من 105"
+    return "—"
+
+
+def classify_workbook(report):
+    """تنزيل شيت التصنيف: نفس صفوف الشاشة ونفس أعمدةها.
+
+    صف العينة (كودها وتحاليلها ونتيجتها وملاحظتها الكيميائية)، وبعده صف لكل
+    بجزة بعلاماتها وحروفها المختارة والارتفاع كنص، وملاحظاتها الأخرى.
+    """
+    from collections import OrderedDict
+
+    from dcp.classification import compose_codes, evaluate
+    from dcp.models import CLASS_LABELS
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "تصنيف البجزات"
+    ws.sheet_view.rightToLeft = True
+    _header(ws, 1, SHEET_HEADERS)
+    _widths(ws, SHEET_WIDTHS)
+
+    row = 2
+    grouped = OrderedDict()
+    for bag in report.bags.select_related("group").order_by("number"):
+        grouped.setdefault(bag.group_id, []).append(bag)
+
+    for group_id, group_bags in grouped.items():
+        group = group_bags[0].group
+        if group is None:
+            for bag in group_bags:
+                values = bag.values
+                cells = (
+                    [bag.number, bag.silo]
+                    + [_sheet_num(values.get(code)) for code in ("MC", "P2O5", "F", "CL", "BD", "CA")]
+                    + [_pick_text(bag.height_pick), CLASS_LABELS.get(bag.classification, bag.classification) or "—",
+                       bag.rc_codes or "—", bag.wc_codes or "—",
+                       bag.im_mark or "—", bag.over_mark or "—", bag.color_mark or "—",
+                       "", bag.open_note or ""]
+                )
+                for column, value in enumerate(cells, start=1):
+                    ws.cell(row=row, column=column, value=value)
+                row += 1
+            continue
+
+        chemical, _detail = evaluate(group.values, None)
+        rc_codes, wc_codes = compose_codes(group.values, None, "", "", "")
+        code = (group.code + " " + "+".join(str(b.number) for b in group_bags)).strip()
+        cells = (
+            [code, group.default_silo]
+            + [_sheet_num(group.values.get(c)) for c in ("MC", "P2O5", "F", "CL", "BD", "CA")]
+            + ["—", CLASS_LABELS.get(chemical, chemical) or "—", rc_codes or "—", wc_codes or "—",
+               "—", "—", "—", group.note or "", ""]
+        )
+        for column, value in enumerate(cells, start=1):
+            cell = ws.cell(row=row, column=column, value=value)
+            cell.font = Font(bold=True)
+            cell.fill = SHEET_FILL
+        row += 1
+
+        for bag in group_bags:
+            values = bag.values
+            cells = (
+                [bag.number, bag.silo]
+                + [_sheet_num(values.get(c)) for c in ("MC", "P2O5", "F", "CL", "BD", "CA")]
+                + [_pick_text(bag.height_pick),
+                   CLASS_LABELS.get(bag.classification, bag.classification) or "—",
+                   bag.rc_codes or "—", bag.wc_codes or "—",
+                   bag.im_mark or "—", bag.over_mark or "—", bag.color_mark or "—",
+                   "", bag.open_note or ""]
+            )
+            for column, value in enumerate(cells, start=1):
+                ws.cell(row=row, column=column, value=value)
+            row += 1
+
+    ws.freeze_panes = "A2"
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
+
+
 def analysis_workbook(data, filters, demo=False):
     wb = Workbook()
 
