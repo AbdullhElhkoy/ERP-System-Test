@@ -1418,3 +1418,9 @@ msgstr "Loading"
 
 msgid "التسليم للمخزن"
 msgstr "Warehouse Delivery"
+
+msgid "ملاحظة المعمل"
+msgstr "Lab note"
+
+msgid "ملاحظة مفتوحة"
+msgstr "Open note"

@@ -13,18 +13,23 @@
   table.pg td.pg-sample { background: var(--surface-2); font-size: 16px; font-weight: 700; color: var(--ink-2); padding: 4px 4px; direction: ltr; white-space: nowrap; }
   table.pg input, table.pg select { border: 0; background: transparent; font: inherit; font-size: 16px; padding: 6px 3px; inline-size: 100%; min-inline-size: 0; color: var(--ink); text-align: center; }
   table.pg input.num { text-align: center; direction: ltr; font-variant-numeric: tabular-nums; }
+  /* الملاحظتين: خانات كتابة حقيقية بعرض محترم */
+  table.pg td.pg-note { padding: 0; }
+  table.pg textarea.pg-note { inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; font: inherit; font-size: 14px; padding: 6px 6px; color: var(--ink); resize: vertical; min-block-size: 34px; line-height: 1.25; text-align: start; }
+  table.pg textarea.pg-note:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   /* الأعمدة بنسب من العرض المتاح — الجدول بيملا الصفحة والأعمدة بتتقاسم العرض
      كله، مفيش مقاسات ثابتة بالبكسل. */
-  table.pg col.c-sample { width: 24%; }
-  table.pg col.c-count { width: 11%; }
-  table.pg col.c-silo { width: 8%; }
-  table.pg col.c-mc { width: 8%; }
-  table.pg col.c-p2o5 { width: 9%; }
-  table.pg col.c-f { width: 7%; }
-  table.pg col.c-cl { width: 7%; }
-  table.pg col.c-bd { width: 8%; }
-  table.pg col.c-ca { width: 7%; }
-  table.pg col.c-note { width: 11%; }
+  table.pg col.c-sample { width: 19%; }
+  table.pg col.c-count { width: 9%; }
+  table.pg col.c-silo { width: 7%; }
+  table.pg col.c-mc { width: 7%; }
+  table.pg col.c-p2o5 { width: 7.5%; }
+  table.pg col.c-f { width: 6%; }
+  table.pg col.c-cl { width: 6%; }
+  table.pg col.c-bd { width: 6.5%; }
+  table.pg col.c-ca { width: 6%; }
+  table.pg col.c-note { width: 13%; }
+  table.pg col.c-note2 { width: 13%; }
   table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pg input.pg-filled { background: #f4f8ee; }
   .pg-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-block-end: 14px; }
@@ -33,12 +38,11 @@
   .pg-hint { font-size: 12.5px; color: var(--ink-3, #6b7280); }
   .pg-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
   .pg-step { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block-end: 10px; }
-  /* الموبايل: الجدول بياخد عرض الشاشة بالظبط، من غير زحلقة جنب. عمود
-     «الممثلة» (أرقام البجزات المحسوبة) وعمود الملاحظة بيتخفوا على الموبايل
-     عشان الأعمدة الباقية تفضل مقروءة، والخط 14 مش أصغر. */
+  /* الموبايل: عمود «الممثلة» (أرقام محسوبة) بيتخفي، والملاحظتين بيفضلوا ظاهرين
+     عشان الكتابة فيهم، والجدول بيزحلق بدل ما يقصّهم. الخط 14. */
   @media (max-width: 720px) {
-    table.pg col.c-note, table.pg th.c-note, table.pg td.c-note,
     table.pg col.c-sample, table.pg th.c-sample, table.pg td.pg-sample { display: none; }
+    table.pg { min-inline-size: 700px; }
     table.pg { font-size: 14px; }
     table.pg thead th { font-size: 11px; padding: 4px 1px; white-space: normal; line-height: 1.1; }
     table.pg input, table.pg select { font-size: 14px; padding: 6px 1px; }
@@ -103,7 +107,7 @@
         <col class="c-sample"><col class="c-count"><col class="c-silo">
         <col class="c-mc"><col class="c-p2o5"><col class="c-f">
         <col class="c-cl"><col class="c-bd"><col class="c-ca">
-        <col class="c-note">
+        <col class="c-note"><col class="c-note2">
       </colgroup>
       <thead>
         <tr>
@@ -116,7 +120,8 @@
           <th>Cl</th>
           <th>B.D</th>
           <th>Ca</th>
-          <th class="c-note">{% translate "ملاحظة" %}</th>
+          <th class="c-note">{% translate "ملاحظة المعمل" %}</th>
+          <th class="c-note2">{% translate "ملاحظة مفتوحة" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -136,7 +141,8 @@
           <td><input class="num" data-col="CL" name="row{{ row.index }}_CL" value="{{ row.CL }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td><input class="num" data-col="BD" name="row{{ row.index }}_BD" value="{{ row.BD }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
           <td><input class="num" data-col="CA" name="row{{ row.index }}_CA" value="{{ row.CA }}" inputmode="decimal" {% if not can_edit %}disabled{% endif %}></td>
-          <td class="c-note"><input data-col="note" name="row{{ row.index }}_note" value="{{ row.note }}" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="c-note pg-note"><textarea class="pg-note" data-col="note" name="row{{ row.index }}_note" rows="2" {% if not can_edit %}disabled{% endif %}>{{ row.note }}</textarea></td>
+          <td class="c-note2 pg-note"><textarea class="pg-note" data-col="open_note" name="row{{ row.index }}_open_note" rows="2" {% if not can_edit %}disabled{% endif %}>{{ row.open_note }}</textarea></td>
         </tr>
         {% endfor %}
       </tbody>

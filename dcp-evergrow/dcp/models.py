@@ -301,7 +301,10 @@ class SampleGroup(models.Model):
     wc_reason = models.ForeignKey(
         Reason, null=True, blank=True, on_delete=models.SET_NULL, related_name="groups_wc"
     )
+    # ملاحظة المعمل: اللي بتتكتب وقت التحليل (العمود القديم note، والقيم القديمة فضلت فيه).
     note = models.CharField(max_length=200, blank=True)
+    # ملاحظة مفتوحة: نص حر طويل، منفصل عن ملاحظة المعمل.
+    open_note = models.TextField(blank=True, default="")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name="dcp_groups",

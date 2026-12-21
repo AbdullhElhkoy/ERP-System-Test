@@ -95,6 +95,7 @@ def _blank_row():
         "rc": "",
         "wc": "",
         "note": "",
+        "open_note": "",
     }
 
 
@@ -241,6 +242,7 @@ def validate_rows(rows, cycle, today):
             "rc_codes": rc_codes,
             "wc_codes": wc_codes,
             "note": row["note"],
+            "open_note": row["open_note"],
         })
 
     return prepared, problems
@@ -266,6 +268,7 @@ def save_rows(report, prepared, cycle, user):
                 rc_codes=row["rc_codes"],
                 wc_codes=row["wc_codes"],
                 note=row["note"],
+                open_note=row["open_note"],
                 created_by=user,
             )
             # كود العينة = الدورة بس (زي 12C)، وأرقام بجزاتها بتتكتب بعدها.
@@ -360,13 +363,20 @@ def save_classification(report, post):
 
     with transaction.atomic():
         for bag, marks, classification, rc_codes, wc_codes, pick in ready:
-            # الملاحظة بتتكتب على العينة الممثلة نفسها (نفس خانة شاشة الإنتاج).
-            note = post.get(f"bag{bag.pk}_note")
-            if note is not None and bag.group is not None:
-                note = note.strip()
-                if bag.group.note != note:
-                    bag.group.note = note
-                    bag.group.save(update_fields=["note"])
+            # الملاحظتين بتتكتبوا على العينة الممثلة نفسها (نفس خانات شاشة الإنتاج):
+            # ملاحظة المعمل، وملاحظة مفتوحة نص حر.
+            if bag.group is not None:
+                changed = []
+                note = post.get(f"bag{bag.pk}_note")
+                if note is not None and bag.group.note != note.strip()[:200]:
+                    bag.group.note = note.strip()[:200]
+                    changed.append("note")
+                open_note = post.get(f"bag{bag.pk}_open_note")
+                if open_note is not None and bag.group.open_note != open_note.strip():
+                    bag.group.open_note = open_note.strip()
+                    changed.append("open_note")
+                if changed:
+                    bag.group.save(update_fields=changed)
             bag.height_pick = pick
             bag.height_cm = None
             bag.im_mark = marks["im"]

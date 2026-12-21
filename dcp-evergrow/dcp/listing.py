@@ -27,7 +27,8 @@ HEADERS = [
     "السبب الفيزيائي",
     "R-C",
     "W-C",
-    "NOTE",
+    "ملاحظة المعمل",
+    "ملاحظة مفتوحة",
 ]
 
 PRODUCT = "DCP"
@@ -124,6 +125,7 @@ def build(filters):
                 group.rc_codes or (group.rc_reason.code if group.rc_reason_id else ""),
                 group.wc_codes or (group.wc_reason.code if group.wc_reason_id else ""),
                 group.note or "",
+                group.open_note or "",
             ],
             "silo": first.silo,
             "report": report,

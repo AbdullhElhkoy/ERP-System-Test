@@ -74,6 +74,19 @@
   <div class="dcp-note dcp-note--warn" style="margin-block-end:14px;">{{ row.detail.combination }}</div>
   {% endif %}
 
+  {% if row.group.note or row.group.open_note %}
+  <div class="dcp-grid" style="margin-block-end:14px;">
+    <div class="dcp-field">
+      <label>{% translate "ملاحظة المعمل" %}</label>
+      <div class="dcp-note" style="white-space:pre-wrap; min-block-size:38px;">{{ row.group.note|default:"—" }}</div>
+    </div>
+    <div class="dcp-field">
+      <label>{% translate "ملاحظة مفتوحة" %}</label>
+      <div class="dcp-note" style="white-space:pre-wrap; min-block-size:38px;">{{ row.group.open_note|default:"—" }}</div>
+    </div>
+  </div>
+  {% endif %}
+
   <form method="post">
     {% csrf_token %}
     <input type="hidden" name="action" value="update_group">

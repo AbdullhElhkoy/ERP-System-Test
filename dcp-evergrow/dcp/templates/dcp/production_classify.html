@@ -12,9 +12,9 @@
   table.pc td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; padding: 6px 3px; font-size: 16px; }
   table.pc td.pc-sample { font-size: 14px; color: var(--ink-3, #6b7280); white-space: nowrap; padding: 6px 3px; }
   /* الملاحظة: خانة كتابة حقيقية بتتحفظ على العينة نفسها */
-  table.pc td.pc-note { padding: 0; }
-  table.pc input.pc-note { inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; font: inherit; font-size: 16px; padding: 6px 6px; color: var(--ink); text-align: start; }
-  table.pc input.pc-note:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
+  table.pc td.pc-note, table.pc td.pc-note2 { padding: 0; }
+  table.pc textarea.pc-note { inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; font: inherit; font-size: 14px; padding: 6px 6px; color: var(--ink); text-align: start; resize: vertical; min-block-size: 34px; line-height: 1.25; }
+  table.pc textarea.pc-note:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pc td.pc-class { font-weight: 800; font-size: 16px; }
   td.pc-class.is-G { background: #d9f2d0; color: #1f6b1f; }
   td.pc-class.is-Y { background: #fdf0b5; color: #7a5b06; }
@@ -33,21 +33,22 @@
   table.pc select.pc-h:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
   table.pc col.c-bag { width: 4%; }
   table.pc col.c-silo { width: 4%; }
-  table.pc col.c-mc { width: 5%; }
-  table.pc col.c-p2o5 { width: 5%; }
+  table.pc col.c-mc { width: 4.5%; }
+  table.pc col.c-p2o5 { width: 4.5%; }
   table.pc col.c-f { width: 4.5%; }
   table.pc col.c-cl { width: 3.5%; }
   table.pc col.c-bd { width: 4.5%; }
   table.pc col.c-ca { width: 3.5%; }
   table.pc col.c-height { width: 11%; }
-  table.pc col.c-class { width: 5%; }
-  table.pc col.c-rc { width: 5.5%; }
-  table.pc col.c-wc { width: 5.5%; }
-  table.pc col.c-im { width: 6%; }
+  table.pc col.c-class { width: 4.5%; }
+  table.pc col.c-rc { width: 5%; }
+  table.pc col.c-wc { width: 5%; }
+  table.pc col.c-im { width: 5.5%; }
   table.pc col.c-over { width: 6.5%; }
-  table.pc col.c-color { width: 6%; }
-  table.pc col.c-sample { width: 5%; }
-  table.pc col.c-note { width: 15.5%; }
+  table.pc col.c-color { width: 5.5%; }
+  table.pc col.c-sample { width: 4%; }
+  table.pc col.c-note { width: 10.5%; }
+  table.pc col.c-note2 { width: 11%; }
   .pc-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
   .pc-step { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block-end: 10px; }
   /* الموبايل: خط 14، عمود «العينة» بيتخفي بس — «الملاحظة» بيفضل ظاهر
@@ -58,7 +59,7 @@
     table.pc thead th { font-size: 12px; white-space: normal; padding: 4px 2px; }
     table.pc td.num { font-size: 14px; }
     table.pc select.pc-h { font-size: 14px; min-inline-size: 112px; }
-    table.pc input.pc-note { font-size: 14px; }
+    table.pc textarea.pc-note { font-size: 14px; }
   }
 </style>
 {% endblock %}
@@ -95,7 +96,7 @@
         <col class="c-height"><col class="c-class">
         <col class="c-rc"><col class="c-wc">
         <col class="c-im"><col class="c-over"><col class="c-color">
-        <col class="c-sample"><col class="c-note">
+        <col class="c-sample"><col class="c-note"><col class="c-note2">
       </colgroup>
       <thead>
         <tr>
@@ -107,7 +108,8 @@
           <th>R-C</th><th>W-C</th>
           <th>IM</th><th>OVER</th><th>COLOR</th>
           <th class="c-sample">{% translate "العينة" %}</th>
-          <th class="c-note">{% translate "الملاحظة" %}</th>
+          <th class="c-note">{% translate "ملاحظة المعمل" %}</th>
+          <th class="c-note2">{% translate "ملاحظة مفتوحة" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -150,7 +152,8 @@
             <input type="hidden" name="bag{{ bag.pk }}_color" value="{{ bag.color_mark }}" {% if not can_edit %}disabled{% endif %}>
           </td>
           <td class="pc-sample">{{ bag.group.code|default:"—" }}</td>
-          <td class="pc-note"><input class="pc-note" data-note name="bag{{ bag.pk }}_note" value="{{ bag.group.note|default:'' }}" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="pc-note"><textarea class="pc-note" data-note name="bag{{ bag.pk }}_note" rows="2" {% if not can_edit %}disabled{% endif %}>{{ bag.group.note|default:'' }}</textarea></td>
+          <td class="pc-note2"><textarea class="pc-note" data-note name="bag{{ bag.pk }}_open_note" rows="2" {% if not can_edit %}disabled{% endif %}>{{ bag.group.open_note|default:'' }}</textarea></td>
         </tr>
         {% endfor %}
       </tbody>
