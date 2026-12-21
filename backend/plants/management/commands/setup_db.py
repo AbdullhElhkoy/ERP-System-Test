@@ -49,6 +49,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        self._select_public_schema()
         self._run_sql_file(LEGACY_SCHEMA, "legacy tables (plants, employees)")
         call_command("migrate", interactive=False)
         if options["skip_seed"]:
@@ -72,6 +73,16 @@ class Command(BaseCommand):
                 "python manage.py createsuperuser"
             )
         )
+
+    def _select_public_schema(self):
+        """المخطط public صريحًا.
+
+        اتصال Neon المُجمَّع (pooler) ممكن يبدأ من غير search_path، وساعتها
+        CREATE TABLE يفشل بـ «no schema has been selected to create in».
+        السطر ده بيخلي البناء ما يتعلقش بحالة الاتصال.
+        """
+        with connection.cursor() as cursor:
+            cursor.execute("SET search_path TO public")
 
     def _run_sql_file(self, path, label):
         if not path.exists():
