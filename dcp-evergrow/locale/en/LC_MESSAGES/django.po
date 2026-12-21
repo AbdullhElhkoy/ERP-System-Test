@@ -1415,3 +1415,6 @@ msgstr "S.B Packing"
 
 msgid "التحميل"
 msgstr "Loading"
+
+msgid "التسليم للمخزن"
+msgstr "Warehouse Delivery"

@@ -7,7 +7,7 @@
   <div>
     <p class="dcp-eyebrow">{% translate "إدخال البيانات" %}</p>
     <h1 class="dcp-h1">{% translate "التحميل" %}</h1>
-    <p class="dcp-sub">Loading · {% translate "كل رقم على البجزة بيتنقل هنا. التحميل مجمّع بالتصنيف، والتصدير بحاويات بعد التجهيز، والمحلي بيتحمّل مباشرة." %}</p>
+    <p class="dcp-sub">{% if ui_lang != "en" %}Loading · {% endif %}{% translate "كل رقم على البجزة بيتنقل هنا. التحميل مجمّع بالتصنيف، والتصدير بحاويات بعد التجهيز، والمحلي بيتحمّل مباشرة." %}</p>
   </div>
   <div class="dcp-actions">
     {% if can_manage %}<a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:lists' %}">{% translate "قوايم العملاء والدول" %}</a>{% endif %}
