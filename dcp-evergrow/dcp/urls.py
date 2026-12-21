@@ -13,6 +13,7 @@ urlpatterns = [
     path("reports/<int:report_id>/", views.report_detail, name="report_detail"),
     path("limits/", views.limits, name="limits"),
     path("reasons/", views.reasons, name="reasons"),
+    path("test-data/", views.test_data, name="test_data"),
     path("analysis/", views.analysis, name="analysis"),
     path("analysis/export.xlsx", views.analysis_xlsx, name="analysis_xlsx"),
     path("analysis/print/", views.analysis_print, name="analysis_print"),

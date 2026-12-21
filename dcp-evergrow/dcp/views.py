@@ -15,7 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from dcp import charts, rotation, stats
+from dcp import charts, rotation, stats, testdata
 from dcp.classification import classify_bag, evaluate, missing_reasons
 from dcp.exports import analysis_workbook
 from dcp.models import (
@@ -132,7 +132,11 @@ def report_list(request):
         reports = reports.filter(date__gte=q["date_from"])
     if q.get("date_to"):
         reports = reports.filter(date__lte=q["date_to"])
-    return render(request, "dcp/reports.html", {"reports": reports[:200], "filters": q})
+    return render(request, "dcp/reports.html", {
+        "reports": reports[:200],
+        "filters": q,
+        "can_manage": can_manage(request.user),
+    })
 
 
 @login_required(login_url="dcp:login")
@@ -897,6 +901,45 @@ def build_analysis(rows, filters, demo=False):
         "produced_tons": production["total"],
         "produced_bags": total_bags,
     }
+
+
+@login_required(login_url="dcp:login")
+@login_required(login_url="dcp:login")
+def test_data(request):
+    """زرع ومسح بيانات إنتاج تجريبية — لرئيس القسم أو المدير بس."""
+    if not can_manage(request.user):
+        messages.error(request, "بيانات الاختبار لرئيس القسم أو المدير.")
+        return redirect("dcp:home")
+
+    result = None
+    if request.method == "POST":
+        action = request.POST.get("action") or ""
+        if action == "seed":
+            result = testdata.seed(request.user)
+            if result.get("seeded"):
+                messages.success(
+                    request,
+                    f"بيانات الاختبار اتزرعت: {result['reports']} وردية، "
+                    f"{result['groups']} عينة، {result['bags']} بجزة.",
+                )
+            else:
+                messages.info(request, result.get("message") or "مفيش تغيير.")
+        elif action == "clear":
+            result = testdata.clear()
+            messages.success(
+                request,
+                f"بيانات الاختبار اتمسحت: {result['bags']} بجزة و{result['groups']} عينة "
+                f"و{result['reports']} وردية.",
+            )
+        return redirect("dcp:test_data")
+
+    return render(request, "dcp/test_data.html", {
+        "state": testdata.summary(),
+        "marker": testdata.MARKER,
+        "test_date": testdata.TEST_DATE,
+        "bags_per_shift": testdata.BAGS_PER_SHIFT,
+        "group_size": testdata.GROUP_SIZE,
+    })
 
 
 @login_required(login_url="dcp:login")

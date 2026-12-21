@@ -23,6 +23,12 @@
   </div>
 </div>
 
+{% if "بيانات تجريبية" in report.note %}
+<div class="dcp-note dcp-note--warn" style="margin-block-end:14px;">
+  <b>دي وردية اختبار.</b> {{ report.note }} — بتتمسح من شاشة «بيانات الاختبار».
+</div>
+{% endif %}
+
 <div class="dcp-note {% if not edit_open %}dcp-note--warn{% endif %}" style="margin-block-end:20px;">
   {% if edit_open %}
     <b>نافذة التعديل مفتوحة.</b> {{ edit_window }}
