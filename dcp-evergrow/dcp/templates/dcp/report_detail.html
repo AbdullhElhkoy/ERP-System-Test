@@ -11,6 +11,7 @@
   table.rs td.rs-code { text-align: center; direction: ltr; color: var(--navy-700, #1e448d); font-size: 10px; white-space: normal; line-height: 1.2; }
   table.rs td.rs-note { text-align: start; white-space: pre-wrap; font-weight: 400; font-size: 11.5px; }
   table.rs td.rs-codes { direction: ltr; white-space: normal; word-break: break-word; }
+  table.rs .rs-h { direction: ltr; unicode-bidi: isolate; display: inline-block; font-weight: 700; }
   table.rs td.rs-class { font-weight: 800; }
   table.rs td.rs-mark { font-weight: 700; }
 </style>
@@ -73,8 +74,8 @@
       <colgroup>
         <col style="width:7%"><col style="width:4%"><col style="width:9.5%"><col style="width:4%">
         <col style="width:3.5%"><col style="width:3.5%"><col style="width:3.5%"><col style="width:3.5%"><col style="width:3.5%"><col style="width:3.5%">
-        <col style="width:8.5%"><col style="width:4.5%"><col style="width:5.5%"><col style="width:5.5%">
-        <col style="width:4.2%"><col style="width:4.2%"><col style="width:4.2%"><col style="width:8.95%"><col style="width:8.95%">
+        <col style="width:5.5%"><col style="width:4.5%"><col style="width:5.5%"><col style="width:5.5%">
+        <col style="width:4.2%"><col style="width:4.2%"><col style="width:4.2%"><col style="width:10.45%"><col style="width:10.45%">
       </colgroup>
       <thead>
         <tr>
@@ -110,7 +111,7 @@
           <td>{{ bag.silo }}</td>
           <td>{{ bag.values.MC|trimnum }}</td><td>{{ bag.values.P2O5|trimnum }}</td><td>{{ bag.values.F|trimnum }}</td>
           <td>{{ bag.values.CL|trimnum }}</td><td>{{ bag.values.BD|trimnum }}</td><td>{{ bag.values.CA|trimnum }}</td>
-          <td>{% if bag.height_pick == 'Y' %}{% translate "أعلى من 105" %}{% elif bag.height_pick == 'G' %}{% translate "أقل من 105" %}{% else %}—{% endif %}</td>
+          <td><span class="rs-h">{% if bag.height_pick == 'Y' %}↑105{% elif bag.height_pick == 'G' %}↓105{% else %}—{% endif %}</span></td>
           <td class="rs-class">{{ bag.classification|class_label }}</td>
           <td class="rs-codes">{{ bag.rc_codes|default:"—" }}</td><td class="rs-codes">{{ bag.wc_codes|default:"—" }}</td>
           <td class="rs-mark">{{ bag.im_mark|default:"—" }}</td>
@@ -127,7 +128,7 @@
           <td>{{ report.shift_label }}</td>
           <td><b>{{ bag.number }}</b></td><td>{{ bag.silo }}</td>
           <td colspan="6">{{ bag.values.MC|trimnum }} · {{ bag.values.P2O5|trimnum }} · {{ bag.values.F|trimnum }} · {{ bag.values.CL|trimnum }} · {{ bag.values.BD|trimnum }} · {{ bag.values.CA|trimnum }}</td>
-          <td>{% if bag.height_pick == 'Y' %}{% translate "أعلى من 105" %}{% elif bag.height_pick == 'G' %}{% translate "أقل من 105" %}{% else %}—{% endif %}</td>
+          <td><span class="rs-h">{% if bag.height_pick == 'Y' %}↑105{% elif bag.height_pick == 'G' %}↓105{% else %}—{% endif %}</span></td>
           <td class="rs-class">{{ bag.classification|class_label }}</td>
           <td class="rs-codes">{{ bag.rc_codes|default:"—" }}</td><td class="rs-codes">{{ bag.wc_codes|default:"—" }}</td>
           <td class="rs-mark">{{ bag.im_mark|default:"—" }}</td>

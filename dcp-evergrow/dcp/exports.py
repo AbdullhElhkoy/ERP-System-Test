@@ -103,9 +103,9 @@ def _sheet_num(value):
 
 def _pick_text(pick):
     if pick == "Y":
-        return "أعلى من 105"
+        return "\u200e↑105"
     if pick == "G":
-        return "أقل من 105"
+        return "\u200e↓105"
     return "—"
 
 

@@ -33,8 +33,8 @@
   table.pc td.pc-mark button + button { margin-inline-start: 3px; }
   table.pc td.pc-mark button.is-on.pg-w { background: #fdf6e3; border-color: #ecd9a3; color: #6b5312; }
   table.pc td.pc-mark button.is-on.pg-r { background: #fdecec; border-color: #e5b3b3; color: #a32222; }
-  /* عمود الارتفاع بعرض يكفي «أعلى من 105» / «أقل من 105» على سطر واحد */
-  table.pc select.pc-h { inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; font: inherit; font-size: 13px; padding: 4px 1px; color: var(--ink); text-align: center; text-align-last: center; white-space: nowrap; }
+  /* عمود الارتفاع: ↑105 / ↓105 — رمز قصير بدل الكلام، فالعمود بقى أضيق */
+  table.pc select.pc-h { inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 700; padding: 4px 0; color: var(--ink); text-align: center; text-align-last: center; white-space: nowrap; }
   table.pc select.pc-h:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
   /* عرض كل عمود من محتواه: رأس العمود على سطر واحد ومايتقصّش، والجدول بيملا
      الصفحة. لو المجموع أكبر من الصفحة الشريط بيزحلق بدل قص الكلام. */
@@ -43,11 +43,11 @@
   table.pc col.c-silo { inline-size: 4%; }
   table.pc col.c-mc, table.pc col.c-p2o5, table.pc col.c-f,
   table.pc col.c-cl, table.pc col.c-bd, table.pc col.c-ca { inline-size: 4.4%; }
-  table.pc col.c-height { inline-size: 8.5%; }
+  table.pc col.c-height { inline-size: 5.5%; }
   table.pc col.c-class { inline-size: 4.6%; }
   table.pc col.c-rc, table.pc col.c-wc { inline-size: 5.6%; }
   table.pc col.c-im, table.pc col.c-over, table.pc col.c-color { inline-size: 5.2%; }
-  table.pc col.c-note, table.pc col.c-note2 { inline-size: 9.35%; }
+  table.pc col.c-note, table.pc col.c-note2 { inline-size: 10.85%; }
   /* صف العينة: كود العينة كامل، وتحاليلها، ونتيجتها، وملاحظتها الكيميائية */
   table.pc tr.pc-sample-row td { background: var(--surface-2); }
   table.pc td.pc-sample-code { text-align: center; padding: 5px 2px; font-size: 11px; font-weight: 800; color: var(--navy-700, #1e448d); direction: ltr; white-space: nowrap; line-height: 1.25; }
@@ -160,8 +160,8 @@
           <td class="num" data-height-cell>
             <span data-pick-wrap{% if not bag.yg_branch %} hidden{% endif %}>
               <select class="pc-h" data-pick data-ro="{% if can_edit %}0{% else %}1{% endif %}" name="bag{{ bag.pk }}_pick" {% if not can_edit or not bag.yg_branch %}disabled{% endif %}>
-                <option value="Y" {% if bag.height_pick != 'G' %}selected{% endif %}>{% translate "أعلى من 105" %}</option>
-                <option value="G" {% if bag.height_pick == 'G' %}selected{% endif %}>{% translate "أقل من 105" %}</option>
+                <option value="Y" {% if bag.height_pick != 'G' %}selected{% endif %}>↑105</option>
+                <option value="G" {% if bag.height_pick == 'G' %}selected{% endif %}>↓105</option>
               </select>
             </span>
             <span data-pick-dash{% if bag.yg_branch %} hidden{% endif %}>—</span>
