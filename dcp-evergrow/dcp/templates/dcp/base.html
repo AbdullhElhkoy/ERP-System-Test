@@ -23,9 +23,12 @@
       <a href="{% url 'dcp:limits' %}" class="{% if request.resolver_match.url_name == 'limits' %}is-on{% endif %}">حدود المواصفة</a>
       <a href="{% url 'dcp:analysis' %}" class="{% if request.resolver_match.url_name == 'analysis' or request.resolver_match.url_name == 'analysis_print' %}is-on{% endif %}">التحليل</a>
       <a href="{% url 'dcp:reasons' %}" class="{% if request.resolver_match.url_name == 'reasons' %}is-on{% endif %}">الأسباب</a>
+      {% if user.can_manage %}
+      <a href="{% url 'accounts:users' %}" class="{% if request.resolver_match.url_name == 'users' %}is-on{% endif %}">المستخدمين</a>
+      {% endif %}
     </nav>
     <div class="dcp-user">
-      <span class="dcp-user__name">{{ user.get_full_name|default:user.username }}</span>
+      <a class="dcp-user__name" href="{% url 'accounts:own_password' %}" title="تغيير كلمة السر">{{ user.get_full_name|default:user.username }}</a>
       <a class="dcp-user__out" href="{% url 'dcp:logout' %}">خروج</a>
     </div>
     {% endif %}

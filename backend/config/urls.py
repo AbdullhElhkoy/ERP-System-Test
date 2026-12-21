@@ -41,5 +41,4 @@ urlpatterns = [
     path('it/', include('it.urls')),
     path('api/analytics/', include('analytics.api_urls')),
     path('analytics/', include('analytics.urls')),
-    path('dcp/', include('dcp.urls')),
 ]

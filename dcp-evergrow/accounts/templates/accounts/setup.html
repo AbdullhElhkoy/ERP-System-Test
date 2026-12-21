@@ -1,0 +1,45 @@
+{% extends "dcp/base.html" %}
+{% block title %}أول حساب{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">أول مرة</p>
+    <h1 class="dcp-h1">أول حساب في التطبيق</h1>
+    <p class="dcp-sub">
+      الحساب ده بيبقى رئيس القسم، وهو اللي يعمل باقي الحسابات من شاشة المستخدمين.
+      الشاشة دي بتشتغل مرة واحدة بس، وبتتقفل أول ما يبقى فيه رئيس قسم.
+    </p>
+  </div>
+</div>
+
+<section class="dcp-card" style="max-inline-size:560px;">
+  {% if error %}<div class="dcp-flash__item dcp-flash__item--error" style="margin-block-end:14px;">{{ error }}</div>{% endif %}
+  <form method="post" class="dcp-form">
+    {% csrf_token %}
+    <div class="dcp-field">
+      <label for="full_name">الاسم</label>
+      <input id="full_name" name="full_name" value="{{ form.full_name }}" required autofocus>
+    </div>
+    <div class="dcp-field">
+      <label for="username">اسم المستخدم</label>
+      <input id="username" name="username" value="{{ form.username }}" autocomplete="username" required>
+    </div>
+    <div class="dcp-grid">
+      <div class="dcp-field">
+        <label for="password">كلمة السر</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" required>
+        <small>8 حروف على الأقل، ومش كلمة شائعة.</small>
+      </div>
+      <div class="dcp-field">
+        <label for="confirm">تأكيد كلمة السر</label>
+        <input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+      </div>
+    </div>
+    <div class="dcp-actions">
+      <button class="dcp-btn dcp-btn--primary" type="submit">أنشئ الحساب</button>
+    </div>
+  </form>
+</section>
+
+{% endblock %}

@@ -71,7 +71,6 @@ INSTALLED_APPS = [
     'it',
     'analytics',
     'lifecycle',
-    'dcp',
 ]
 
 # Comma-separated list, e.g. https://erp-test.onrender.com

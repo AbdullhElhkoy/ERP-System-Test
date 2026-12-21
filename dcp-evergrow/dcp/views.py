@@ -39,18 +39,11 @@ from dcp.models import (
 )
 
 
-MANAGER_GROUP = "DCP - رئيس قسم"
-
-
 def can_manage(user):
-    """حدود المواصفة والأسباب: رئيس القسم أو المدير."""
+    """حدود المواصفة والأسباب والحسابات: رئيس القسم أو المدير."""
     if not user.is_authenticated:
         return False
-    return (
-        user.is_staff
-        or user.is_superuser
-        or user.groups.filter(name=MANAGER_GROUP).exists()
-    )
+    return bool(getattr(user, "can_manage", False))
 
 
 # ---------------------------------------------------------------------------
@@ -60,6 +53,11 @@ def can_manage(user):
 def dcp_login(request):
     if request.user.is_authenticated:
         return redirect("dcp:home")
+
+    from accounts.views import _has_manager
+
+    if not _has_manager():
+        return redirect("accounts:setup")
     error = ""
     if request.method == "POST":
         username = (request.POST.get("username") or "").strip()
