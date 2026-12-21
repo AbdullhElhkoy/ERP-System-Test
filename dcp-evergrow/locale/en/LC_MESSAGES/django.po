@@ -1460,3 +1460,48 @@ msgstr "Analyses, marks and notes are edited on the bag classification screen �
 
 msgid "تعديلات الملاحظة والتحاليل"
 msgstr "Note and analysis edits"
+
+msgid "رقم الباتش"
+msgstr "Batch No."
+
+msgid "كل صف بجزة كبيرة اتفتحت: باتش التعبئة بإيدك، ورقم البجزة. الشكاير والتصنيف بيتقروا من البجزة."
+msgstr "Each row is one opened bag: the packing batch you type, and the bag number. Sacks and classification are read from the bag."
+
+msgid "اكتب رقم الباتش مرة، وبعده أرقام البجزات تحت بعضها: Enter بتنزّل على الصف اللي تحته، والصفوف بتزيد لوحدها."
+msgstr "Type the batch once, then the bag numbers one under another: Enter moves down a row, and rows add themselves."
+
+msgid "رقم الطن"
+msgstr "Ton No."
+
+msgid "رقم C"
+msgstr "C No."
+
+msgid "تاريخ الإنتاج"
+msgstr "Production date"
+
+msgid "سبب اللون"
+msgstr "Colour reason"
+
+msgid "حالة الطن"
+msgstr "Ton status"
+
+msgid "متعبّى"
+msgstr "Packed"
+
+msgid "كل صف طن: رقم الطن ورقم الـ C، وجنبه تاريخ الإنتاج والتصنيف وسبب اللون وحالة الطن. الطن اللي اتسلّم للمخزن مش بيتعبّى."
+msgstr "Each row is a ton: ton number and C number, with its production date, classification, colour reason and status. A ton already delivered to the warehouse cannot be packed."
+
+msgid "اكتب رقم الطن، ورقم الـ C بيتكتب لوحده من العينة. Enter بتنزّل على الصف اللي تحته، والصفوف بتزيد لوحدها."
+msgstr "Type the ton number; the C number fills itself from the sample. Enter moves down a row, and rows add themselves."
+
+msgid "مرتجع من المخزن"
+msgstr "Return from warehouse"
+
+msgid "بجزات فقط"
+msgstr "Bags only"
+
+msgid "مرتجع من العملاء"
+msgstr "Return from customers"
+
+msgid "شاشات الإدخال، كل واحدة لخطوة في المصنع."
+msgstr "Entry screens, one for each step in the plant."

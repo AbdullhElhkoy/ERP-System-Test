@@ -264,7 +264,7 @@ a.dcp-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 
 [dir="ltr"] .dcp-back svg { transform: scaleX(-1); }
 
 /* شاشات الإدخال الخمسة: صف واحد على اللابتوب، تحت بعضها على الموبايل */
-.dcp-tiles--entries { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.dcp-tiles--entries { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 900px) { .dcp-tiles--entries { grid-template-columns: 1fr; } }
 
 /* زر «تصنيف البجزات» مع سطر وصف تحته */

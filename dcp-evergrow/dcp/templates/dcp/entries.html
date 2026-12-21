@@ -7,7 +7,7 @@
   <div>
     <p class="dcp-eyebrow">{% translate "مصنع DCP" %}</p>
     <h1 class="dcp-h1">{% translate "إدخال البيانات" %}</h1>
-    <p class="dcp-sub">{% translate "خمس شاشات إدخال، كل واحدة لخطوة في المصنع." %}</p>
+    <p class="dcp-sub">{% translate "شاشات الإدخال، كل واحدة لخطوة في المصنع." %}</p>
   </div>
   <div class="dcp-actions">
     <span class="dcp-chip">
@@ -29,6 +29,15 @@
 
   <a class="dcp-tile" href="{% url 'dcp:delivery' %}">
     <h2 class="dcp-tile__title">{% translate "التسليم للمخزن" %}</h2>
+  </a>
+
+  <a class="dcp-tile" href="{% url 'dcp:return_store' %}">
+    <h2 class="dcp-tile__title">{% translate "مرتجع من المخزن" %}</h2>
+    <p class="dcp-tile__hint">{% translate "بجزات فقط" %}</p>
+  </a>
+
+  <a class="dcp-tile" href="{% url 'dcp:return_customers' %}">
+    <h2 class="dcp-tile__title">{% translate "مرتجع من العملاء" %}</h2>
   </a>
 
   <a class="dcp-tile" href="{% url 'dcp:preparation' %}">

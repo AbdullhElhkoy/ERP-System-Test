@@ -1,5 +1,6 @@
 """شاشات Dcp Evergrow."""
 
+import json
 import random
 import re
 from collections import OrderedDict, defaultdict
@@ -1263,6 +1264,24 @@ ENTRY_SCREENS = {
             "محتاج تحديد: الشكارة بتتجهز إمتى، وبأي رقم، وبتربط بأي باتش.",
         ],
     },
+    "return_store": {
+        "name": "مرتجع من المخزن",
+        "name_en": "Return from warehouse",
+        "hint": "رجوع بجزات من المخزن — الشكل والحقول لسه بتتحدد.",
+        "notes": [
+            "الحقول والحركة لسه مش محددة، والشاشة دي مكان فاضي مقصود.",
+            "اللي مطلوب فيها هيتحدد بعدين، ومش هيتخترع من نفسه.",
+        ],
+    },
+    "return_customers": {
+        "name": "مرتجع من العملاء",
+        "name_en": "Return from customers",
+        "hint": "رجوع من العملاء — الشكل والحقول لسه بتتحدد.",
+        "notes": [
+            "الحقول والحركة لسه مش محددة، والشاشة دي مكان فاضي مقصود.",
+            "اللي مطلوب فيها هيتحدد بعدين، ومش هيتخترع من نفسه.",
+        ],
+    },
     "production": {
         "name": "الإنتاج",
         "name_en": "Production",
@@ -1504,6 +1523,15 @@ def delivery_entry(request):
         bags, not_found, dup = _bags_by_numbers(numbers_text)
         if not_found:
             missing.append("أرقام مش موجودة: " + "، ".join(str(n) for n in not_found))
+        # الطن اللي اتسجل في تعبئة الشكاير محجوز للشكاير — مش بيتسلّم بجزة، لا قبل ولا بعد.
+        packed_numbers = sorted(
+            SackGroup.objects.filter(source_bag__in=bags).values_list("source_bag__number", flat=True)
+        )
+        if packed_numbers:
+            missing.append(
+                "أرقام متعبّية شكاير مش بتتسلّم بجزات: "
+                + "، ".join(str(n) for n in packed_numbers)
+            )
         sack_groups = list(SackGroup.objects.filter(pk__in=sack_ids))
         if not bags and not sack_groups and broom_kg <= 0:
             missing.append("بجزات أو شكاير أو كمية كنسة")
@@ -1547,59 +1575,166 @@ def delivery_entry(request):
     })
 
 
+SACK_KG = Decimal("25")
+
+
+def sacks_per_bag(bag):
+    """الشكارة ٢٥ كجم — عدد الشكاير بيتقرا من وزن البجزة نفسها."""
+    weight = bag.weight_kg or Decimal("0")
+    return int((Decimal(weight) / SACK_KG).to_integral_value(rounding="ROUND_HALF_UP"))
+
+
+def _colour_reason(bag):
+    """سبب اللون: بيتقرا من علامة COLOR على البجزة (أبيض أو أحمر)."""
+    mark = bag.color_mark
+    if mark == "W":
+        reason = bag.wc_reason
+        return (reason.label or reason.code) if reason else (bag.wc_codes or "")
+    if mark == "R":
+        reason = bag.rc_reason
+        return (reason.label or reason.code) if reason else (bag.rc_codes or "")
+    return ""
+
+
+def _ton_rows(bags):
+    """كل طن (بجزة) ببياناته: كود العينة، تاريخ الإنتاج، التصنيف، سبب اللون، وحالته."""
+    delivered = {}
+    for line in (
+        DeliveryLine.objects.filter(bag__in=bags)
+        .select_related("delivery__report")
+        .order_by("-delivery__delivered_at")
+    ):
+        delivered.setdefault(line.bag_id, line.delivery)
+    packed = set(
+        SackGroup.objects.filter(source_bag__in=bags).values_list("source_bag_id", flat=True)
+    )
+    rows = {}
+    for bag in bags:
+        if bag.number in rows:
+            continue
+        delivery = delivered.get(bag.pk)
+        rows[bag.number] = {
+            "code": bag.group.code if bag.group_id else "",
+            "date": bag.report.date.strftime("%d/%m/%y") if bag.report_id else "",
+            "cls": bag.classification or "",
+            "reason": _colour_reason(bag),
+            "status": "متاح" if delivery is None else "تم التسليم",
+            "status_detail": "" if delivery is None else (
+                f"{delivery.delivered_at:%d/%m/%Y} · وردية "
+                f"{delivery.report.code if delivery.report_id else ''}"
+            ),
+            "delivered": delivery is not None,
+            "packed": bag.pk in packed,
+        }
+    return rows
+
+
 @login_required(login_url="dcp:login")
 def sacks_entry(request):
-    """الشكاير: بجزة كبيرة بتتفتح شكاير ٢٥ كجم، وكل مجموعة ليها تصنيفها."""
-    if request.method == "POST":
-        blocked = _shift_guard(request)
-        if blocked:
-            messages.error(request, blocked)
-            return redirect("dcp:sacks")
-        number = (request.POST.get("bag_number") or "").strip()
-        sacks_raw = (request.POST.get("sacks_count") or "").strip()
-        packing_batch = (request.POST.get("packing_batch") or "").strip()
-        classification = request.POST.get("classification") or ""
-        note = (request.POST.get("note") or "").strip()
+    """تعبئة الشكاير: رقم رقم تحت بعضه في جدول زي الإكسل.
 
-        missing = []
-        bag = Bag.objects.filter(number=number).first() if number.isdigit() else None
-        if bag is None:
-            missing.append("رقم البجزة الكبيرة")
-        try:
-            sacks_count = int(sacks_raw)
-        except (TypeError, ValueError):
-            sacks_count = -1
-        if sacks_count <= 0:
-            missing.append("عدد الشكاير")
-        if not packing_batch:
-            missing.append("باتش التعبئة")
-        if classification not in dict(CLASS_CHOICES):
-            missing.append("تصنيف مجموعة الشكاير")
-
-        blocked = _shift_guard(request, [bag] if bag is not None else [])
-        if blocked:
-            messages.error(request, blocked)
-            return redirect("dcp:sacks")
-
-        if missing:
-            messages.error(request, "ناقص: " + " · ".join(missing))
-            return redirect("dcp:sacks")
-
-        SackGroup.objects.create(
-            source_bag=bag,
-            sacks_count=sacks_count,
-            packing_batch=packing_batch,
-            classification=classification,
-            note=note,
-            created_by=request.user,
-            report=_shift_report(timezone.now())[0],
+    كل صف طن (بجزة) بيتعبّى: بيكتب رقم السي ورقم البجزة، والصف بيوري تاريخ
+    الإنتاج والتصنيف وسبب اللون وحالة الطن. الطن اللي اتسلّم للمخزن مش بيتعبّى.
+    """
+    current = rotation.shift_at(timezone.now())
+    chosen = request.GET.get("report") or request.POST.get("report") or ""
+    report = None
+    if chosen:
+        report = DcpReport.objects.filter(pk=chosen).first() if str(chosen).isdigit() else None
+    if report is None:
+        report, _created = DcpReport.objects.get_or_create(
+            date=current["date"],
+            shift_no=current["slot"],
+            shift_group=current["group"],
+            defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
         )
-        messages.success(request, f"مجموعة شكاير اتسجلت من البجزة {bag.label}: {sacks_count} شكارة.")
-        return redirect("dcp:sacks")
+    can_edit, cannot_reason = rotation.can_edit(request.user, report)
+    window = rotation.window_text(request.user, report)
 
+    if request.method == "POST":
+        if not can_edit:
+            messages.error(request, cannot_reason)
+            return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
+
+        indexes = sorted({
+            int(key.split("_")[0][3:])
+            for key in request.POST
+            if key.startswith("row") and key.split("_")[0][3:].isdigit()
+        })
+        problems, to_create = [], []
+        for index in indexes:
+            number_text = (request.POST.get(f"row{index}_bag") or "").strip()
+            code = (request.POST.get(f"row{index}_code") or "").strip()
+            if not number_text and not code:
+                continue
+            if not number_text.isdigit():
+                problems.append(f"الصف {index + 1}: رقم البجزة أرقام بس")
+                continue
+            bag = (
+                Bag.objects.filter(number=int(number_text))
+                .select_related("report", "group")
+                .order_by("-cycle__number", "-report__date")
+                .first()
+            )
+            if bag is None:
+                problems.append(f"الصف {index + 1}: البجزة {number_text} مش موجودة في الدورة")
+                continue
+            if code and bag.group_id and code.strip() != bag.group.code.strip():
+                problems.append(
+                    f"الصف {index + 1}: البجزة {number_text} عينتها {bag.group.code} مش {code}"
+                )
+                continue
+            if SackGroup.objects.filter(source_bag=bag).exists():
+                problems.append(f"الصف {index + 1}: الطن {number_text} اتعبّى قبل كده")
+                continue
+            if DeliveryLine.objects.filter(bag=bag).exists():
+                problems.append(f"الصف {index + 1}: الطن {number_text} اتسلّم للمخزن، مش بيتعبّى")
+                continue
+            to_create.append(bag)
+
+        if problems:
+            messages.error(request, "مفيش حاجة اتحفظت — " + " · ".join(problems[:8]))
+            return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
+        if not to_create:
+            messages.error(request, "مفيش صفوف فيها رقم بجزة.")
+            return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
+
+        blocked = _shift_guard(request, to_create)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
+
+        for bag in to_create:
+            SackGroup.objects.create(
+                source_bag=bag,
+                sacks_count=sacks_per_bag(bag),
+                packing_batch=bag.group.code if bag.group_id else "",
+                classification=bag.classification,
+                created_by=request.user,
+                report=report,
+            )
+        messages.success(request, f"اتحفظ: {len(to_create)} طن اتعبّى على الوردية {report.code}.")
+        return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
+
+    saved = list(
+        SackGroup.objects.filter(report=report)
+        .select_related("source_bag__group", "source_bag__report")
+        .order_by("opened_at", "pk")
+    )
+    bags = list(
+        Bag.objects.select_related("group", "report")
+        .order_by("-cycle__number", "-report__date", "number")
+    )
     return render(request, "dcp/sacks.html", {
-        "classes": CLASS_CHOICES,
-        "rows": SackGroup.objects.select_related("source_bag", "created_by")[:30],
+        "report": report,
+        "shift": current,
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "window": window,
+        "saved": saved,
+        "blank_rows": list(range(len(saved), len(saved) + 20)),
+        "empty": not Bag.objects.exists(),
+        "ton_json": json.dumps(_ton_rows(bags), ensure_ascii=False),
     })
 
 

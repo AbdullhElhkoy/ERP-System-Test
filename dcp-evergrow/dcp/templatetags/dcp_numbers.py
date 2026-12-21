@@ -45,3 +45,13 @@ def trimnum(value):
     if number == number.to_integral_value():
         return str(number.quantize(Decimal(1)))
     return format(number, "f")
+
+
+@register.filter
+def colour_reason(bag):
+    """سبب اللون على البجزة: من علامة COLOR (أبيض أو أحمر)."""
+    from dcp.views import _colour_reason
+
+    if bag is None:
+        return ""
+    return _colour_reason(bag)
