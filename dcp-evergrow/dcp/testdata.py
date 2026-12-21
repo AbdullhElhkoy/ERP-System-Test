@@ -24,7 +24,7 @@ MARKER = "بيانات تجريبية — 20/12/2026"
 TEST_DATE = date(2026, 12, 20)
 BAGS_PER_SHIFT = 60
 GROUP_SIZE = 5
-CYCLE_NUMBER = 1
+CYCLE_NUMBER = 12
 
 # توزيع التصنيفات المستهدفة على 36 عينة (12 عينة لكل وردية)
 TARGET_PLAN = (
@@ -176,7 +176,7 @@ def seed(user=None):
                 )[1],
                 created_by=user,
             )
-            group.code = f"{group_letter}({number}){silo}"
+            group.code = cycle.code
             group.save(update_fields=["code"])
 
             count = min(GROUP_SIZE, BAGS_PER_SHIFT - bags_in_shift)

@@ -222,7 +222,8 @@ def save_rows(report, prepared, cycle, user):
                 note=row["note"],
                 created_by=user,
             )
-            group.code = f"{report.shift_group}({row['numbers'][0]}){row['silo']}"
+            # كود العينة = الدورة بس (زي 12C)، وأرقام بجزاتها بتتكتب بعدها.
+            group.code = cycle.code
             group.save(update_fields=["code"])
 
             for number in row["numbers"]:

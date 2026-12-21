@@ -67,7 +67,7 @@
 <form method="post" id="pg-form">
   {% csrf_token %}
   <div class="pg-wrap">
-    <table class="pg" id="pg-table" data-group="{{ shift.group }}" data-first="{{ next_number }}">
+    <table class="pg" id="pg-table" data-cycle="{{ cycle_number }}C" data-first="{{ next_number }}">
       <colgroup>
         <col style="inline-size:120px;"><col style="inline-size:64px;"><col style="inline-size:44px;">
         <col style="inline-size:56px;"><col style="inline-size:62px;"><col style="inline-size:70px;">
@@ -179,7 +179,7 @@
   });
 
   function updateLabels() {
-    var group = table.getAttribute("data-group") || "";
+    var cycle = table.getAttribute("data-cycle") || "";
     var cursor = parseInt(table.getAttribute("data-first"), 10) || 1;
     rows.forEach(function (tr) {
       var cell = tr.querySelector("[data-sample]");
@@ -191,7 +191,7 @@
       if (!count || count < 1) { cell.textContent = ""; return; }
       var nums = [];
       for (var i = 0; i < count; i++) nums.push(cursor + i);
-      cell.textContent = group + "(" + cursor + ")" + silo + " " + nums.join("+");
+      cell.textContent = cycle + " " + nums.join("+");
       cursor += count;
     });
   }
