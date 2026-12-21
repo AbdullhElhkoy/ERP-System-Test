@@ -4,21 +4,20 @@
 {% block extrahead %}
 <style>
   .pg-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-  table.pg { border-collapse: collapse; font-size: 13px; inline-size: max-content; min-inline-size: 100%; }
+  table.pg { border-collapse: collapse; font-size: 12px; table-layout: fixed; inline-size: 100%; }
   table.pg th, table.pg td { border: 1px solid var(--line); padding: 0; text-align: start; }
   table.pg thead th { background: var(--surface-2); color: var(--ink-2); font-size: 11.5px; font-weight: 700; padding: 6px 8px; white-space: nowrap; position: sticky; inset-block-start: 0; z-index: 2; }
   table.pg td.pg-row { background: var(--surface-2); font-weight: 700; text-align: center; padding: 4px 6px; color: var(--ink-2); inline-size: 34px; }
   table.pg input, table.pg select { border: 0; background: transparent; font: inherit; font-size: 12.5px; padding: 5px 4px; inline-size: 100%; min-inline-size: 0; color: var(--ink); }
   /* كل عمود على قد اللي فيه — مفيش فراغات */
-  table.pg th, table.pg td { inline-size: 1px; }
-  table.pg td[data-col="first"] input, table.pg td[data-col="last"] input { inline-size: 42px; min-inline-size: 42px; }
-  table.pg td[data-col="count"] input { inline-size: 28px; min-inline-size: 28px; }
-  table.pg td:has(select[data-col="silo"]) select { inline-size: 40px; min-inline-size: 40px; }
-  table.pg td[data-col="MC"] input, table.pg td[data-col="P2O5"] input, table.pg td[data-col="F"] input,
-  table.pg td[data-col="CL"] input, table.pg td[data-col="CA"] input, table.pg td[data-col="BD"] input { inline-size: 48px; min-inline-size: 48px; }
-  table.pg td[data-col="height"] input { inline-size: 40px; min-inline-size: 40px; }
-  table.pg td[data-col="note"] input { inline-size: 96px; min-inline-size: 96px; }
-  table.pg thead th { padding: 5px 4px; font-size: 11px; }
+  table.pg th, table.pg td { overflow: hidden; }
+  table.pg thead th { padding: 4px 3px; font-size: 10.5px; white-space: normal; line-height: 1.15; }
+  table.pg input, table.pg select { padding: 4px 3px; font-size: 11.5px; }
+  /* على الموبايل: عمود الملاحظة يتشال والعلامات تضيق عشان الشبكة تدخل */
+  @media (max-width: 720px) {
+    table.pg col.c-note, table.pg th.c-note, table.pg td.c-note { display: none; }
+    table.pg td.pg-mark button { padding: 2px 3px; font-size: 10px; }
+  }
   table.pg input.num, table.pg td.num input { text-align: end; direction: ltr; font-variant-numeric: tabular-nums; }
   table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pg input.pg-filled { background: #f4f8ee; }
@@ -83,6 +82,16 @@
 
   <div class="pg-wrap">
     <table class="pg" id="pg-table">
+      <colgroup>
+        <col style="inline-size:20px;"><col style="inline-size:44px;"><col style="inline-size:44px;">
+        <col style="inline-size:30px;"><col style="inline-size:34px;">
+        <col style="inline-size:40px;"><col style="inline-size:44px;"><col style="inline-size:40px;">
+        <col style="inline-size:36px;"><col style="inline-size:38px;"><col style="inline-size:34px;">
+        <col style="inline-size:38px;"><col style="inline-size:38px;">
+        <col style="inline-size:48px;"><col style="inline-size:48px;">
+        <col style="inline-size:46px;"><col style="inline-size:48px;"><col style="inline-size:50px;">
+        <col class="c-note" style="inline-size:72px;">
+      </colgroup>
       <thead>
         <tr>
           <th></th>
@@ -103,7 +112,7 @@
           <th>IM</th>
           <th>OVER</th>
           <th>COLOR</th>
-          <th>{% translate "ملاحظة" %}</th>
+          <th class="c-note">{% translate "ملاحظة" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -141,7 +150,7 @@
             <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
             <input type="hidden" name="row{{ row.index }}_color" value="{{ row.color }}" {% if not can_edit %}disabled{% endif %}>
           </td>
-          <td><input data-col="note" name="row{{ row.index }}_note" value="{{ row.note }}" {% if not can_edit %}disabled{% endif %}></td>
+          <td class="c-note"><input data-col="note" name="row{{ row.index }}_note" value="{{ row.note }}" {% if not can_edit %}disabled{% endif %}></td>
         </tr>
         {% endfor %}
       </tbody>
