@@ -14,6 +14,19 @@
   table.rs .rs-h { direction: ltr; unicode-bidi: isolate; display: inline-block; font-weight: 700; }
   table.rs td.rs-class { font-weight: 800; }
   table.rs td.rs-mark { font-weight: 700; }
+  /* الموبايل: الشيت هو اللي بيتزحلق جوه الإطار، ورأس الجدول وعمود «البجزة»
+     بيفضلوا ثابتين طول ما فيه زحلقة، ويرجعوا مكانهم أول ما مفيش. */
+  @media (max-width: 720px) {
+    .rs-wrap { max-block-size: calc(100vh - 130px); max-block-size: calc(100dvh - 130px); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    table.rs { min-inline-size: 1000px; }
+    table.rs thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
+    table.rs td:nth-child(3), table.rs thead th:nth-child(3) { position: sticky; z-index: 2; background: var(--surface); }
+    html[dir="rtl"] table.rs td:nth-child(3), html[dir="rtl"] table.rs thead th:nth-child(3) { right: 0; }
+    html[dir="ltr"] table.rs td:nth-child(3), html[dir="ltr"] table.rs thead th:nth-child(3) { left: 0; }
+    table.rs thead th:nth-child(3) { z-index: 4; }
+    table.rs tr.rs-sample td:nth-child(3) { background: var(--surface-2); }
+    table.rs td:nth-child(3) { border-inline-end: 1px solid var(--line-strong, #cbd5e1); }
+  }
 </style>
 {% endblock %}
 {% block content %}
@@ -71,7 +84,7 @@
       <p class="dcp-card__hint">{% translate "نفس شكل شيت التصنيف: صف العينة وتحته بجزاتها، ومعاه التاريخ والوردية." %}</p>
     </div>
   </div>
-  <div class="dcp-table-wrap">
+  <div class="dcp-table-wrap rs-wrap">
     <table class="rs">
       <colgroup>
         <col style="width:7%"><col style="width:4%"><col style="width:9.5%"><col style="width:4%">
