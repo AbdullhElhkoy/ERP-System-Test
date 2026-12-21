@@ -1249,7 +1249,7 @@ msgid "الشاشة دي لرئيس القسم بس، ومش مسموح لك ت�
 msgstr "This screen is for the department head only. You are not allowed to open it or save anything in it."
 
 msgid "إنتاج البجزات"
-msgstr "B.B PRODUCTION"
+msgstr "B.B Production"
 
 msgid "صف لكل عينة ممثلة، تحاليلها وأرقام بجزاتها، وحفظ واحد للكل."
 msgstr "One row per representative sample: its chemistry and bag numbers, saved all at once."
