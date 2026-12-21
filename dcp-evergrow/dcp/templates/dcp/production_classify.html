@@ -95,13 +95,14 @@
           <td class="num">{{ bag.group.cl|trimnum }}</td>
           <td class="num">{{ bag.group.bd|trimnum }}</td>
           <td class="num">{{ bag.group.ca|trimnum }}</td>
-          <td class="num">
-            {% if bag.yg_branch %}
-            <select class="pc-h" data-pick name="bag{{ bag.pk }}_pick" {% if not can_edit %}disabled{% endif %}>
-              <option value="Y" {% if bag.height_pick != 'G' %}selected{% endif %}>{% translate "أعلى من 105" %}</option>
-              <option value="G" {% if bag.height_pick == 'G' %}selected{% endif %}>{% translate "أقل من 105" %}</option>
-            </select>
-            {% else %}—{% endif %}
+          <td class="num" data-height-cell>
+            <span data-pick-wrap{% if not bag.yg_branch %} hidden{% endif %}>
+              <select class="pc-h" data-pick data-ro="{% if can_edit %}0{% else %}1{% endif %}" name="bag{{ bag.pk }}_pick" {% if not can_edit or not bag.yg_branch %}disabled{% endif %}>
+                <option value="Y" {% if bag.height_pick != 'G' %}selected{% endif %}>{% translate "أعلى من 105" %}</option>
+                <option value="G" {% if bag.height_pick == 'G' %}selected{% endif %}>{% translate "أقل من 105" %}</option>
+              </select>
+            </span>
+            <span data-pick-dash{% if bag.yg_branch %} hidden{% endif %}>—</span>
           </td>
           <td class="pc-class" data-class>{{ bag.classification|class_label }}</td>
           <td class="pc-codes" data-rc>{{ bag.rc_codes|default:"—" }}</td>
@@ -187,6 +188,17 @@
     });
     if (finalCls === "R") wc = [];
     else if (finalCls === "W") rc = [];
+
+    // الارتفاع لصفوف Y و G بس. أي لون تاني الخانة بتفرغ لـ«—» والاختيار
+    // بيتقفل كمان، فمش بيتحفظ ارتفاع على صف أحمر أو أبيض.
+    var yg = (finalCls === "Y" || finalCls === "G");
+    var pickWrap = tr.querySelector("[data-pick-wrap]");
+    var pickDash = tr.querySelector("[data-pick-dash]");
+    if (pickWrap && pickDash && pickSelect) {
+      pickWrap.hidden = !yg;
+      pickDash.hidden = yg;
+      pickSelect.disabled = !yg || pickSelect.getAttribute("data-ro") === "1";
+    }
 
     var clsCell = tr.querySelector("[data-class]");
     clsCell.textContent = finalCls ? (finalCls === "GY" ? "G+Y" : finalCls) : "—";

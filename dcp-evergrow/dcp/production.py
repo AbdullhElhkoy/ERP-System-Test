@@ -340,6 +340,10 @@ def save_classification(report, post):
         classification = final_classification(
             values, height, marks["im"], marks["over"], marks["color"]
         )
+        # الارتفاع بيتخزن على الصفوف الصفرا والخضرا بس. لو التصنيف النهائي طلع
+        # أي لون تاني، الاختيار بيتشال — المخزّن يطابق اللي على الشاشة.
+        if classification not in ("Y", "G"):
+            pick = ""
         rc_codes, wc_codes = compose_codes(
             values, height, marks["im"], marks["over"], marks["color"]
         )

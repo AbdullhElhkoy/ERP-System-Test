@@ -21,7 +21,8 @@ from django.utils.translation import gettext as _t
 
 from dcp import charts, listing, production, rotation, stats, testdata
 from dcp.classification import (
-    classify_bag, compose_codes, evaluate, height_for_pick, missing_reasons,
+    classify_bag, compose_codes, evaluate, final_classification, height_for_pick,
+    missing_reasons,
 )
 from dcp.exports import analysis_workbook, listing_workbook
 from dcp.models import (
@@ -348,7 +349,13 @@ def production_classify(request):
     # «أعلى من 105» و«أقل من 105». أي لون تاني: مفيش خانة ارتفاع.
     for bag in bags:
         values = bag.group.values if bag.group is not None else {}
-        bag.yg_branch = evaluate(values, None)[0] in ("Y", "G")
+        # الارتفاع بيظهر بس لما التصنيف النهائي (التحليل + علامات IM/OVER/COLOR)
+        # يطلع أصفر أو أخضر. أي لون تاني — R أو W أو B أو G+Y — الخانة «—».
+        final_class = final_classification(
+            values, height_for_pick(bag.height_pick),
+            bag.im_mark, bag.over_mark, bag.color_mark,
+        )
+        bag.yg_branch = final_class in ("Y", "G")
     return render(request, "dcp/production_classify.html", {
         "shift": current,
         "report": report,
