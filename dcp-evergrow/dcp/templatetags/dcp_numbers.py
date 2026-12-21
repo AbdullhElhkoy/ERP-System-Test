@@ -55,3 +55,10 @@ def colour_reason(bag):
     if bag is None:
         return ""
     return _colour_reason(bag)
+
+@register.filter
+def get_key(mapping, key):
+    """قيمة من قاموس بمفتاح متغير — للقوالب اللي بتقرا حالة سطر."""
+    if not mapping:
+        return ""
+    return mapping.get(key, "")

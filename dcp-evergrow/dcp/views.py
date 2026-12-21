@@ -1582,7 +1582,12 @@ def delivery_entry(request):
                 + "، ".join(
                     f"{line.sack_group.source_bag.number}"
                     + (f" ({line.sack_group.packing_batch})" if line.sack_group.packing_batch else "")
-                    + f" — اتسلّمت {line.delivery.delivered_at:%d/%m/%Y %H:%M}"
+                    + " — اتسلّمت "
+                    + (
+                        timezone.localtime(line.delivery.delivered_at).strftime("%d/%m/%Y %H:%M")
+                        if timezone.is_aware(line.delivery.delivered_at)
+                        else line.delivery.delivered_at.strftime("%d/%m/%Y %H:%M")
+                    )
                     + (f" · وردية {line.delivery.report.code}" if line.delivery.report_id else "")
                     for line in already
                 )
@@ -1640,6 +1645,17 @@ def sacks_per_bag(bag):
     return int((Decimal(weight) / SACK_KG).to_integral_value(rounding="ROUND_HALF_UP"))
 
 
+def _delivery_when(delivery):
+    """وقت التسليم بالتوقيت المحلي: التاريخ، والوردية لو مسجلة."""
+    moment = delivery.delivered_at
+    if timezone.is_aware(moment):
+        moment = timezone.localtime(moment)
+    text = f"{moment:%d/%m/%Y}"
+    if delivery.report_id:
+        text += f" · وردية {delivery.report.code}"
+    return text
+
+
 def _colour_reason(bag):
     """سبب اللون: بيتقرا من تصنيف البجزة — الأحمر من R-C والأبيض من W-C.
 
@@ -1691,6 +1707,15 @@ def _ton_rows(bags):
         .order_by("-delivery__delivered_at")
     ):
         delivered.setdefault(line.bag_id, line.delivery)
+    # الطن اللي خرج شكاير متسلّمة بيسجل تسليم على مجموعة الشكاير مش على البجزة،
+    # فحالة الطن لازم تقراه كمان عشان متفضلش «متاح» بعد ما الطن يخرج.
+    sack_delivered = {}
+    for line in (
+        DeliveryLine.objects.filter(sack_group__source_bag__in=bags)
+        .select_related("delivery__report", "sack_group")
+        .order_by("-delivery__delivered_at")
+    ):
+        sack_delivered.setdefault(line.sack_group.source_bag_id, line.delivery)
     packed = set(
         SackGroup.objects.filter(source_bag__in=bags).values_list("source_bag_id", flat=True)
     )
@@ -1700,17 +1725,20 @@ def _ton_rows(bags):
         if key in rows:
             continue
         delivery = delivered.get(bag.pk)
+        sacks_delivery = None if delivery is not None else sack_delivered.get(bag.pk)
+        detail = ""
+        if delivery is not None:
+            detail = _delivery_when(delivery)
+        elif sacks_delivery is not None:
+            detail = _delivery_when(sacks_delivery) + " · شكاير"
         rows[key] = {
             "code": bag.group.code if bag.group_id else "",
             "date": bag.report.date.strftime("%d/%m/%y") if bag.report_id else "",
             "cls": bag.classification or "",
             "reason": _colour_reason(bag),
-            "status": "متاح" if delivery is None else "تم التسليم",
-            "status_detail": "" if delivery is None else (
-                f"{delivery.delivered_at:%d/%m/%Y} · وردية "
-                f"{delivery.report.code if delivery.report_id else ''}"
-            ),
-            "delivered": delivery is not None,
+            "status": "متاح" if not detail else "تم التسليم",
+            "status_detail": detail,
+            "delivered": bool(detail),
             "packed": bag.pk in packed,
         }
         rows.setdefault(f"num-{bag.number}", {"cycles": []})
@@ -1832,6 +1860,15 @@ def sacks_entry(request):
         )
         .order_by("opened_at", "pk")
     )
+    # الشكاير المتسلّمة بتتكتب في عمود الحالة على الصف المحفوظ، مش «متعبّى» بس.
+    sack_deliveries = {}
+    for line in (
+        DeliveryLine.objects.filter(sack_group__in=saved)
+        .select_related("delivery__report")
+        .order_by("-delivery__delivered_at")
+    ):
+        delivery = line.delivery
+        sack_deliveries[line.sack_group_id] = _delivery_when(delivery) + " · شكاير"
     bags = list(
         Bag.objects.select_related(
             "group", "report", "rc_reason", "wc_reason", "physical_cause",
@@ -1845,6 +1882,7 @@ def sacks_entry(request):
         "edit_reason": cannot_reason,
         "window": window,
         "saved": saved,
+        "sack_deliveries": sack_deliveries,
         "blank_rows": list(range(len(saved), len(saved) + 20)),
         "empty": not Bag.objects.exists(),
         "ton_json": json.dumps(_ton_rows(bags), ensure_ascii=False),

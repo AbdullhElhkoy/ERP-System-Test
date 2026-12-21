@@ -68,7 +68,7 @@
           <td class="pk-cell">{{ group.source_bag.report.date|date:"d/m/y" }}</td>
           <td class="pk-class is-{{ group.classification }}">{% if group.classification %}{{ group.classification|class_label }}{% else %}—{% endif %}</td>
           <td class="pk-cell">{{ group.source_bag|colour_reason|default:"—" }}</td>
-          <td class="pk-cell pk-status">{% translate "متعبّى" %}</td>
+          <td class="pk-cell pk-status">{% with note=sack_deliveries|get_key:group.pk %}{% if note %}{% translate "تم التسليم" %} {{ note }}{% else %}{% translate "متعبّى" %}{% endif %}{% endwith %}</td>
         </tr>
         {% endfor %}
         {% for i in blank_rows %}
@@ -176,8 +176,8 @@
     date.textContent = info.date || '';
     if (info.cls) { cls.textContent = info.cls; cls.className = 'pk-class pk-cls is-' + info.cls; }
     reason.textContent = info.reason || '—';
-    if (info.packed) { status.textContent = 'متعبّى قبل كده'; status.className = 'pk-cell pk-status is-taken'; }
-    else if (info.delivered) { status.textContent = 'تم التسليم ' + (info.status_detail || ''); status.className = 'pk-cell pk-status is-taken'; }
+    if (info.delivered) { status.textContent = 'تم التسليم ' + (info.status_detail || ''); status.className = 'pk-cell pk-status is-taken'; }
+    else if (info.packed) { status.textContent = 'متعبّى قبل كده'; status.className = 'pk-cell pk-status is-taken'; }
     else { status.textContent = 'متاح'; status.className = 'pk-cell pk-status is-free'; }
   }
 
