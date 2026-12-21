@@ -104,17 +104,20 @@ def next_number(cycle):
     return last + 1
 
 
-def prefill_rows(count, start_number, bags_per_sample=BAGS_PER_SAMPLE):
+def prefill_rows(count, start_number, bags_per_sample=BAGS_PER_SAMPLE, shift_group=""):
     """صفوف العينات جاهزة: عينة ورا عينة، وكل واحدة بعدد بجزاتها.
 
     أرقام البجزات مش بتتكتب — البرنامج بيقطعها من الترقيم المتسلسل وقت الحفظ.
     """
     rows = []
+    number = start_number
     for index in range(1, MAX_ROWS + 1):
         row = _blank_row()
         row["index"] = index
+        row["start"] = number
         if index <= count:
             row["count"] = str(bags_per_sample)
+            number += bags_per_sample
         rows.append(row)
     return rows
 
@@ -219,7 +222,7 @@ def save_rows(report, prepared, cycle, user):
                 note=row["note"],
                 created_by=user,
             )
-            group.code = f"C({'+'.join(str(n) for n in row['numbers'])}){row['silo']}"
+            group.code = f"{report.shift_group}({row['numbers'][0]}){row['silo']}"
             group.save(update_fields=["code"])
 
             for number in row["numbers"]:

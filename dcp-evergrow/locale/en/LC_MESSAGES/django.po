@@ -1331,3 +1331,6 @@ msgstr "No bags on this shift yet. Enter the chemistry in step 1 first."
 
 msgid "صف لكل عينة ممثلة: عدد بجزاتها وتحاليلها. بعدها زر التصنيف بينقلك لتصنيف كل بجزة."
 msgstr "One row per representative sample: its bag count and chemistry. Then the classification button takes you to per-bag classification."
+
+msgid "الممثلة"
+msgstr "Representative sample"

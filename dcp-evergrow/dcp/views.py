@@ -234,7 +234,9 @@ def production_grid(request):
     samples = max(production.SAMPLES_MIN, min(production.SAMPLES_MAX, samples))
     request.session["pg_samples"] = samples
 
-    rows = production.prefill_rows(samples, production.next_number(last_cycle))
+    rows = production.prefill_rows(
+        samples, production.next_number(last_cycle), shift_group=current["group"]
+    )
     return render(request, "dcp/production.html", {
         "samples": samples,
         "can_set_cycle": getattr(request.user, "role", "") == "manager",

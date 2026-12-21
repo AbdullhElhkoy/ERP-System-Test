@@ -8,6 +8,7 @@
   table.pg th, table.pg td { border: 1px solid var(--line); padding: 0; text-align: start; overflow: hidden; }
   table.pg thead th { background: var(--surface-2); color: var(--ink-2); font-size: 10.5px; font-weight: 700; padding: 4px 3px; white-space: normal; line-height: 1.15; position: sticky; inset-block-start: 0; z-index: 2; }
   table.pg td.pg-row { background: var(--surface-2); font-weight: 700; text-align: center; padding: 4px 2px; color: var(--ink-2); }
+  table.pg td.pg-sample { background: var(--surface-2); font-size: 10.5px; font-weight: 700; color: var(--ink-2); padding: 4px 4px; direction: ltr; white-space: nowrap; }
   table.pg input, table.pg select { border: 0; background: transparent; font: inherit; font-size: 11.5px; padding: 5px 3px; inline-size: 100%; min-inline-size: 0; color: var(--ink); }
   table.pg input.num { text-align: end; direction: ltr; font-variant-numeric: tabular-nums; }
   table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
@@ -66,16 +67,16 @@
 <form method="post" id="pg-form">
   {% csrf_token %}
   <div class="pg-wrap">
-    <table class="pg" id="pg-table">
+    <table class="pg" id="pg-table" data-group="{{ shift.group }}" data-first="{{ next_number }}">
       <colgroup>
-        <col style="inline-size:46px;"><col style="inline-size:64px;"><col style="inline-size:44px;">
+        <col style="inline-size:120px;"><col style="inline-size:64px;"><col style="inline-size:44px;">
         <col style="inline-size:56px;"><col style="inline-size:62px;"><col style="inline-size:70px;">
         <col style="inline-size:56px;"><col style="inline-size:62px;"><col style="inline-size:56px;">
         <col class="c-note" style="inline-size:140px;">
       </colgroup>
       <thead>
         <tr>
-          <th>{% translate "العينة" %}</th>
+          <th>{% translate "الممثلة" %}</th>
           <th>{% translate "عدد البجزات" %}</th>
           <th>{% translate "السايلو" %}</th>
           <th>M.C</th>
@@ -90,7 +91,7 @@
       <tbody>
         {% for row in rows %}
         <tr data-row="{{ row.index }}">
-          <td class="pg-row">{{ row.index }}</td>
+          <td class="pg-sample" data-sample data-start="{{ row.start }}"></td>
           <td><input class="num" data-col="count" name="row{{ row.index }}_count" value="{{ row.count }}" inputmode="numeric" {% if not can_edit %}disabled{% endif %}></td>
           <td>
             <select data-col="silo" name="row{{ row.index }}_silo" {% if not can_edit %}disabled{% endif %}>
@@ -114,7 +115,6 @@
   <div class="dcp-actions" style="margin-block-start:14px;">
     <button class="dcp-btn dcp-btn--primary" type="submit" name="next" value="stay" {% if not can_edit %}disabled{% endif %}>{% translate "حفظ" %}</button>
     <button class="dcp-btn dcp-btn--ghost" type="submit" name="next" value="classify" {% if not can_edit %}disabled{% endif %}>{% translate "التصنيف" %}</button>
-    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:production_classify' %}">{% translate "خطوة التصنيف" %}</a>
     <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:entries' %}">{% translate "رجوع" %}</a>
   </div>
 </form>
@@ -178,6 +178,28 @@
     }
   });
 
+  function updateLabels() {
+    var group = table.getAttribute("data-group") || "";
+    var cursor = parseInt(table.getAttribute("data-first"), 10) || 1;
+    rows.forEach(function (tr) {
+      var cell = tr.querySelector("[data-sample]");
+      if (!cell) return;
+      var countEl = tr.querySelector('[data-col="count"]');
+      var siloEl = tr.querySelector('[data-col="silo"]');
+      var count = countEl ? parseInt(countEl.value, 10) : 0;
+      var silo = siloEl ? siloEl.value : "";
+      if (!count || count < 1) { cell.textContent = ""; return; }
+      var nums = [];
+      for (var i = 0; i < count; i++) nums.push(cursor + i);
+      cell.textContent = group + "(" + cursor + ")" + silo + " " + nums.join("+");
+      cursor += count;
+    });
+  }
+
+  table.addEventListener("input", function (e) { updateLabels(); });
+  table.addEventListener("change", function (e) { updateLabels(); });
+  updateLabels();
+
   table.addEventListener("paste", function (e) {
     var el = e.target;
     var col = el.getAttribute("data-col");
@@ -197,6 +219,7 @@
         var target = cellAt(startRow + dr, targetCol);
         if (target && !target.disabled) setCell(target, value);
       });
+      updateLabels();
     });
   });
 })();
