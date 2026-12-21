@@ -543,14 +543,19 @@ def _demo_rows():
     for day_offset in range(27, -1, -1):
         day = today - timedelta(days=day_offset)
         for shift_no in (1, 2, 3):
+            # المجموعة بتتحدد من دورة الورديات الحقيقية — زي الشغل الفعلي
+            shift_start, _shift_end = rotation.shift_bounds(day, shift_no)
+            shift_group = rotation.shift_at(shift_start)["group"] if shift_start else "C"
             for _ in range(12):
                 group_seq += 1
-                p2o5 = round(rng.gauss(41.3, 0.5), 2)
+                # خواص مترابطة زي الكيمياء الحقيقية: الرطوبة بتنزّل P2O5،
+                # والكثافة بتطلع مع الرطوبة، والكلور بيعلى مع الرطوبة.
                 mc = round(rng.gauss(2.4, 0.35), 2)
-                ca = round(rng.gauss(26.6, 0.45), 2)
-                cl = round(abs(rng.gauss(0.6, 0.15)), 2)
-                f_ppm = int(rng.gauss(1480, 130))
-                bd = round(rng.gauss(1.02, 0.03), 3)
+                p2o5 = round(41.3 - 1.6 * (mc - 2.4) + rng.gauss(0, 0.28), 2)
+                ca = round(26.6 + 0.9 * (p2o5 - 41.3) + rng.gauss(0, 0.30), 2)
+                cl = round(abs(0.35 + 0.45 * (mc - 1.8) + rng.gauss(0, 0.07)), 3)
+                f_ppm = int(1480 - 210 * (p2o5 - 41.3) + rng.gauss(0, 70))
+                bd = round(1.02 + 0.03 * (mc - 2.4) + rng.gauss(0, 0.012), 3)
                 values = {"MC": mc, "P2O5": p2o5, "F": f_ppm, "CL": cl, "BD": bd, "CA": ca}
                 silo = rng.choice("ABCS")
                 height = rng.choice([98, 104, 108, 112])
@@ -559,10 +564,10 @@ def _demo_rows():
                     rows.append({
                         "date": day,
                         "shift_no": shift_no,
-                        "shift_group": "C",
+                        "shift_group": shift_group,
                         "silo": silo,
                         "group_id": f"demo-{group_seq}",
-                        "group_code": f"C({group_seq}){silo}",
+                        "group_code": f"{shift_group}({group_seq}){silo}",
                         "values": values,
                         "classification": classification,
                         "weight_kg": 1000.0,
