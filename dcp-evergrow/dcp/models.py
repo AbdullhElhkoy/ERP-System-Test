@@ -757,7 +757,11 @@ class Delivery(models.Model):
 
 
 class DeliveryLine(models.Model):
-    """سطر تسليم: بجزة كبيرة أو مجموعة شكاير."""
+    """سطر تسليم: بجزة كبيرة أو مجموعة شكاير.
+
+    مجموعة الشكاير بتتسلّم مرة واحدة بس — القاعدة على مستوى قاعدة البيانات
+    عشان أي مسار تسليم جديد يلتزم بيها، مش شاشة التسليم لوحدها.
+    """
 
     delivery = models.ForeignKey(Delivery, on_delete=models.CASCADE, related_name="lines")
     bag = models.ForeignKey(
@@ -772,6 +776,13 @@ class DeliveryLine(models.Model):
     class Meta:
         verbose_name = _("سطر تسليم")
         verbose_name_plural = _("سطور التسليم")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["sack_group"],
+                condition=models.Q(sack_group__isnull=False),
+                name="dcp_delivery_line_one_per_sack_group",
+            ),
+        ]
 
     def __str__(self):
         return str(self.bag or self.sack_group)

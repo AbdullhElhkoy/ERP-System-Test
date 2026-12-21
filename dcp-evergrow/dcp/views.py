@@ -1566,7 +1566,27 @@ def delivery_entry(request):
                 "أرقام متعبّية شكاير مش بتتسلّم بجزات: "
                 + "، ".join(str(n) for n in packed_numbers)
             )
-        sack_groups = list(SackGroup.objects.filter(pk__in=sack_ids))
+        sack_groups = list(
+            SackGroup.objects.filter(pk__in=sack_ids).select_related("source_bag")
+        )
+        # مجموعة الشكاير بتتسلّم مرة واحدة. التسليم التاني بيتوقف، والرسالة بتقول
+        # الشكاير اللي اتسلّمت قبل كده ووقتها.
+        already = list(
+            DeliveryLine.objects.filter(sack_group__in=sack_groups)
+            .select_related("sack_group__source_bag", "delivery__report")
+            .order_by("delivery__delivered_at")
+        )
+        if already:
+            missing.append(
+                "شكاير متسلّمة قبل كده: "
+                + "، ".join(
+                    f"{line.sack_group.source_bag.number}"
+                    + (f" ({line.sack_group.packing_batch})" if line.sack_group.packing_batch else "")
+                    + f" — اتسلّمت {line.delivery.delivered_at:%d/%m/%Y %H:%M}"
+                    + (f" · وردية {line.delivery.report.code}" if line.delivery.report_id else "")
+                    for line in already
+                )
+            )
         if not bags and not sack_groups and broom_kg <= 0:
             missing.append("بجزات أو شكاير أو كمية كنسة")
         if broom_kg < 0:
@@ -1604,7 +1624,9 @@ def delivery_entry(request):
     return render(request, "dcp/delivery.html", {
         "destinations": DELIVERY_DESTINATIONS,
         "customers": Customer.objects.filter(is_active=True),
-        "sack_groups": SackGroup.objects.select_related("source_bag")[:40],
+        # الشكاير المتسلّمة مش بتتعرض تاني في القايمة.
+        "sack_groups": SackGroup.objects.select_related("source_bag")
+        .filter(delivery_lines__isnull=True)[:40],
         "deliveries": Delivery.objects.select_related("customer").prefetch_related("lines")[:20],
     })
 
