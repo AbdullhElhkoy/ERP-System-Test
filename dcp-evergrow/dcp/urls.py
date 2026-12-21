@@ -27,7 +27,9 @@ urlpatterns = [
     path("listing/", views.listing_view, name="listing"),
     path("listing/export.xlsx", views.listing_xlsx, name="listing_xlsx"),
     path("listing/print/", views.listing_print, name="listing_print"),
-    path("test-data/", views.test_data, name="test_data"),
+    # بيانات الاختبار متشالة من التطبيق مؤقتاً — الكود موجود في views.test_data
+    # وفي testdata.py. ترجيعها = سطر واحد هنا + الكارت في الرئيسية.
+    # path("test-data/", views.test_data, name="test_data"),
     path("analysis/", views.analysis, name="analysis"),
     path("analysis/export.xlsx", views.analysis_xlsx, name="analysis_xlsx"),
     path("analysis/print/", views.analysis_print, name="analysis_print"),

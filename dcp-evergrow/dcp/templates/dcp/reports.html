@@ -10,7 +10,6 @@
     <p class="dcp-sub">{% translate "البجزة بتتولد هنا. الرقم لازم يكون موجود في التقرير قبل أي حركة عليه." %}</p>
   </div>
   <div class="dcp-actions">
-    {% if can_manage %}<a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:test_data' %}">{% translate "بيانات الاختبار" %}</a>{% endif %}
     <a class="dcp-btn dcp-btn--primary" href="{% url 'dcp:report_new' %}">{% translate "+ وردية جديدة" %}</a>
   </div>
 </div>
