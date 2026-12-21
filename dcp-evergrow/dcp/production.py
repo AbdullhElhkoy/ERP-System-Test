@@ -308,6 +308,122 @@ def read_marks(post, bag):
     return {key: (post.get(prefix + key) or "").strip() for key, _label in MARK_FIELDS}
 
 
+# حقول التحاليل: اسم الحقل على العينة، الكود، والاسم اللي بيظهر في الرسائل.
+CHEM_FIELDS = (
+    ("mc", "MC", "M.C", "MC"),
+    ("p2o5", "P2O5", "P2O5", "P2O5"),
+    ("f_ppm", "F", "F", "F"),
+    ("cl", "CL", "Cl", "Cl"),
+    ("bd", "BD", "B.D", "B.D"),
+    ("ca", "CA", "Ca", "Ca"),
+)
+CHEM_REQUIRED = ("MC", "P2O5", "F", "CL", "CA")
+
+
+def _value_text(value):
+    if value is None:
+        return "—"
+    return f"{value.normalize():f}"
+
+
+def chem_text(values):
+    """نص مختصر لتحاليل العينة — بيتسجل في سطر التعديل."""
+    parts = []
+    for _field, code, label, _trail in CHEM_FIELDS:
+        value = values.get(code)
+        if value is None:
+            parts.append(f"{label} —")
+        else:
+            parts.append(f"{label} {value.normalize():f}")
+    return " · ".join(parts)
+
+
+def save_group_edits(report, post, allow_note=True, user=None):
+    """تحاليل العينة وملاحظتيها: بتتعدل على العينة نفسها مرة واحدة.
+
+    كل تعديل على التحاليل بيسيب سطر باسم اللي عدّل ووقته، زي الملاحظة الكيميائية.
+    """
+    from dcp.classification import compose_codes, evaluate
+    from dcp.models import ChemistryEdit, NoteEdit
+
+    problems = []
+    for group in report.groups.all():
+        posted = {}
+        for field, code, _label, _trail in CHEM_FIELDS:
+            raw = post.get(f"group{group.pk}_{field}")
+            if raw is not None:
+                posted[code] = (raw or "").strip()
+
+        if posted:
+            values = {}
+            missing = []
+            bad = ""
+            for field, code, label, _trail in CHEM_FIELDS:
+                raw = posted.get(code, "")
+                if raw == "":
+                    if code in CHEM_REQUIRED:
+                        missing.append(label)
+                    values[field] = None
+                    continue
+                number = _dec(raw)
+                if number is None:
+                    bad = f"العينة {group.code}: {label} مش رقم"
+                    break
+                values[field] = number
+            if bad:
+                problems.append(bad)
+            elif missing:
+                problems.append(f"العينة {group.code} ناقصها: " + "، ".join(missing))
+            else:
+                trail = {
+                    field: (label, trail_name)
+                    for field, _code, label, trail_name in CHEM_FIELDS
+                }
+                changed = [f for f, v in values.items() if getattr(group, f) != v]
+                if changed:
+                    # سطر في السجل لكل بارامتر بيتغيّر — بيتكتب من نفسه ومفيش حد بيمسحه.
+                    for field in changed:
+                        label, trail_name = trail[field]
+                        ChemistryEdit.objects.create(
+                            group=group, edited_by=user, param=trail_name,
+                            old_value=_value_text(getattr(group, field)),
+                            new_value=_value_text(values[field]),
+                        )
+                    for field, value in values.items():
+                        setattr(group, field, value)
+                    group.classification = evaluate(group.values, None)[0]
+                    group.rc_codes, group.wc_codes = compose_codes(group.values, None)
+                    group.save(update_fields=list(values) + ["classification", "rc_codes", "wc_codes"])
+
+        if allow_note:
+            note = post.get(f"group{group.pk}_note")
+            if note is None:
+                # الشاشة القديمة كانت بتبعت الملاحظة مع كل بجزة — بنقبلها برضه.
+                for bag in group.bags.all():
+                    if f"bag{bag.pk}_note" in post:
+                        note = post.get(f"bag{bag.pk}_note")
+                        break
+            if note is not None and group.note != note.strip()[:200]:
+                NoteEdit.objects.create(
+                    group=group, edited_by=user,
+                    old_value=group.note, new_value=note.strip()[:200],
+                )
+                group.note = note.strip()[:200]
+                group.save(update_fields=["note"])
+
+        open_note = post.get(f"group{group.pk}_open_note")
+        if open_note is None:
+            for bag in group.bags.all():
+                if f"bag{bag.pk}_open_note" in post:
+                    open_note = post.get(f"bag{bag.pk}_open_note")
+                    break
+        if open_note is not None and group.open_note != open_note.strip():
+            group.open_note = open_note.strip()
+            group.save(update_fields=["open_note"])
+
+    return problems
+
+
 def save_classification(report, post, allow_note=True, user=None):
     """الخطوة التانية: تصنيف كل بجزة وعلامات IM و OVER و COLOR.
 
@@ -317,8 +433,11 @@ def save_classification(report, post, allow_note=True, user=None):
         compose_codes, evaluate, final_classification, height_for_pick,
     )
 
+    problems = save_group_edits(report, post, allow_note=allow_note, user=user)
+    if problems:
+        return 0, problems
+
     bags = list(report.bags.select_related("group").order_by("number"))
-    problems = []
     ready = []
 
     for bag in bags:
@@ -362,32 +481,7 @@ def save_classification(report, post, allow_note=True, user=None):
         return 0, problems
 
     with transaction.atomic():
-        # العينة الواحدة ليها كذا بجزة، والملاحظات بتتكتب مرة واحدة للعينة.
-        notes_done = set()
         for bag, marks, classification, rc_codes, wc_codes, pick in ready:
-            # الملاحظتين بتتكتبوا على العينة الممثلة نفسها (نفس خانات شاشة الإنتاج):
-            # ملاحظة المعمل، وملاحظة مفتوحة نص حر.
-            if bag.group is not None and bag.group_id not in notes_done:
-                notes_done.add(bag.group_id)
-                changed = []
-                # الملاحظة الكيميائية بعد الحفظ للكيميائي ورئيس القسم والمدير بس؛
-                # أي حد تاني القيمة المخزّنة بتفضل زي ما هي مهما اتبعت في الفورم.
-                note = post.get(f"bag{bag.pk}_note") if allow_note else None
-                if note is not None and bag.group.note != note.strip()[:200]:
-                    # كل تعديل بيسيب سطر باسم اللي عدّل ووقته.
-                    from dcp.models import NoteEdit
-                    NoteEdit.objects.create(
-                        group=bag.group, edited_by=user,
-                        old_value=bag.group.note, new_value=note.strip()[:200],
-                    )
-                    bag.group.note = note.strip()[:200]
-                    changed.append("note")
-                open_note = post.get(f"bag{bag.pk}_open_note")
-                if open_note is not None and bag.group.open_note != open_note.strip():
-                    bag.group.open_note = open_note.strip()
-                    changed.append("open_note")
-                if changed:
-                    bag.group.save(update_fields=changed)
             bag.height_pick = pick
             bag.height_cm = None
             bag.im_mark = marks["im"]

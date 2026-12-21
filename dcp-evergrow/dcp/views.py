@@ -25,6 +25,7 @@ from dcp.classification import (
     missing_reasons,
 )
 from dcp.exports import analysis_workbook, listing_workbook
+from dcp.templatetags.dcp_numbers import trimnum
 from dcp.models import (
     CLASS_CHOICES,
     DELIVERY_DESTINATIONS,
@@ -346,38 +347,63 @@ def production_classify(request):
         messages.success(request, f"اتحفظ: اتصنّفت {count} بجزة على الوردية {report.code}.")
         return redirect(f"{reverse('dcp:production_classify')}?report={report.pk}")
 
-    bags = list(
-        report.bags.select_related("group").order_by("number")
-    )
-    # الارتفاع بيظهر بس للبجزة اللي تحليلها طالع أصفر أو أخضر، كاختيار بين
-    # «أعلى من 105» و«أقل من 105». أي لون تاني: مفيش خانة ارتفاع.
-    # آخر تعديل على الملاحظة الكيميائية لكل عينة — سطر واحد لكل عينة.
-    from dcp.models import NoteEdit
-    latest_edit = {}
+    # الشاشة متجمّعة بالعينة: العينة (الممثلة) عنوان المجموعة وبجزاتها تحتها.
+    groups = list(report.groups.order_by("id"))
+    bags = list(report.bags.select_related("group").order_by("number"))
+
+    from dcp.models import ChemistryEdit, NoteEdit
+    latest_note = {}
     for edit in NoteEdit.objects.filter(
-        group_id__in=[b.group_id for b in bags if b.group_id]
+        group__report=report
     ).select_related("edited_by").order_by("-edited_at", "-id"):
-        latest_edit.setdefault(edit.group_id, edit)
+        latest_note.setdefault(edit.group_id, edit)
+    chem_edits = {}
+    for edit in ChemistryEdit.objects.filter(
+        group__report=report
+    ).select_related("edited_by").order_by("-edited_at", "-id"):
+        chem_edits.setdefault(edit.group_id, []).append(edit)
+
+    bags_by_group = {}
     for bag in bags:
-        bag.note_edit = latest_edit.get(bag.group_id)
-        values = bag.group.values if bag.group is not None else {}
         # الارتفاع بيظهر بس لما التصنيف النهائي (التحليل + علامات IM/OVER/COLOR)
         # يطلع أصفر أو أخضر. أي لون تاني — R أو W أو B أو G+Y — الخانة «—».
+        values = bag.group.values if bag.group is not None else {}
         final_class = final_classification(
             values, height_for_pick(bag.height_pick),
             bag.im_mark, bag.over_mark, bag.color_mark,
         )
         bag.yg_branch = final_class in ("Y", "G")
+        bags_by_group.setdefault(bag.group_id, []).append(bag)
+
+    def _text(value):
+        return "" if value is None else trimnum(value)
+
+    group_rows = []
+    for group in groups:
+        group_rows.append({
+            "group": group,
+            "bags": bags_by_group.get(group.pk, []),
+            "values": group.values,
+            "chem": [
+                {"field": field, "code": code, "label": label,
+                 "value": _text(getattr(group, field))}
+                for field, code, label, _trail in production.CHEM_FIELDS
+            ],
+            "note_edit": latest_note.get(group.pk),
+            "chem_edits": chem_edits.get(group.pk, []),
+        })
+
     return render(request, "dcp/production_classify.html", {
         "shift": current,
         "report": report,
-        "bags": bags,
+        "group_rows": group_rows,
         "can_edit": can_edit,
         "edit_reason": cannot_reason,
         "window": window,
         "properties": PROPERTIES,
+        "chem_fields": production.CHEM_FIELDS,
         "can_edit_note": rotation.can_edit_chemical_note(request.user),
-        "empty": not bags,
+        "empty": not group_rows,
     })
 
 
@@ -488,10 +514,13 @@ def report_detail(request, report_id):
     groups = report.groups.select_related("cycle", "rc_reason", "wc_reason").prefetch_related(
         "bags__rc_reason", "bags__wc_reason", "bags__physical_cause"
     )
-    from dcp.models import NoteEdit
+    from dcp.models import ChemistryEdit, NoteEdit
     edits_by_group = {}
     for edit in NoteEdit.objects.filter(group__report=report).select_related("edited_by").order_by("-edited_at", "-id"):
         edits_by_group.setdefault(edit.group_id, []).append(edit)
+    chem_by_group = {}
+    for edit in ChemistryEdit.objects.filter(group__report=report).select_related("edited_by").order_by("-edited_at", "-id"):
+        chem_by_group.setdefault(edit.group_id, []).append(edit)
     group_rows = []
     for group in groups:
         trail = edits_by_group.get(group.pk, [])
@@ -501,6 +530,7 @@ def report_detail(request, report_id):
             "detail": evaluate(group.values, None)[1],
             "note_edit": trail[0] if trail else None,
             "note_edits": trail,
+            "chem_edits": chem_by_group.get(group.pk, []),
         })
 
     orphans = report.bags.filter(group__isnull=True)

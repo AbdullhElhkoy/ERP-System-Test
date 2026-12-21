@@ -29,7 +29,7 @@ HEADERS = [
     "W-C",
     "ملاحظة كيميائية",
     "ملاحظات أخرى",
-    "تعديل الملاحظة الكيميائية",
+    "تعديلات الملاحظة والتحاليل",
 ]
 
 PRODUCT = "DCP"
@@ -98,11 +98,19 @@ def build(filters):
             continue
         grouped.setdefault(key, []).append(bag)
 
+    from dcp.models import ChemistryEdit
+
+    group_ids = [gid for (_rid, gid) in grouped.keys() if gid]
     latest_edit = {}
     for edit in NoteEdit.objects.filter(
-        group_id__in=[gid for (_rid, gid) in grouped.keys() if gid]
+        group_id__in=group_ids
     ).select_related("edited_by").order_by("-edited_at", "-id"):
         latest_edit.setdefault(edit.group_id, edit)
+    chem_lines = {}
+    for edit in ChemistryEdit.objects.filter(
+        group_id__in=group_ids
+    ).select_related("edited_by").order_by("-edited_at", "-id"):
+        chem_lines.setdefault(edit.group_id, []).append(edit.line)
 
     rows = []
     for (report_id, _group_id), bags in grouped.items():
@@ -133,7 +141,10 @@ def build(filters):
                 group.wc_codes or (group.wc_reason.code if group.wc_reason_id else ""),
                 group.note or "",
                 group.open_note or "",
-                (latest_edit.get(group.pk).line if latest_edit.get(group.pk) else ""),
+                " | ".join(
+                    ([latest_edit[group.pk].line] if group.pk in latest_edit else [])
+                    + chem_lines.get(group.pk, [])
+                ),
             ],
             "silo": first.silo,
             "report": report,

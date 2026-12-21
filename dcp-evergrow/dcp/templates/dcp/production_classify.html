@@ -46,6 +46,28 @@
   table.pc th.c-sample { min-inline-size: 64px; }
   table.pc th.c-note, table.pc td.c-note { min-inline-size: 150px; }
   table.pc th.c-note2, table.pc td.c-note2 { min-inline-size: 150px; }
+
+  /* العينة مجموعة: عنوانها (الممثلة) وتحاليلها وملاحظتيها فوق، وبجزاتها صفوف تحتها */
+  .pc-group { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-block-end: 16px; overflow: hidden; }
+  .pc-group__head { padding: 10px 12px; background: var(--surface-2); border-block-end: 1px solid var(--line); display: grid; gap: 8px; }
+  .pc-group__title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 16px; }
+  .pc-group__code { font-weight: 800; color: var(--ink); }
+  .pc-group__bags { font-weight: 700; color: var(--navy-600); direction: ltr; }
+  .pc-group__count { font-size: 13px; color: var(--muted); }
+  .pc-group__cls { margin-inline-start: auto; font-size: 14px; color: var(--ink-2); }
+  .pc-group__chem { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pc-chem { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+  .pc-chem__input { inline-size: 92px; min-block-size: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font: inherit; font-size: 15px; padding: 4px 8px; text-align: center; color: var(--ink); direction: ltr; }
+  .pc-chem__input:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
+  .pc-group__notes { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pc-notefield { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); flex: 1 1 260px; }
+  .pc-notefield textarea { inline-size: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font: inherit; font-size: 14px; padding: 6px 8px; color: var(--ink); resize: vertical; min-block-size: 38px; line-height: 1.3; text-align: start; }
+  .pc-notefield textarea:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
+  .pc-notefield textarea[readonly] { color: var(--muted); background: var(--surface-3, #f1f2f6); cursor: not-allowed; }
+  .pc-editline--group { font-size: 11.5px; color: var(--muted); display: grid; gap: 2px; }
+  .pc-was { color: var(--ink-3, #6b7280); }
+  .pc-group .pc-wrap { border: 0; border-radius: 0; }
+
   .pc-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
   .pc-step { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block-end: 10px; }
   /* الموبايل: خط 14، عمود «العينة» بيتخفي بس — «الملاحظة» بيفضل ظاهر
@@ -92,78 +114,103 @@
   {% csrf_token %}
   <input type="hidden" name="report" value="{{ report.pk }}">
   <div class="pc-step">{% translate "الخطوة ٢ من ٢ — التصنيف والعلامات" %}</div>
-  <div class="pc-wrap">
-    <table class="pc">
-      <colgroup>
-        <col class="c-bag"><col class="c-silo">
-        <col class="c-mc"><col class="c-p2o5"><col class="c-f">
-        <col class="c-cl"><col class="c-bd"><col class="c-ca">
-        <col class="c-height"><col class="c-class">
-        <col class="c-rc"><col class="c-wc">
-        <col class="c-im"><col class="c-over"><col class="c-color">
-        <col class="c-sample"><col class="c-note"><col class="c-note2">
-      </colgroup>
-      <thead>
-        <tr>
-          <th>{% translate "البجزة" %}</th>
-          <th>{% translate "السايلو" %}</th>
-          <th>M.C</th><th>P2O5</th><th>F</th><th>Cl</th><th>B.D</th><th>Ca</th>
-          <th class="c-height">{% translate "الارتفاع" %}</th>
-          <th>{% translate "التصنيف" %}</th>
-          <th>R-C</th><th>W-C</th>
-          <th>IM</th><th>OVER</th><th>COLOR</th>
-          <th class="c-sample">{% translate "العينة" %}</th>
-          <th class="c-note">{% translate "ملاحظة كيميائية" %}</th>
-          <th class="c-note2">{% translate "ملاحظات أخرى" %}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for bag in bags %}
-        <tr data-bag="{{ bag.pk }}"
-            data-mc="{{ bag.group.mc|trimnum }}" data-p2o5="{{ bag.group.p2o5|trimnum }}"
-            data-f="{{ bag.group.f_ppm|trimnum }}" data-cl="{{ bag.group.cl|trimnum }}"
-            data-ca="{{ bag.group.ca|trimnum }}" data-bd="{{ bag.group.bd|trimnum }}"
-            data-height="{{ bag.height_cm|fixed:"1" }}">
-          <td class="num"><b>{{ bag.number }}</b></td>
-          <td>{{ bag.silo }}</td>
-          <td class="num">{{ bag.group.mc|trimnum }}</td>
-          <td class="num">{{ bag.group.p2o5|trimnum }}</td>
-          <td class="num">{{ bag.group.f_ppm|trimnum }}</td>
-          <td class="num">{{ bag.group.cl|trimnum }}</td>
-          <td class="num">{{ bag.group.bd|trimnum }}</td>
-          <td class="num">{{ bag.group.ca|trimnum }}</td>
-          <td class="num" data-height-cell>
-            <span data-pick-wrap{% if not bag.yg_branch %} hidden{% endif %}>
-              <select class="pc-h" data-pick data-ro="{% if can_edit %}0{% else %}1{% endif %}" name="bag{{ bag.pk }}_pick" {% if not can_edit or not bag.yg_branch %}disabled{% endif %}>
-                <option value="Y" {% if bag.height_pick != 'G' %}selected{% endif %}>{% translate "أعلى من 105" %}</option>
-                <option value="G" {% if bag.height_pick == 'G' %}selected{% endif %}>{% translate "أقل من 105" %}</option>
-              </select>
-            </span>
-            <span data-pick-dash{% if bag.yg_branch %} hidden{% endif %}>—</span>
-          </td>
-          <td class="pc-class" data-class>{{ bag.classification|class_label }}</td>
-          <td class="pc-codes" data-rc>{{ bag.rc_codes|default:"—" }}</td>
-          <td class="pc-codes" data-wc>{{ bag.wc_codes|default:"—" }}</td>
-          <td class="pc-mark">
-            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
-            <input type="hidden" name="bag{{ bag.pk }}_im" value="{{ bag.im_mark }}" {% if not can_edit %}disabled{% endif %}>
-          </td>
-          <td class="pc-mark">
-            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
-            <input type="hidden" name="bag{{ bag.pk }}_over" value="{{ bag.over_mark }}" {% if not can_edit %}disabled{% endif %}>
-          </td>
-          <td class="pc-mark">
-            <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
-            <input type="hidden" name="bag{{ bag.pk }}_color" value="{{ bag.color_mark }}" {% if not can_edit %}disabled{% endif %}>
-          </td>
-          <td class="pc-sample">{{ bag.group.code|default:"—" }}</td>
-          <td class="pc-note"><textarea class="pc-note" data-note name="bag{{ bag.pk }}_note" rows="2" {% if not can_edit %}disabled{% elif not can_edit_note %}readonly{% endif %} title="{% translate 'الملاحظة الكيميائية بعد الحفظ بتتعدّل من رئيس القسم بس.' %}">{{ bag.group.note|default:'' }}</textarea>{% if bag.note_edit %}<span class="pc-editline">{{ bag.note_edit.line }}</span>{% endif %}</td>
-          <td class="pc-note2"><textarea class="pc-note" data-note name="bag{{ bag.pk }}_open_note" rows="2" {% if not can_edit %}disabled{% endif %}>{{ bag.group.open_note|default:'' }}</textarea></td>
-        </tr>
+  {% for row in group_rows %}
+  <section class="pc-group" data-group="{{ row.group.pk }}">
+    <header class="pc-group__head">
+      <div class="pc-group__title">
+        <span class="pc-group__code">{{ row.group.code|default:"—" }}</span>
+        <span class="pc-group__bags">{% for bag in row.bags %}{{ bag.number }}{% if not forloop.last %}+{% endif %}{% endfor %}</span>
+        <span class="pc-group__count">{{ row.bags|length }} بجزة</span>
+      </div>
+      <div class="pc-group__chem">
+        {% for c in row.chem %}
+        <label class="pc-chem">
+          <span>{{ c.label }}</span>
+          <input class="pc-chem__input" data-chem="{{ c.code }}" type="text" inputmode="decimal"
+                 name="group{{ row.group.pk }}_{{ c.field }}" value="{{ c.value }}"
+                 {% if not can_edit %}disabled{% endif %}>
+        </label>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
+      </div>
+      {% if row.chem_edits %}
+      <div class="pc-editline pc-editline--group">
+        {% for e in row.chem_edits %}<div>{{ e.line }} <span class="pc-was">({{ e.was }})</span></div>{% endfor %}
+      </div>
+      {% endif %}
+      <div class="pc-group__notes">
+        <label class="pc-notefield">
+          <span>{% translate "ملاحظة كيميائية" %}</span>
+          <textarea class="pc-note" rows="2" name="group{{ row.group.pk }}_note"
+                    {% if not can_edit %}disabled{% elif not can_edit_note %}readonly{% endif %}
+                    title="{% translate 'الملاحظة الكيميائية بعد الحفظ بتتعدّل من رئيس القسم بس.' %}">{{ row.group.note|default:'' }}</textarea>
+          {% if row.note_edit %}<span class="pc-editline">{{ row.note_edit.line }}</span>{% endif %}
+        </label>
+        <label class="pc-notefield">
+          <span>{% translate "ملاحظات أخرى" %}</span>
+          <textarea class="pc-note" rows="2" name="group{{ row.group.pk }}_open_note" {% if not can_edit %}disabled{% endif %}>{{ row.group.open_note|default:'' }}</textarea>
+        </label>
+      </div>
+    </header>
+
+    <div class="pc-wrap">
+      <table class="pc">
+        <colgroup>
+          <col class="c-bag"><col class="c-silo"><col class="c-height"><col class="c-class">
+          <col class="c-rc"><col class="c-wc"><col class="c-im"><col class="c-over"><col class="c-color">
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="c-bag">{% translate "البجزة" %}</th>
+            <th class="c-silo">{% translate "السايلو" %}</th>
+            <th class="c-height">{% translate "الارتفاع" %}</th>
+            <th class="c-class">{% translate "التصنيف" %}</th>
+            <th class="c-rc">R-C</th>
+            <th class="c-wc">W-C</th>
+            <th class="c-im">IM</th>
+            <th class="c-over">OVER</th>
+            <th class="c-color">COLOR</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for bag in row.bags %}
+          <tr data-bag="{{ bag.pk }}"
+              data-mc="{{ bag.group.mc|trimnum }}" data-p2o5="{{ bag.group.p2o5|trimnum }}"
+              data-f="{{ bag.group.f_ppm|trimnum }}" data-cl="{{ bag.group.cl|trimnum }}"
+              data-ca="{{ bag.group.ca|trimnum }}" data-bd="{{ bag.group.bd|trimnum }}"
+              data-height="{{ bag.height_cm|fixed:"1" }}">
+            <td class="num"><b>{{ bag.number }}</b></td>
+            <td>{{ bag.silo }}</td>
+            <td class="num" data-height-cell>
+              <span data-pick-wrap{% if not bag.yg_branch %} hidden{% endif %}>
+                <select class="pc-h" data-pick data-ro="{% if can_edit %}0{% else %}1{% endif %}" name="bag{{ bag.pk }}_pick" {% if not can_edit or not bag.yg_branch %}disabled{% endif %}>
+                  <option value="Y" {% if bag.height_pick != 'G' %}selected{% endif %}>{% translate "أعلى من 105" %}</option>
+                  <option value="G" {% if bag.height_pick == 'G' %}selected{% endif %}>{% translate "أقل من 105" %}</option>
+                </select>
+              </span>
+              <span data-pick-dash{% if bag.yg_branch %} hidden{% endif %}>—</span>
+            </td>
+            <td class="pc-class" data-class>{{ bag.classification|class_label }}</td>
+            <td class="pc-codes" data-rc>{{ bag.rc_codes|default:"—" }}</td>
+            <td class="pc-codes" data-wc>{{ bag.wc_codes|default:"—" }}</td>
+            <td class="pc-mark">
+              <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
+              <input type="hidden" name="bag{{ bag.pk }}_im" value="{{ bag.im_mark }}" {% if not can_edit %}disabled{% endif %}>
+            </td>
+            <td class="pc-mark">
+              <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
+              <input type="hidden" name="bag{{ bag.pk }}_over" value="{{ bag.over_mark }}" {% if not can_edit %}disabled{% endif %}>
+            </td>
+            <td class="pc-mark">
+              <button type="button" class="pg-w" data-v="W" {% if not can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not can_edit %}disabled{% endif %}>R</button>
+              <input type="hidden" name="bag{{ bag.pk }}_color" value="{{ bag.color_mark }}" {% if not can_edit %}disabled{% endif %}>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
 
   <div class="dcp-actions" style="margin-block-start:14px;">
     <button class="dcp-btn dcp-btn--primary" type="submit" {% if not can_edit %}disabled{% endif %}>{% translate "حفظ" %}</button>
@@ -178,16 +225,25 @@
 {% block scripts %}
 <script>
 (function () {
-  var table = document.querySelector("table.pc");
-  if (!table) return;
+  var groups = Array.prototype.slice.call(document.querySelectorAll(".pc-group"));
+  if (!groups.length) return;
 
   function num(v) { if (v === null || v === undefined || v === "") return null; var n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? null : n; }
 
-  function recompute(tr) {
-    var d = tr.dataset;
+  // تحاليل العينة بتتقرا من خانات عنوان المجموعة، وبتتطبق على بجزاتها كلها.
+  function chemOf(group) {
+    var out = {};
+    group.querySelectorAll("[data-chem]").forEach(function (inp) {
+      out[inp.getAttribute("data-chem")] = num(inp.value);
+    });
+    return out;
+  }
+
+  function recompute(tr, group) {
+    var chem = chemOf(group);
     var pickSelect = tr.querySelector("[data-pick]");
     var pick = pickSelect ? pickSelect.value : "";
-    var mc = num(d.mc), p = num(d.p2o5), f = num(d.f), cl = num(d.cl), ca = num(d.ca);
+    var mc = chem.MC, p = chem.P2O5, f = chem.F, cl = chem.CL, ca = chem.CA;
     var rc = [], wc = [];
     function add(level, name) { if (level === "R") rc.push(name); else if (level === "W") wc.push(name); }
     var levels = [];
@@ -219,8 +275,6 @@
     });
     var marked = marks.indexOf("R") >= 0 ? "R" : (marks.indexOf("W") >= 0 ? "W" : "");
     var finalCls = marked || chemical;
-    if (finalCls === "R") wc = [];
-    else if (finalCls === "W") rc = [];
     ["IM", "OVER", "COLOR"].forEach(function (name, i) {
       if (marks[i] === "R") rc.push(name); else if (marks[i] === "W") wc.push(name);
     });
@@ -243,9 +297,20 @@
     clsCell.className = "pc-class" + (finalCls ? " is-" + finalCls : "");
     tr.querySelector("[data-rc]").textContent = rc.join("+") || "—";
     tr.querySelector("[data-wc]").textContent = wc.join("+") || "—";
+    return chemical;
   }
 
-  table.addEventListener("click", function (e) {
+  function recomputeGroup(group) {
+    var chemical = "";
+    group.querySelectorAll("tr[data-bag]").forEach(function (tr) { chemical = recompute(tr, group); });
+    var badge = group.querySelector("[data-group-class]");
+    if (badge && chemical) {
+      badge.textContent = chemical === "GY" ? "G+Y" : chemical;
+      badge.className = "pc-class is-" + chemical;
+    }
+  }
+
+  document.addEventListener("click", function (e) {
     var btn = e.target.closest(".pc-mark button");
     if (!btn) return;
     var cell = btn.closest("td.pc-mark");
@@ -255,17 +320,36 @@
     cell.querySelectorAll("button").forEach(function (b) {
       b.classList.toggle("is-on", b.getAttribute("data-v") === input.value);
     });
-    recompute(btn.closest("tr"));
+    var tr = btn.closest("tr");
+    recompute(tr, btn.closest(".pc-group"));
   });
 
-  table.addEventListener("change", function (e) {
-    if (e.target.matches("[data-pick]")) recompute(e.target.closest("tr"));
+  document.addEventListener("change", function (e) {
+    if (e.target.matches("[data-pick]")) {
+      recompute(e.target.closest("tr"), e.target.closest(".pc-group"));
+    }
   });
 
-  Array.prototype.forEach.call(table.querySelectorAll("tr[data-bag]"), function (tr) {
-    tr.querySelectorAll(".pc-mark button").forEach(function (b) {
-      var inp = b.closest("td.pc-mark").querySelector("input");
-      b.classList.toggle("is-on", b.getAttribute("data-v") === inp.value);
+  document.addEventListener("input", function (e) {
+    if (e.target.matches("[data-chem]")) {
+      var group = e.target.closest(".pc-group");
+      group.querySelectorAll("tr[data-bag]").forEach(function (tr) { recompute(tr, group); });
+      var badge = group.querySelector("[data-group-class]");
+      if (badge) {
+        var first = group.querySelector("tr[data-bag]");
+        var cls = first ? first.querySelector("[data-class]").textContent : "";
+        badge.textContent = cls;
+        badge.className = "pc-class" + (cls && cls !== "—" ? " is-" + (cls === "G+Y" ? "GY" : cls) : "");
+      }
+    }
+  });
+
+  groups.forEach(function (group) {
+    group.querySelectorAll("tr[data-bag]").forEach(function (tr) {
+      tr.querySelectorAll(".pc-mark button").forEach(function (b) {
+        var inp = b.closest("td.pc-mark").querySelector("input");
+        b.classList.toggle("is-on", b.getAttribute("data-v") === inp.value);
+      });
     });
   });
 })();

@@ -304,6 +304,50 @@ class NoteEdit(models.Model):
         return f"تم التعديل من خلال {self.who} — {timezone.localtime(self.edited_at):%d/%m/%Y %H:%M}"
 
 
+class ChemistryEdit(models.Model):
+    """سطر في السجل لكل تحليل بيتغيّر بعد الحفظ: البارامتر، مين عدّله، إمتى، والقيمة قبل وبعد."""
+
+    group = models.ForeignKey(
+        "SampleGroup", on_delete=models.CASCADE, related_name="chem_edits"
+    )
+    edited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_chem_edits",
+    )
+    edited_at = models.DateTimeField(auto_now_add=True)
+    param = models.CharField(max_length=12)
+    old_value = models.CharField(max_length=40, blank=True)
+    new_value = models.CharField(max_length=40, blank=True)
+
+    class Meta:
+        ordering = ["-edited_at", "-id"]
+        verbose_name = "تعديل تحليل عينة"
+        verbose_name_plural = "تعديلات تحاليل العينات"
+
+    def __str__(self):
+        return f"{self.group_id} · {self.param} · {self.edited_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def who(self):
+        user = self.edited_by
+        if user is None:
+            return "مستخدم محذوف"
+        return user.get_full_name() or user.get_username()
+
+    @property
+    def line(self):
+        """السطر اللي بيتكتب في الملاحظات: «تم التعديل لـ MC من خلال … — التاريخ»."""
+        return (
+            f"تم التعديل لـ {self.param} من خلال {self.who} — "
+            f"{timezone.localtime(self.edited_at):%d/%m/%Y %H:%M}"
+        )
+
+    @property
+    def was(self):
+        """القيمة القديمة — عشان القارئ يشوف كانت كام."""
+        return f"كانت {self.old_value or '—'} وبقت {self.new_value or '—'}"
+
+
 class SampleGroup(models.Model):
     """العينة الممثلة: مجموعة بجزات بكود واحد، بتحاليلها.
 

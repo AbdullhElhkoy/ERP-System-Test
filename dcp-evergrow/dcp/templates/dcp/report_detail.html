@@ -76,6 +76,12 @@
   <div class="dcp-note dcp-note--warn" style="margin-block-end:14px;">{{ row.detail.combination }}</div>
   {% endif %}
 
+  {% if row.chem_edits %}
+  <div class="dcp-note" style="margin-block-end:14px;">
+    {% for e in row.chem_edits %}<div>{{ e.line }} <span style="color:var(--muted);">({{ e.was }})</span></div>{% endfor %}
+  </div>
+  {% endif %}
+
   {% if row.note_edit %}
   <div class="dcp-note" style="margin-block-end:14px;">
     <b>{{ row.note_edit.line }}</b>
