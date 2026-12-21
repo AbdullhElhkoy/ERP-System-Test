@@ -35,6 +35,10 @@ SLOT_START_HOUR = {1: 8, 2: 16, 3: 0}
 MANAGING_ROLES = ("manager", "department_head")
 FOUR_HOUR_ROLES = ("shift_head", "chemist", "supervisor")
 
+# الملاحظة الكيميائية بتتكتب وقت الإدخال، وبعد الحفظ مفيش حد يغيّرها غير
+# الكيميائي ورئيس القسم والمدير (تأكيد المستخدم، 21/12/2026).
+CHEM_NOTE_ROLES = ("chemist", "department_head", "manager")
+
 FOUR_HOURS = timedelta(hours=4)
 HALF_HOUR = timedelta(minutes=30)
 
@@ -147,3 +151,12 @@ def window_text(user, report):
     hours = int(left.total_seconds() // 3600)
     minutes = int((left.total_seconds() % 3600) // 60)
     return f"التعديل مفتوح لحد {local:%Y-%m-%d %H:%M} (فاضل {hours} س {minutes} د)."
+
+
+def can_edit_chemical_note(user):
+    """الملاحظة الكيميائية بعد الحفظ: للكيميائي ورئيس القسم والمدير بس."""
+    if not getattr(user, "is_authenticated", False):
+        return False
+    if getattr(user, "can_manage", False) or getattr(user, "is_superuser", False):
+        return True
+    return getattr(user, "role", "") in CHEM_NOTE_ROLES

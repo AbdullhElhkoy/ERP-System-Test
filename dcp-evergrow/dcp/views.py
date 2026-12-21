@@ -335,7 +335,10 @@ def production_classify(request):
         if not can_edit:
             messages.error(request, cannot_reason)
             return redirect("dcp:production_classify")
-        count, problems = production.save_classification(report, request.POST)
+        count, problems = production.save_classification(
+            report, request.POST,
+            allow_note=rotation.can_edit_chemical_note(request.user),
+        )
         if problems:
             messages.error(request, "مفيش حاجة اتحفظت — " + " · ".join(problems[:8]))
             return redirect("dcp:production_classify")
@@ -364,6 +367,7 @@ def production_classify(request):
         "edit_reason": cannot_reason,
         "window": window,
         "properties": PROPERTIES,
+        "can_edit_note": rotation.can_edit_chemical_note(request.user),
         "empty": not bags,
     })
 

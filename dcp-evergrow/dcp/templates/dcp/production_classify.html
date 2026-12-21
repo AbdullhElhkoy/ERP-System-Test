@@ -61,6 +61,7 @@
     table.pc select.pc-h { font-size: 14px; min-inline-size: 112px; }
     table.pc textarea.pc-note { font-size: 14px; }
   }
+  table.pc textarea.pc-note[readonly] { color: var(--muted); background: var(--surface-3, #f1f2f6); cursor: not-allowed; }
 </style>
 {% endblock %}
 {% block content %}
@@ -75,6 +76,10 @@
 
 {% if not can_edit %}
 <div class="pc-warn">{% translate "مش مسموح بالإدخال دلوقتي" %}: {{ edit_reason }} — {{ window }}</div>
+{% endif %}
+
+{% if not can_edit_note %}
+<div class="dcp-note" style="margin-block-end:14px;">{% translate "الملاحظة الكيميائية مقفولة بعد الحفظ — بتتعدّل من الكيميائي أو رئيس القسم أو المدير بس." %}</div>
 {% endif %}
 
 {% if empty %}
@@ -152,7 +157,7 @@
             <input type="hidden" name="bag{{ bag.pk }}_color" value="{{ bag.color_mark }}" {% if not can_edit %}disabled{% endif %}>
           </td>
           <td class="pc-sample">{{ bag.group.code|default:"—" }}</td>
-          <td class="pc-note"><textarea class="pc-note" data-note name="bag{{ bag.pk }}_note" rows="2" {% if not can_edit %}disabled{% endif %}>{{ bag.group.note|default:'' }}</textarea></td>
+          <td class="pc-note"><textarea class="pc-note" data-note name="bag{{ bag.pk }}_note" rows="2" {% if not can_edit %}disabled{% elif not can_edit_note %}readonly{% endif %} title="{% translate 'الملاحظة الكيميائية بتتعدّل بعد الحفظ من الكيميائي أو رئيس القسم أو المدير بس.' %}">{{ bag.group.note|default:'' }}</textarea></td>
           <td class="pc-note2"><textarea class="pc-note" data-note name="bag{{ bag.pk }}_open_note" rows="2" {% if not can_edit %}disabled{% endif %}>{{ bag.group.open_note|default:'' }}</textarea></td>
         </tr>
         {% endfor %}

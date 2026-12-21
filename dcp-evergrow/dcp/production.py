@@ -308,7 +308,7 @@ def read_marks(post, bag):
     return {key: (post.get(prefix + key) or "").strip() for key, _label in MARK_FIELDS}
 
 
-def save_classification(report, post):
+def save_classification(report, post, allow_note=True):
     """الخطوة التانية: تصنيف كل بجزة وعلامات IM و OVER و COLOR.
 
     بيرجّع (عدد البجزات اللي اتحفظت, مشاكل).
@@ -367,7 +367,9 @@ def save_classification(report, post):
             # ملاحظة المعمل، وملاحظة مفتوحة نص حر.
             if bag.group is not None:
                 changed = []
-                note = post.get(f"bag{bag.pk}_note")
+                # الملاحظة الكيميائية بعد الحفظ للكيميائي ورئيس القسم والمدير بس؛
+                # أي حد تاني القيمة المخزّنة بتفضل زي ما هي مهما اتبعت في الفورم.
+                note = post.get(f"bag{bag.pk}_note") if allow_note else None
                 if note is not None and bag.group.note != note.strip()[:200]:
                     bag.group.note = note.strip()[:200]
                     changed.append("note")
