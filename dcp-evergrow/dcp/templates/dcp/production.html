@@ -4,13 +4,16 @@
 {% block extrahead %}
 <style>
   .pg-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-  table.pg { border-collapse: collapse; font-size: 12px; table-layout: fixed; inline-size: 100%; }
-  table.pg th, table.pg td { border: 1px solid var(--line); padding: 0; text-align: start; overflow: hidden; }
-  table.pg thead th { background: var(--surface-2); color: var(--ink-2); font-size: 10.5px; font-weight: 700; padding: 4px 3px; white-space: normal; line-height: 1.15; position: sticky; inset-block-start: 0; z-index: 2; }
+  /* الشبكة: خط 14، خانات أضيق، وكل حاجة في النص. الجدول بعرض أعمدته بس — مش
+     ممدود على عرض الشاشة، عشان الخانات تفضل ضيقة. على الموبايل بيتزحلق أفقي
+     بدل ما الخانات تتزنق والأرقام تبقى شرائح. */
+  table.pg { border-collapse: collapse; font-size: 14px; table-layout: fixed; inline-size: auto; }
+  table.pg th, table.pg td { border: 1px solid var(--line); padding: 0; text-align: center; overflow: hidden; }
+  table.pg thead th { background: var(--surface-2); color: var(--ink-2); font-size: 14px; font-weight: 700; padding: 5px 2px; white-space: normal; line-height: 1.15; position: sticky; inset-block-start: 0; z-index: 2; }
   table.pg td.pg-row { background: var(--surface-2); font-weight: 700; text-align: center; padding: 4px 2px; color: var(--ink-2); }
-  table.pg td.pg-sample { background: var(--surface-2); font-size: 10.5px; font-weight: 700; color: var(--ink-2); padding: 4px 4px; direction: ltr; white-space: nowrap; }
-  table.pg input, table.pg select { border: 0; background: transparent; font: inherit; font-size: 11.5px; padding: 5px 3px; inline-size: 100%; min-inline-size: 0; color: var(--ink); }
-  table.pg input.num { text-align: end; direction: ltr; font-variant-numeric: tabular-nums; }
+  table.pg td.pg-sample { background: var(--surface-2); font-size: 14px; font-weight: 700; color: var(--ink-2); padding: 4px 4px; direction: ltr; white-space: nowrap; }
+  table.pg input, table.pg select { border: 0; background: transparent; font: inherit; font-size: 14px; padding: 5px 2px; inline-size: 100%; min-inline-size: 0; color: var(--ink); text-align: center; }
+  table.pg input.num { text-align: center; direction: ltr; font-variant-numeric: tabular-nums; }
   table.pg input:focus, table.pg select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pg input.pg-filled { background: #f4f8ee; }
   .pg-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-block-end: 14px; }
@@ -71,10 +74,10 @@
   <div class="pg-wrap">
     <table class="pg" id="pg-table" data-cycle="{{ cycle_number }}C" data-first="{{ next_number }}">
       <colgroup>
-        <col style="inline-size:120px;"><col style="inline-size:64px;"><col style="inline-size:44px;">
-        <col style="inline-size:56px;"><col style="inline-size:62px;"><col style="inline-size:70px;">
-        <col style="inline-size:56px;"><col style="inline-size:62px;"><col style="inline-size:56px;">
-        <col class="c-note" style="inline-size:140px;">
+        <col style="inline-size:160px;"><col style="inline-size:52px;"><col style="inline-size:50px;">
+        <col style="inline-size:54px;"><col style="inline-size:56px;"><col style="inline-size:50px;">
+        <col style="inline-size:46px;"><col style="inline-size:50px;"><col style="inline-size:46px;">
+        <col class="c-note" style="inline-size:120px;">
       </colgroup>
       <thead>
         <tr>
