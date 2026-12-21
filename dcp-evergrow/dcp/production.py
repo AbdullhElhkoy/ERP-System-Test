@@ -360,6 +360,13 @@ def save_classification(report, post):
 
     with transaction.atomic():
         for bag, marks, classification, rc_codes, wc_codes, pick in ready:
+            # الملاحظة بتتكتب على العينة الممثلة نفسها (نفس خانة شاشة الإنتاج).
+            note = post.get(f"bag{bag.pk}_note")
+            if note is not None and bag.group is not None:
+                note = note.strip()
+                if bag.group.note != note:
+                    bag.group.note = note
+                    bag.group.save(update_fields=["note"])
             bag.height_pick = pick
             bag.height_cm = None
             bag.im_mark = marks["im"]
