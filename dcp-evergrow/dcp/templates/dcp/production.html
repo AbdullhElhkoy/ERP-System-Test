@@ -267,6 +267,21 @@
     fillFrom(el, text);
   });
 
+  // موبايل: حدث beforeinput بييجي بالنص كامل قبل ما الخانة تقصّه
+  table.addEventListener("beforeinput", function (e) {
+    var el = e.target;
+    var col = el.getAttribute && el.getAttribute("data-col");
+    if (!col) return;
+    if (e.inputType !== "insertFromPaste" && e.inputType !== "insertText") return;
+    var text = "";
+    try {
+      text = (e.data != null) ? e.data : (e.dataTransfer ? e.dataTransfer.getData("text") : "");
+    } catch (err) { text = ""; }
+    if (!text || (text.indexOf("\t") < 0 && text.indexOf("\n") < 0)) return;
+    e.preventDefault();
+    fillFrom(el, text);
+  });
+
   // لو المتصفح ماولّدش حدث لصق (موبايل)، بنمسك النص اللي اتلزق جوّه الخانة
   table.addEventListener("input", function (e) {
     var el = e.target;
