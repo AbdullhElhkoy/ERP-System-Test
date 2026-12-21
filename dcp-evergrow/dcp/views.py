@@ -70,6 +70,24 @@ def can_manage(user):
     return bool(getattr(user, "can_manage", False))
 
 
+def _shift_guard(request, bags=()):
+    """رسالة رفض لو المستخدم مش مسموح له يكتب على الوردية دي، أو على وردية أي
+    بجزة من البجزات المذكورة. نفس قاعدة شاشات الإدخال: الدور + مدة السماح +
+    مجموعة الوردية. المدير ورئيس القسم بيمروا دايماً."""
+    report_now, _shift = _shift_report(timezone.now())
+    if report_now is not None:
+        allowed, reason = rotation.can_edit(request.user, report_now)
+        if not allowed:
+            return reason
+    for bag in bags:
+        if bag.report_id is None:
+            continue
+        allowed, reason = rotation.can_edit(request.user, bag.report)
+        if not allowed:
+            return f"البجزة {bag.number}: {reason}"
+    return ""
+
+
 # ---------------------------------------------------------------------------
 # الدخول
 # ---------------------------------------------------------------------------
@@ -393,6 +411,11 @@ def report_detail(request, report_id):
     window = rotation.window_text(request.user, report)
 
     if request.method == "POST":
+        # كل كتابة على الوردية بتتحقق من الدور والوقت هنا، مش في الواجهة بس.
+        if not can_edit:
+            messages.error(request, cannot_reason)
+            return redirect("dcp:report_detail", report_id=report.pk)
+
         action = request.POST.get("action") or ""
 
         if action == "add_group":
@@ -404,7 +427,11 @@ def report_detail(request, report_id):
         if action == "delete_group":
             group = get_object_or_404(SampleGroup, pk=request.POST.get("group_id"), report=report)
             try:
-                group.delete()
+                with transaction.atomic():
+                    # البجزات بتمشي مع المجموعة — مفيش بجزة تفضل من غير أب.
+                    for bag in list(group.bags.all()):
+                        bag.delete()
+                    group.delete()
             except ProtectedError:
                 messages.error(
                     request,
@@ -1281,6 +1308,10 @@ def _shift_report(moment):
 def loading_entry(request):
     """إدخال بيانات التحميل: كل رقم على البجزة، والعميل والدولة من القايمة."""
     if request.method == "POST":
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect("dcp:loading")
         customer_id = request.POST.get("customer") or ""
         country_id = request.POST.get("country") or ""
         loading_type = request.POST.get("loading_type") or ""
@@ -1324,6 +1355,11 @@ def loading_entry(request):
                 missing.append("أرقام لسه ما اتجهزتش (التصدير بيتجهز قبل التحميل): "
                                + "، ".join(str(n) for n in unprepared))
 
+        blocked = _shift_guard(request, bags)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect("dcp:loading")
+
         if missing:
             messages.error(request, "ناقص: " + " · ".join(missing))
             return redirect("dcp:loading")
@@ -1358,6 +1394,10 @@ def loading_entry(request):
 def preparation_entry(request):
     """التجهيز: الشكاير اللي بتتجهز قبل التحميل، وباتش التعبئة مكتوب بإيد."""
     if request.method == "POST":
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect("dcp:preparation")
         number = (request.POST.get("bag_number") or "").strip()
         packing_batch = (request.POST.get("packing_batch") or "").strip()
         sacks_raw = (request.POST.get("sacks_count") or "").strip()
@@ -1377,6 +1417,11 @@ def preparation_entry(request):
             missing.append("عدد الشكاير")
         if bag is not None and Preparation.objects.filter(bag=bag).exists():
             missing.append("البجزة دي متجهزة قبل كده")
+
+        blocked = _shift_guard(request, [bag] if bag is not None else [])
+        if blocked:
+            messages.error(request, blocked)
+            return redirect("dcp:preparation")
 
         if missing:
             messages.error(request, "ناقص: " + " · ".join(missing))
@@ -1402,6 +1447,10 @@ def preparation_entry(request):
 def delivery_entry(request):
     """التسليم: البجزات الكبيرة وأرقامها، والشكاير، والكنسة ككمية."""
     if request.method == "POST":
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect("dcp:delivery")
         destination = request.POST.get("destination") or ""
         customer_id = request.POST.get("customer") or ""
         broom_raw = (request.POST.get("broom_kg") or "0").strip()
@@ -1426,6 +1475,11 @@ def delivery_entry(request):
             missing.append("بجزات أو شكاير أو كمية كنسة")
         if broom_kg < 0:
             missing.append("كمية الكنسة")
+
+        blocked = _shift_guard(request, bags)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect("dcp:delivery")
 
         if missing:
             messages.error(request, "ناقص: " + " · ".join(missing))
@@ -1463,6 +1517,10 @@ def delivery_entry(request):
 def sacks_entry(request):
     """الشكاير: بجزة كبيرة بتتفتح شكاير ٢٥ كجم، وكل مجموعة ليها تصنيفها."""
     if request.method == "POST":
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect("dcp:sacks")
         number = (request.POST.get("bag_number") or "").strip()
         sacks_raw = (request.POST.get("sacks_count") or "").strip()
         packing_batch = (request.POST.get("packing_batch") or "").strip()
@@ -1483,6 +1541,11 @@ def sacks_entry(request):
             missing.append("باتش التعبئة")
         if classification not in dict(CLASS_CHOICES):
             missing.append("تصنيف مجموعة الشكاير")
+
+        blocked = _shift_guard(request, [bag] if bag is not None else [])
+        if blocked:
+            messages.error(request, blocked)
+            return redirect("dcp:sacks")
 
         if missing:
             messages.error(request, "ناقص: " + " · ".join(missing))
