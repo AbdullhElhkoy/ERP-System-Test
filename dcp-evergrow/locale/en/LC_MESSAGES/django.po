@@ -1352,3 +1352,15 @@ msgstr "from"
 
 msgid "إلى"
 msgstr "to"
+
+msgid "ورقة المواصفة"
+msgstr "Specification sheet"
+
+msgid "قواعد تصنيف البجزة زي ما اتفقنا عليها."
+msgstr "The bag classification rules as agreed."
+
+msgid "استبدل صورة المواصفة"
+msgstr "Replace the specification image"
+
+msgid "حدّث الصورة"
+msgstr "Update the image"

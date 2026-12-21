@@ -50,6 +50,7 @@ from dcp.models import (
     Reason,
     SampleGroup,
     SpecLimit,
+    SpecSheet,
 )
 
 
@@ -584,6 +585,22 @@ def spec(request):
         if not can_edit:
             return render(request, "dcp/forbidden.html", status=403)
 
+        if request.POST.get("action") == "sheet":
+            upload = request.FILES.get("sheet")
+            if upload is None:
+                messages.error(request, "اختار صورة الأول.")
+                return redirect("dcp:spec")
+            if not (upload.content_type or "").startswith("image/"):
+                messages.error(request, "الملف لازم يكون صورة.")
+                return redirect("dcp:spec")
+            SpecSheet.objects.create(
+                image=upload.read(),
+                content_type=upload.content_type or "image/png",
+                uploaded_by=request.user,
+            )
+            messages.success(request, "صورة المواصفة اتحدّثت.")
+            return redirect("dcp:spec")
+
         prop = (request.POST.get("property") or "").strip()
         effective_from = request.POST.get("effective_from") or ""
         min_value = _dec(request.POST.get("min_value"))
@@ -635,7 +652,19 @@ def spec(request):
         "properties": PROPERTIES,
         "today": timezone.localdate(),
         "can_edit_spec": can_edit,
+        "sheet": SpecSheet.latest(),
     })
+
+
+@login_required(login_url="dcp:login")
+def spec_sheet(request):
+    """صورة المواصفة المرفوعة (لو فيه)."""
+    sheet = SpecSheet.latest()
+    if sheet is None:
+        return redirect("/static/branding/spec/class-rules.png")
+    response = HttpResponse(bytes(sheet.image), content_type=sheet.content_type or "image/png")
+    response["Cache-Control"] = "no-cache"
+    return response
 
 
 @login_required(login_url="dcp:login")

@@ -155,6 +155,28 @@ class SpecLimit(models.Model):
         return limits
 
 
+class SpecSheet(models.Model):
+    """صورة المواصفة اللي بتتعرض في أول صفحة المواصفة.
+
+    محفوظة في قاعدة البيانات عشان تفضل موجودة بعد أي نشر، والمدير بس بيغيّرها.
+    """
+
+    image = models.BinaryField()
+    content_type = models.CharField(max_length=80, default="image/png")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_spec_sheets",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    @classmethod
+    def latest(cls):
+        return cls.objects.order_by("-updated_at").first()
+
+
 class Reason(models.Model):
     """أسباب R-C و W-C، والأسباب الفيزيائية (IM / OVER / COLOR).
 
