@@ -635,6 +635,38 @@ class SackGroup(models.Model):
         return f"{self.source_bag.label} — {self.sacks_count}"
 
 
+class PackingSpec(models.Model):
+    """مواصفة تعبئة الشكاير: قاعدة توليد الباتش والقواعد اللي بيشتغل بيها الموديول.
+
+    كل الأدوار بتقراها، والمدير بس هو اللي بيغيّرها — زي صفحة المواصفة.
+    """
+
+    batch_rule = models.TextField(
+        "قاعدة توليد رقم الباتش", blank=True, default="",
+        help_text="شكل الرقم، وبيتولّد من إيه، وإمتى بيتغيّر أو بيتلغى.",
+    )
+    extra_rules = models.TextField(
+        "قواعد إضافية للتعبئة", blank=True, default="",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_packing_specs",
+    )
+
+    class Meta:
+        verbose_name = "مواصفة تعبئة الشكاير"
+        verbose_name_plural = "مواصفة تعبئة الشكاير"
+
+    def __str__(self):
+        return "مواصفة تعبئة الشكاير"
+
+    @classmethod
+    def current(cls):
+        spec, _created = cls.objects.get_or_create(pk=1)
+        return spec
+
+
 class Loading(models.Model):
     """التحميل: كل رقم موجود على البجزة بيتنقل هنا، والتحميل مجمّع بالتصنيف."""
 

@@ -1,13 +1,16 @@
 {% extends "dcp/base.html" %}
 {% load i18n static %}
-{% block title %}{% translate "المواصفة" %}{% endblock %}
+{% block title %}{% translate "مواصفة بجزات ثنائي فوسفات الكاسيوم" %}{% endblock %}
 {% block content %}
 
 <div class="dcp-head">
   <div>
     <p class="dcp-eyebrow">{% translate "المواصفة · حدود الخواص" %}</p>
-    <h1 class="dcp-h1">{% translate "المواصفة" %}</h1>
+    <h1 class="dcp-h1">{% translate "مواصفة بجزات ثنائي فوسفات الكاسيوم" %}</h1>
     <p class="dcp-sub">{% translate "حد واحد للصنف كله، مش لكل تصنيف. كل تعديل بيتحفظ بتاريخ سريان، فالقديم مايتكتبش فوقه، وأي تحليل بيستخدم الحدود السارية على تاريخ العينة نفسها." %}</p>
+  </div>
+  <div class="dcp-actions">
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:spec' %}">{% translate "كل المواصفات" %}</a>
   </div>
 </div>
 

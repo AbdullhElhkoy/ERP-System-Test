@@ -37,6 +37,7 @@ from dcp.models import (
     DeliveryLine,
     Loading,
     LoadingLine,
+    PackingSpec,
     Preparation,
     SackGroup,
     CLASS_LABELS,
@@ -685,13 +686,12 @@ def _update_group(request, report):
 
 @login_required(login_url="dcp:login")
 def spec(request):
-    """المواصفة: كل الأدوار تقراها، والمدير بس هو اللي بيغيّر فيها."""
+    """المواصفة: ورقة المواصفة فوق، وتحتها كارتين — البجزات، وتعبئة الشكاير."""
     can_edit = getattr(request.user, "role", "") == "manager"
 
     if request.method == "POST":
         if not can_edit:
             return render(request, "dcp/forbidden.html", status=403)
-
         if request.POST.get("action") == "sheet":
             upload = request.FILES.get("sheet")
             if upload is None:
@@ -707,6 +707,40 @@ def spec(request):
             )
             messages.success(request, "صورة المواصفة اتحدّثت.")
             return redirect("dcp:spec")
+        # أي تعديل حدود بيتبعت من صفحة البجزات
+        return spec_bags(request)
+
+    return render(request, "dcp/spec_hub.html", {
+        "can_edit_spec": can_edit,
+        "sheet": SpecSheet.latest(),
+        "packing_spec": PackingSpec.current(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def spec_bags(request):
+    """المواصفة: كل الأدوار تقراها، والمدير بس هو اللي بيغيّر فيها."""
+    can_edit = getattr(request.user, "role", "") == "manager"
+
+    if request.method == "POST":
+        if not can_edit:
+            return render(request, "dcp/forbidden.html", status=403)
+
+        if request.POST.get("action") == "sheet":
+            upload = request.FILES.get("sheet")
+            if upload is None:
+                messages.error(request, "اختار صورة الأول.")
+                return redirect("dcp:spec_bags")
+            if not (upload.content_type or "").startswith("image/"):
+                messages.error(request, "الملف لازم يكون صورة.")
+                return redirect("dcp:spec_bags")
+            SpecSheet.objects.create(
+                image=upload.read(),
+                content_type=upload.content_type or "image/png",
+                uploaded_by=request.user,
+            )
+            messages.success(request, "صورة المواصفة اتحدّثت.")
+            return redirect("dcp:spec_bags")
 
         prop = (request.POST.get("property") or "").strip()
         effective_from = request.POST.get("effective_from") or ""
@@ -724,7 +758,7 @@ def spec(request):
             missing.append("ترتيب الحدين (الأدنى أكبر من الأقصى)")
         if missing:
             messages.error(request, "ناقص: " + "، ".join(missing))
-            return redirect("dcp:spec")
+            return redirect("dcp:spec_bags")
 
         _limit, created = SpecLimit.objects.update_or_create(
             property=prop,
@@ -741,7 +775,7 @@ def spec(request):
             ("حد جديد اتسجل" if created else "حد بنفس تاريخ السريان اتحدّث")
             + f" — {PROPERTY_LABELS[prop]} من {effective_from}.",
         )
-        return redirect("dcp:spec")
+        return redirect("dcp:spec_bags")
 
     rows = []
     for code in PROPERTY_CODES:
@@ -1785,6 +1819,26 @@ def _packing_rows(report):
             "sacks": group.sacks_count,
         })
     return rows
+
+
+@login_required(login_url="dcp:login")
+def packing_spec(request):
+    """مواصفة تعبئة الشكاير: كل الأدوار بتقراها، والمدير بس بيغيّر فيها."""
+    can_edit = getattr(request.user, "role", "") == "manager"
+    spec = PackingSpec.current()
+    if request.method == "POST":
+        if not can_edit:
+            return render(request, "dcp/forbidden.html", status=403)
+        spec.batch_rule = (request.POST.get("batch_rule") or "").strip()
+        spec.extra_rules = (request.POST.get("extra_rules") or "").strip()
+        spec.updated_by = request.user
+        spec.save()
+        messages.success(request, "مواصفة تعبئة الشكاير اتحفظت.")
+        return redirect("dcp:packing_spec")
+    return render(request, "dcp/packing_spec.html", {
+        "spec": spec,
+        "can_edit_spec": can_edit,
+    })
 
 
 @login_required(login_url="dcp:login")

@@ -1532,3 +1532,93 @@ msgstr "Edit bag filling"
 
 msgid "أطنان التعبئة المحفوظة على الوردية بتصنيفها، قراية بس لحد ما يتحدد التعديل بيتم إزاي."
 msgstr "The shift's saved packing tons with their classification, read only until the edit flow is defined."
+
+msgid "مواصفة تعبئة الشكاير"
+msgstr "Bag filling specification"
+
+msgid "حقول الشاشة وقواعدها، وقاعدة توليد رقم الباتش. المدير بس هو اللي بيغيّر فيها."
+msgstr "The screen's fields and rules, and the batch number generation rule. Only the manager can change it."
+
+msgid "حقول الشيت"
+msgstr "Sheet columns"
+
+msgid "العمود"
+msgstr "Column"
+
+msgid "مين بيكتبه"
+msgstr "Who enters it"
+
+msgid "بيكتبه أخصائي التعبئة"
+msgstr "Entered by the packing specialist"
+
+msgid "بياخده من حقل افتراضي فوق الشيت، وبيتغيّر في الصف لو حب"
+msgstr "Taken from the default field above the sheet, and can be changed per row"
+
+msgid "مطلوب في كل صف، وقاعدته تحت"
+msgstr "Required on every row; its rule is below"
+
+msgid "البرنامج بيجيبه من وردية إنتاج الطن"
+msgstr "Filled by the system from the ton's production shift"
+
+msgid "البرنامج بيجيبه من تصنيف البجزة"
+msgstr "Filled by the system from the bag's classification"
+
+msgid "البرنامج بيجيبه من سبب الأبيض أو الأحمر"
+msgstr "Filled by the system from the white or red reason"
+
+msgid "البرنامج بيقولها: متاح، أو اتسلّم بجزات، أو متعبّى قبل كده"
+msgstr "Set by the system: available, delivered as a bag, or already packed"
+
+msgid "قواعد الموديول"
+msgstr "Module rules"
+
+msgid "الطن اللي اتسلّم للمخزن بجزات مش بيتعبّى."
+msgstr "A ton delivered to the warehouse as a bag is not packed."
+
+msgid "الطن اللي اتعبّى مش بيتسلّم بجزات بعد كده."
+msgstr "A packed ton is not delivered as a bag afterwards."
+
+msgid "الحفظ بيرفض الشيت كله لو فيه صف فيه طن مش متاح، وبيقول أرقام الأطنان وأسبابها."
+msgstr "Saving rejects the whole sheet if any row holds an unavailable ton, and lists the ton numbers with the reasons."
+
+msgid "رقم الـ C لازم يطابق عينة الطن، والباتش مطلوب في كل صف."
+msgstr "The C number must match the ton's sample, and the batch is required on every row."
+
+msgid "رقم الـ C رقم بس، من غير حرف C."
+msgstr "The C number is a number only, without the letter C."
+
+msgid "قاعدة توليد رقم الباتش"
+msgstr "Batch number generation rule"
+
+msgid "القاعدة"
+msgstr "Rule"
+
+msgid "قواعد إضافية"
+msgstr "Additional rules"
+
+msgid "القاعدة لسه ما اتكتبتش. المدير هو اللي بيكتبها."
+msgstr "The rule has not been written yet. The manager writes it."
+
+msgid "آخر تحديث"
+msgstr "Last updated"
+
+msgid "المواصفة"
+msgstr "Specification"
+
+msgid "كل مواصفة في كارتها: البجزات لوحدها، وتعبئة الشكاير لوحدها. كل واحدة بتفتح صفحتها، والمدير بس هو اللي بيعدّل."
+msgstr "Each specification has its own card: bags on its own, bag filling on its own. Each opens its own page, and only the manager edits."
+
+msgid "مواصفة بجزات ثنائي فوسفات الكاسيوم"
+msgstr "Dicalcium phosphate bags specification"
+
+msgid "حدود الخواص وتاريخ سريانها، وكل تعديل باسم صاحبه ووقته."
+msgstr "Property limits with their effective dates, and every change with its author and time."
+
+msgid "حقول الشيت وقواعد الموديول، وقاعدة توليد رقم الباتش."
+msgstr "Sheet columns, module rules, and the batch number generation rule."
+
+msgid "افتح"
+msgstr "Open"
+
+msgid "كل المواصفات"
+msgstr "All specifications"

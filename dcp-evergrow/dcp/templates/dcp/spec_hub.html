@@ -1,0 +1,58 @@
+{% extends "dcp/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "المواصفة" %}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "المواصفة" %}</p>
+    <h1 class="dcp-h1">{% translate "المواصفة" %}</h1>
+    <p class="dcp-sub">{% translate "كل مواصفة في كارتها: البجزات لوحدها، وتعبئة الشكاير لوحدها. كل واحدة بتفتح صفحتها، والمدير بس هو اللي بيعدّل." %}</p>
+  </div>
+</div>
+
+<section class="dcp-card">
+  <div class="dcp-card__head">
+    <div>
+      <h2 class="dcp-card__title">{% translate "ورقة المواصفة" %}</h2>
+      <p class="dcp-card__hint">{% translate "قواعد تصنيف البجزة زي ما اتفقنا عليها." %}</p>
+    </div>
+  </div>
+  <img src="{% if sheet %}{% url 'dcp:spec_sheet' %}?v={{ sheet.updated_at|date:'YmdHis' }}{% else %}{% static 'branding/spec/class-rules.png' %}{% endif %}"
+       alt="{% translate 'ورقة المواصفة' %}" style="inline-size:100%; max-inline-size:760px; block-size:auto; border:1px solid var(--line); border-radius:10px; background:#fff;">
+  {% if can_edit_spec %}
+  <form method="post" enctype="multipart/form-data" class="dcp-form" style="margin-block-start:12px;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="sheet">
+    <div class="dcp-field">
+      <label for="sheet">{% translate "استبدل صورة المواصفة" %}</label>
+      <input id="sheet" name="sheet" type="file" accept="image/*">
+    </div>
+    <div class="dcp-actions">
+      <button class="dcp-btn dcp-btn--sm" type="submit">{% translate "حدّث الصورة" %}</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+
+<a class="dcp-card" href="{% url 'dcp:spec_bags' %}" style="display:block; text-decoration:none; color:inherit;">
+  <div class="dcp-card__head">
+    <div>
+      <h2 class="dcp-card__title">{% translate "مواصفة بجزات ثنائي فوسفات الكاسيوم" %}</h2>
+      <p class="dcp-card__hint">{% translate "حدود الخواص وتاريخ سريانها، وكل تعديل باسم صاحبه ووقته." %}</p>
+    </div>
+    <span class="dcp-btn dcp-btn--ghost dcp-btn--sm">{% translate "افتح" %}</span>
+  </div>
+</a>
+
+<a class="dcp-card" href="{% url 'dcp:packing_spec' %}" style="display:block; text-decoration:none; color:inherit;">
+  <div class="dcp-card__head">
+    <div>
+      <h2 class="dcp-card__title">{% translate "مواصفة تعبئة الشكاير" %}</h2>
+      <p class="dcp-card__hint">{% translate "حقول الشيت وقواعد الموديول، وقاعدة توليد رقم الباتش." %}</p>
+    </div>
+    <span class="dcp-btn dcp-btn--ghost dcp-btn--sm">{% translate "افتح" %}</span>
+  </div>
+</a>
+
+{% endblock %}

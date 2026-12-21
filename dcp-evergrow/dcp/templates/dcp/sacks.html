@@ -28,6 +28,7 @@
 <div class="shift-topbar dcp-noprint">
   {% include "dcp/_packing_nav.html" %}
   <div class="dcp-actions shift-topbar__acts">
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:packing_spec' %}">{% translate "المواصفة" %}</a>
     <button class="dcp-btn dcp-btn--primary" type="submit" form="pk-form" {% if not can_edit %}disabled{% endif %}>{% translate "حفظ" %}</button>
   </div>
 </div>
