@@ -1451,3 +1451,12 @@ msgstr "Saved shift records"
 
 msgid "نفس شكل شيت التصنيف: صف العينة وتحته بجزاتها، ومعاه التاريخ والوردية."
 msgstr "Same shape as the classification sheet: the sample row with its bags, plus the date and the shift."
+
+msgid "عينات الوردية"
+msgstr "Shift samples"
+
+msgid "التحاليل والعلامات والملاحظات بتتعدل من شاشة «تصنيف البجزات» — هنا الحذف بس."
+msgstr "Analyses, marks and notes are edited on the bag classification screen — only deletion happens here."
+
+msgid "تعديلات الملاحظة والتحاليل"
+msgstr "Note and analysis edits"
