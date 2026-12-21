@@ -84,12 +84,15 @@
             </form>
           </td>
           <td>
-            <form method="post" action="{% url 'accounts:toggle_user' row.pk %}">
-              {% csrf_token %}
-              <button class="dcp-btn dcp-btn--sm {% if row.is_active %}dcp-btn--danger{% endif %}" type="submit">
-                {% if row.is_active %}إيقاف{% else %}تفعيل{% endif %}
-              </button>
-            </form>
+            <div class="dcp-actions" style="gap:6px;">
+              <a class="dcp-btn dcp-btn--sm" href="{% url 'accounts:edit_user' row.pk %}">تعديل</a>
+              <form method="post" action="{% url 'accounts:toggle_user' row.pk %}">
+                {% csrf_token %}
+                <button class="dcp-btn dcp-btn--sm {% if row.is_active %}dcp-btn--danger{% endif %}" type="submit">
+                  {% if row.is_active %}إيقاف{% else %}تفعيل{% endif %}
+                </button>
+              </form>
+            </div>
           </td>
         </tr>
       {% endfor %}

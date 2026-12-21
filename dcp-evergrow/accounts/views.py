@@ -121,6 +121,42 @@ def users(request):
 
 
 @login_required(login_url="dcp:login")
+def edit_user(request, user_id):
+    """تعديل الاسم والدور ومجموعة الوردية."""
+    if not request.user.can_manage:
+        messages.error(request, "تعديل الحسابات لرئيس القسم أو المدير.")
+        return redirect("dcp:home")
+
+    target = get_object_or_404(User, pk=user_id)
+
+    if request.method == "POST":
+        full_name = (request.POST.get("full_name") or "").strip()
+        role = (request.POST.get("role") or "").strip()
+        shift_group = (request.POST.get("shift_group") or "").strip()
+
+        missing = []
+        if not full_name:
+            missing.append("الاسم")
+        if role not in dict(User.ROLE_CHOICES):
+            missing.append("الدور")
+        if missing:
+            messages.error(request, "ناقص: " + "، ".join(missing))
+        else:
+            target.first_name = full_name
+            target.role = role
+            target.shift_group = shift_group
+            target.save(update_fields=["first_name", "role", "shift_group"])
+            messages.success(request, f"بيانات {full_name} اتحدثت.")
+            return redirect("accounts:users")
+
+    return render(request, "accounts/edit_user.html", {
+        "target": target,
+        "roles": User.ROLE_CHOICES,
+        "shift_groups": User.SHIFT_GROUP_CHOICES,
+    })
+
+
+@login_required(login_url="dcp:login")
 @require_POST
 def set_password(request, user_id):
     if not request.user.can_manage:

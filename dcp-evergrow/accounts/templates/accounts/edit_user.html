@@ -1,0 +1,44 @@
+{% extends "dcp/base.html" %}
+{% block title %}تعديل حساب{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{{ target.username }}</p>
+    <h1 class="dcp-h1">تعديل الحساب</h1>
+    <p class="dcp-sub">الاسم اللي بيظهر، والدور، ومجموعة الوردية.</p>
+  </div>
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'accounts:users' %}">رجوع للمستخدمين</a>
+</div>
+
+<section class="dcp-card" style="max-inline-size:560px;">
+  <form method="post" class="dcp-form">
+    {% csrf_token %}
+    <div class="dcp-field">
+      <label for="full_name">الاسم</label>
+      <input id="full_name" name="full_name" value="{{ target.first_name }}" required>
+    </div>
+    <div class="dcp-grid">
+      <div class="dcp-field">
+        <label for="role">الدور</label>
+        <select id="role" name="role">
+          {% for value, label in roles %}
+          <option value="{{ value }}" {% if target.role == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="dcp-field">
+        <label for="shift_group">مجموعة الوردية</label>
+        <select id="shift_group" name="shift_group">
+          <option value="">—</option>
+          {% for value, label in shift_groups %}
+          <option value="{{ value }}" {% if target.shift_group == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="dcp-actions"><button class="dcp-btn dcp-btn--primary" type="submit">حفظ</button></div>
+  </form>
+</section>
+
+{% endblock %}
