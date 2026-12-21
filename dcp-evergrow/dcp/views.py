@@ -187,7 +187,7 @@ def production_grid(request):
         cycle = Cycle.get_or_create_number(cycle_no)
         rows = production.read_rows(request.POST)
         if not rows:
-            messages.error(request, "مفيش صف فيه بيانات.")
+            messages.error(request, "مفيش صف فيه بيانات — اكتب عدد البجزات والتحاليل في صف واحد على الأقل.")
             return redirect("dcp:production")
 
         prepared, problems = production.validate_rows(rows, cycle, current["date"])

@@ -108,7 +108,9 @@ def read_rows(post):
             if key == "index":
                 continue
             row[key] = (post.get(prefix + key) or "").strip()
-        if any(row[key] for key in row if key not in ("index", "count")):
+        # عدد البجزات لوحده يعتبر بيانات: الصف بيتحفظ في الشاشة والرسالة بتقول
+        # اللي ناقص فيه، بدل ما الصف كله يتشال ويرجع "مفيش صف فيه بيانات".
+        if any(row[key] for key in row if key != "index"):
             rows.append(row)
     return rows
 
@@ -335,5 +337,5 @@ def problems_text(problems):
     """رسالة واحدة بتسمّي كل صف واللي ناقص فيه."""
     lines = []
     for index, missing in problems:
-        lines.append(f"الصف {index}: " + "، ".join(missing))
+        lines.append(f"الصف {index} ناقصه: " + "، ".join(missing))
     return " | ".join(lines)
