@@ -351,6 +351,11 @@ def save_group_edits(report, post, allow_note=True, user=None):
         posted = {}
         for field, code, _label, _trail in CHEM_FIELDS:
             raw = post.get(f"group{group.pk}_{field}")
+            if raw is None:
+                # الجدول المسطح: الخانة في كل صف بجزة، والقيمة بتتطبق على العينة.
+                for bag in group.bags.all():
+                    if f"bag{bag.pk}_{field}" in post:
+                        raw = post.get(f"bag{bag.pk}_{field}")
             if raw is not None:
                 posted[code] = (raw or "").strip()
 

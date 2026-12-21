@@ -378,6 +378,10 @@ def production_classify(request):
     def _text(value):
         return "" if value is None else trimnum(value)
 
+    for bag in bags:
+        bag.note_edit = latest_note.get(bag.group_id)
+        bag.chem_edits = chem_edits.get(bag.group_id, [])
+
     group_rows = []
     for group in groups:
         group_rows.append({
@@ -396,6 +400,7 @@ def production_classify(request):
     return render(request, "dcp/production_classify.html", {
         "shift": current,
         "report": report,
+        "bags": bags,
         "group_rows": group_rows,
         "can_edit": can_edit,
         "edit_reason": cannot_reason,
