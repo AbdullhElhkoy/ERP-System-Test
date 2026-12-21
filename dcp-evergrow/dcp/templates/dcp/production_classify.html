@@ -4,32 +4,57 @@
 {% block extrahead %}
 <style>
   .pc-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-  table.pc { border-collapse: collapse; font-size: 11.5px; inline-size: 100%; table-layout: fixed; }
-  table.pc th, table.pc td { border: 1px solid var(--line); padding: 4px 3px; text-align: center; overflow: hidden; }
-  table.pc thead th { background: var(--surface-2); color: var(--ink-2); font-size: 10.5px; font-weight: 700; white-space: normal; line-height: 1.15; }
-  /* عمود الارتفاع بعرض يكفي «أعلى من 105» / «أقل من 105» على سطر واحد */
-  table.pc col.c-height { width: 118px; }
-  table.pc select.pc-h { inline-size: 100%; min-inline-size: 112px; border: 0; background: transparent; font: inherit; font-size: 11.5px; padding: 3px 2px; color: var(--ink); text-align: center; text-align-last: center; white-space: nowrap; }
-  table.pc select.pc-h:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
-  table.pc input.pc-h { inline-size: 100%; border: 0; background: transparent; font: inherit; font-size: 11px; text-align: end; direction: ltr; padding: 3px 2px; color: var(--ink); }
-  table.pc input.pc-h:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
-  table.pc td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: end; padding-inline-end: 4px; font-size: 10.5px; }
-  table.pc td.pc-sample { font-size: 10.5px; color: var(--ink-3, #6b7280); white-space: nowrap; }
-  table.pc td.pc-class { font-weight: 800; font-size: 13px; }
+  /* نفس شكل شاشة إدخال البجزات: خط 16، الجدول بعرض الصفحة، الأعمدة بنسب،
+     وكل حاجة في النص. */
+  table.pc { border-collapse: collapse; font-size: 16px; inline-size: 100%; min-inline-size: 1080px; table-layout: fixed; }
+  table.pc th, table.pc td { border: 1px solid var(--line); padding: 0; text-align: center; overflow: hidden; }
+  table.pc thead th { background: var(--surface-2); color: var(--ink-2); font-size: 16px; font-weight: 700; white-space: nowrap; line-height: 1.15; padding: 6px 4px; }
+  table.pc td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; padding: 6px 3px; font-size: 16px; }
+  table.pc td.pc-sample { font-size: 14px; color: var(--ink-3, #6b7280); white-space: nowrap; padding: 6px 3px; }
+  table.pc td.pc-class { font-weight: 800; font-size: 16px; }
   td.pc-class.is-G { background: #d9f2d0; color: #1f6b1f; }
   td.pc-class.is-Y { background: #fdf0b5; color: #7a5b06; }
   td.pc-class.is-GY { background: linear-gradient(90deg, #d9f2d0 0 50%, #fdf0b5 50% 100%); color: #4a5a1c; }
   td.pc-class.is-B { background: #d7e6fb; color: #1e448d; }
   td.pc-class.is-W { background: #ffffff; color: #334155; box-shadow: inset 0 0 0 1px #cbd5e1; }
   td.pc-class.is-R { background: #f9c9c9; color: #a30000; }
-  table.pc td.pc-codes { direction: ltr; font-size: 10.5px; }
-  table.pc td.pc-mark { white-space: nowrap; padding: 3px 2px; }
-  table.pc td.pc-mark button { border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 10.5px; font-weight: 700; padding: 2px 5px; border-radius: 5px; cursor: pointer; color: var(--ink-2); }
-  table.pc td.pc-mark button + button { margin-inline-start: 2px; }
+  table.pc td.pc-codes { direction: ltr; font-size: 14px; padding: 6px 3px; }
+  table.pc td.pc-mark { white-space: nowrap; padding: 4px 2px; }
+  table.pc td.pc-mark button { border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 13px; font-weight: 700; padding: 3px 6px; border-radius: 5px; cursor: pointer; color: var(--ink-2); }
+  table.pc td.pc-mark button + button { margin-inline-start: 3px; }
   table.pc td.pc-mark button.is-on.pg-w { background: #fdf6e3; border-color: #ecd9a3; color: #6b5312; }
   table.pc td.pc-mark button.is-on.pg-r { background: #fdecec; border-color: #e5b3b3; color: #a32222; }
+  /* عمود الارتفاع بعرض يكفي «أعلى من 105» / «أقل من 105» على سطر واحد */
+  table.pc select.pc-h { inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; font: inherit; font-size: 16px; padding: 6px 2px; color: var(--ink); text-align: center; text-align-last: center; white-space: nowrap; }
+  table.pc select.pc-h:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
+  table.pc col.c-bag { width: 4.5%; }
+  table.pc col.c-silo { width: 4.5%; }
+  table.pc col.c-mc { width: 5%; }
+  table.pc col.c-p2o5 { width: 5%; }
+  table.pc col.c-f { width: 4.5%; }
+  table.pc col.c-cl { width: 4%; }
+  table.pc col.c-bd { width: 4.5%; }
+  table.pc col.c-ca { width: 4%; }
+  table.pc col.c-height { width: 11%; }
+  table.pc col.c-class { width: 5%; }
+  table.pc col.c-rc { width: 6%; }
+  table.pc col.c-wc { width: 6%; }
+  table.pc col.c-im { width: 7%; }
+  table.pc col.c-over { width: 7.5%; }
+  table.pc col.c-color { width: 7%; }
+  table.pc col.c-sample { width: 6%; }
+  table.pc col.c-note { width: 8.5%; }
   .pc-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
   .pc-step { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block-end: 10px; }
+  /* الموبايل: خط 14، العينة والملاحظة بيتخفوا، والجدول بيتزحلق بدل ما يتزنق */
+  @media (max-width: 720px) {
+    table.pc col.c-note, table.pc th.c-note, table.pc td.c-note,
+    table.pc col.c-sample, table.pc th.c-sample, table.pc td.pc-sample { display: none; }
+    table.pc { font-size: 14px; table-layout: auto; min-inline-size: 760px; }
+    table.pc thead th { font-size: 12px; white-space: normal; padding: 4px 2px; }
+    table.pc td.num { font-size: 14px; }
+    table.pc select.pc-h { font-size: 14px; min-inline-size: 112px; }
+  }
 </style>
 {% endblock %}
 {% block content %}
@@ -59,13 +84,13 @@
   <div class="pc-wrap">
     <table class="pc">
       <colgroup>
-        <col style="inline-size:42px;"><col style="inline-size:30px;">
-        <col style="inline-size:48px;"><col style="inline-size:54px;"><col style="inline-size:64px;">
-        <col style="inline-size:48px;"><col style="inline-size:54px;"><col style="inline-size:48px;">
-        <col class="c-height"><col style="inline-size:42px;">
-        <col style="inline-size:48px;"><col style="inline-size:48px;">
-        <col style="inline-size:54px;"><col style="inline-size:54px;"><col style="inline-size:54px;">
-        <col style="inline-size:58px;"><col style="inline-size:64px;">
+        <col class="c-bag"><col class="c-silo">
+        <col class="c-mc"><col class="c-p2o5"><col class="c-f">
+        <col class="c-cl"><col class="c-bd"><col class="c-ca">
+        <col class="c-height"><col class="c-class">
+        <col class="c-rc"><col class="c-wc">
+        <col class="c-im"><col class="c-over"><col class="c-color">
+        <col class="c-sample"><col class="c-note">
       </colgroup>
       <thead>
         <tr>
@@ -76,8 +101,8 @@
           <th>{% translate "التصنيف" %}</th>
           <th>R-C</th><th>W-C</th>
           <th>IM</th><th>OVER</th><th>COLOR</th>
-          <th>{% translate "العينة" %}</th>
-          <th>{% translate "الملاحظة" %}</th>
+          <th class="c-sample">{% translate "العينة" %}</th>
+          <th class="c-note">{% translate "الملاحظة" %}</th>
         </tr>
       </thead>
       <tbody>
