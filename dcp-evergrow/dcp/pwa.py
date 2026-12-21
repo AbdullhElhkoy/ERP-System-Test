@@ -30,7 +30,7 @@ MANIFEST = {
     "start_url": "/",
     "scope": "/",
     "display": "standalone",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "background_color": "#f8fafc",
     "theme_color": "#ffffff",
     "icons": [
