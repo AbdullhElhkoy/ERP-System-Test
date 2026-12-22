@@ -2099,3 +2099,114 @@ msgstr "Admin"
 
 msgid "كل واحد بياخد حساب باسمه ودوره. الأدمن هو اللي بيعمل الحسابات ويدير كل حاجة. الأخصائي هو اللي بيدخل البيانات، ورئيس الوردية والكميائي والمشرف بيمرّروا ويعدّلوا، ورئيس القسم والمدير بيديروا الحدود والأسباب والحسابات."
 msgstr "Every user gets an account with their name and role. The admin creates the accounts and runs everything. Specialists enter data, shift heads, chemists and supervisors pass and edit, department head and manager run limits, reasons and accounts."
+
+msgid "الشات"
+msgstr "Chat"
+
+msgid "النظام · الشات"
+msgstr "System · chat"
+
+msgid "العام لكل المستخدمين، ورديتك ليك ولأعضاء ورديتك بس، والشخصي بينك وبين اللي تختاره."
+msgstr "General for everyone, your shift chat for you and your shift members, and private chats with whoever you pick."
+
+msgid "محادثة جديدة"
+msgstr "New chat"
+
+msgid "العام"
+msgstr "General"
+
+msgid "شات جماعي إجباري — كل المستخدمين"
+msgstr "Mandatory group chat — all users"
+
+msgid "ع"
+msgstr "G"
+
+msgid "مفيش رسايل لسه — ابدأ انت."
+msgstr "No messages yet — start it."
+
+msgid "ورديتي"
+msgstr "My shift"
+
+msgid "وردية"
+msgstr "Shift"
+
+msgid "أعضاء وردية"
+msgstr "Shift members"
+
+msgid "بس — محدش بره الوردية بيشوفها"
+msgstr "only — nobody outside the shift sees it"
+
+msgid "رسائل شخصية"
+msgstr "Private messages"
+
+msgid "بينك وبين اللي تختاره بس"
+msgstr "Between you and whoever you pick"
+
+msgid "اختيار شخص"
+msgstr "Pick a person"
+
+msgid "مفيش رسايل لسه"
+msgstr "No messages yet"
+
+msgid "مفيش محادثات شخصية لسه — اضغط «اختيار شخص» وابدأ واحدة."
+msgstr "No private chats yet — press “Pick a person” and start one."
+
+msgid "قسم «ورديتي» بيظهر للي حسابه على وردية A/B/C/D بس."
+msgstr "The “My shift” section only shows for accounts on shift A/B/C/D."
+
+msgid "مفيش رسايل لسه — اكتب أول رسالة."
+msgstr "No messages yet — write the first one."
+
+msgid "اكتب رسالة..."
+msgstr "Write a message..."
+
+msgid "إرسال"
+msgstr "Send"
+
+msgid "مراسلة"
+msgstr "Message"
+
+msgid "شخصي"
+msgstr "Private"
+
+msgid "مستخدم محذوف"
+msgstr "Deleted user"
+
+msgid "غرفة شات"
+msgstr "Chat room"
+
+msgid "غرف الشات"
+msgstr "Chat rooms"
+
+msgid "رسالة"
+msgstr "Message"
+
+msgid "الرسايل"
+msgstr "Messages"
+
+msgid "قراءة شات"
+msgstr "Chat read"
+
+msgid "قراءات الشات"
+msgstr "Chat reads"
+
+msgid "مفتاح الشخصي"
+msgstr "DM key"
+
+msgid "الكاتب"
+msgstr "Author"
+
+msgid "الشات · جديد"
+msgstr "Chat · new"
+
+msgid "اختار المستخدم اللي عايز تكلمه — المحادثة بينك وبينه بس."
+msgstr "Pick the user you want to talk to — the chat is between you two only."
+
+msgid "شات وردية"
+msgstr "Shift chat"
+
+msgid "محادثة شخصية"
+msgstr "Private chat"
+
+msgid "الشات العام"
+msgstr "General chat"

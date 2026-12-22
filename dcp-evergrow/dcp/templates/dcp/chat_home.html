@@ -1,0 +1,93 @@
+{% extends "dcp/base.html" %}
+{% load i18n dcp_numbers %}
+{% block title %}{% translate "الشات" %}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "النظام · الشات" %}</p>
+    <h1 class="dcp-h1">{% translate "الشات" %}</h1>
+    <p class="dcp-sub">{% translate "العام لكل المستخدمين، ورديتك ليك ولأعضاء ورديتك بس، والشخصي بينك وبين اللي تختاره." %}</p>
+  </div>
+  <div class="dcp-actions">
+    <a class="dcp-btn dcp-btn--primary" href="{% url 'dcp:chat_new' %}">+ {% translate "محادثة جديدة" %}</a>
+  </div>
+</div>
+
+<div class="chat-wrap">
+
+  {% for row in general %}
+  <section class="chat-sec">
+    <div class="chat-sec__head">
+      <div>
+        <div class="chat-sec__title">{% translate "العام" %}</div>
+        <div class="chat-sec__hint">{% translate "شات جماعي إجباري — كل المستخدمين" %}</div>
+      </div>
+    </div>
+    <a class="chat-row" href="{% url 'dcp:chat_room' row.room.pk %}">
+      <span class="chat-av chat-av--general">{% translate "ع" %}</span>
+      <span class="chat-body">
+        <span class="chat-name">{{ row.title }}</span>
+        <span class="chat-prev">{% if row.last %}{{ row.last.author_label }}: {{ row.last.text }}{% else %}{% translate "مفيش رسايل لسه — ابدأ انت." %}{% endif %}</span>
+      </span>
+      <span class="chat-meta">
+        {% if row.last %}<span class="chat-time">{{ row.last.created_at|en_time }}</span>{% endif %}
+        {% if row.unread %}<span class="chat-badge">{{ row.unread }}</span>{% endif %}
+      </span>
+    </a>
+  </section>
+  {% endfor %}
+
+  {% for row in shifts %}
+  <section class="chat-sec">
+    <div class="chat-sec__head">
+      <div>
+        <div class="chat-sec__title">{% translate "ورديتي" %} — {% translate "وردية" %} {{ row.room.shift_group }}</div>
+        <div class="chat-sec__hint">{% translate "أعضاء وردية" %} {{ row.room.shift_group }} {% translate "بس — محدش بره الوردية بيشوفها" %}</div>
+      </div>
+    </div>
+    <a class="chat-row" href="{% url 'dcp:chat_room' row.room.pk %}">
+      <span class="chat-av chat-av--shift">{{ row.room.shift_group }}</span>
+      <span class="chat-body">
+        <span class="chat-name">{{ row.title }}</span>
+        <span class="chat-prev">{% if row.last %}{{ row.last.author_label }}: {{ row.last.text }}{% else %}{% translate "مفيش رسايل لسه — ابدأ انت." %}{% endif %}</span>
+      </span>
+      <span class="chat-meta">
+        {% if row.last %}<span class="chat-time">{{ row.last.created_at|en_time }}</span>{% endif %}
+        {% if row.unread %}<span class="chat-badge">{{ row.unread }}</span>{% endif %}
+      </span>
+    </a>
+  </section>
+  {% endfor %}
+
+  <section class="chat-sec">
+    <div class="chat-sec__head">
+      <div>
+        <div class="chat-sec__title">{% translate "رسائل شخصية" %}</div>
+        <div class="chat-sec__hint">{% translate "بينك وبين اللي تختاره بس" %}</div>
+      </div>
+      <a class="dcp-link" href="{% url 'dcp:chat_new' %}">{% translate "اختيار شخص" %}</a>
+    </div>
+    {% for row in dms %}
+    <a class="chat-row" href="{% url 'dcp:chat_room' row.room.pk %}">
+      <span class="chat-av">{{ row.title|slice:":1" }}</span>
+      <span class="chat-body">
+        <span class="chat-name">{{ row.title }}{% if row.subtitle %} · {{ row.subtitle }}{% endif %}</span>
+        <span class="chat-prev">{% if row.last %}{{ row.last.text }}{% else %}{% translate "مفيش رسايل لسه" %}{% endif %}</span>
+      </span>
+      <span class="chat-meta">
+        {% if row.last %}<span class="chat-time">{{ row.last.created_at|en_time }}</span>{% endif %}
+        {% if row.unread %}<span class="chat-badge">{{ row.unread }}</span>{% endif %}
+      </span>
+    </a>
+    {% empty %}
+    <p class="chat-lock">{% translate "مفيش محادثات شخصية لسه — اضغط «اختيار شخص» وابدأ واحدة." %}</p>
+    {% endfor %}
+  </section>
+
+  {% if not shifts %}
+  <p class="dcp-hint">{% translate "قسم «ورديتي» بيظهر للي حسابه على وردية A/B/C/D بس." %}</p>
+  {% endif %}
+</div>
+
+{% endblock %}

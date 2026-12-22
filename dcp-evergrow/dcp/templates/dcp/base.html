@@ -39,11 +39,13 @@
              placeholder="{% translate "بحث في النظام..." %}" aria-label="{% translate "بحث في النظام" %}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </form>
-    {% if user.can_manage %}
+    <a class="dcp-bell dcp-chat-link" href="{% url 'dcp:chat' %}" aria-label="{% translate "الشات" %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      {% if chat_unread %}<span class="dcp-bell__badge">{{ chat_unread }}</span>{% endif %}
+    </a>
     <a class="dcp-bell" href="{% url 'dcp:activity_feed' %}" aria-label="{% translate "سجل النشاط" %}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5.5 5.5 0 0 0-5.5 5.5v3.2L5 15h14l-1.5-3.3V8.5A5.5 5.5 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 18a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     </a>
-    {% endif %}
     <form class="dcp-lang" method="post" action="{% url 'set_language' %}">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">

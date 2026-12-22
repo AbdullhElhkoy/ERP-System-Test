@@ -1,0 +1,89 @@
+{% extends "dcp/base.html" %}
+{% load i18n dcp_numbers %}
+{% block title %}{{ chat_title }} · {% translate "الشات" %}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "الشات" %} · {{ room.get_kind_display }}</p>
+    <h1 class="dcp-h1">{{ chat_title }}</h1>
+    <p class="dcp-sub">{{ chat_subtitle }}</p>
+  </div>
+  <div class="dcp-actions">
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:chat' %}">{% translate "رجوع" %}</a>
+  </div>
+</div>
+
+<section class="chat-thread">
+  <div class="chat-thread__head">
+    <span class="chat-av {% if room.kind == 'general' %}chat-av--general{% elif room.kind == 'shift' %}chat-av--shift{% endif %}">{{ chat_title|slice:":1" }}</span>
+    <div>
+      <div class="chat-thread__name">{{ chat_title }}</div>
+      <div class="chat-thread__sub">{{ chat_subtitle }}</div>
+    </div>
+  </div>
+
+  <div class="chat-stream" id="chat-stream" data-poll-url="{% url 'dcp:chat_poll' room.pk %}" data-last="{{ last_id }}">
+    {% for message in messages %}
+    <div class="msg {% if message.author_id == request.user.pk %}msg--out{% else %}msg--in{% endif %}">
+      <span class="msg__who">{{ message.author_label }}</span>
+      {{ message.text }}
+      <span class="msg__time">{{ message.created_at|en_time }}</span>
+    </div>
+    {% empty %}
+    <p class="chat-lock" id="chat-empty">{% translate "مفيش رسايل لسه — اكتب أول رسالة." %}</p>
+    {% endfor %}
+  </div>
+
+  <form class="chat-composer" method="post" action="{% url 'dcp:chat_room' room.pk %}">
+    {% csrf_token %}
+    <input type="text" name="text" placeholder="{% translate "اكتب رسالة..." %}" autocomplete="off" required>
+    <button class="chat-send" type="submit">{% translate "إرسال" %}</button>
+  </form>
+</section>
+
+<script>
+(function () {
+  var stream = document.getElementById('chat-stream');
+  if (!stream) return;
+  var last = parseInt(stream.dataset.last || '0', 10);
+  function atBottom() {
+    return window.innerHeight + window.scrollY >= document.body.offsetHeight - 120;
+  }
+  function bubble(message) {
+    var box = document.createElement('div');
+    box.className = 'msg ' + (message.mine ? 'msg--out' : 'msg--in');
+    var who = document.createElement('span');
+    who.className = 'msg__who';
+    who.textContent = message.author;
+    var time = document.createElement('span');
+    time.className = 'msg__time';
+    time.textContent = message.time;
+    box.appendChild(who);
+    box.appendChild(document.createTextNode(message.text));
+    box.appendChild(time);
+    return box;
+  }
+  function poll() {
+    if (document.hidden) return;
+    fetch(stream.dataset.pollUrl + '?after=' + last, { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data.messages || !data.messages.length) return;
+        var empty = document.getElementById('chat-empty');
+        if (empty) empty.remove();
+        var stick = atBottom();
+        data.messages.forEach(function (message) {
+          stream.appendChild(bubble(message));
+          last = Math.max(last, message.id);
+        });
+        if (stick) window.scrollTo(0, document.body.scrollHeight);
+      })
+      .catch(function () {});
+  }
+  setInterval(poll, 12000);
+  window.scrollTo(0, document.body.scrollHeight);
+})();
+</script>
+
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "محادثة جديدة" %}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "الشات · جديد" %}</p>
+    <h1 class="dcp-h1">{% translate "محادثة جديدة" %}</h1>
+    <p class="dcp-sub">{% translate "اختار المستخدم اللي عايز تكلمه — المحادثة بينك وبينه بس." %}</p>
+  </div>
+  <div class="dcp-actions">
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:chat' %}">{% translate "رجوع" %}</a>
+  </div>
+</div>
+
+<section class="chat-sec">
+  <div class="chat-sec__head">
+    <div class="chat-sec__title">{% translate "المستخدمين" %} ({{ others|length }})</div>
+  </div>
+  {% for other in others %}
+  <div class="chat-row">
+    <span class="chat-av">{{ other.first_name|default:other.username|slice:":1" }}</span>
+    <span class="chat-body">
+      <span class="chat-name">{{ other.first_name|default:other.username }}</span>
+      <span class="pick-role">{{ other.role_label }}{% if other.shift_group %} · {% translate "وردية" %} {{ other.shift_group }}{% endif %} · {{ other.username }}</span>
+    </span>
+    <form method="post" action="{% url 'dcp:chat_new' %}">
+      {% csrf_token %}
+      <input type="hidden" name="user_id" value="{{ other.pk }}">
+      <button class="dcp-btn dcp-btn--sm pick-btn" type="submit">{% translate "مراسلة" %}</button>
+    </form>
+  </div>
+  {% endfor %}
+</section>
+
+{% endblock %}

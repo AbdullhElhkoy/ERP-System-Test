@@ -8,7 +8,7 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from accounts.models import User
 from django.db import IntegrityError, transaction
@@ -29,6 +29,9 @@ from dcp.classification import (
 from dcp.exports import analysis_workbook, classify_workbook, listing_workbook
 from dcp.templatetags.dcp_numbers import trimnum
 from dcp.models import (
+    ChatMessage,
+    ChatRead,
+    ChatRoom,
     CLASS_CHOICES,
     DELIVERY_DESTINATIONS,
     LOADING_TYPES,
@@ -3091,6 +3094,137 @@ def _activity_stream(limit=240):
 
     items.sort(key=lambda item: item["when"], reverse=True)
     return items[:limit]
+
+
+def _chat_mark_read(room, user):
+    ChatRead.objects.update_or_create(
+        room=room, user=user, defaults={"last_read_at": timezone.now()}
+    )
+
+
+def _chat_unread(room, user):
+    """عدد الرسايل اللي المستخدم لسه ما شفهاش في الغرفة."""
+    read = ChatRead.objects.filter(room=room, user=user).first()
+    since = read.last_read_at if read else user.date_joined
+    return room.messages.filter(created_at__gt=since).exclude(author=user).count()
+
+
+def _chat_rooms(user):
+    """الغرف اللي المستخدم شايفها، ومعاها آخر رسالة وعدد غير المقروء."""
+    rooms = [ChatRoom.general()]
+    if getattr(user, "shift_group", ""):
+        rooms.append(ChatRoom.shift(user.shift_group))
+    rooms.extend(
+        ChatRoom.objects.filter(kind=ChatRoom.KIND_DM, dm_key__contains=str(user.pk))
+    )
+    rows = []
+    for room in rooms:
+        last = room.messages.select_related("author").order_by("-created_at").first()
+        rows.append({
+            "room": room,
+            "last": last,
+            "unread": _chat_unread(room, user),
+            "title": room.title if room.kind != ChatRoom.KIND_DM else (
+                room.partner(user).get_full_name() if room.partner(user) else room.title
+            ),
+            "subtitle": (
+                room.partner(user).role_label if room.kind == ChatRoom.KIND_DM and room.partner(user) else ""
+            ),
+        })
+    return rows
+
+
+@login_required(login_url="dcp:login")
+def chat_home(request):
+    """الشات: العام، ورديتي، والرسايل الشخصية."""
+    rows = _chat_rooms(request.user)
+    general = [row for row in rows if row["room"].kind == ChatRoom.KIND_GENERAL]
+    shifts = [row for row in rows if row["room"].kind == ChatRoom.KIND_SHIFT]
+    dms = [row for row in rows if row["room"].kind == ChatRoom.KIND_DM]
+    return render(request, "dcp/chat_home.html", {
+        "general": general,
+        "shifts": shifts,
+        "dms": dms,
+    })
+
+
+@login_required(login_url="dcp:login")
+def chat_room(request, pk):
+    """محادثة واحدة: الرسايل، وإرسال رسالة جديدة."""
+    room = get_object_or_404(ChatRoom, pk=pk)
+    if not room.sees(request.user):
+        return render(request, "dcp/forbidden.html", status=403)
+
+    if request.method == "POST":
+        text = (request.POST.get("text") or "").strip()
+        if text:
+            ChatMessage.objects.create(room=room, author=request.user, text=text[:2000])
+        _chat_mark_read(room, request.user)
+        return redirect("dcp:chat_room", pk=room.pk)
+
+    messages = list(room.messages.select_related("author").order_by("-created_at")[:80])
+    messages.reverse()
+    _chat_mark_read(room, request.user)
+
+    title = room.title
+    subtitle = ""
+    if room.kind == ChatRoom.KIND_DM:
+        other = room.partner(request.user)
+        title = other.get_full_name() or other.username if other else room.title
+        subtitle = other.role_label if other else ""
+    elif room.kind == ChatRoom.KIND_GENERAL:
+        subtitle = f"{get_user_model().objects.filter(is_active=True).count()} عضو"
+    else:
+        subtitle = f"أعضاء وردية {room.shift_group} بس"
+
+    return render(request, "dcp/chat_room.html", {
+        "room": room,
+        "messages": messages,
+        "chat_title": title,
+        "chat_subtitle": subtitle,
+        "last_id": messages[-1].pk if messages else 0,
+    })
+
+
+@login_required(login_url="dcp:login")
+def chat_poll(request, pk):
+    """الرسايل الجديدة بعد رقم معين — للتحميل التلقائي كل ١٢ ثانية."""
+    room = get_object_or_404(ChatRoom, pk=pk)
+    if not room.sees(request.user):
+        return JsonResponse({"messages": []}, status=403)
+    after = request.GET.get("after") or "0"
+    try:
+        after = int(after)
+    except ValueError:
+        after = 0
+    fresh = room.messages.select_related("author").filter(pk__gt=after).order_by("created_at")[:50]
+    _chat_mark_read(room, request.user)
+    return JsonResponse({
+        "messages": [
+            {
+                "id": message.pk,
+                "author": message.author_label,
+                "initial": message.initial,
+                "text": message.text,
+                "time": timezone.localtime(message.created_at).strftime("%I:%M %p").lstrip("0"),
+                "mine": message.author_id == request.user.pk,
+            }
+            for message in fresh
+        ]
+    })
+
+
+@login_required(login_url="dcp:login")
+def chat_new(request):
+    """اختيار شخص لبدء محادثة شخصية."""
+    others = get_user_model().objects.filter(is_active=True).exclude(pk=request.user.pk).order_by("first_name", "username")
+    if request.method == "POST":
+        target = get_object_or_404(get_user_model(), pk=request.POST.get("user_id"))
+        if target.pk == request.user.pk:
+            return redirect("dcp:chat_new")
+        room = ChatRoom.dm(request.user, target)
+        return redirect("dcp:chat_room", pk=room.pk)
+    return render(request, "dcp/chat_new.html", {"others": others})
 
 
 @login_required(login_url="dcp:login")

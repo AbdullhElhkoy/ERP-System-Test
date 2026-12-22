@@ -56,6 +56,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "dcp.context_processors.theme",
                 "dcp.context_processors.sales_notices",
+                "dcp.context_processors.chat_unread",
                 "dcp.context.ui_language",
             ],
         },
