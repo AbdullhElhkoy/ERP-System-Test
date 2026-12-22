@@ -25,6 +25,18 @@
     table.pk-dv col.c-reason { inline-size: 17%; }
     table.pk-dv col.c-status { inline-size: 28%; }
   }
+  /* تعديل التسليم: الصف اللي بيتغيّر والصف اللي بيتشال. */
+  table.pk.dv-sheet td.pk-status .dv-when { display: inline; }
+  table.pk.dv-sheet td.pk-status .dv-state { display: block; font-weight: 700; font-size: 11px; line-height: 1.15; }
+  table.pk.dv-sheet td.pk-status .dv-state.is-free { color: #1f6b1f; }
+  table.pk.dv-sheet td.pk-status .dv-state.is-taken { color: #a30000; }
+  .dv-del { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 4px; font-size: 11px; font-weight: 700; color: #a30000; cursor: pointer; }
+  .dv-del input { inline-size: 13px; block-size: 13px; margin: 0; accent-color: #a30000; }
+  tr.pk-saved.is-changed td.pk-date,
+  tr.pk-saved.is-changed td.pk-cls,
+  tr.pk-saved.is-changed td.pk-reason { outline: 2px solid var(--navy-600); outline-offset: -2px; }
+  tr.pk-saved.is-deleted td { opacity: .45; text-decoration: line-through; }
+  tr.pk-saved.is-deleted td.pk-status { text-decoration: none; }
   /* المربعين في هيدر الشيت: تعديل التسليم / ما تم تسليمه. */
   .dv-headrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-block: 0 10px; }
   .dv-headrow .pk-default { margin-block: 0; }

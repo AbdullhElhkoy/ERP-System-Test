@@ -1,0 +1,78 @@
+<script id="ton-data" type="application/json">{{ ton_json|safe }}</script>
+<script>
+(function () {
+  var body = document.getElementById('dv-edit-body');
+  if (!body) return;
+  var data = {};
+  try { data = JSON.parse(document.getElementById('ton-data').textContent); } catch (e) { data = {}; }
+
+  function state(row, text, kind) {
+    var box = row.querySelector('.dv-state');
+    if (!box) return;
+    box.textContent = text || '';
+    box.className = 'dv-state' + (kind ? ' is-' + kind : '');
+  }
+
+  function restore(row) {
+    row.classList.remove('is-changed');
+    var date = row.querySelector('.pk-date');
+    var cls = row.querySelector('.pk-cls');
+    var reason = row.querySelector('.pk-reason');
+    var batch = row.querySelector('.pk-batch');
+    var codeCell = row.querySelector('.pk-code-cell');
+    if (date) date.textContent = row.dataset.origDate || '';
+    if (codeCell) codeCell.textContent = row.dataset.origCode || '';
+    if (batch) batch.textContent = row.dataset.origBatch || '';
+    if (cls) { cls.textContent = row.dataset.origCls || '—'; cls.className = 'pk-class pk-cls is-' + (row.dataset.origClass || ''); }
+    if (reason) reason.textContent = row.dataset.origReason || '—';
+    state(row, '', '');
+  }
+
+  function refresh(row) {
+    var tonInput = row.querySelector('input.pk-ton');
+    if (!tonInput) return;
+    var ton = tonInput.value.trim();
+    var code = (row.dataset.origCode || '').trim();
+    if (ton === (row.dataset.origBag || '')) { restore(row); return; }
+
+    row.classList.add('is-changed');
+    var info = null;
+    if (code) {
+      info = data[code + '-' + ton] || null;
+      if (!info) { state(row, 'مش موجود تحت C ' + code, 'taken'); return; }
+    } else {
+      var byNumber = data['num-' + ton];
+      if (!byNumber || !byNumber.cycles || !byNumber.cycles.length) { state(row, 'الطن مش موجود', 'taken'); return; }
+      if (byNumber.cycles.length > 1) { state(row, 'اكتب رقم C', 'taken'); return; }
+      info = data[byNumber.cycles[0] + '-' + ton];
+    }
+
+    var date = row.querySelector('.pk-date');
+    var cls = row.querySelector('.pk-cls');
+    var reason = row.querySelector('.pk-reason');
+    var batch = row.querySelector('.pk-batch');
+    var codeCell = row.querySelector('.pk-code-cell');
+    if (codeCell) codeCell.textContent = info.code || '';
+    if (date) date.textContent = info.date || '';
+    if (batch) batch.textContent = info.batch || '';
+    if (cls) { cls.textContent = info.cls || '—'; cls.className = 'pk-class pk-cls is-' + (info.cls || ''); }
+    if (reason) reason.textContent = info.reason || '—';
+    if (info.delivered) state(row, 'اتسلّم قبل كده', 'taken');
+    else if (info.packed) state(row, 'متعبّى شكاير', 'taken');
+    else state(row, 'متاح', 'free');
+  }
+
+  body.addEventListener('input', function (event) {
+    var row = event.target.closest('tr');
+    if (!row) return;
+    if (event.target.classList.contains('pk-ton')) refresh(row);
+  });
+
+  body.addEventListener('change', function (event) {
+    if (event.target.type !== 'checkbox') return;
+    var row = event.target.closest('tr');
+    if (!row) return;
+    row.classList.toggle('is-deleted', event.target.checked);
+  });
+})();
+</script>

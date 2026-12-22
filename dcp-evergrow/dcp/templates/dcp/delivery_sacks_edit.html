@@ -1,0 +1,105 @@
+{% extends "dcp/base.html" %}
+{% load i18n dcp_numbers %}
+{% block title %}{% translate "تسليم الشكائر" %}{% endblock %}
+{% block extrahead %}
+{% include "dcp/_pk_style.html" %}
+{% include "dcp/_dv_style.html" %}
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
+    <h1 class="dcp-h1">{% translate "تسليم الشكائر" %}</h1>
+    <p class="dcp-sub">{% translate "تعديل اللي اتسلّم: غيّر رقم الطن والباقي بيتغيّر معاه، أو علّم على «حذف» عشان تشيل السطر، وبعدها «حفظ التعديلات»." %}{% if window %} · {{ window }}{% endif %}</p>
+  </div>
+</div>
+
+{% if edit_note %}
+<div class="dcp-note dcp-note--warn" style="margin-block-end:14px;">{{ edit_note }}</div>
+{% endif %}
+
+{% if empty %}
+<div class="dcp-note dcp-note--warn" style="margin-block-end:14px;">{% translate "مفيش بجزات على الوردية دي لسه. سجّل التحاليل في الخطوة الأولى الأول." %}</div>
+{% else %}
+
+<form method="post" id="dv-edit-form">
+  {% csrf_token %}
+  <div class="dv-headrow">
+    <div class="dv-squares dcp-noprint">
+      <a class="dv-square is-active" href="{% url 'dcp:delivery_sacks_edit' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 5.5l4 4"/></svg>
+        <span>{% translate "تعديل التسليم" %}</span>
+      </a>
+      <a class="dv-square" href="{% url 'dcp:delivery_sacks_done' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/><path d="M17 16l2 2 3-3"/></svg>
+        <span>{% translate "ما تم تسليمه" %}</span>
+      </a>
+    </div>
+    {% if can_edit %}
+    <button class="dcp-btn dcp-btn--primary dv-save" type="submit">{% translate "حفظ التعديلات" %}</button>
+    {% endif %}
+  </div>
+
+  <div class="pk-wrap">
+    <table class="pk pk-dv dv-sheet dv-sacks">
+      <colgroup>
+        <col class="c-rowno"><col class="c-ton"><col class="c-code"><col class="c-batch">
+        <col class="c-date"><col class="c-class"><col class="c-reason"><col class="c-status">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>{% translate "رقم الطن" %}</th>
+          <th>{% translate "رقم C" %}</th>
+          <th>{% translate "الباتش" %}</th>
+          <th>{% translate "تاريخ الإنتاج" %}</th>
+          <th>{% translate "التصنيف" %}</th>
+          <th>{% translate "سبب اللون" %}</th>
+          <th>{% translate "حالة الطن" %}</th>
+        </tr>
+      </thead>
+      <tbody id="dv-edit-body">
+        {% for line in saved %}
+        <tr class="pk-saved"
+            data-orig-bag="{{ line.sack_group.source_bag.number }}"
+            data-orig-code="{{ line.sack_group.source_bag.cycle.number|default:'' }}"
+            data-orig-batch="{{ line.sack_group.packing_batch }}"
+            data-orig-date="{{ line.sack_group.source_bag.report.date|date:'d/m/y' }}"
+            data-orig-cls="{{ line.sack_group.source_bag.classification|class_label }}"
+            data-orig-class="{{ line.sack_group.source_bag.classification }}"
+            data-orig-reason="{{ line.sack_group.source_bag|colour_reason|default:'—' }}">
+          <td class="pk-rowno">{{ forloop.counter }}</td>
+          <td><input class="pk-ton" name="line{{ line.pk }}_bag" data-col="bag" inputmode="numeric" autocomplete="off" value="{{ line.sack_group.source_bag.number }}"{% if not can_edit %} readonly{% endif %}></td>
+          <td class="num pk-code-cell">{{ line.sack_group.source_bag.cycle.number|default:"" }}</td>
+          <td class="pk-cell pk-batch">{{ line.sack_group.packing_batch }}</td>
+          <td class="pk-cell pk-date">{{ line.sack_group.source_bag.report.date|date:"d/m/y" }}</td>
+          <td class="pk-class pk-cls is-{{ line.sack_group.source_bag.classification }}">{% if line.sack_group.source_bag.classification %}{{ line.sack_group.source_bag.classification|class_label }}{% else %}—{% endif %}</td>
+          <td class="pk-cell pk-reason">{{ line.sack_group.source_bag|colour_reason|default:"—" }}</td>
+          <td class="pk-cell pk-status">
+            <span class="dv-when">{% translate "تم التسليم" %} {{ saved_when|get_key:line.pk }}</span>
+            <span class="dv-state"></span>
+            {% if can_edit %}
+            <label class="dv-del">
+              <input type="checkbox" name="line{{ line.pk }}_del" value="1">
+              <span>{% translate "حذف" %}</span>
+            </label>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr class="pk-saved">
+          <td class="pk-rowno">—</td>
+          <td class="pk-cell" colspan="7">{% translate "مفيش تسليم مسجّل لسه." %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="pk-hint">{% translate "الحفظ بيسجّل التعديل على نفس سطور الوردية دي. السطر اللي عليه «حذف» بيتشال من التسليم." %}</p>
+</form>
+
+{% include "dcp/_dv_edit_script.html" %}
+
+{% endif %}
+{% endblock %}

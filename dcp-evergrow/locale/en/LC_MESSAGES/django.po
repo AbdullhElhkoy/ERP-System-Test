@@ -1739,3 +1739,24 @@ msgstr "What has been delivered"
 
 msgid "اللي اتسلّم في الوردية دي"
 msgstr "Delivered on this shift"
+
+msgid "تعديل اللي اتسلّم: غيّر رقم الطن أو رقم الـ C، أو علّم على «حذف» عشان تشيل السطر، وبعدها «حفظ التعديلات»."
+msgstr "Editing a delivery: change the ton number or the C number, tick Delete to drop the row, then Save changes."
+
+msgid "حفظ التعديلات"
+msgstr "Save changes"
+
+msgid "الحفظ بيسجّل التعديل على نفس سطور الوردية دي. السطر اللي عليه «حذف» بيتشال من التسليم."
+msgstr "Saving writes the change on this shift's lines. A row marked Delete is removed from the delivery."
+
+msgid "التسليم اتظبط"
+msgstr "Delivery updated"
+
+msgid "مفيش تعديل."
+msgstr "Nothing to update."
+
+msgid "التعديل مقفول."
+msgstr "Editing is closed."
+
+msgid "تعديل اللي اتسلّم: غيّر رقم الطن والباقي بيتغيّر معاه، أو علّم على «حذف» عشان تشيل السطر، وبعدها «حفظ التعديلات»."
+msgstr "Editing a delivery: change the ton number and the rest of the row follows, tick Delete to drop the row, then Save changes."

@@ -1685,14 +1685,14 @@ def _delivery_ton_rows(bags):
     return rows
 
 
-def _delivery_row_bag(post, index, default_code):
-    """طن الصف: (البجزة، مشكلة). نفس قراءة رقم الطن + رقم الـ C في شيت التعبئة."""
-    number_text = (post.get(f"row{index}_bag") or "").strip()
-    code = (post.get(f"row{index}_code") or "").strip() or default_code
+def _bag_from_ton(number_text, code):
+    """طن من رقمه + رقم الـ C. (البجزة، مشكلة) — من غير اسم الصف."""
+    number_text = (number_text or "").strip()
+    code = (code or "").strip()
     if not number_text:
         return None, ""
     if not number_text.isdigit():
-        return None, f"الصف {index + 1}: رقم الطن أرقام بس"
+        return None, "رقم الطن أرقام بس"
     # الرقم لوحده مش كفاية: بيتقري مع رقم الـ C، لأن نفس الرقم بيتكرر في دورة تانية.
     same_number = Bag.objects.filter(number=int(number_text))
     if code.isdigit():
@@ -1702,14 +1702,25 @@ def _delivery_row_bag(post, index, default_code):
             .first()
         )
         if bag is None:
-            return None, f"الصف {index + 1}: الطن {number_text} مش موجود تحت رقم C {code}"
+            return None, f"الطن {number_text} مش موجود تحت رقم C {code}"
         return bag, ""
     matches = list(same_number.select_related("report", "group", "cycle")[:2])
     if not matches:
-        return None, f"الصف {index + 1}: الطن {number_text} مش موجود في الدورة"
+        return None, f"الطن {number_text} مش موجود في الدورة"
     if len(matches) > 1:
-        return None, f"الصف {index + 1}: اكتب رقم C — الرقم {number_text} موجود في أكتر من دورة"
+        return None, f"اكتب رقم C — الرقم {number_text} موجود في أكتر من دورة"
     return matches[0], ""
+
+
+def _delivery_row_bag(post, index, default_code):
+    """طن الصف: (البجزة، مشكلة). نفس قراءة رقم الطن + رقم الـ C في شيت التعبئة."""
+    bag, problem = _bag_from_ton(
+        post.get(f"row{index}_bag"),
+        (post.get(f"row{index}_code") or "").strip() or default_code,
+    )
+    if problem:
+        return None, f"الصف {index + 1}: {problem}"
+    return bag, ""
 
 
 def _delivery_row_indexes(post):
@@ -1943,6 +1954,261 @@ def delivery_sacks_entry(request):
         "empty": not Bag.objects.exists(),
         "ton_json": json.dumps(_delivery_ton_rows(bags), ensure_ascii=False),
     })
+
+# ---------------------------------------------------------------------------
+# تعديل التسليم: تغيير رقم الطن ورقم الـ C لسطر اتسلّم، أو شيل السطر نفسه.
+# نفس نافذة التعديل بتاعة الوردية — مفيش نافذة جديدة.
+# ---------------------------------------------------------------------------
+
+
+def _delivery_edit_note(can_edit, reason):
+    """سطر واحد فوق الشيت بيقول التعديل مفتوح ولا مقفول."""
+    return "" if can_edit else (reason or _t("التعديل مقفول."))
+
+
+def _bag_for_edit(number_text, current_code):
+    """طن في شيت التعديل: رقم الطن بس هو اللي بيتكتب، والباقي بيتبعه.
+
+    رقم الـ C بتاع الصف بيفضل الأول؛ لو الرقم مش تحته وبس في دورة واحدة،
+    بناخده منها ورقم الـ C بيتغيّر معاه.
+    """
+    number_text = (number_text or "").strip()
+    if not number_text:
+        return None, "رقم الطن فاضي"
+    if not number_text.isdigit():
+        return None, "رقم الطن أرقام بس"
+    matches = list(
+        Bag.objects.filter(number=int(number_text)).select_related("report", "group", "cycle")[:2]
+    )
+    if not matches:
+        return None, f"الطن {number_text} مش موجود"
+    code = str(current_code or "").strip()
+    if code.isdigit():
+        for bag in matches:
+            if bag.cycle_id and str(bag.cycle.number) == code:
+                return bag, ""
+    if len(matches) > 1:
+        return None, f"الطن {number_text} موجود تحت أكتر من رقم C"
+    return matches[0], ""
+
+
+def _delivery_bags_edit_plan(post, lines):
+    """(اللي بيتشال، اللي بيتغيّر، مشاكل، مش متاح) — قراءة شيت تعديل البجزات."""
+    deleted, moves, problems, unavailable, seen = [], [], [], [], set()
+    for line in lines:
+        if post.get(f"line{line.pk}_del"):
+            deleted.append(line)
+            continue
+        # صف مش خارج مع الفورم خالص = مش متعدّل، مش صف غلط.
+        if f"line{line.pk}_bag" not in post:
+            continue
+        bag, problem = _bag_for_edit(
+            post.get(f"line{line.pk}_bag"),
+            line.bag.cycle.number if line.bag.cycle_id else "",
+        )
+        if problem:
+            problems.append(f"الطن {line.bag.number}: {problem}")
+            continue
+        if bag.pk == line.bag_id:
+            continue
+        if bag.pk in seen:
+            problems.append(f"الطن {bag.number}: مكتوب في أكتر من سطر")
+            continue
+        if SackGroup.objects.filter(source_bag=bag).exists():
+            unavailable.append(f"{bag.number} (متعبّى شكاير — مينفعش يتسلّم بجزات)")
+            continue
+        if DeliveryLine.objects.filter(bag=bag).exclude(pk=line.pk).exists():
+            unavailable.append(f"{bag.number} (اتسلّم بجزات قبل كده)")
+            continue
+        seen.add(bag.pk)
+        moves.append((line, bag))
+    return deleted, moves, problems, unavailable
+
+
+def _delivery_sacks_edit_plan(post, lines):
+    """(اللي بيتشال، اللي بيتغيّر، مشاكل، مش متاح) — قراءة شيت تعديل الشكاير."""
+    deleted, moves, problems, unavailable, seen = [], [], [], [], set()
+    for line in lines:
+        if post.get(f"line{line.pk}_del"):
+            deleted.append(line)
+            continue
+        if f"line{line.pk}_bag" not in post:
+            continue
+        current = line.sack_group.source_bag
+        bag, problem = _bag_for_edit(
+            post.get(f"line{line.pk}_bag"),
+            current.cycle.number if current.cycle_id else "",
+        )
+        if problem:
+            problems.append(f"الطن {current.number}: {problem}")
+            continue
+        if bag.pk == current.pk:
+            continue
+        if bag.pk in seen:
+            problems.append(f"الطن {bag.number}: مكتوب في أكتر من سطر")
+            continue
+        group = SackGroup.objects.filter(source_bag=bag).first()
+        if group is None:
+            unavailable.append(f"{bag.number} (الطن مش متعبّى شكاير)")
+            continue
+        if DeliveryLine.objects.filter(bag=bag).exists():
+            unavailable.append(f"{bag.number} (الطن اتسلّم بجزات قبل كده)")
+            continue
+        if DeliveryLine.objects.filter(sack_group=group).exclude(pk=line.pk).exists():
+            unavailable.append(f"{bag.number} (الشكاير دي اتسلّمت قبل كده)")
+            continue
+        seen.add(bag.pk)
+        moves.append((line, group))
+    return deleted, moves, problems, unavailable
+
+
+def _delivery_edit_save(deleted, moves, field):
+    """تنفيذ التعديل تحت قفل الأطنان. (عدد اللي اتغيّر، عدد اللي اتشال)."""
+    bags = set()
+    for line in deleted:
+        if line.bag_id:
+            bags.add(line.bag_id)
+        elif line.sack_group_id:
+            bags.add(line.sack_group.source_bag_id)
+    for _line, target in moves:
+        bags.add(target.pk if field == "bag" else target.source_bag_id)
+    with transaction.atomic():
+        _lock_delivery_tons(sorted(bags))
+        deliveries = set()
+        for line, target in moves:
+            deliveries.add(line.delivery_id)
+            setattr(line, field, target)
+            line.save(update_fields=[field])
+        for line in deleted:
+            deliveries.add(line.delivery_id)
+            line.delete()
+        # تسليم بقى من غير سطور مش بيفضل معلّق في السجل.
+        if deliveries:
+            Delivery.objects.filter(pk__in=deliveries, lines__isnull=True).delete()
+    return len(moves), len(deleted)
+
+
+def _delivery_edit_result(request, changed, removed):
+    """رسالة واحدة تقول اللي حصل بالظبط."""
+    parts = []
+    if changed:
+        parts.append(f"اتعدّل {changed}")
+    if removed:
+        parts.append(f"اتشال {removed}")
+    messages.success(request, _t("التسليم اتظبط") + ": " + " · ".join(parts) + ".")
+
+
+@login_required(login_url="dcp:login")
+def delivery_bags_edit(request):
+    """تعديل تسليم البجزات: رقم الطن ورقم الـ C لسطر اتسلّم، أو شيله."""
+    current = rotation.shift_at(timezone.now())
+    report = _delivery_report()
+    page = "dcp:delivery_bags_edit"
+    can_edit, cannot_reason, window = _delivery_window_note(request, report)
+
+    if request.method == "POST":
+        if not can_edit:
+            messages.error(request, cannot_reason or _t("التعديل مقفول."))
+            return redirect(page)
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        lines = _delivery_saved_lines(report)
+        deleted, moves, problems, unavailable = _delivery_bags_edit_plan(request.POST, lines)
+        if problems or unavailable:
+            messages.error(request, _delivery_post_problems_text([], problems, unavailable))
+            return redirect(page)
+        if not deleted and not moves:
+            messages.error(request, _t("مفيش تعديل."))
+            return redirect(page)
+
+        blocked = _shift_guard(request, [target for _line, target in moves])
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        changed, removed = _delivery_edit_save(deleted, moves, "bag")
+        _delivery_edit_result(request, changed, removed)
+        return redirect(page)
+
+    saved = _delivery_saved_lines(report)
+    bags = list(
+        Bag.objects.select_related(
+            "group", "report", "cycle", "rc_reason", "wc_reason", "physical_cause",
+            "group__rc_reason", "group__wc_reason",
+        ).order_by("-cycle__number", "-report__date", "number")
+    )
+    return render(request, "dcp/delivery_bags_edit.html", {
+        "report": report,
+        "shift": current,
+        "saved": saved,
+        "saved_when": {line.pk: _delivery_time(line.delivery) for line in saved},
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "window": window,
+        "edit_note": _delivery_edit_note(can_edit, cannot_reason),
+        "empty": not Bag.objects.exists(),
+        "ton_json": json.dumps(_delivery_ton_rows(bags), ensure_ascii=False),
+    })
+
+
+@login_required(login_url="dcp:login")
+def delivery_sacks_edit(request):
+    """تعديل تسليم الشكاير: رقم الطن ورقم الـ C لسطر اتسلّم، أو شيله."""
+    current = rotation.shift_at(timezone.now())
+    report = _delivery_report()
+    page = "dcp:delivery_sacks_edit"
+    can_edit, cannot_reason, window = _delivery_window_note(request, report)
+
+    if request.method == "POST":
+        if not can_edit:
+            messages.error(request, cannot_reason or _t("التعديل مقفول."))
+            return redirect(page)
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        lines = _delivery_saved_sacks(report)
+        deleted, moves, problems, unavailable = _delivery_sacks_edit_plan(request.POST, lines)
+        if problems or unavailable:
+            messages.error(request, _delivery_post_problems_text([], problems, unavailable))
+            return redirect(page)
+        if not deleted and not moves:
+            messages.error(request, _t("مفيش تعديل."))
+            return redirect(page)
+
+        blocked = _shift_guard(request, [target.source_bag for _line, target in moves])
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        changed, removed = _delivery_edit_save(deleted, moves, "sack_group")
+        _delivery_edit_result(request, changed, removed)
+        return redirect(page)
+
+    saved = _delivery_saved_sacks(report)
+    bags = list(
+        Bag.objects.select_related(
+            "group", "report", "cycle", "rc_reason", "wc_reason", "physical_cause",
+            "group__rc_reason", "group__wc_reason",
+        ).order_by("-cycle__number", "-report__date", "number")
+    )
+    return render(request, "dcp/delivery_sacks_edit.html", {
+        "report": report,
+        "shift": current,
+        "saved": saved,
+        "saved_when": {line.pk: _delivery_time(line.delivery) for line in saved},
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "window": window,
+        "edit_note": _delivery_edit_note(can_edit, cannot_reason),
+        "empty": not Bag.objects.exists(),
+        "ton_json": json.dumps(_delivery_ton_rows(bags), ensure_ascii=False),
+    })
+
 
 # صفوف البداية في شيت تعبئة الشكاير — الشيت بيزيد لوحده مع كل طن بيتكتب.
 PACKING_START_ROWS = 3
