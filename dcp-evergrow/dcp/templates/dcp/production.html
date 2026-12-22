@@ -72,10 +72,6 @@
 
 <form method="get" class="pg-bar">
   <div class="dcp-field">
-    <label for="samples">{% translate "عدد العينات" %}</label>
-    <input id="samples" name="samples" type="number" min="{{ samples_min }}" max="{{ samples_max }}" value="{{ samples }}" style="inline-size:70px;" onchange="this.form.submit()">
-  </div>
-  <div class="dcp-field">
     <label for="cycle">{% translate "الدورة" %}</label>
     {% if can_set_cycle %}
     <input id="cycle" name="cycle" type="number" min="1" value="{{ cycle_number }}" form="pg-form" style="inline-size:70px;">
@@ -84,7 +80,7 @@
     {% endif %}
   </div>
   <div class="dcp-field">
-    <label>{% translate "أول رقم متاح" %}</label>
+    <label>{% translate "بداية الترقيم" %}</label>
     <input class="pg-fixed" value="{{ next_number }}" readonly tabindex="-1" style="inline-size:90px;">
   </div>
   <button type="button" class="dcp-btn dcp-btn--sm" id="pg-paste-btn">{% translate "الصق" %}</button>

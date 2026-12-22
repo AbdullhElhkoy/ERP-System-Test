@@ -1727,3 +1727,6 @@ msgstr "Not packed"
 
 msgid "الشيت أوسع من شاشة الفون. اسحب الشيت يمين وشمال لباقي الأعمدة."
 msgstr "The sheet is wider than the phone screen. Drag the sheet left and right for the rest of the columns."
+
+msgid "بداية الترقيم"
+msgstr "Numbering starts at"

@@ -309,21 +309,12 @@ def production_grid(request):
         )
         return redirect("dcp:production_classify")
 
-    try:
-        samples = int(request.GET.get("samples") or request.session.get("pg_samples") or production.SAMPLES_DEFAULT)
-    except ValueError:
-        samples = production.SAMPLES_DEFAULT
-    samples = max(production.SAMPLES_MIN, min(production.SAMPLES_MAX, samples))
-    request.session["pg_samples"] = samples
-
+    # عدد الصفوف مبقاش بيتسأل: الشيت بيفتح بـSAMPLES_DEFAULT صف والصفوف بتزيد لوحدها.
     rows = production.prefill_rows(
-        samples, production.next_number(last_cycle), shift_group=current["group"]
+        production.SAMPLES_DEFAULT, production.next_number(last_cycle), shift_group=current["group"]
     )
     return render(request, "dcp/production.html", {
-        "samples": samples,
         "can_set_cycle": getattr(request.user, "role", "") == "manager",
-        "samples_min": production.SAMPLES_MIN,
-        "samples_max": production.SAMPLES_MAX,
         "rows": rows,
         "cycle_number": last_cycle.number,
         "last_cycle": last_cycle,
