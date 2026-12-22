@@ -34,10 +34,12 @@
   .pg-hint { font-size: 12.5px; color: var(--ink-3, #6b7280); }
   .pg-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
   .pg-step { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block-end: 10px; }
-  /* الموبايل: عمود «الممثلة» (أرقام محسوبة) بيتخفي، والملاحظتين بيفضلوا ظاهرين
-     عشان الكتابة فيهم، والجدول بيزحلق بدل ما يقصّهم. الخط 14. */
+  /* الموبايل: كل الأعمدة ظاهرة — الشيت بيزحلق يمين وشمال بدل ما يقصّ أي عمود،
+     وكل خانة بتفضل بعرضها. الخط 14. */
+  .pg-hint--scroll { display: none; }
+  .pg-wrap { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: thin; }
   @media (max-width: 720px) {
-    table.pg col.c-sample, table.pg th.c-sample, table.pg td.pg-sample { display: none; }
+    .pg-hint--scroll { display: block; }
     table.pg { min-inline-size: 980px; font-size: 14px; }
     table.pg thead th { font-size: 12px; padding: 4px 2px; }
     table.pg input, table.pg select { font-size: 14px; padding: 6px 1px; }
@@ -87,6 +89,7 @@
   </div>
   <button type="button" class="dcp-btn dcp-btn--sm" id="pg-paste-btn">{% translate "الصق" %}</button>
   <div class="pg-hint">{% translate "الصق بلوك من الإكسل في أي خانة وبيتوزع على الصفوف والأعمدة. Enter بينزل صف، وTab بينقل عمود." %}</div>
+  <div class="pg-hint pg-hint--scroll">{% translate "الشيت أوسع من شاشة الفون. اسحب الشيت يمين وشمال لباقي الأعمدة." %}</div>
   <div class="pg-hint" id="pg-paste-note" style="display:none;"></div>
 </form>
 
