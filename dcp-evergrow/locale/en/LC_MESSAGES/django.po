@@ -2009,3 +2009,9 @@ msgstr "please use the batch number"
 
 msgid "يوجد"
 msgstr "Yes"
+
+msgid "الرقم بيتكتب يدوي"
+msgstr "Entered manually"
+
+msgid "إخطارات التصدير والعملاء المحليين"
+msgstr "Export and local customer notifications"

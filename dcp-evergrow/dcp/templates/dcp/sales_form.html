@@ -27,7 +27,7 @@
       <div class="dcp-field">
         <label for="number">{% translate "اخطار رقم" %}</label>
         <input id="number" name="number" value="{{ form.number }}" inputmode="numeric" required>
-        <small>{% translate "الرقم المتاح · بيتغير لو حبيت" %}</small>
+        <small>{% translate "الرقم بيتكتب يدوي" %}</small>
       </div>
       <div class="dcp-field">
         <label for="date">{% translate "التاريخ" %}</label>
@@ -89,11 +89,7 @@
             <td><input class="sales-item-input sales-item-input--num" name="item_code" value="{{ line.code }}" inputmode="numeric"></td>
             <td class="sales-fixed-cell">{{ item_name }}</td>
             <td><input class="sales-item-input sales-item-input--num" name="item_qty" value="{{ line.quantity }}" inputmode="decimal"></td>
-            <td>
-              <select class="sales-item-input" name="item_unit">
-                {% for value, label in units %}<option value="{{ value }}"{% if line.unit == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
-              </select>
-            </td>
+            <td class="sales-fixed-cell">{% translate "طن" %}</td>
             <td><input class="sales-item-input" name="item_note" value="{{ line.note }}"></td>
           </tr>
           {% endfor %}
@@ -191,11 +187,7 @@
     <td><input class="sales-item-input sales-item-input--num" name="item_code" value="{{ item_code }}" inputmode="numeric"></td>
     <td class="sales-fixed-cell">{{ item_name }}</td>
     <td><input class="sales-item-input sales-item-input--num" name="item_qty" inputmode="decimal"></td>
-    <td>
-      <select class="sales-item-input" name="item_unit">
-        {% for value, label in units %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-      </select>
-    </td>
+    <td class="sales-fixed-cell">{% translate "طن" %}</td>
     <td><input class="sales-item-input" name="item_note"></td>
   </tr>
 </template>

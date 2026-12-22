@@ -2823,12 +2823,6 @@ def _sales_guard(request):
     return None
 
 
-def _sales_next_number(kind):
-    """الرقم المتاح: آخر رقم في نفس النوع + 1، والمستخدم يقدر يغيّره."""
-    last = SalesNotification.objects.filter(kind=kind).aggregate(Max("number"))["number__max"] or 0
-    return last + 1
-
-
 def _dec_or_none(text):
     text = (text or "").strip().replace("٫", ".")
     if not text:
@@ -2843,16 +2837,13 @@ def _sales_items_from_post(request):
     """سطور الأصناف اللي فيها كمية — السطور الفاضية بتتشال."""
     codes = request.POST.getlist("item_code")
     quantities = request.POST.getlist("item_qty")
-    units = request.POST.getlist("item_unit")
     notes = request.POST.getlist("item_note")
     rows = []
     for index in range(len(quantities)):
         quantity = _dec_or_none(quantities[index] if index < len(quantities) else "")
         if quantity is None or quantity <= 0:
             continue
-        unit = (units[index] if index < len(units) else "TO") or "TO"
-        if unit not in dict(SALES_UNITS):
-            unit = "TO"
+        unit = "TO"
         rows.append({
             "code": (codes[index] if index < len(codes) else "").strip(),
             "quantity": quantity,
@@ -2881,8 +2872,6 @@ def _sales_form_values(request, kind, notification=None):
         values["sticker"] = bool(notification.sticker)
     else:
         values["sticker"] = False
-    if not values.get("number"):
-        values["number"] = str(_sales_next_number(kind))
     if not values.get("date"):
         values["date"] = timezone.localdate().strftime("%Y-%m-%d")
 
