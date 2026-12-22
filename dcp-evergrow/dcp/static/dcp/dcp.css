@@ -709,3 +709,39 @@ table.dcp-table td.sales-qty .u { font-weight: 600; font-size: 12px; color: var(
   .sales-grid > .sales-span2 { grid-column: auto; }
   .sales-grid > .sales-span-all { grid-column: auto; }
 }
+
+/* سجل الإشعارات: تنقّل بين الصفحات */
+.dcp-pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-block-start: 16px; }
+
+/* سجل النشاط: فيد زي الفيسبوك — كل حركة سطر، والضغط عليه يفتح الحدث */
+.feed { display: grid; gap: 10px; }
+.feed-card {
+  display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2);
+  text-decoration: none; color: inherit;
+}
+a.feed-card:hover { border-color: var(--accent); background: var(--surface); }
+.feed-card--flat { opacity: .92; }
+.feed-avatar {
+  flex: 0 0 40px; inline-size: 40px; block-size: 40px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 800; font-size: 16px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent);
+}
+.feed-avatar--production { background: color-mix(in srgb, #2f9e44 20%, transparent); color: #2f9e44; }
+.feed-avatar--packing { background: color-mix(in srgb, #1971c2 20%, transparent); color: #1971c2; }
+.feed-avatar--delivery { background: color-mix(in srgb, #e8590c 20%, transparent); color: #e8590c; }
+.feed-avatar--sales { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.feed-body { display: grid; gap: 3px; min-inline-size: 0; }
+.feed-line { font-size: 14px; color: var(--ink); display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.feed-who { font-weight: 800; }
+.feed-verb { color: var(--muted); font-weight: 600; }
+.feed-object { font-weight: 800; color: var(--accent); }
+.feed-detail { font-size: 13px; color: var(--ink-2); }
+.feed-meta { display: flex; align-items: center; gap: 8px; margin-block-start: 2px; }
+.feed-section { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.feed-section--production { color: #2f9e44; border-color: color-mix(in srgb, #2f9e44 40%, transparent); }
+.feed-section--packing { color: #1971c2; border-color: color-mix(in srgb, #1971c2 40%, transparent); }
+.feed-section--delivery { color: #e8590c; border-color: color-mix(in srgb, #e8590c 40%, transparent); }
+.feed-section--sales { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.feed-time { font-size: 11.5px; color: var(--muted); direction: ltr; unicode-bidi: isolate; }
+.feed-chev { margin-inline-start: auto; align-self: center; font-size: 20px; color: var(--muted); }

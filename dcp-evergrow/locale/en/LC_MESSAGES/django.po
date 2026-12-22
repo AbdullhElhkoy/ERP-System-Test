@@ -2015,3 +2015,81 @@ msgstr "Entered manually"
 
 msgid "إخطارات التصدير والعملاء المحليين"
 msgstr "Export and local customer notifications"
+
+msgid "سجل الإشعارات"
+msgstr "Notifications log"
+
+msgid "إخطارات المبيعات · سجل"
+msgstr "Sales notifications · log"
+
+msgid "كل تغيير اتسجل في إخطارات المبيعات — مين عمله وامتى، واللي اتغير بالتفصيل."
+msgstr "Every change recorded in sales notifications — who did it, when, and what changed."
+
+msgid "الإشعارات المسجلة"
+msgstr "Recorded notifications"
+
+msgid "الإخطار"
+msgstr "Notification"
+
+msgid "الصنف والكمية"
+msgstr "Item and quantity"
+
+msgid "اللي اتغير"
+msgstr "What changed"
+
+msgid "الساعة"
+msgstr "Time"
+
+msgid "إشعار"
+msgstr "notifications"
+
+msgid "صفحة"
+msgstr "Page"
+
+msgid "السابق"
+msgstr "Previous"
+
+msgid "التالي"
+msgstr "Next"
+
+msgid "مفيش إشعارات مسجلة لسه."
+msgstr "No notifications recorded yet."
+
+msgid "سجل النشاط"
+msgstr "Activity log"
+
+msgid "النظام · سجل النشاط"
+msgstr "System · activity log"
+
+msgid "كل حركة في النظام — مين عملها وامتى — الأحدث فوق. اضغط على أي سطر يفتح الحدث نفسه."
+msgstr "Every action in the system — who did it, when — newest first. Click a line to open the event."
+
+msgid "آخر الحركة"
+msgstr "Latest activity"
+
+msgid "حركة"
+msgstr "actions"
+
+msgid "مفيش حركة مسجلة لسه."
+msgstr "No activity recorded yet."
+
+msgid "أنتج"
+msgstr "produced"
+
+msgid "جهّز"
+msgstr "prepared"
+
+msgid "حمّل"
+msgstr "loaded"
+
+msgid "سلّم"
+msgstr "delivered"
+
+msgid "أضاف"
+msgstr "added"
+
+msgid "عدّل"
+msgstr "edited"
+
+msgid "شيكارة"
+msgstr "sack"

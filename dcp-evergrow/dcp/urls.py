@@ -44,6 +44,7 @@ urlpatterns = [
     path("sales/export/new/", views.sales_new, {"kind": "export"}, name="sales_export_new"),
     path("sales/local/", views.sales_local_list, name="sales_local"),
     path("sales/local/new/", views.sales_new, {"kind": "local"}, name="sales_local_new"),
+    path("activity/", views.activity_feed, name="activity_feed"),
     path("sales/notices/seen/", views.sales_notices_seen, name="sales_notices_seen"),
     path("sales/<int:pk>/edit/", views.sales_edit, name="sales_edit"),
     path("sales/<int:pk>/print/", views.sales_print, name="sales_print"),

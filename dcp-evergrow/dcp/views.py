@@ -13,6 +13,7 @@ from django.contrib.auth.decorators import login_required
 from accounts.models import User
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
+from django.core.paginator import Paginator
 from django.db.models import Max
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -3016,6 +3017,93 @@ def _sales_notice(notification, user, kind, changes=None):
         actor=user if getattr(user, "is_authenticated", False) else None,
         created_at=timezone.now(),
     )
+
+
+def _activity_stream(limit=240):
+    """سجل النشاط: كل حركة في النظام كجملة واحدة، الأحدث فوق.
+
+    مبنى من السجلات اللي ليها وقت وصاحب — مفيش جدول جديد.
+    """
+    items = []
+
+    section_labels = {
+        "production": "الإنتاج", "packing": "التعبئة", "delivery": "التسليم",
+        "sales": "إخطارات المبيعات", "accounts": "المستخدمين", "other": "النظام",
+    }
+
+    def add(when, section, actor, verb, object_text, detail="", url=""):
+        label = ""
+        if actor is not None and getattr(actor, "is_authenticated", False):
+            label = actor.get_full_name() or actor.username
+        label = label or "النظام"
+        items.append({
+            "when": when, "section": section, "section_label": section_labels.get(section, "النظام"),
+            "actor_label": label, "initial": label.strip()[:1],
+            "verb": verb, "object_text": object_text, "detail": detail, "url": url,
+        })
+
+    for report in DcpReport.objects.select_related("created_by").order_by("-created_at")[:40]:
+        count = report.bags.count()
+        if not count:
+            continue
+        add(report.created_at, "production", report.created_by, "أنتج",
+            f"{trim_decimal(report.tons)} طن بجزات",
+            f"{report.date:%d/%m/%Y} · {report.shift_label} · {report.code} · {count} بجزة",
+            reverse("dcp:report_detail", args=[report.pk]))
+
+    for prep in Preparation.objects.select_related("created_by", "bag").order_by("-prepared_at")[:20]:
+        add(prep.prepared_at, "packing", prep.created_by, "جهّز",
+            f"{prep.sacks_count} شيكارة",
+            f"بجزة {prep.bag.label} · باتش {prep.packing_batch}",
+            reverse("dcp:preparation"))
+
+    for loading in Loading.objects.select_related("created_by", "customer").order_by("-loaded_at")[:20]:
+        add(loading.loaded_at, "delivery", loading.created_by, "حمّل",
+            f"{loading.bags_count} بجزة",
+            f"{loading.customer} · {loading.get_loading_type_display()}",
+            reverse("dcp:loading"))
+
+    for delivery in Delivery.objects.select_related("created_by", "customer").order_by("-delivered_at")[:30]:
+        lines = list(delivery.lines.all())
+        bags = sum(1 for line in lines if line.bag_id)
+        sacks = len(lines) - bags
+        if bags and sacks:
+            what = f"{bags} بجزة و{sacks} شيكارة"
+        elif bags:
+            what = f"{bags} بجزة"
+        else:
+            what = f"{sacks} شيكارة"
+        detail = delivery.destination_label
+        if delivery.customer:
+            detail = f"{detail} · {delivery.customer}"
+        add(delivery.delivered_at, "delivery", delivery.created_by, "سلّم", what, detail,
+            reverse("dcp:delivery"))
+
+    for notification in SalesNotification.objects.select_related("created_by").order_by("-created_at")[:30]:
+        add(notification.created_at, "sales", notification.created_by, "أضاف",
+            f"{notification.kind_label} رقم {notification.number}",
+            f"{notification.customer_name} · {notification.quantity_label}",
+            reverse("dcp:sales_print", args=[notification.pk]))
+
+    for notice in SalesNotice.objects.select_related("actor").filter(kind="edit").order_by("-created_at")[:30]:
+        add(notice.created_at, "sales", notice.actor, "عدّل", notice.title,
+            notice.change_summary or notice.customer, "")
+
+    items.sort(key=lambda item: item["when"], reverse=True)
+    return items[:limit]
+
+
+@login_required(login_url="dcp:login")
+def activity_feed(request):
+    """سجل النشاط: كل حركة في النظام كجملة واحدة، الأحدث فوق."""
+    stream = _activity_stream()
+    paginator = Paginator(stream, 30)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    return render(request, "dcp/activity_feed.html", {
+        "activities": page_obj.object_list,
+        "page_obj": page_obj,
+        "total": paginator.count,
+    })
 
 
 @login_required(login_url="dcp:login")
