@@ -1685,3 +1685,42 @@ msgstr "Sales orders and customer requests"
 
 msgid "إيفرجرو للأسمدة والكيماويات المتخصصة"
 msgstr "Evergrow for specialised fertilisers and chemicals"
+
+msgid "تسليم البجزات"
+msgstr "Bulk Bag Delivery"
+
+msgid "تسليم الشكائر"
+msgstr "Sack Delivery"
+
+msgid "التسليم ما اتسجلش. اختار نوع التسليم وافتح النموذج الجديد."
+msgstr "Delivery was not recorded. Choose a delivery type and open its new form."
+
+msgid "اختار نوع تسليم واحد لكل عملية."
+msgstr "Choose one delivery type per transaction."
+
+msgid "أرقام متعبّية شكاير مش بتتسلّم بجزات."
+msgstr "Tons packed into sacks cannot be delivered as bulk bags."
+
+msgid "الشكاير دي من أطنان اتسلّمت بجزات قبل كده."
+msgstr "These sacks are from tons already delivered as bulk bags."
+
+msgid "شكاير متسلّمة قبل كده."
+msgstr "These sacks have already been delivered."
+
+msgid "مفيش حاجة اتحفظت. حالة طن اتغيّرت، راجع الشيت وحاول تاني."
+msgstr "Nothing was saved. A ton changed status. Check the sheet and try again."
+
+msgid "المخزن"
+msgstr "Warehouse"
+
+msgid "الطن يا يتعبّى شكاير يا يتسلّم زي ما هو للمخزن. كل صف: رقم الطن ورقم الـ C، وجنبه تاريخ الإنتاج والتصنيف وسبب اللون وحالة الطن. الطن اللي اتعبّى شكاير مش بيتسلّم بجزات."
+msgstr "A ton is either packed into sacks or delivered as it is to the warehouse. Each row: the ton number and the C number, with the production date, classification, colour reason and ton status beside it. A ton packed into sacks cannot be delivered as a bulk bag."
+
+msgid "الشكاير المتعبّاة بس هي اللي بتتسلّم. اكتب رقم الطن ورقم الـ C، والباتش بيظهر لوحده من سجل التعبئة. طن لسه ما اتعبّاش شكاير مفيش منه تسليم."
+msgstr "Only sacks that were actually packed can be delivered. Type the ton number and the C number; the batch appears by itself from the packing record. A ton that was never packed cannot be delivered as sacks."
+
+msgid "اكتب رقم الطن، ورقم الـ C بيتكتب لوحده من العينة، والباتش بيظهر من سجل التعبئة. Enter بتنزّل على الصف اللي تحته، والصفوف بتزيد لوحدها."
+msgstr "Type the ton number; the C number fills itself from the sample and the batch appears from the packing record. Enter moves down a row, and rows add themselves."
+
+msgid "لم يتم التعبئة"
+msgstr "Not packed"

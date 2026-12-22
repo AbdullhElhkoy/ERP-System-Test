@@ -63,7 +63,7 @@
         <tr class="pk-saved">
           <td class="pk-rowno">{{ forloop.counter }}</td>
           <td class="num">{{ group.source_bag.number }}</td>
-          <td class="num">{{ group.source_bag.group.code|default:"—" }}</td>
+          <td class="num">{{ group.source_bag.cycle.number|default:"—" }}</td>
           <td class="num">{{ group.packing_batch|default:"—" }}</td>
           <td class="pk-cell">{{ group.source_bag.report.date|date:"d/m/y" }}</td>
           <td class="pk-class is-{{ group.classification }}">{% if group.classification %}{{ group.classification|class_label }}{% else %}—{% endif %}</td>

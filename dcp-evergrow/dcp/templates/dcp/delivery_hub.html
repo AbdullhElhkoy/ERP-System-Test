@@ -1,0 +1,50 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "التسليم للمخزن" %}{% endblock %}
+{% block content %}
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "إدخال البيانات" %}</p>
+    <h1 class="dcp-h1">{% translate "التسليم للمخزن" %}</h1>
+  </div>
+</div>
+
+<div class="dcp-delivery-choices">
+  <a class="dcp-card-tile dcp-delivery-choice" href="{% url 'dcp:delivery_bags' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4m-8 4v9"/></svg>
+    </span>
+    <span class="dcp-card-tile__title">{% translate "تسليم البجزات" %}</span>
+  </a>
+  <a class="dcp-card-tile dcp-delivery-choice" href="{% url 'dcp:delivery_sacks' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M9 4h6l-1.5 4c4 3 6 6 6 9 0 2-2 3-7.5 3s-7.5-1-7.5-3c0-3 2-6 6-9zM10.5 8h3"/></svg>
+    </span>
+    <span class="dcp-card-tile__title">{% translate "تسليم الشكائر" %}</span>
+  </a>
+</div>
+
+<section class="dcp-card">
+  <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "آخر التسليمات" %}</h2></div></div>
+  {% if deliveries %}
+  <div class="dcp-table-wrap">
+    <table class="dcp-table dv-history">
+      <thead><tr><th>{% translate "الوقت" %}</th><th>{% translate "جهة التسليم" %}</th>
+        <th class="num">{% translate "سطور" %}</th></tr></thead>
+      <tbody>
+      {% for row in deliveries %}
+        <tr>
+          <td>{{ row.delivered_at|date:"Y-m-d g:i A" }}</td>
+          <td>{{ row.destination_label }}</td>
+          <td class="num">{{ row.bags_count }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="dcp-empty">{% translate "مفيش تسليم مسجّل لسه." %}</p>
+  {% endif %}
+</section>
+
+{% endblock %}

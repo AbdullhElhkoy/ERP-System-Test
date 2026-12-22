@@ -535,9 +535,9 @@ LOADING_TYPES = [
     ("DOMESTIC", _("محلي")),
 ]
 
+# التسليم لمخزن واحد بس — مفيش مخازن مصانع تانية.
 DELIVERY_DESTINATIONS = [
-    ("STORE", _("مخزن المصنع")),
-    ("OTHER_PLANT", _("مصنع تاني")),
+    ("STORE", _("المخزن")),
 ]
 
 
@@ -772,8 +772,13 @@ class Delivery(models.Model):
         verbose_name = _("تسليم")
         verbose_name_plural = _("التسليمات")
 
+    @property
+    def destination_label(self):
+        """المخزن واحد. أي تسليم قديم متسجل بجهة تانية بيتقري «المخزن» من غير ما السجل يتغيّر."""
+        return dict(DELIVERY_DESTINATIONS).get(self.destination, _("المخزن"))
+
     def __str__(self):
-        return f"{self.get_destination_display()} — {self.delivered_at:%Y-%m-%d %H:%M}"
+        return f"{self.destination_label} — {self.delivered_at:%Y-%m-%d %H:%M}"
 
     @property
     def bags_count(self):

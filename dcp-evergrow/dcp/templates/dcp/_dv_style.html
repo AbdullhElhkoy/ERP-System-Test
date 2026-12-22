@@ -1,0 +1,28 @@
+{% load i18n %}
+<style>
+  /* شيتات التسليم: نفس شيت التعبئة. */
+  /* حالة الطن في شيتات التسليم بتتلّف بدل ما تتقص. */
+  table.pk.dv-sheet td.pk-status { white-space: normal; line-height: 1.2; padding: 2px 3px; }
+  /* الباتش ورقم الـ C جنب بعض: مسافة صغيرة عشان مايتلخبطوش. */
+  table.pk.dv-sheet td.num { padding-inline: 3px; }
+  table.pk.dv-sheet td.pk-batch { font-size: 12.5px; }
+  /* تسليم الشكائر: الباتش بياخد عرضه عشان يبان كامل. */
+  table.pk.dv-sacks col.c-rowno { inline-size: 5%; }
+  table.pk.dv-sacks col.c-ton { inline-size: 10%; }
+  table.pk.dv-sacks col.c-code { inline-size: 9%; }
+  table.pk.dv-sacks col.c-batch { inline-size: 15%; }
+  table.pk.dv-sacks col.c-date { inline-size: 15%; }
+  table.pk.dv-sacks col.c-class { inline-size: 11%; }
+  table.pk.dv-sacks col.c-reason { inline-size: 14%; }
+  table.pk.dv-sacks col.c-status { inline-size: 21%; }
+  /* تسليم البجزات: نفس شيت التعبئة من غير عمود الباتش. */
+  @media (max-width: 720px) {
+    table.pk-dv col.c-rowno { inline-size: 6%; }
+    table.pk-dv col.c-ton { inline-size: 11%; }
+    table.pk-dv col.c-code { inline-size: 10%; }
+    table.pk-dv col.c-date { inline-size: 15%; }
+    table.pk-dv col.c-class { inline-size: 13%; }
+    table.pk-dv col.c-reason { inline-size: 17%; }
+    table.pk-dv col.c-status { inline-size: 28%; }
+  }
+</style>

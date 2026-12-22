@@ -1,0 +1,202 @@
+{% extends "dcp/base.html" %}
+{% load i18n dcp_numbers %}
+{% block title %}{% translate "تسليم البجزات" %}{% endblock %}
+{% block extrahead %}
+{% include "dcp/_pk_style.html" %}
+{% include "dcp/_dv_style.html" %}
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
+    <h1 class="dcp-h1">{% translate "تسليم البجزات" %}</h1>
+    <p class="dcp-sub">{% translate "الطن يا يتعبّى شكاير يا يتسلّم زي ما هو للمخزن. كل صف: رقم الطن ورقم الـ C، وجنبه تاريخ الإنتاج والتصنيف وسبب اللون وحالة الطن. الطن اللي اتعبّى شكاير مش بيتسلّم بجزات." %}</p>
+  </div>
+</div>
+
+{% if empty %}
+<div class="dcp-note dcp-note--warn" style="margin-block-end:14px;">{% translate "مفيش بجزات على الوردية دي لسه. سجّل التحاليل في الخطوة الأولى الأول." %}</div>
+<div class="dcp-actions">
+  <a class="dcp-btn dcp-btn--primary" href="{% url 'dcp:production' %}">{% translate "خطوة التحاليل" %}</a>
+</div>
+{% else %}
+
+<div class="shift-topbar dcp-noprint">
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:delivery' %}">{% translate "التسليم للمخزن" %}</a>
+  <div class="dcp-actions shift-topbar__acts">
+    <button class="dcp-btn dcp-btn--primary" type="submit" form="dv-form">{% translate "حفظ" %}</button>
+  </div>
+</div>
+
+<form method="post" id="dv-form">
+  {% csrf_token %}
+  <input type="hidden" name="report" value="{{ report.pk }}">
+  <div class="pk-default">
+    <label for="default-code">{% translate "رقم C للصفوف" %}</label>
+    <input id="default-code" name="default_code" inputmode="numeric" autocomplete="off">
+  </div>
+  <div class="pk-wrap">
+    <table class="pk pk-dv dv-sheet">
+      <colgroup>
+        <col class="c-rowno"><col class="c-ton"><col class="c-code"><col class="c-date">
+        <col class="c-class"><col class="c-reason"><col class="c-status">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>{% translate "رقم الطن" %}</th>
+          <th>{% translate "رقم C" %}</th>
+          <th>{% translate "تاريخ الإنتاج" %}</th>
+          <th>{% translate "التصنيف" %}</th>
+          <th>{% translate "سبب اللون" %}</th>
+          <th>{% translate "حالة الطن" %}</th>
+        </tr>
+      </thead>
+      <tbody id="pk-body">
+        {% for line in saved %}
+        <tr class="pk-saved">
+          <td class="pk-rowno">{{ forloop.counter }}</td>
+          <td class="num">{{ line.bag.number }}</td>
+          <td class="num">{{ line.bag.cycle.number|default:"—" }}</td>
+          <td class="pk-cell">{{ line.bag.report.date|date:"d/m/y" }}</td>
+          <td class="pk-class is-{{ line.bag.classification }}">{% if line.bag.classification %}{{ line.bag.classification|class_label }}{% else %}—{% endif %}</td>
+          <td class="pk-cell">{{ line.bag|colour_reason|default:"—" }}</td>
+          <td class="pk-cell pk-status">{% translate "تم التسليم" %} {{ saved_when|get_key:line.pk }}</td>
+        </tr>
+        {% endfor %}
+        {% for i in blank_rows %}
+        <tr class="pk-new">
+          <td class="pk-rowno">{{ i|add:1 }}</td>
+          <td><input class="pk-ton" name="row{{ i }}_bag" data-col="bag" inputmode="numeric" autocomplete="off"></td>
+          <td><input class="pk-code" name="row{{ i }}_code" data-col="code" autocomplete="off"></td>
+          <td class="pk-cell pk-date"></td>
+          <td class="pk-class pk-cls"></td>
+          <td class="pk-cell pk-reason"></td>
+          <td class="pk-cell pk-status"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="pk-hint">{% translate "اكتب رقم الطن، ورقم الـ C بيتكتب لوحده من العينة. Enter بتنزّل على الصف اللي تحته، والصفوف بتزيد لوحدها." %}</p>
+</form>
+
+<script id="ton-data" type="application/json">{{ ton_json|safe }}</script>
+<script>
+(function () {
+  var body = document.getElementById('pk-body');
+  if (!body) return;
+  var data = {};
+  try { data = JSON.parse(document.getElementById('ton-data').textContent); } catch (e) { data = {}; }
+  var nextIndex = {{ blank_rows|last|add:1 }};
+  var defaultInput = document.getElementById('default-code');
+
+  function defaultCode() { return defaultInput ? defaultInput.value.trim() : ''; }
+
+  function applyDefault() {
+    var value = defaultCode();
+    body.querySelectorAll('tr.pk-new input.pk-code').forEach(function (input) {
+      if (input.dataset.touched === '1') return;
+      input.value = value;
+      var row = input.closest('tr');
+      if (row && row.querySelector('input.pk-ton').value.trim()) fill(row);
+    });
+  }
+  if (defaultInput) defaultInput.addEventListener('input', applyDefault);
+
+  function addRow() {
+    var last = body.querySelector('tr.pk-new:last-child');
+    if (!last) return null;
+    var row = last.cloneNode(true);
+    row.querySelectorAll('input').forEach(function (field) {
+      field.name = field.name.replace(/row\d+_/, 'row' + nextIndex + '_');
+      field.value = '';
+    });
+    var freshCode = row.querySelector('input.pk-code');
+    if (freshCode) { freshCode.value = defaultCode(); delete freshCode.dataset.touched; }
+    row.querySelector('.pk-rowno').textContent = nextIndex + 1;
+    row.querySelector('.pk-date').textContent = '';
+    row.querySelector('.pk-cls').textContent = '';
+    row.querySelector('.pk-cls').className = 'pk-class pk-cls';
+    row.querySelector('.pk-reason').textContent = '';
+    row.querySelector('.pk-status').textContent = '';
+    row.querySelector('.pk-status').className = 'pk-cell pk-status';
+    body.appendChild(row);
+    nextIndex += 1;
+    return row;
+  }
+
+  function fill(row) {
+    var ton = row.querySelector('input.pk-ton').value.trim();
+    var codeInput = row.querySelector('input.pk-code');
+    var date = row.querySelector('.pk-date');
+    var cls = row.querySelector('.pk-cls');
+    var reason = row.querySelector('.pk-reason');
+    var status = row.querySelector('.pk-status');
+    date.textContent = ''; cls.textContent = ''; cls.className = 'pk-class pk-cls';
+    reason.textContent = ''; status.textContent = ''; status.className = 'pk-cell pk-status';
+    if (!ton) return;
+
+    var codeValue = (codeInput.value || defaultCode()).trim();
+    var info = null;
+    if (codeValue) {
+      info = data[codeValue + '-' + ton] || null;
+      if (!info) {
+        status.textContent = 'مش موجود تحت C ' + codeValue;
+        status.className = 'pk-cell pk-status is-taken';
+        return;
+      }
+    } else {
+      var numInfo = data['num-' + ton];
+      if (!numInfo || !numInfo.cycles || !numInfo.cycles.length) {
+        status.textContent = 'الطن مش موجود';
+        status.className = 'pk-cell pk-status is-taken';
+        return;
+      }
+      if (numInfo.cycles.length > 1) {
+        status.textContent = 'اكتب رقم C';
+        status.className = 'pk-cell pk-status is-taken';
+        return;
+      }
+      info = data[numInfo.cycles[0] + '-' + ton];
+    }
+
+    if (!codeInput.value.trim() && info.code && codeInput.dataset.touched !== '1') codeInput.value = info.code;
+    date.textContent = info.date || '';
+    if (info.cls) { cls.textContent = info.cls; cls.className = 'pk-class pk-cls is-' + info.cls; }
+    reason.textContent = info.reason || '—';
+    if (info.delivered) { status.textContent = 'اتسلّم قبل كده ' + (info.status_detail || ''); status.className = 'pk-cell pk-status is-taken'; }
+    else if (info.packed) { status.textContent = 'متعبّى شكاير — مينفعش يتسلّم بجزات'; status.className = 'pk-cell pk-status is-taken'; }
+    else { status.textContent = 'متاح'; status.className = 'pk-cell pk-status is-free'; }
+  }
+
+  body.addEventListener('input', function (event) {
+    var row = event.target.closest('tr');
+    if (!row) return;
+    if (event.target.classList.contains('pk-code')) event.target.dataset.touched = '1';
+    if (event.target.classList.contains('pk-ton')) fill(row);
+    if (row.classList.contains('pk-new') && row === body.querySelector('tr.pk-new:last-child')) addRow();
+  });
+
+  body.addEventListener('keydown', function (event) {
+    var input = event.target;
+    if (!input || input.tagName !== 'INPUT') return;
+    var col = input.getAttribute('data-col');
+    if (!col) return;
+    var down = event.key === 'Enter' || event.key === 'ArrowDown';
+    var up = event.key === 'ArrowUp';
+    if (!down && !up) return;
+    event.preventDefault();
+    var all = Array.prototype.slice.call(body.querySelectorAll('tr'));
+    var position = all.indexOf(input.closest('tr'));
+    var target = all[position + (down ? 1 : -1)];
+    if (!target) { if (!down) return; target = addRow(); if (!target) return; }
+    var next = target.querySelector('[data-col="' + col + '"]');
+    if (next) { next.focus(); next.select && next.select(); }
+  });
+})();
+</script>
+
+{% endif %}
+{% endblock %}

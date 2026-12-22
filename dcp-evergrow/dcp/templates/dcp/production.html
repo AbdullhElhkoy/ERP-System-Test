@@ -231,6 +231,40 @@
   table.addEventListener("change", function (e) { updateLabels(); });
   updateLabels();
 
+  // صف عينة جديد تحت آخر صف أول ما يتكتب في الأخير — الشيت بيزيد لوحده، مفيش عدد ثابت.
+  function addRow() {
+    var last = rows[rows.length - 1];
+    if (!last) return null;
+    var index = rows.length + 1;
+    var tr = last.cloneNode(true);
+    tr.setAttribute("data-row", index);
+    Array.prototype.forEach.call(tr.querySelectorAll("[name]"), function (field) {
+      field.name = field.name.replace(/^row\d+_/, "row" + index + "_");
+    });
+    // العينة الجديدة بتاخد عدد البجزات والسايلو من اللي فوقها، وتحاليلها وملاحظاتها فاضية.
+    var lastCount = last.querySelector('[data-col="count"]');
+    var newCount = tr.querySelector('[data-col="count"]');
+    if (newCount && lastCount) newCount.value = lastCount.value;
+    var lastSilo = last.querySelector('[data-col="silo"]');
+    var newSilo = tr.querySelector('[data-col="silo"]');
+    if (newSilo && lastSilo) newSilo.value = lastSilo.value;
+    Array.prototype.forEach.call(tr.querySelectorAll('[data-col="MC"],[data-col="P2O5"],[data-col="F"],[data-col="CL"],[data-col="BD"],[data-col="CA"],[data-col="note"],[data-col="open_note"]'), function (field) {
+      field.value = "";
+      field.classList.remove("pg-filled");
+    });
+    var sample = tr.querySelector("[data-sample]");
+    if (sample) sample.textContent = "";
+    rows.push(tr);
+    table.querySelector("tbody").appendChild(tr);
+    updateLabels();
+    return tr;
+  }
+
+  table.addEventListener("input", function (e) {
+    var tr = e.target.closest("tr");
+    if (tr && rows.indexOf(tr) === rows.length - 1) addRow();
+  });
+
   var ARABIC = {"\u0660":"0","\u0661":"1","\u0662":"2","\u0663":"3","\u0664":"4","\u0665":"5","\u0666":"6","\u0667":"7","\u0668":"8","\u0669":"9",
                 "\u06f0":"0","\u06f1":"1","\u06f2":"2","\u06f3":"3","\u06f4":"4","\u06f5":"5","\u06f6":"6","\u06f7":"7","\u06f8":"8","\u06f9":"9"};
 

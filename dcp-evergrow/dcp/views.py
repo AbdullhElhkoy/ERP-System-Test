@@ -1557,109 +1557,348 @@ def preparation_entry(request):
 
 
 @login_required(login_url="dcp:login")
-def delivery_entry(request):
-    """التسليم: البجزات الكبيرة وأرقامها، والشكاير، والكنسة ككمية."""
+def delivery_hub(request):
+    if request.method == "POST":
+        messages.error(request, _t("التسليم ما اتسجلش. اختار نوع التسليم وافتح النموذج الجديد."))
+        return redirect("dcp:delivery")
+    return render(request, "dcp/delivery_hub.html", {
+        "deliveries": Delivery.objects.select_related("customer").prefetch_related("lines")[:20],
+    })
+
+
+def _lock_delivery_tons(ids):
+    # Both packing and delivery take the same locks, in the same order.
+    list(Bag.objects.select_for_update().filter(pk__in=ids).order_by("pk").values_list("pk", flat=True))
+
+
+# التسليم: المخزن واحد، ومفيش كنسة ولا ملاحظة ولا عميل على الشاشة.
+DELIVERY_BROOM_KG = Decimal("0")
+# صفوف البداية في شيت التسليم — الشيت بيزيد لوحده مع كل طن بيتكتب.
+DELIVERY_START_ROWS = 3
+
+
+def _delivery_report():
+    """وردية التسليم: نفس وردية المصنع الحالية."""
+    return _shift_report(timezone.now())[0]
+
+
+def _delivery_time(delivery):
+    """وقت التسليم بالساعة والدقيقة — الوردية نفسها باينة في الهيدر."""
+    moment = delivery.delivered_at
+    if timezone.is_aware(moment):
+        moment = timezone.localtime(moment)
+    hour = moment.hour % 12 or 12
+    return f"{hour}:{moment.minute:02d} {'ص' if moment.hour < 12 else 'م'}"
+
+
+def _delivery_saved_lines(report):
+    """اللي اتسلّم في الوردية دي — بتتعرض فوق في شيت تسليم البجزات."""
+    if report is None:
+        return []
+    return list(
+        DeliveryLine.objects.filter(bag__isnull=False, delivery__report=report)
+        .select_related(
+            "bag__group", "bag__cycle", "bag__report", "bag__rc_reason", "bag__wc_reason",
+            "bag__physical_cause", "bag__group__rc_reason", "bag__group__wc_reason",
+            "delivery__report",
+        )
+        .order_by("-delivery__delivered_at", "pk")
+    )
+
+
+def _delivery_saved_sacks(report):
+    """مجموعات الشكاير اللي اتسلّمت في الوردية دي — فوق في شيت تسليم الشكائر."""
+    if report is None:
+        return []
+    return list(
+        DeliveryLine.objects.filter(sack_group__isnull=False, delivery__report=report)
+        .select_related(
+            "sack_group__source_bag", "sack_group__source_bag__group",
+            "sack_group__source_bag__cycle",
+            "sack_group__source_bag__report", "sack_group__source_bag__rc_reason",
+            "sack_group__source_bag__wc_reason", "sack_group__source_bag__physical_cause",
+            "delivery__report",
+        )
+        .order_by("-delivery__delivered_at", "pk")
+    )
+
+
+def _delivery_ton_rows(bags):
+    """بيانات الشيت: نفس بيانات شيت التعبئة، وبزيادة باتش التعبئة لكل طن متعبّى."""
+    rows = _ton_rows(bags)
+    batches = dict(
+        SackGroup.objects.filter(source_bag__in=bags).values_list("source_bag_id", "packing_batch")
+    )
+    for bag in bags:
+        key = f"{bag.cycle.number}-{bag.number}" if bag.cycle_id else str(bag.number)
+        if key in rows:
+            rows[key]["batch"] = batches.get(bag.pk, "")
+            # رقم الـ C في الشيت رقم بس — الحرف C مش جزء من الرقم.
+            rows[key]["code"] = str(bag.cycle.number) if bag.cycle_id else ""
+    return rows
+
+
+def _delivery_row_bag(post, index, default_code):
+    """طن الصف: (البجزة، مشكلة). نفس قراءة رقم الطن + رقم الـ C في شيت التعبئة."""
+    number_text = (post.get(f"row{index}_bag") or "").strip()
+    code = (post.get(f"row{index}_code") or "").strip() or default_code
+    if not number_text:
+        return None, ""
+    if not number_text.isdigit():
+        return None, f"الصف {index + 1}: رقم الطن أرقام بس"
+    # الرقم لوحده مش كفاية: بيتقري مع رقم الـ C، لأن نفس الرقم بيتكرر في دورة تانية.
+    same_number = Bag.objects.filter(number=int(number_text))
+    if code.isdigit():
+        bag = (
+            same_number.filter(cycle__number=int(code))
+            .select_related("report", "group", "cycle")
+            .first()
+        )
+        if bag is None:
+            return None, f"الصف {index + 1}: الطن {number_text} مش موجود تحت رقم C {code}"
+        return bag, ""
+    matches = list(same_number.select_related("report", "group", "cycle")[:2])
+    if not matches:
+        return None, f"الصف {index + 1}: الطن {number_text} مش موجود في الدورة"
+    if len(matches) > 1:
+        return None, f"الصف {index + 1}: اكتب رقم C — الرقم {number_text} موجود في أكتر من دورة"
+    return matches[0], ""
+
+
+def _delivery_row_indexes(post):
+    return sorted({
+        int(key.split("_")[0][3:])
+        for key in post
+        if key.startswith("row") and key.split("_")[0][3:].isdigit()
+    })
+
+
+def _delivery_bags_rows(post):
+    """صفوف شيت تسليم البجزات: طن طن، ومفيش طن يتحرك مرتين.
+
+    الطن يا يتعبّى شكاير يا يتسلّم بجزات، مش الاتنين.
+    """
+    default_code = (post.get("default_code") or "").strip()
+    bags, problems, unavailable, seen = [], [], [], set()
+    for index in _delivery_row_indexes(post):
+        bag, problem = _delivery_row_bag(post, index, default_code)
+        if problem:
+            problems.append(problem)
+            continue
+        # رقم C الافتراضي بيملا الصفوف الفاضية كمان، فاللي مالهوش رقم طن بيتعدّى.
+        if bag is None:
+            continue
+        if bag.pk in seen:
+            problems.append(f"الصف {index + 1}: الطن {bag.number} مكتوب مرتين")
+            continue
+        seen.add(bag.pk)
+        if SackGroup.objects.filter(source_bag=bag).exists():
+            unavailable.append(f"{bag.number} (متعبّى شكاير — مينفعش يتسلّم بجزات)")
+            continue
+        if DeliveryLine.objects.filter(bag=bag).exists():
+            unavailable.append(f"{bag.number} (اتسلّم بجزات قبل كده)")
+            continue
+        bags.append(bag)
+    return bags, problems, unavailable
+
+
+def _delivery_sacks_rows(post):
+    """صفوف شيت تسليم الشكائر: الشكاير المتعبّاة بس هي اللي بتتسلّم.
+
+    رقم الطن بيتقري من سجل التعبئة، والباتش بييجي منه. طن مش متعبّى = مفيش تسليم.
+    """
+    default_code = (post.get("default_code") or "").strip()
+    groups, problems, unavailable, seen = [], [], [], set()
+    for index in _delivery_row_indexes(post):
+        bag, problem = _delivery_row_bag(post, index, default_code)
+        if problem:
+            problems.append(problem)
+            continue
+        if bag is None:
+            continue
+        if bag.pk in seen:
+            problems.append(f"الصف {index + 1}: الطن {bag.number} مكتوب مرتين")
+            continue
+        seen.add(bag.pk)
+        group = SackGroup.objects.filter(source_bag=bag).select_related("source_bag").first()
+        if group is None:
+            unavailable.append(f"{bag.number} (لم يتم التعبئة)")
+            continue
+        if DeliveryLine.objects.filter(bag=bag).exists():
+            unavailable.append(f"{bag.number} (الطن اتسلّم بجزات قبل كده)")
+            continue
+        if DeliveryLine.objects.filter(sack_group=group).exists():
+            unavailable.append(f"{bag.number} (الشكاير دي اتسلّمت قبل كده)")
+            continue
+        groups.append(group)
+    return groups, problems, unavailable
+
+
+def _delivery_post_problems_text(problems, row_problems, unavailable):
+    """رسالة الرفض: مفيش حاجة اتحفظت، وكل سبب مكتوب."""
+    text = "مفيش حاجة اتحفظت"
+    if unavailable:
+        text += " — مش متاحة: " + " · ".join(unavailable[:12])
+    if row_problems:
+        text += " — " + " · ".join(row_problems[:6])
+    if problems:
+        text += " — ناقص: " + " · ".join(problems)
+    return text
+
+
+@login_required(login_url="dcp:login")
+def delivery_bags_entry(request):
+    """تسليم البجزات: شيت زي تعبئة الشكاير، من غير عمود الباتش."""
+    current = rotation.shift_at(timezone.now())
+    report = _delivery_report()
+    page = "dcp:delivery_bags"
+
     if request.method == "POST":
         blocked = _shift_guard(request)
         if blocked:
             messages.error(request, blocked)
-            return redirect("dcp:delivery")
-        destination = request.POST.get("destination") or ""
-        customer_id = request.POST.get("customer") or ""
-        broom_raw = (request.POST.get("broom_kg") or "0").strip()
-        numbers_text = request.POST.get("numbers") or ""
-        sack_ids = request.POST.getlist("sack_groups")
-        note = (request.POST.get("note") or "").strip()
+            return redirect(page)
 
-        missing = []
-        if destination not in dict(DELIVERY_DESTINATIONS):
-            missing.append("جهة التسليم")
-        customer = Customer.objects.filter(pk=customer_id, is_active=True).first() if customer_id else None
-        try:
-            broom_kg = Decimal(broom_raw or "0")
-        except (InvalidOperation, TypeError):
-            broom_kg = Decimal("-1")
-
-        bags, not_found, dup = _bags_by_numbers(numbers_text)
-        if not_found:
-            missing.append("أرقام مش موجودة: " + "، ".join(str(n) for n in not_found))
-        # الطن اللي اتسجل في تعبئة الشكاير محجوز للشكاير — مش بيتسلّم بجزة، لا قبل ولا بعد.
-        packed_numbers = sorted(
-            SackGroup.objects.filter(source_bag__in=bags).values_list("source_bag__number", flat=True)
-        )
-        if packed_numbers:
-            missing.append(
-                "أرقام متعبّية شكاير مش بتتسلّم بجزات: "
-                + "، ".join(str(n) for n in packed_numbers)
-            )
-        sack_groups = list(
-            SackGroup.objects.filter(pk__in=sack_ids).select_related("source_bag")
-        )
-        # مجموعة الشكاير بتتسلّم مرة واحدة. التسليم التاني بيتوقف، والرسالة بتقول
-        # الشكاير اللي اتسلّمت قبل كده ووقتها.
-        already = list(
-            DeliveryLine.objects.filter(sack_group__in=sack_groups)
-            .select_related("sack_group__source_bag", "delivery__report")
-            .order_by("delivery__delivered_at")
-        )
-        if already:
-            missing.append(
-                "شكاير متسلّمة قبل كده: "
-                + "، ".join(
-                    f"{line.sack_group.source_bag.number}"
-                    + (f" ({line.sack_group.packing_batch})" if line.sack_group.packing_batch else "")
-                    + " — اتسلّمت "
-                    + (
-                        timezone.localtime(line.delivery.delivered_at).strftime("%d/%m/%Y %H:%M")
-                        if timezone.is_aware(line.delivery.delivered_at)
-                        else line.delivery.delivered_at.strftime("%d/%m/%Y %H:%M")
-                    )
-                    + (f" · وردية {line.delivery.report.code}" if line.delivery.report_id else "")
-                    for line in already
-                )
-            )
-        if not bags and not sack_groups and broom_kg <= 0:
-            missing.append("بجزات أو شكاير أو كمية كنسة")
-        if broom_kg < 0:
-            missing.append("كمية الكنسة")
+        bags, row_problems, unavailable = _delivery_bags_rows(request.POST)
+        if row_problems or unavailable:
+            messages.error(request, _delivery_post_problems_text([], row_problems, unavailable))
+            return redirect(page)
+        if not bags:
+            messages.error(request, "مفيش صفوف فيها رقم طن.")
+            return redirect(page)
 
         blocked = _shift_guard(request, bags)
         if blocked:
             messages.error(request, blocked)
-            return redirect("dcp:delivery")
-
-        if missing:
-            messages.error(request, "ناقص: " + " · ".join(missing))
-            return redirect("dcp:delivery")
+            return redirect(page)
 
         with transaction.atomic():
+            _lock_delivery_tons([bag.pk for bag in bags])
+            # إعادة الفحص تحت القفل: تعبئة أو تسليم متزامن مش هيخلي الطن يتحرك مرتين.
+            packed_now = sorted(
+                SackGroup.objects.filter(source_bag__in=bags).values_list("source_bag__number", flat=True)
+            )
+            if packed_now:
+                messages.error(
+                    request,
+                    "مفيش حاجة اتحفظت — أطنان اتعبّت شكاير: " + "، ".join(str(n) for n in packed_now),
+                )
+                return redirect(page)
+            delivered_now = sorted(
+                DeliveryLine.objects.filter(bag__in=bags).values_list("bag__number", flat=True)
+            )
+            if delivered_now:
+                messages.error(
+                    request,
+                    "مفيش حاجة اتحفظت — أطنان اتسلّمت قبل كده: " + "، ".join(str(n) for n in delivered_now),
+                )
+                return redirect(page)
             delivery = Delivery.objects.create(
-                destination=destination,
-                customer=customer,
-                broom_kg=broom_kg,
-                note=note,
+                destination=DELIVERY_DESTINATIONS[0][0],
+                broom_kg=DELIVERY_BROOM_KG,
+                note="",
                 created_by=request.user,
-                report=_shift_report(timezone.now())[0],
+                report=report,
             )
             for bag in bags:
                 DeliveryLine.objects.create(delivery=delivery, bag=bag)
-            for group in sack_groups:
+        messages.success(
+            request,
+            f"التسليم اتسجل: {len(bags)} طن"
+            + (f" على الوردية {report.code}." if report is not None else "."),
+        )
+        return redirect(page)
+
+    saved = _delivery_saved_lines(report)
+    bags = list(
+        Bag.objects.select_related(
+            "group", "report", "cycle", "rc_reason", "wc_reason", "physical_cause",
+            "group__rc_reason", "group__wc_reason",
+        ).order_by("-cycle__number", "-report__date", "number")
+    )
+    return render(request, "dcp/delivery_bags.html", {
+        "report": report,
+        "shift": current,
+        "saved": saved,
+        "saved_when": {line.pk: _delivery_time(line.delivery) for line in saved},
+        # الشيت بيبدأ بقليل من الصفوف ويزيد لوحده مع كل طن بيتكتب — مفيش عدد ثابت.
+        "blank_rows": list(range(len(saved), len(saved) + DELIVERY_START_ROWS)),
+        "empty": not Bag.objects.exists(),
+        "ton_json": json.dumps(_delivery_ton_rows(bags), ensure_ascii=False),
+    })
+
+
+@login_required(login_url="dcp:login")
+def delivery_sacks_entry(request):
+    """تسليم الشكائر: نفس شيت تعبئة الشكاير، والباتش بيظهر لوحده من سجل التعبئة."""
+    current = rotation.shift_at(timezone.now())
+    report = _delivery_report()
+    page = "dcp:delivery_sacks"
+
+    if request.method == "POST":
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        groups, row_problems, unavailable = _delivery_sacks_rows(request.POST)
+        if row_problems or unavailable:
+            messages.error(request, _delivery_post_problems_text([], row_problems, unavailable))
+            return redirect(page)
+        if not groups:
+            messages.error(request, "مفيش صفوف فيها رقم طن.")
+            return redirect(page)
+
+        blocked = _shift_guard(request, [group.source_bag for group in groups])
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        with transaction.atomic():
+            _lock_delivery_tons([group.source_bag_id for group in groups])
+            # إعادة الفحص تحت القفل: طن اتسلّم بجزات مش بيخرج شكاير، ومجموعة اتسلّمت مش بتتسلّم تاني.
+            if DeliveryLine.objects.filter(bag_id__in=[group.source_bag_id for group in groups]).exists():
+                messages.error(request, _t("الشكاير دي من أطنان اتسلّمت بجزات قبل كده."))
+                return redirect(page)
+            if DeliveryLine.objects.filter(sack_group__in=groups).exists():
+                messages.error(request, _t("شكاير متسلّمة قبل كده."))
+                return redirect(page)
+            delivery = Delivery.objects.create(
+                destination=DELIVERY_DESTINATIONS[0][0],
+                broom_kg=DELIVERY_BROOM_KG,
+                note="",
+                created_by=request.user,
+                report=report,
+            )
+            for group in groups:
                 DeliveryLine.objects.create(delivery=delivery, sack_group=group)
         messages.success(
             request,
-            f"التسليم اتسجل: {len(bags)} بجزة و{len(sack_groups)} مجموعة شكاير"
-            + (f" و{Decimal(broom_kg)} كجم كنسة." if broom_kg else "."),
+            f"التسليم اتسجل: {len(groups)} طن شكاير"
+            + (f" على الوردية {report.code}." if report is not None else "."),
         )
-        return redirect("dcp:delivery")
+        return redirect(page)
 
-    return render(request, "dcp/delivery.html", {
-        "destinations": DELIVERY_DESTINATIONS,
-        "customers": Customer.objects.filter(is_active=True),
-        # الشكاير المتسلّمة مش بتتعرض تاني في القايمة.
-        "sack_groups": SackGroup.objects.select_related("source_bag")
-        .filter(delivery_lines__isnull=True)[:40],
-        "deliveries": Delivery.objects.select_related("customer").prefetch_related("lines")[:20],
+    saved = _delivery_saved_sacks(report)
+    bags = list(
+        Bag.objects.select_related(
+            "group", "report", "cycle", "rc_reason", "wc_reason", "physical_cause",
+            "group__rc_reason", "group__wc_reason",
+        ).order_by("-cycle__number", "-report__date", "number")
+    )
+    return render(request, "dcp/delivery_sacks.html", {
+        "report": report,
+        "shift": current,
+        "saved": saved,
+        "saved_when": {line.pk: _delivery_time(line.delivery) for line in saved},
+        # الشيت بيبدأ بقليل من الصفوف ويزيد لوحده مع كل طن بيتكتب — مفيش عدد ثابت.
+        "blank_rows": list(range(len(saved), len(saved) + DELIVERY_START_ROWS)),
+        "empty": not Bag.objects.exists(),
+        "ton_json": json.dumps(_delivery_ton_rows(bags), ensure_ascii=False),
     })
+
+# صفوف البداية في شيت تعبئة الشكاير — الشيت بيزيد لوحده مع كل طن بيتكتب.
+PACKING_START_ROWS = 3
 
 
 SACK_KG = Decimal("25")
@@ -1758,7 +1997,8 @@ def _ton_rows(bags):
         elif sacks_delivery is not None:
             detail = _delivery_when(sacks_delivery) + " · شكاير"
         rows[key] = {
-            "code": bag.group.code if bag.group_id else "",
+            # رقم الـ C رقم بس — الحرف C مش جزء من الرقم.
+            "code": str(bag.cycle.number) if bag.cycle_id else "",
             "date": bag.report.date.strftime("%d/%m/%y") if bag.report_id else "",
             "cls": bag.classification or "",
             "reason": _colour_reason(bag),
@@ -1869,15 +2109,22 @@ def sacks_entry(request):
             messages.error(request, blocked)
             return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
 
-        for bag, batch in to_create:
-            SackGroup.objects.create(
-                source_bag=bag,
-                sacks_count=sacks_per_bag(bag),
-                packing_batch=batch,
-                classification=bag.classification,
-                created_by=request.user,
-                report=report,
-            )
+        with transaction.atomic():
+            ids = [bag.pk for bag, _batch in to_create]
+            _lock_delivery_tons(ids)
+            if (DeliveryLine.objects.filter(bag_id__in=ids).exists()
+                    or SackGroup.objects.filter(source_bag_id__in=ids).exists()):
+                messages.error(request, _t("مفيش حاجة اتحفظت. حالة طن اتغيّرت، راجع الشيت وحاول تاني."))
+                return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
+            for bag, batch in to_create:
+                SackGroup.objects.create(
+                    source_bag=bag,
+                    sacks_count=sacks_per_bag(bag),
+                    packing_batch=batch,
+                    classification=bag.classification,
+                    created_by=request.user,
+                    report=report,
+                )
         messages.success(request, f"اتحفظ: {len(to_create)} طن اتعبّى على الوردية {report.code}.")
         return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
 
@@ -1914,7 +2161,7 @@ def sacks_entry(request):
         "saved": saved,
         "batches": list(PackingBatch.objects.values_list("name", flat=True)),
         "sack_deliveries": sack_deliveries,
-        "blank_rows": list(range(len(saved), len(saved) + 20)),
+        "blank_rows": list(range(len(saved), len(saved) + PACKING_START_ROWS)),
         "empty": not Bag.objects.exists(),
         "ton_json": json.dumps(_ton_rows(bags), ensure_ascii=False),
     })
