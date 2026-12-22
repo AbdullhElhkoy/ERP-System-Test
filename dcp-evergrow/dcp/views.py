@@ -59,6 +59,19 @@ from dcp.models import (
     SampleGroup,
     SpecLimit,
     SpecSheet,
+    SALES_KINDS,
+    SALES_ITEM_CODE,
+    SALES_ITEM_NAME,
+    SALES_KIND_LABELS,
+    SALES_PALLETS,
+    SALES_SECTOR,
+    SALES_UNIT_LABELS,
+    SALES_UNITS,
+    SalesNotice,
+    SalesNoticeSeen,
+    SalesNotification,
+    SalesNotificationItem,
+    trim_decimal,
 )
 
 
@@ -2764,3 +2777,375 @@ def analysis_print(request):
     return render(request, "dcp/analysis_print.html", {
         "filters": filters, "data": data, "demo": demo, "properties": PROPERTIES,
     })
+
+
+# ---------------------------------------------------------------------------
+# إخطارات المبيعات
+# ---------------------------------------------------------------------------
+
+SALES_DIFF_FIELDS = [
+    ("اخطار رقم", "number"),
+    ("التاريخ", "date"),
+    ("القطاع", "sector"),
+    ("الدولة", "country"),
+    ("PI", "pi"),
+    ("طلب شراء", "purchase_request"),
+    ("اسم العميل", "customer_name"),
+    ("كود العميل", "customer_code"),
+    ("امر بيع", "sales_order"),
+    ("كود التعبئة", "packing_code"),
+    ("وصف كود التعبئة", "packing_desc"),
+    ("الاستيكر", "sticker"),
+    ("رابط الاستيكر", "sticker_url"),
+    ("البالتات", "pallets"),
+    ("سعة الحاوية", "container_cap"),
+    ("الشكائر", "sacks"),
+    ("الباجزات", "bags"),
+    ("ملاحظات", "notes"),
+    ("Batch No", "batch_no"),
+    ("Pro Date", "pro_date"),
+    ("Exp Date", "exp_date"),
+]
+
+SALES_FORM_FIELDS = [
+    "number", "date", "country", "pi", "purchase_request", "customer_name",
+    "customer_code", "sales_order", "packing_code", "packing_desc", "sticker_url",
+    "pallets", "container_cap", "sacks", "bags", "notes", "batch_no", "pro_date",
+    "exp_date",
+]
+
+
+def _sales_guard(request):
+    """إخطارات المبيعات لرئيس القسم والمدير — زي ما كانت."""
+    if not can_manage(request.user):
+        messages.error(request, "إخطارات المبيعات لرئيس القسم والمدير.")
+        return redirect("dcp:home")
+    return None
+
+
+def _sales_next_number(kind):
+    """الرقم المتاح: آخر رقم في نفس النوع + 1، والمستخدم يقدر يغيّره."""
+    last = SalesNotification.objects.filter(kind=kind).aggregate(Max("number"))["number__max"] or 0
+    return last + 1
+
+
+def _dec_or_none(text):
+    text = (text or "").strip().replace("٫", ".")
+    if not text:
+        return None
+    try:
+        return Decimal(text)
+    except (InvalidOperation, TypeError):
+        return None
+
+
+def _sales_items_from_post(request):
+    """سطور الأصناف اللي فيها كمية — السطور الفاضية بتتشال."""
+    codes = request.POST.getlist("item_code")
+    quantities = request.POST.getlist("item_qty")
+    units = request.POST.getlist("item_unit")
+    notes = request.POST.getlist("item_note")
+    rows = []
+    for index in range(len(quantities)):
+        quantity = _dec_or_none(quantities[index] if index < len(quantities) else "")
+        if quantity is None or quantity <= 0:
+            continue
+        unit = (units[index] if index < len(units) else "TO") or "TO"
+        if unit not in dict(SALES_UNITS):
+            unit = "TO"
+        rows.append({
+            "code": (codes[index] if index < len(codes) else "").strip(),
+            "quantity": quantity,
+            "unit": unit,
+            "note": (notes[index] if index < len(notes) else "").strip(),
+            "position": len(rows),
+        })
+    return rows
+
+
+def _sales_form_values(request, kind, notification=None):
+    """قيم الفورم: من البوست لو فيه خطأ، وإلا من الإخطار، وإلا فاضية."""
+    source = request.POST if request.method == "POST" else None
+    values = {}
+    for field in SALES_FORM_FIELDS:
+        if source is not None:
+            values[field] = (source.get(field) or "").strip()
+        elif notification is not None:
+            raw = getattr(notification, field, "")
+            values[field] = raw.strftime("%Y-%m-%d") if field == "date" and raw else (raw or "")
+        else:
+            values[field] = ""
+    if source is not None:
+        values["sticker"] = bool(source.get("sticker"))
+    elif notification is not None:
+        values["sticker"] = bool(notification.sticker)
+    else:
+        values["sticker"] = False
+    if not values.get("number"):
+        values["number"] = str(_sales_next_number(kind))
+    if not values.get("date"):
+        values["date"] = timezone.localdate().strftime("%Y-%m-%d")
+
+    rows = []
+    if source is not None:
+        codes = source.getlist("item_code")
+        quantities = source.getlist("item_qty")
+        units = source.getlist("item_unit")
+        notes = source.getlist("item_note")
+        for index in range(len(quantities)):
+            rows.append({
+                "code": codes[index] if index < len(codes) else "",
+                "quantity": quantities[index] if index < len(quantities) else "",
+                "unit": units[index] if index < len(units) else "TO",
+                "note": notes[index] if index < len(notes) else "",
+            })
+    elif notification is not None:
+        for line in notification.items.all():
+            rows.append({
+                "code": line.code,
+                "quantity": trim_decimal(line.quantity),
+                "unit": line.unit,
+                "note": line.note,
+            })
+    if not rows:
+        rows = [{"code": SALES_ITEM_CODE, "quantity": "", "unit": "TO", "note": ""}]
+    while len(rows) < 3:
+        rows.append({"code": "", "quantity": "", "unit": "TO", "note": ""})
+    values["items"] = rows
+    return values
+
+
+def _sales_snapshot(notification):
+    """صورة من قيم الإخطار — بتتقارن قبل وبعد عشان نعرف اللي اتغير."""
+    snap = {}
+    for label, field in SALES_DIFF_FIELDS:
+        value = getattr(notification, field)
+        if field == "sticker":
+            value = "يوجد" if value else "لا يوجد"
+        elif field == "pallets":
+            value = dict(SALES_PALLETS).get(value, value or "")
+        elif field == "date":
+            value = value.strftime("%Y-%m-%d") if value else ""
+        else:
+            value = value or ""
+        snap[label] = str(value).strip()
+    snap["الكمية"] = notification.quantity_label
+    snap["الأصناف"] = " · ".join(
+        f"{line.code or '—'} {line.name} {SALES_UNIT_LABELS.get(line.unit, line.unit)} {line.note}".strip()
+        for line in notification.items.all()
+    )
+    return snap
+
+
+def _sales_apply(request, kind, notification=None):
+    """حفظ الإخطار من البوست. بيرجع (الإخطار، قايمة أخطاء)."""
+    values = _sales_form_values(request, kind, notification)
+    errors = []
+
+    number = _dec_or_none(values["number"])
+    if number is None or number < 1 or number != int(number):
+        errors.append("اخطار رقم لازم يكون رقم صحيح.")
+        number = None
+    elif SalesNotification.objects.filter(kind=kind, number=int(number)).exclude(
+        pk=notification.pk if notification else None
+    ).exists():
+        errors.append(f"اخطار رقم {int(number)} متسجل قبل كده في نفس النوع.")
+
+    parsed_date = None
+    if values["date"]:
+        try:
+            parsed_date = date.fromisoformat(values["date"])
+        except ValueError:
+            parsed_date = None
+    if parsed_date is None:
+        errors.append("التاريخ مطلوب.")
+        parsed_date = timezone.localdate()
+
+    if not values["customer_name"]:
+        errors.append("اسم العميل مطلوب.")
+
+    items = _sales_items_from_post(request)
+    if not items:
+        errors.append("لازم سطر صنف واحد على الأقل بكمية.")
+
+    if values["sticker"] and not values["sticker_url"]:
+        errors.append("اخترت «يوجد» استيكر — حط رابط الاستيكر.")
+
+    if errors:
+        return None, errors
+
+    target = notification or SalesNotification(kind=kind, created_by=request.user)
+    target.kind = kind
+    target.number = int(number)
+    target.date = parsed_date
+    target.sector = values["sector"] if "sector" in values else SALES_SECTOR
+    for field in SALES_FORM_FIELDS:
+        if field in ("number", "date"):
+            continue
+        if field == "pallets":
+            setattr(target, field, values[field] if values[field] in dict(SALES_PALLETS) else "")
+        else:
+            setattr(target, field, values[field])
+    target.sticker = bool(values["sticker"])
+    if not target.sticker:
+        target.sticker_url = ""
+    if kind == "local":
+        target.country = ""
+        target.pi = ""
+        target.container_cap = ""
+    if notification is None:
+        target.created_by = request.user
+    target.save()
+
+    target.items.all().delete()
+    for row in items:
+        SalesNotificationItem.objects.create(
+            notification=target,
+            code=row["code"],
+            name=SALES_ITEM_NAME,
+            quantity=row["quantity"],
+            unit=row["unit"],
+            note=row["note"],
+            position=row["position"],
+        )
+    return target, []
+
+
+def _sales_notice(notification, user, kind, changes=None):
+    """إشعار لكل المستخدمين: إضافة أو تعديل، وكل تفاصيله."""
+    title = f"{notification.kind_label} رقم {notification.number}"
+    summary = " · ".join(
+        f"{SALES_ITEM_NAME} — {trim_decimal(line.quantity)} {SALES_UNIT_LABELS.get(line.unit, line.unit)}"
+        for line in notification.items.all()
+    )
+    SalesNotice.objects.create(
+        kind=kind,
+        title=title,
+        customer=notification.customer_name,
+        item_summary=summary[:160],
+        change_summary=(changes or "")[:400],
+        actor=user if getattr(user, "is_authenticated", False) else None,
+        created_at=timezone.now(),
+    )
+
+
+@login_required(login_url="dcp:login")
+def sales_home(request):
+    """إخطارات المبيعات: أربع بلاطات، كل واحدة بتفتح صفحتها."""
+    blocked = _sales_guard(request)
+    if blocked:
+        return blocked
+    return render(request, "dcp/sales_home.html", {
+        "export_count": SalesNotification.objects.filter(kind="export").count(),
+        "local_count": SalesNotification.objects.filter(kind="local").count(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def sales_export_list(request):
+    blocked = _sales_guard(request)
+    if blocked:
+        return blocked
+    rows = SalesNotification.objects.filter(kind="export").prefetch_related("items")
+    return render(request, "dcp/sales_export_list.html", {"rows": rows, "kind": "export"})
+
+
+@login_required(login_url="dcp:login")
+def sales_local_list(request):
+    blocked = _sales_guard(request)
+    if blocked:
+        return blocked
+    rows = SalesNotification.objects.filter(kind="local").prefetch_related("items")
+    return render(request, "dcp/sales_local_list.html", {"rows": rows, "kind": "local"})
+
+
+@login_required(login_url="dcp:login")
+def sales_new(request, kind):
+    """تسجيل إخطار جديد — تصدير أو عميل محلى."""
+    blocked = _sales_guard(request)
+    if blocked:
+        return blocked
+    if kind not in dict(SALES_KINDS):
+        return redirect("dcp:sales_home")
+
+    if request.method == "POST":
+        target, errors = _sales_apply(request, kind)
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            _sales_notice(target, request.user, "add")
+            messages.success(request, f"اتسجل {target.kind_label} رقم {target.number}.")
+            return redirect("dcp:sales_export" if kind == "export" else "dcp:sales_local")
+
+    return render(request, "dcp/sales_form.html", {
+        "kind": kind,
+        "form": _sales_form_values(request, kind),
+        "units": SALES_UNITS,
+        "pallets": SALES_PALLETS,
+        "item_name": SALES_ITEM_NAME,
+        "item_code": SALES_ITEM_CODE,
+        "is_edit": False,
+    })
+
+
+@login_required(login_url="dcp:login")
+def sales_edit(request, pk):
+    """تعديل إخطار مسجل — أي تغيير بيطلع إشعار لكل المستخدمين."""
+    blocked = _sales_guard(request)
+    if blocked:
+        return blocked
+    notification = get_object_or_404(SalesNotification, pk=pk)
+    before = _sales_snapshot(notification)
+
+    if request.method == "POST":
+        target, errors = _sales_apply(request, notification.kind, notification)
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            after = _sales_snapshot(target)
+            changes = []
+            for label in before:
+                if before.get(label, "") != after.get(label, ""):
+                    changes.append(f"{label} من «{before.get(label) or '—'}» إلى «{after.get(label) or '—'}»")
+            _sales_notice(target, request.user, "edit", " · ".join(changes))
+            messages.success(request, f"اتحفظ تعديل {target.kind_label} رقم {target.number}.")
+            return redirect("dcp:sales_export" if target.kind == "export" else "dcp:sales_local")
+
+    return render(request, "dcp/sales_form.html", {
+        "kind": notification.kind,
+        "form": _sales_form_values(request, notification.kind, notification),
+        "units": SALES_UNITS,
+        "pallets": SALES_PALLETS,
+        "item_name": SALES_ITEM_NAME,
+        "item_code": SALES_ITEM_CODE,
+        "is_edit": True,
+        "notification": notification,
+    })
+
+
+@login_required(login_url="dcp:login")
+def sales_print(request, pk):
+    """نسخة الطباعة A4 — نفس الورقة."""
+    notification = get_object_or_404(SalesNotification, pk=pk)
+    items = list(notification.items.all())
+    return render(request, "dcp/sales_print.html", {
+        "n": notification,
+        "items": items,
+        "pad_rows": range(max(0, 3 - len(items))),
+        "printed_at": timezone.localtime().strftime("%I:%M %p").lstrip("0"),
+    })
+
+
+@login_required(login_url="dcp:login")
+def sales_notices_seen(request):
+    """قفل الإشعارات للمستخدم اللي داس «تم»."""
+    if request.method != "POST":
+        return JsonResponse({"ok": False}, status=405)
+    raw = request.POST.get("ids") or ""
+    ids = [int(part) for part in re.split(r"[,\s]+", raw) if part.isdigit()]
+    notices = SalesNotice.objects.filter(pk__in=ids)
+    for notice in notices:
+        SalesNoticeSeen.objects.get_or_create(notice=notice, user=request.user)
+    return JsonResponse({"ok": True, "closed": len(ids)})

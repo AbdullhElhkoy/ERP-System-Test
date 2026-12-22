@@ -1,0 +1,193 @@
+{% load i18n dcp_numbers %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>{% if n.kind == "export" %}{% translate "اخطار تصدير" %}{% else %}{% translate "اخطار محلى" %}{% endif %} {{ n.number }}</title>
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e9e9; font-family: "Cairo", "Tajawal", "Segoe UI", Arial, sans-serif; color: #111; }
+  .sheet {
+    inline-size: 210mm; min-block-size: 297mm; margin: 8mm auto; background: #fff;
+    padding: 10mm 9mm; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,.18);
+  }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 5mm; }
+  .brand { flex: none; }
+  .brand img { block-size: 17mm; inline-size: auto; max-inline-size: 52mm; display: block; }
+  .title { flex: none; }
+  .title {
+    border: 1.6pt solid #111; border-radius: 10mm; padding: 3mm 14mm; text-align: center;
+    font-size: 21pt; font-weight: 800; line-height: 1.1;
+  }
+  .title span { display: block; font-size: 13pt; font-weight: 800; letter-spacing: .06em; margin-block-start: 1mm; }
+  .org { text-align: start; font-size: 8.5pt; line-height: 1.7; inline-size: 42mm; flex: none; }
+  .org b { font-size: 9pt; }
+  .rule { border-block-start: 1pt solid #111; margin-block: 3mm 4mm; }
+
+  table { inline-size: 100%; border-collapse: collapse; }
+  .fields td { padding: 1.6mm 1mm; font-size: 9.5pt; vertical-align: bottom; }
+  .fields .lbl { font-weight: 700; white-space: nowrap; inline-size: 1%; }
+  .fields .val { border-block-end: .8pt dotted #666; font-weight: 600; direction: ltr; text-align: right; unicode-bidi: isolate; }
+  .fields .colon { padding-inline-end: 2mm; }
+
+  .items { margin-block-start: 3mm; }
+  .items th, .items td { border: .8pt solid #111; padding: 1.8mm 1.5mm; font-size: 9pt; text-align: center; }
+  .items th { background: #f2f2f2; font-weight: 800; }
+
+  .band { margin-block-start: 4mm; }
+  .band td { border: .8pt solid #111; padding: 1.8mm 2mm; font-size: 9pt; }
+  .band .cap { background: #f2f2f2; font-weight: 800; text-align: center; inline-size: 34mm; }
+
+  .opts { margin-block-start: 4mm; }
+  .opts td { border: .8pt solid #111; padding: 1.8mm 2mm; font-size: 9pt; text-align: center; }
+  .opts .cap { background: #f2f2f2; font-weight: 800; inline-size: 30mm; }
+  .sticker-cell { text-align: center; padding: 2mm; }
+  .sticker-cell .sticker-link { color: #0b57d0; font-weight: 800; font-size: 9.5pt; text-decoration: underline; }
+  .sticker-cell .sticker-url { direction: ltr; font-size: 7.5pt; color: #333; margin-block-start: 1mm; word-break: break-all; }
+  .sticker-cap { color: #0b57d0; text-decoration: underline; }
+
+  .notes { margin-block-start: 4mm; }
+  .notes .cap { font-weight: 800; font-size: 9.5pt; }
+  .notes .line { border-block-end: .8pt solid #111; block-size: 6mm; }
+  .notes .hint { font-size: 8pt; color: #333; text-align: end; }
+
+  .batch { margin-block-start: 5mm; display: flex; flex-direction: column; align-items: flex-start; gap: 1.5mm; font-size: 12pt; font-weight: 700; direction: ltr; }
+  .batch div { display: flex; gap: 3mm; }
+  .batch .v { direction: ltr; unicode-bidi: isolate; }
+  .batch .k { min-inline-size: 22mm; }
+
+  .sign { margin-block-start: 26mm; display: flex; justify-content: space-between; gap: 10mm; }
+  .sign .box { text-align: center; font-size: 9.5pt; font-weight: 700; min-inline-size: 50mm; }
+  .sign .box .line { border-block-end: .8pt solid #111; block-size: 14mm; }
+  .copies { font-size: 8.5pt; line-height: 1.8; text-align: center; }
+  .copies b { display: block; }
+
+  .foot { position: absolute; inset-inline: 9mm; inset-block-end: 8mm; }
+  .foot table td { border: .8pt solid #111; padding: 1.4mm 2mm; font-size: 7.5pt; text-align: center; }
+  .foot .stamp { display: flex; justify-content: space-between; font-size: 8pt; margin-block-start: 2mm; }
+  .noprint { text-align: center; padding: 6mm; }
+  .noprint button { font: inherit; padding: 8px 18px; border-radius: 8px; border: 1px solid #333; background: #fff; cursor: pointer; }
+  @media print { body { background: #fff; } .sheet { margin: 0; box-shadow: none; inline-size: auto; min-block-size: auto; padding: 0; } .noprint { display: none; } .foot { position: static; margin-block-start: 8mm; } }
+</style>
+</head>
+<body>
+<div class="noprint"><button onclick="window.print()">{% translate "اطبع / احفظ PDF" %}</button></div>
+
+<div class="sheet">
+  <div class="top">
+    <div class="org">
+      <div><b>{% translate "القطاع التجاري" %}</b></div>
+      <div>{% translate "ادارة المبيعات" %}</div>
+      <div>{% translate "كود الفرع" %} : 1100</div>
+      <div>{% translate "اسم الفرع" %} : Sadat Plant</div>
+    </div>
+    <div class="title">{% if n.kind == "export" %}{% translate "اخطار تصدير" %}{% else %}{% translate "اخطار محلى" %}{% endif %}<span>SAP</span></div>
+    <div class="brand"><img src="/static/branding/evergrow/evergrow-logo.svg" alt="EVERGROW"></div>
+  </div>
+  <div class="rule"></div>
+
+  <table class="fields">
+    <tr>
+      <td class="lbl">{% translate "التاريخ" %} <span class="colon">:</span></td><td class="val">{{ n.date|en_date }}</td>
+      <td class="lbl">{% translate "اخطار رقم" %} <span class="colon">:</span></td><td class="val">{{ n.number }}</td>
+      <td class="lbl">{% translate "قطاع" %} <span class="colon">:</span></td><td class="val">{{ n.sector }}</td>
+    </tr>
+    <tr>
+      <td class="lbl">{% translate "كود العميل" %} <span class="colon">:</span></td><td class="val">{{ n.customer_code|default:"&nbsp;"|safe }}</td>
+      <td class="lbl">{% translate "اسم العميل" %} <span class="colon">:</span></td><td class="val">{{ n.customer_name }}</td>
+      {% if n.kind == "export" %}<td class="lbl">{% translate "الدولة" %} <span class="colon">:</span></td><td class="val">{{ n.country|default:"&nbsp;"|safe }}</td>
+      {% else %}<td class="lbl">&nbsp;</td><td class="val">&nbsp;</td>{% endif %}
+    </tr>
+    <tr>
+      <td class="lbl">{% translate "طلب شراء" %} <span class="colon">:</span></td><td class="val">{{ n.purchase_request|default:"&nbsp;"|safe }}</td>
+      <td class="lbl">{% translate "امر بيع" %} <span class="colon">:</span></td><td class="val">{{ n.sales_order|default:"&nbsp;"|safe }}</td>
+      {% if n.kind == "export" %}<td class="lbl">PI <span class="colon">:</span></td><td class="val">{{ n.pi|default:"&nbsp;"|safe }}</td>
+      {% else %}<td class="lbl">&nbsp;</td><td class="val">&nbsp;</td>{% endif %}
+    </tr>
+  </table>
+
+  <table class="items">
+    <colgroup><col style="width:18%"><col style="width:36%"><col style="width:12%"><col style="width:10%"><col style="width:24%"></colgroup>
+    <thead><tr><th>{% translate "كود الصنف" %}</th><th>{% translate "اسم الصنف" %}</th><th>{% translate "الكمية" %}</th><th>{% translate "الوحدة" %}</th><th>{% translate "ملاحظات" %}</th></tr></thead>
+    <tbody>
+      {% for line in items %}
+      <tr><td>{{ line.code }}</td><td>{{ line.name }}</td><td>{{ line.quantity|floatformat:"-2" }}</td><td>{{ line.unit }}</td><td>{{ line.note }}</td></tr>
+      {% endfor %}
+      {% for i in pad_rows %}<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+  <table class="band">
+    <tr>
+      <td class="cap">{% translate "كود التعبئة" %}</td><td style="inline-size:34mm;">{{ n.packing_code }}</td>
+      <td class="cap" style="inline-size:44mm;">{% translate "وصف كود التعبئة" %}</td>
+      <td>{{ n.packing_desc }}</td>
+    </tr>
+  </table>
+
+  <table class="opts">
+    {% if n.kind == "export" %}
+    <tr>
+      {% if n.sticker and n.sticker_url %}
+      <td class="cap"><a class="sticker-cap" href="{{ n.sticker_url }}" target="_blank" rel="noopener">{% translate "الاستيكر" %}</a></td>
+      <td style="inline-size:34mm;">{% translate "يوجد" %}</td>
+      <td colspan="3" class="sticker-cell"><div class="sticker-url">{{ n.sticker_url }}</div></td>
+      {% else %}
+      <td class="cap">{% translate "الاستيكر" %}</td>
+      <td style="inline-size:34mm;">{% translate "لا يوجد" %}</td>
+      <td colspan="3" class="sticker-cell">&nbsp;</td>
+      {% endif %}
+    </tr>
+    {% endif %}
+    <tr>
+      <td class="cap">{% translate "البالتات" %}</td><td>{{ n.pallets_label }}</td>
+      <td colspan="3">{% if n.kind == "export" %}{% translate "سعة الحاوية" %} {{ n.container_cap }}{% else %}&nbsp;{% endif %}</td>
+    </tr>
+    <tr>
+      <td class="cap">{% translate "الشكائر" %}</td><td>{{ n.sacks }}</td>
+      <td class="cap" style="inline-size:44mm;">{% translate "الباجزات" %}</td><td colspan="2">{{ n.bags }}</td>
+    </tr>
+  </table>
+
+  <div class="notes">
+    <div class="cap">{% translate "ملاحظات" %} :-</div>
+    <div class="hint">BATCH NO . 190126 : {% translate "يرجى استخدام رقم الباتش" %}</div>
+    <div class="line">{{ n.notes }}</div>
+  </div>
+
+  <div class="batch">
+    <div><span class="k">Batch No:</span><span class="v">{{ n.batch_no }}</span></div>
+    <div><span class="k">Pro Date:</span><span class="v">{{ n.pro_date }}</span></div>
+    <div><span class="k">Exp Date:</span><span class="v">{{ n.exp_date }}</span></div>
+  </div>
+
+  <div class="sign">
+    <div class="box"><div class="line"></div>{% translate "مدير المبيعات" %}</div>
+    <div class="copies">
+      <b>{% translate "صورة الى" %} :-</b>
+      <div>{% translate "التخطيط والمتابعة" %}</div>
+      <div>{% translate "المكتب الفني" %}</div>
+      <div>{% translate "المخازن" %}</div>
+      <div>{% translate "الادارة" %}</div>
+    </div>
+    <div class="box"><div class="line"></div>{% translate "مشرف مبيعات" %}</div>
+  </div>
+
+  <div class="foot">
+    <table>
+      <tr>
+        <td style="width:22%">EV-MS-P-14-F-07</td>
+        <td style="width:14%">{% translate "رقم الصفحات" %} : 1/1</td>
+        <td style="width:24%">{% translate "تاريخ الاصدار" %} : 10/06/2018</td>
+        <td style="width:24%">{% translate "تاريخ التعديل" %} : 01/03/2023</td>
+        <td style="width:16%">{% translate "اصدار / تعديل رقم" %} : 2/2</td>
+      </tr>
+    </table>
+    <div class="stamp">
+      <span>Date : {{ n.date|en_date }}</span>
+      <span>Time : {{ printed_at }}</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

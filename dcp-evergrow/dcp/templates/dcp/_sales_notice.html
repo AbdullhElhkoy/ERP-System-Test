@@ -1,0 +1,62 @@
+{% load i18n dcp_numbers %}{% if sales_notices %}
+<div class="sales-notice" id="sales-notice"
+     data-ids="{{ sales_notice_ids }}"
+     data-seen-url="{% url 'dcp:sales_notices_seen' %}"
+     data-csrf="{{ csrf_token }}">
+  <div class="sales-notice__card" role="dialog" aria-modal="true" aria-labelledby="sales-notice-title">
+    <div class="sales-notice__top">
+      <span class="sales-notice__tag">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5.5 5.5 0 0 0-5.5 5.5v3.2L5 15h14l-1.5-3.3V8.5A5.5 5.5 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 18a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        {% translate "إشعارات جديدة" %}
+      </span>
+      <span class="sales-notice__count">{{ sales_notices|length }} {% translate "تغيير" %}</span>
+    </div>
+    <h2 class="sales-notice__title" id="sales-notice-title">{% translate "التغييرات اللي حصلت وانت مش فاتح" %}</h2>
+    <div class="sales-notice__list">
+      {% for notice in sales_notices %}
+      <div class="sales-notice__item">
+        <div class="sales-notice__item-top">
+          <span class="sales-notice__item-title"><span class="sales-notice__kind sales-notice__kind--{{ notice.kind }}">{{ notice.get_kind_display }}</span>{{ notice.title }}</span>
+          <span class="sales-notice__time">{{ notice.created_at|en_time }}</span>
+        </div>
+        <div class="sales-notice__body">{{ notice.customer }}{% if notice.item_summary %} · {{ notice.item_summary }}{% endif %}</div>
+        {% if notice.change_summary %}<div class="sales-notice__body">{{ notice.change_summary }}</div>{% endif %}
+        {% if notice.actor_label %}<div class="sales-notice__who">{% translate "بواسطة" %} {{ notice.actor_label }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="sales-notice__foot">
+      <button class="dcp-btn dcp-btn--primary" type="button" id="sales-notice-ok" disabled>{% translate "تم" %}</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var box = document.getElementById('sales-notice');
+  if (!box) return;
+  var ok = document.getElementById('sales-notice-ok');
+  var left = 20;
+  function paint() {
+    ok.textContent = left > 0 ? '{% translate "تم" %} (' + left + ')' : '{% translate "تم" %}';
+    ok.disabled = left > 0;
+  }
+  paint();
+  var timer = setInterval(function () {
+    left -= 1;
+    paint();
+    if (left <= 0) { clearInterval(timer); }
+  }, 1000);
+  ok.addEventListener('click', function () {
+    if (left > 0) return;
+    var body = new FormData();
+    body.append('ids', box.dataset.ids);
+    fetch(box.dataset.seenUrl, {
+      method: 'POST',
+      body: body,
+      headers: { 'X-CSRFToken': box.dataset.csrf, 'X-Requested-With': 'fetch' },
+      credentials: 'same-origin'
+    }).catch(function () {}).then(function () { box.remove(); });
+  });
+})();
+</script>
+{% endif %}

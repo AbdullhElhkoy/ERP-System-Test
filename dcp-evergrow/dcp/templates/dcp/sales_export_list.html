@@ -1,0 +1,68 @@
+{% extends "dcp/base.html" %}
+{% load i18n dcp_numbers %}
+{% block title %}{% translate "اخطارات التصدير" %}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "إخطارات المبيعات · تصدير" %}</p>
+    <h1 class="dcp-h1">{% translate "اخطارات التصدير" %}</h1>
+    <p class="dcp-sub">{% translate "كل إخطار مسجل بتفاصيله — اضغط على رقم الإخطار تفتحه وتطبعه." %}</p>
+  </div>
+  <div class="dcp-actions">
+    <a class="dcp-btn dcp-btn--primary" href="{% url 'dcp:sales_export_new' %}">+ {% translate "اخطار تصدير جديد" %}</a>
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:sales_home' %}">{% translate "رجوع" %}</a>
+  </div>
+</div>
+
+<section class="dcp-card">
+  <div class="dcp-card__head">
+    <div><h2 class="dcp-card__title">{% translate "الإخطارات المسجلة" %}</h2></div>
+    <span class="dcp-code">{{ rows|length }} {% translate "إخطار" %}</span>
+  </div>
+  {% if rows %}
+  <div class="dcp-table-wrap">
+    <table class="dcp-table" dir="rtl">
+      <thead>
+        <tr>
+          <th>{% translate "اخطار رقم" %}</th>
+          <th>{% translate "التاريخ" %}</th>
+          <th>{% translate "العميل" %}</th>
+          <th>{% translate "كود العميل" %}</th>
+          <th>{% translate "الدولة" %}</th>
+          <th>PI</th>
+          <th>{% translate "امر بيع" %}</th>
+          <th>{% translate "الصنف" %}</th>
+          <th>{% translate "الكمية" %}</th>
+          <th>{% translate "الاستيكر" %}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="num"><a class="dcp-link" href="{% url 'dcp:sales_print' row.pk %}">{{ row.number }}</a></td>
+          <td class="sales-ltr">{{ row.date|en_date }}</td>
+          <td class="sales-ltr">{{ row.customer_name }}</td>
+          <td class="num">{{ row.customer_code }}</td>
+          <td class="sales-ltr">{{ row.country }}</td>
+          <td class="num">{{ row.pi }}</td>
+          <td class="num">{{ row.sales_order }}</td>
+          <td>{% translate "ثنائي فوسفات الكالسيوم" %}</td>
+          <td class="num sales-qty">{{ row.quantity_label }}</td>
+          <td>{% if row.sticker %}<a class="dcp-link" href="{{ row.sticker_url }}" target="_blank" rel="noopener">{% translate "يوجد" %} ↗</a>{% else %}{% translate "لا يوجد" %}{% endif %}</td>
+          <td class="sales-row-actions">
+            <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:sales_print' row.pk %}">PDF</a>
+            <a class="dcp-btn dcp-btn--sm dcp-btn--ghost" href="{% url 'dcp:sales_edit' row.pk %}">{% translate "تعديل" %}</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="dcp-empty">{% translate "مفيش إخطارات تصدير مسجلة لسه." %}</p>
+  {% endif %}
+</section>
+
+{% endblock %}

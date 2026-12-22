@@ -55,6 +55,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "dcp.context_processors.theme",
+                "dcp.context_processors.sales_notices",
                 "dcp.context.ui_language",
             ],
         },

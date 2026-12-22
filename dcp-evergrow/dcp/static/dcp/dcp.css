@@ -634,3 +634,78 @@ html[data-theme="dark"] .dcp-login {
 
 /* آخر التسليمات: أربع خانات بتتزن على عرض الفون. */
 .dv-history th, .dv-history td { padding-inline: 6px; }
+
+/* ------------------------------------------------------------------ */
+/* إخطارات المبيعات                                                    */
+/* ------------------------------------------------------------------ */
+
+.dcp-link { color: var(--accent); text-decoration: underline; }
+.dcp-muted { color: var(--muted); }
+.sales-ltr { direction: ltr; unicode-bidi: isolate; text-align: end; }
+.sales-row-actions { white-space: nowrap; }
+.sales-row-actions .dcp-btn { margin-inline-start: 6px; }
+
+.sales-items-wrap { overflow-x: auto; }
+table.sales-items { inline-size: 100%; border-collapse: collapse; }
+@media (max-width: 720px) { table.sales-items { min-inline-size: 560px; } }
+table.sales-items th, table.sales-items td { border: 1px solid var(--line); padding: 0 4px; }
+table.sales-items th { background: var(--surface-2); font-size: 12px; font-weight: 800; color: var(--ink-2); padding-block: 7px; }
+table.sales-items td { block-size: 34px; }
+.sales-item-input {
+  inline-size: 100%; min-inline-size: 0; border: 0; background: transparent;
+  text-align: center; font: inherit; font-size: 13.5px; color: var(--ink); block-size: 34px;
+}
+.sales-item-input--num { direction: ltr; }
+.sales-fixed-cell { text-align: center; font-size: 13.5px; color: var(--ink); background: rgba(127, 127, 127, .10); }
+.sales-fixed-input { background: rgba(127, 127, 127, .10); color: var(--ink); }
+.sales-fixed-tag { font-size: 10.5px; font-weight: 700; color: var(--muted); margin-inline-start: 6px; }
+.sales-url-row { display: flex; gap: 8px; align-items: center; }
+.sales-url-row input { flex: 1 1 auto; min-inline-size: 0; }
+.sales-batch-row { display: flex; gap: 18px; align-items: flex-start; }
+.sales-stack { flex: 0 0 340px; display: flex; flex-direction: column; gap: 10px; }
+.sales-notes { flex: 1 1 auto; }
+.sales-notes textarea { inline-size: 100%; min-block-size: 128px; }
+table.dcp-table td.sales-qty { font-weight: 800; font-size: 14.5px; color: var(--ink); }
+table.dcp-table td.sales-qty .u { font-weight: 600; font-size: 12px; color: var(--muted); margin-inline-start: 4px; }
+@media (max-width: 720px) {
+  .sales-batch-row { flex-direction: column; }
+  .sales-stack { flex: 1 1 auto; inline-size: 100%; }
+}
+
+/* إشعار إخطارات المبيعات — بوب أب إجباري بعداد 20 ثانية */
+.sales-notice { position: fixed; inset: 0; background: rgba(2, 8, 5, .74); display: grid; place-items: center; z-index: 80; padding: 20px; }
+.sales-notice__card {
+  inline-size: min(640px, 100%); background: var(--surface); border: 1px solid var(--line-strong);
+  border-radius: 18px; box-shadow: var(--sh-3); padding: 22px; display: grid; gap: 14px;
+}
+.sales-notice__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sales-notice__tag { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--accent); }
+.sales-notice__tag svg { inline-size: 16px; block-size: 16px; }
+.sales-notice__count { font-size: 12.5px; font-weight: 800; color: var(--accent); }
+.sales-notice__title { margin: 0; font-size: 19px; font-weight: 800; color: var(--ink); }
+.sales-notice__list { display: grid; gap: 10px; max-block-size: 470px; overflow: auto; padding-inline-end: 4px; }
+.sales-notice__item { border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; display: grid; gap: 5px; background: var(--surface-2); }
+.sales-notice__item-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sales-notice__item-title { font-size: 14px; font-weight: 800; color: var(--ink); }
+.sales-notice__kind { font-size: 12px; font-weight: 800; margin-inline-end: 6px; }
+.sales-notice__kind--add { color: var(--ok); }
+.sales-notice__kind--edit { color: var(--warn); }
+.sales-notice__time { font-size: 11.5px; color: var(--muted); direction: ltr; unicode-bidi: isolate; }
+.sales-notice__body { font-size: 13px; color: var(--ink-2); }
+.sales-notice__who { font-size: 11.5px; color: var(--muted); }
+.sales-notice__foot { display: flex; border-block-start: 1px solid var(--line); padding-block-start: 14px; }
+.sales-notice__foot .dcp-btn { inline-size: 100%; justify-content: center; }
+
+/* شبكة حقول إخطارات المبيعات: أعمدة ثابتة بـ minmax(0, 1fr) عشان ما تتعدّاش الكارت */
+.sales-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sales-grid > .sales-span2 { grid-column: span 2; }
+.sales-grid > .sales-span-all { grid-column: 1 / -1; }
+@media (max-width: 900px) {
+  .sales-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sales-grid > .sales-span-all { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .sales-grid { grid-template-columns: minmax(0, 1fr); }
+  .sales-grid > .sales-span2 { grid-column: auto; }
+  .sales-grid > .sales-span-all { grid-column: auto; }
+}

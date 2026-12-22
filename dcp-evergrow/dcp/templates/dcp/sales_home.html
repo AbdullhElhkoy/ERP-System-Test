@@ -1,0 +1,38 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "إخطارات المبيعات" %}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "المبيعات · ادارة المبيعات" %}</p>
+    <h1 class="dcp-h1">{% translate "إخطارات المبيعات" %}</h1>
+    <p class="dcp-sub">{% translate "القطاع التجاري / ادارة المبيعات · كود الفرع 1100 · اسم الفرع Sadat Plant" %}</p>
+  </div>
+</div>
+
+<div class="dcp-tiles dcp-tiles--entries">
+
+  <a class="dcp-tile" href="{% url 'dcp:sales_export_new' %}">
+    <h2 class="dcp-tile__title">{% translate "تسجيل اخطار تصدير جديد" %}</h2>
+    <p class="dcp-tile__hint">{% translate "فورم اخطار التصدير — العميل، PI، امر بيع، التعبئة والاستيكر" %}</p>
+  </a>
+
+  <a class="dcp-tile" href="{% url 'dcp:sales_export' %}">
+    <h2 class="dcp-tile__title">{% translate "اخطارات التصدير" %}</h2>
+    <p class="dcp-tile__hint">{{ export_count }} {% translate "إخطار مسجل" %} · {% translate "كل إخطار بتفاصيله قدامه" %}</p>
+  </a>
+
+  <a class="dcp-tile" href="{% url 'dcp:sales_local_new' %}">
+    <h2 class="dcp-tile__title">{% translate "تسجيل عميل محلى جديد" %}</h2>
+    <p class="dcp-tile__hint">{% translate "فورم اخطار العميل المحلى" %}</p>
+  </a>
+
+  <a class="dcp-tile" href="{% url 'dcp:sales_local' %}">
+    <h2 class="dcp-tile__title">{% translate "العملاء المحليين" %}</h2>
+    <p class="dcp-tile__hint">{{ local_count }} {% translate "إخطار مسجل" %} · {% translate "كل عميل بتفاصيله قدامه" %}</p>
+  </a>
+
+</div>
+
+{% endblock %}

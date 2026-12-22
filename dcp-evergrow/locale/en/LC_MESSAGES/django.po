@@ -1760,3 +1760,252 @@ msgstr "Editing is closed."
 
 msgid "تعديل اللي اتسلّم: غيّر رقم الطن والباقي بيتغيّر معاه، أو علّم على «حذف» عشان تشيل السطر، وبعدها «حفظ التعديلات»."
 msgstr "Editing a delivery: change the ton number and the rest of the row follows, tick Delete to drop the row, then Save changes."
+
+msgid "إخطار"
+msgstr "notification"
+
+msgid "إخطار جديد"
+msgstr "New notification"
+
+msgid "إخطار مسجل"
+msgstr "recorded"
+
+msgid "إخطارات المبيعات · تصدير"
+msgstr "Sales notifications · Export"
+
+msgid "إخطارات المبيعات · محلى"
+msgstr "Sales notifications · Local"
+
+msgid "إشعارات جديدة"
+msgstr "New notifications"
+
+msgid "اخطار تصدير"
+msgstr "Export notification"
+
+msgid "اخطار تصدير جديد"
+msgstr "New export notification"
+
+msgid "اخطار رقم"
+msgstr "Notification no."
+
+msgid "اخطار عميل محلى جديد"
+msgstr "New local customer notification"
+
+msgid "اخطار محلى"
+msgstr "Local notification"
+
+msgid "اخطارات التصدير"
+msgstr "Export notifications"
+
+msgid "ادارة المبيعات"
+msgstr "Sales department"
+
+msgid "اسم الصنف"
+msgstr "Item name"
+
+msgid "اسم الفرع"
+msgstr "Branch name"
+
+msgid "اصدار / تعديل رقم"
+msgstr "Issue / revision no."
+
+msgid "اطبع / PDF"
+msgstr "Print / PDF"
+
+msgid "افتح الرابط"
+msgstr "Open link"
+
+msgid "الأصناف"
+msgstr "Items"
+
+msgid "الإخطارات المسجلة"
+msgstr "Recorded notifications"
+
+msgid "الادارة"
+msgstr "Management"
+
+msgid "الاستيكر"
+msgstr "Sticker"
+
+msgid "الباتش والتواريخ"
+msgstr "Batch and dates"
+
+msgid "الباجزات"
+msgstr "Bags"
+
+msgid "البالتات"
+msgstr "Pallets"
+
+msgid "التخطيط والمتابعة"
+msgstr "Planning and follow-up"
+
+msgid "التعبئة والطباعة"
+msgstr "Packing and printing"
+
+msgid "التغييرات اللي حصلت وانت مش فاتح"
+msgstr "Changes that happened while you were away"
+
+msgid "الرابط بيتفتح في تاب جديد، ومفيش صورة بتتخزن على السيرفر."
+msgstr "The link opens in a new tab. No image is stored on the server."
+
+msgid "الرقم المتاح · بيتغير لو حبيت"
+msgstr "Next free number · you can change it"
+
+msgid "الشكائر"
+msgstr "Sacks"
+
+msgid "الصفوف بتزيد لوحدها مع كل صنف. السطر اللي من غير كمية بيتشال لوحده."
+msgstr "Rows grow with every item. A row with no quantity is dropped."
+
+msgid "الصنف"
+msgstr "Item"
+
+msgid "العملاء المحليين"
+msgstr "Local customers"
+
+msgid "القطاع"
+msgstr "Sector"
+
+msgid "القطاع التجاري"
+msgstr "Commercial sector"
+
+msgid "القطاع التجاري / ادارة المبيعات · كود الفرع 1100 · اسم الفرع Sadat Plant"
+msgstr "Commercial sector / Sales department · Branch code 1100 · Branch name Sadat Plant"
+
+msgid "الكمية"
+msgstr "Quantity"
+
+msgid "المبيعات · ادارة المبيعات"
+msgstr "Sales · Sales department"
+
+msgid "المخازن"
+msgstr "Warehouses"
+
+msgid "المكتب الفني"
+msgstr "Technical office"
+
+msgid "الوحدة"
+msgstr "Unit"
+
+msgid "امر بيع"
+msgstr "Sales order"
+
+msgid "بواسطة"
+msgstr "By"
+
+msgid "بيانات الإخطار"
+msgstr "Notification details"
+
+msgid "تاريخ الاصدار"
+msgstr "Issue date"
+
+msgid "تاريخ التعديل"
+msgstr "Revision date"
+
+msgid "تسجيل اخطار تصدير جديد"
+msgstr "Record a new export notification"
+
+msgid "تسجيل عميل محلى جديد"
+msgstr "Record a new local customer"
+
+msgid "تعديل إخطار"
+msgstr "Edit notification"
+
+msgid "تم"
+msgstr "Done"
+
+msgid "ثابت"
+msgstr "fixed"
+
+msgid "ثنائي فوسفات الكالسيوم"
+msgstr "Dicalcium phosphate"
+
+msgid "حفظ الإخطار"
+msgstr "Save notification"
+
+msgid "حفظ التعديل"
+msgstr "Save changes"
+
+msgid "رابط الاستيكر"
+msgstr "Sticker link"
+
+msgid "رقم"
+msgstr "no."
+
+msgid "رقم الصفحات"
+msgstr "Page no."
+
+msgid "سعة الحاوية"
+msgstr "Container capacity"
+
+msgid "صف"
+msgstr "Row"
+
+msgid "صورة الى"
+msgstr "Copy to"
+
+msgid "طلب شراء"
+msgstr "Purchase request"
+
+msgid "عميل محلى جديد"
+msgstr "New local customer"
+
+msgid "فورم اخطار التصدير — العميل، PI، امر بيع، التعبئة والاستيكر"
+msgstr "Export notification form — customer, PI, sales order, packing and sticker"
+
+msgid "فورم اخطار العميل المحلى"
+msgstr "Local customer notification form"
+
+msgid "قطاع"
+msgstr "Sector"
+
+msgid "كل إخطار بتفاصيله قدامه"
+msgstr "every notification with its details"
+
+msgid "كل إخطار مسجل بتفاصيله — اضغط على رقم الإخطار تفتحه وتطبعه."
+msgstr "Every recorded notification with its details — tap the notification number to open and print it."
+
+msgid "كل عميل بتفاصيله قدامه"
+msgstr "every customer with their details"
+
+msgid "كل عميل محلى وإخطاراته — اضغط على رقم الإخطار تفتحه وتطبعه."
+msgstr "Every local customer and their notifications — tap the notification number to open and print it."
+
+msgid "كود التعبئة"
+msgstr "Packing code"
+
+msgid "كود الصنف"
+msgstr "Item code"
+
+msgid "كود العميل"
+msgstr "Customer code"
+
+msgid "كود الفرع"
+msgstr "Branch code"
+
+msgid "لا يوجد"
+msgstr "None"
+
+msgid "مدير المبيعات"
+msgstr "Sales manager"
+
+msgid "مشرف مبيعات"
+msgstr "Sales supervisor"
+
+msgid "مفيش إخطارات تصدير مسجلة لسه."
+msgstr "No export notifications recorded yet."
+
+msgid "مفيش إخطارات عملاء محليين مسجلة لسه."
+msgstr "No local customer notifications recorded yet."
+
+msgid "ملاحظات"
+msgstr "Notes"
+
+msgid "وصف كود التعبئة"
+msgstr "Packing code description"
+
+msgid "يرجى استخدام رقم الباتش"
+msgstr "please use the batch number"
+
+msgid "يوجد"
+msgstr "Yes"

@@ -62,3 +62,31 @@ def get_key(mapping, key):
     if not mapping:
         return ""
     return mapping.get(key, "")
+
+
+EN_MONTHS = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]
+
+
+@register.filter
+def en_date(value):
+    """تاريخ بالإنجليزي زي الورقة: 15 September 2026 — مش بيتأثر بلغة الواجهة."""
+    if not value:
+        return ""
+    try:
+        return f"{value.day} {EN_MONTHS[value.month - 1]} {value.year}"
+    except (AttributeError, IndexError):
+        return str(value)
+
+
+@register.filter
+def en_time(value):
+    """الساعة بالإنجليزي: 11:01 PM — مش بتتأثر بلغة الواجهة."""
+    if not value:
+        return ""
+    try:
+        return value.strftime("%I:%M %p").lstrip("0")
+    except (AttributeError, ValueError):
+        return str(value)
