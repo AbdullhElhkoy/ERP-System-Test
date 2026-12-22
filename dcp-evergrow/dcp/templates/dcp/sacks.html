@@ -79,7 +79,7 @@
           <td>
             {% if batches %}
             <select class="pk-batch" name="row{{ i }}_batch" data-col="batch" {% if not can_edit %}disabled{% endif %}>
-              <option value="">—</option>
+              <option value=""></option>
               {% for b in batches %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
             </select>
             {% else %}
