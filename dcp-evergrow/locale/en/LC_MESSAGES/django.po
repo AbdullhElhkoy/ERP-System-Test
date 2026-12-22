@@ -2093,3 +2093,9 @@ msgstr "edited"
 
 msgid "شيكارة"
 msgstr "sack"
+
+msgid "أدمن"
+msgstr "Admin"
+
+msgid "كل واحد بياخد حساب باسمه ودوره. الأدمن هو اللي بيعمل الحسابات ويدير كل حاجة. الأخصائي هو اللي بيدخل البيانات، ورئيس الوردية والكميائي والمشرف بيمرّروا ويعدّلوا، ورئيس القسم والمدير بيديروا الحدود والأسباب والحسابات."
+msgstr "Every user gets an account with their name and role. The admin creates the accounts and runs everything. Specialists enter data, shift heads, chemists and supervisors pass and edit, department head and manager run limits, reasons and accounts."

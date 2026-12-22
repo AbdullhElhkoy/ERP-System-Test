@@ -11,6 +11,7 @@ class User(AbstractUser):
     الأدوار هي اللي بتحدد مين يدخل حدود المواصفة والأسباب والمستخدمين.
     """
 
+    ROLE_ADMIN = "admin"
     ROLE_MANAGER = "manager"
     ROLE_DEPARTMENT_HEAD = "department_head"
     ROLE_SHIFT_HEAD = "shift_head"
@@ -20,6 +21,7 @@ class User(AbstractUser):
 
     # الترتيب من الأخصائي للمدير: الأخصائي هو الافتراضي لأي حساب جديد
     ROLE_CHOICES = [
+        (ROLE_ADMIN, _("أدمن")),
         (ROLE_SPECIALIST, _("أخصائي")),
         (ROLE_SUPERVISOR, _("مشرف")),
         (ROLE_CHEMIST, _("كميائي")),
@@ -28,7 +30,7 @@ class User(AbstractUser):
         (ROLE_MANAGER, _("مدير")),
     ]
 
-    MANAGING_ROLES = (ROLE_MANAGER, ROLE_DEPARTMENT_HEAD)
+    MANAGING_ROLES = (ROLE_ADMIN, ROLE_MANAGER, ROLE_DEPARTMENT_HEAD)
 
     SHIFT_GROUP_CHOICES = [("A", "A"), ("B", "B"), ("C", "C"), ("D", "D")]
 

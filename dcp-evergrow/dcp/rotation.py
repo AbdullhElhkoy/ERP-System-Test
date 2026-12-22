@@ -32,7 +32,7 @@ SEQUENCE_REPEATS = True
 SLOT_LABELS = {1: "أولى", 2: "ثانية", 3: "ثالثة"}
 SLOT_START_HOUR = {1: 8, 2: 16, 3: 0}
 
-MANAGING_ROLES = ("manager", "department_head")
+MANAGING_ROLES = ("admin", "manager", "department_head")
 FOUR_HOUR_ROLES = ("shift_head", "chemist", "supervisor")
 
 # الملاحظة الكيميائية بتتكتب وقت الإدخال، وبعد الحفظ مفيش حد يغيّرها غير
