@@ -76,7 +76,16 @@
           <td class="pk-rowno">{{ i|add:1 }}</td>
           <td><input class="pk-ton" name="row{{ i }}_bag" data-col="bag" inputmode="numeric" autocomplete="off" {% if not can_edit %}disabled{% endif %}></td>
           <td><input class="pk-code" name="row{{ i }}_code" data-col="code" autocomplete="off" {% if not can_edit %}disabled{% endif %}></td>
-          <td><input class="pk-batch" name="row{{ i }}_batch" data-col="batch" autocomplete="off" {% if not can_edit %}disabled{% endif %}></td>
+          <td>
+            {% if batches %}
+            <select class="pk-batch" name="row{{ i }}_batch" data-col="batch" {% if not can_edit %}disabled{% endif %}>
+              <option value="">—</option>
+              {% for b in batches %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+            </select>
+            {% else %}
+            <input class="pk-batch" name="row{{ i }}_batch" data-col="batch" autocomplete="off" {% if not can_edit %}disabled{% endif %}>
+            {% endif %}
+          </td>
           <td class="pk-cell pk-date"></td>
           <td class="pk-class pk-cls"></td>
           <td class="pk-cell pk-reason"></td>
@@ -119,9 +128,9 @@
     var last = body.querySelector('tr.pk-new:last-child');
     if (!last) return null;
     var row = last.cloneNode(true);
-    row.querySelectorAll('input').forEach(function (input) {
-      input.name = input.name.replace(/row\d+_/, 'row' + nextIndex + '_');
-      input.value = '';
+    row.querySelectorAll('input, select').forEach(function (field) {
+      field.name = field.name.replace(/row\d+_/, 'row' + nextIndex + '_');
+      field.value = '';
     });
     var freshCode = row.querySelector('input.pk-code');
     if (freshCode) { freshCode.value = defaultCode(); delete freshCode.dataset.touched; }
@@ -191,7 +200,7 @@
 
   body.addEventListener('keydown', function (event) {
     var input = event.target;
-    if (!input || input.tagName !== 'INPUT') return;
+    if (!input || (input.tagName !== 'INPUT' && input.tagName !== 'SELECT')) return;
     var col = input.getAttribute('data-col');
     if (!col) return;
     var down = event.key === 'Enter' || event.key === 'ArrowDown';
@@ -202,7 +211,7 @@
     var position = all.indexOf(input.closest('tr'));
     var target = all[position + (down ? 1 : -1)];
     if (!target) { if (!down) return; target = addRow(); if (!target) return; }
-    var next = target.querySelector('input[data-col="' + col + '"]');
+    var next = target.querySelector('[data-col="' + col + '"]');
     if (next) { next.focus(); next.select && next.select(); }
   });
 })();

@@ -14,6 +14,8 @@
   table.pk input.pk-code { direction: ltr; font-weight: 700; }
   table.pk input.pk-ton { direction: ltr; font-variant-numeric: tabular-nums; font-weight: 700; }
   table.pk input:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
+  table.pk select { inline-size: 100%; min-inline-size: 0; block-size: 100%; border: 0; background: transparent; font: inherit; font-size: 14.5px; padding: 4px 2px; color: var(--ink); text-align: center; text-align-last: center; appearance: none; }
+  table.pk select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pk td.pk-class { font-weight: 800; }
   table.pk td.pk-class.is-G { background: #d9f2d0; color: #1f6b1f; }
   table.pk td.pk-class.is-Y { background: #fdf0b5; color: #7a5b06; }
@@ -32,8 +34,8 @@
     table.pk { font-size: 14px; }
     table.pk thead th { font-size: 10px; padding: 4px 1px; }
     table.pk td { block-size: 30px; }
-    table.pk td.num, table.pk input { font-size: 13px; }
-    table.pk input { block-size: 24px; line-height: 1; padding: 0 2px; }
+    table.pk td.num, table.pk input, table.pk select { font-size: 13px; }
+    table.pk input, table.pk select { block-size: 24px; line-height: 1; padding: 0 2px; }
     table.pk td.pk-cell { font-size: 11.5px; }
     table.pk td.pk-rowno { font-size: 11px; }
     table.pk col.c-rowno { inline-size: 5%; }

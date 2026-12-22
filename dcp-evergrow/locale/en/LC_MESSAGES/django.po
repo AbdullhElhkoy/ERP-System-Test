@@ -1628,3 +1628,18 @@ msgstr "Bag number"
 
 msgid "رقم البجزة لوحده مش كفاية — نفس الرقم بيتكرر في دورة تانية. اختار رقم الـ C (الدورة) كمان."
 msgstr "The bag number alone is not enough — the same number repeats in another cycle. Pick the C number (cycle) too."
+
+msgid "لستة الباتش"
+msgstr "Batch list"
+
+msgid "شيت تعبئة الشكاير بيختار الباتش من اللستة دي. طول ما اللستة فاضية عمود الباتش بيفضل كتابة حرة."
+msgstr "The packing sheet picks the batch from this list. While the list is empty the batch column stays free text."
+
+msgid "اسم الباتش"
+msgstr "Batch name"
+
+msgid "أضف الباتش"
+msgstr "Add batch"
+
+msgid "اللستة فاضية — عمود الباتش في الشيت بيفضل كتابة حرة لحد ما تضيف باتشات."
+msgstr "The list is empty — the batch column in the sheet stays free text until you add batches."

@@ -35,6 +35,7 @@ from dcp.models import (
     Customer,
     Delivery,
     DeliveryLine,
+    PackingBatch,
     Loading,
     LoadingLine,
     PackingSpec,
@@ -1779,6 +1780,7 @@ def sacks_entry(request):
             if key.startswith("row") and key.split("_")[0][3:].isdigit()
         })
         default_code = (request.POST.get("default_code") or "").strip()
+        batch_names = list(PackingBatch.objects.values_list("name", flat=True))
         problems, unavailable, to_create = [], [], []
         for index in indexes:
             number_text = (request.POST.get(f"row{index}_bag") or "").strip()
@@ -1819,6 +1821,9 @@ def sacks_entry(request):
                 continue
             if not batch:
                 problems.append(f"الصف {index + 1}: الباتش ناقص")
+                continue
+            if batch_names and batch not in batch_names:
+                problems.append(f"الصف {index + 1}: الباتش {batch} مش في لستة الباتش")
                 continue
             to_create.append((bag, batch))
 
@@ -1882,6 +1887,7 @@ def sacks_entry(request):
         "edit_reason": cannot_reason,
         "window": window,
         "saved": saved,
+        "batches": list(PackingBatch.objects.values_list("name", flat=True)),
         "sack_deliveries": sack_deliveries,
         "blank_rows": list(range(len(saved), len(saved) + 20)),
         "empty": not Bag.objects.exists(),
@@ -2016,11 +2022,35 @@ def lists_view(request):
             else:
                 Country.objects.get_or_create(name=name)
                 messages.success(request, f"الدولة {name} اتضافت.")
+        elif action == "batch":
+            name = (request.POST.get("batch_name") or "").strip()
+            if not name:
+                messages.error(request, "ناقص: اسم الباتش")
+            elif PackingBatch.objects.filter(name=name).exists():
+                messages.error(request, f"الباتش {name} موجود في اللستة.")
+            else:
+                PackingBatch.objects.create(name=name, created_by=request.user)
+                messages.success(request, f"الباتش {name} اتضاف.")
+        elif action == "batch_edit":
+            batch = PackingBatch.objects.filter(pk=request.POST.get("batch_id") or 0).first()
+            name = (request.POST.get("batch_name") or "").strip()
+            if batch is None:
+                messages.error(request, "الباتش مش موجود.")
+            elif not name:
+                messages.error(request, "ناقص: اسم الباتش")
+            elif PackingBatch.objects.filter(name=name).exclude(pk=batch.pk).exists():
+                messages.error(request, f"الباتش {name} موجود في اللستة.")
+            else:
+                before = batch.name
+                batch.name = name
+                batch.save(update_fields=["name"])
+                messages.success(request, f"الباتش {before} اتغيّر لـ {name}.")
         return redirect("dcp:lists")
 
     return render(request, "dcp/lists.html", {
         "customers": Customer.objects.select_related("country"),
         "countries": Country.objects.all(),
+        "batches": PackingBatch.objects.all(),
     })
 
 

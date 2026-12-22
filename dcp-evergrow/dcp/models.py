@@ -541,6 +541,30 @@ DELIVERY_DESTINATIONS = [
 ]
 
 
+class PackingBatch(models.Model):
+    """لستة الباتش: رئيس القسم بيسجلها، وشيت تعبئة الشكاير بيختار منها.
+
+    القايمة بتبدأ فاضية. وطول ما هي فاضية عمود الباتش في الشيت بيفضل كتابة حرة،
+    وأول ما يبقى فيها أسماء الشيت بيختار منها بس.
+    """
+
+    name = models.CharField(_("الباتش"), max_length=40, unique=True)
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_packing_batches",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = _("باتش")
+        verbose_name_plural = _("لستة الباتش")
+
+    def __str__(self):
+        return self.name
+
+
 class Country(models.Model):
     """قايمة الدول — رئيس القسم هو اللي بيحدّثها، والتحميل بيختار منها."""
 
