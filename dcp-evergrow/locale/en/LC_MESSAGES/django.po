@@ -1682,3 +1682,6 @@ msgstr "Users, roles, and manager and supervision permissions"
 
 msgid "أوامر البيع وطلبات العملاء"
 msgstr "Sales orders and customer requests"
+
+msgid "إيفرجرو للأسمدة والكيماويات المتخصصة"
+msgstr "Evergrow for specialised fertilisers and chemicals"

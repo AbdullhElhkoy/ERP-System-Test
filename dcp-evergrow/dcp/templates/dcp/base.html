@@ -21,6 +21,7 @@
 <body class="dcp">
 <header class="dcp-top">
   <div class="dcp-top__inner">
+    <div class="dcp-top__lead">
     {% if user.is_authenticated and request.resolver_match.url_name != 'home' %}
     <button type="button" class="dcp-back" aria-label="{% translate "رجوع" %}"
             onclick="if (history.length > 1) { history.back(); } else { location.href='{% url 'dcp:home' %}'; }">
@@ -31,6 +32,7 @@
       <img src="{% static 'branding/evergrow/evergrow-logo.svg' %}" alt="EVERGROW">
       <span class="dcp-brand__name">Dcp Evergrow</span>
     </a>
+    </div>
     {% if user.is_authenticated %}
     <form class="dcp-search" method="get" action="{% url 'dcp:listing' %}" role="search">
       <input type="search" name="number" inputmode="numeric" autocomplete="off"
