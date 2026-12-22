@@ -24,17 +24,27 @@
 
 <div class="shift-topbar dcp-noprint">
   <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:delivery' %}">{% translate "التسليم للمخزن" %}</a>
-  <div class="dcp-actions shift-topbar__acts">
-    <button class="dcp-btn dcp-btn--primary" type="submit" form="dv-form">{% translate "حفظ" %}</button>
-  </div>
 </div>
 
 <form method="post" id="dv-form">
   {% csrf_token %}
   <input type="hidden" name="report" value="{{ report.pk }}">
-  <div class="pk-default">
-    <label for="default-code">{% translate "رقم C للصفوف" %}</label>
-    <input id="default-code" name="default_code" inputmode="numeric" autocomplete="off">
+  <div class="dv-headrow">
+    <div class="pk-default">
+      <label for="default-code">{% translate "رقم C للصفوف" %}</label>
+      <input id="default-code" name="default_code" inputmode="numeric" autocomplete="off">
+    </div>
+    <button class="dcp-btn dcp-btn--primary dv-save" type="submit" form="dv-form">{% translate "حفظ" %}</button>
+  <div class="dv-squares dcp-noprint">
+    <a class="dv-square is-active" href="{% url 'dcp:delivery_sacks' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 5.5l4 4"/></svg>
+      <span>{% translate "تعديل التسليم" %}</span>
+    </a>
+    <a class="dv-square" href="{% url 'dcp:delivery_sacks_done' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/><path d="M17 16l2 2 3-3"/></svg>
+      <span>{% translate "ما تم تسليمه" %}</span>
+    </a>
+  </div>
   </div>
   <div class="pk-wrap">
     <table class="pk dv-sheet dv-sacks">

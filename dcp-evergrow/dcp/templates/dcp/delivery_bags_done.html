@@ -1,0 +1,69 @@
+{% extends "dcp/base.html" %}
+{% load i18n dcp_numbers %}
+{% block title %}{% translate "تسليم البجزات" %}{% endblock %}
+{% block extrahead %}
+{% include "dcp/_pk_style.html" %}
+{% include "dcp/_dv_style.html" %}
+<style>
+  /* قايمة اللي اتسلّم: عرض الأعمدة على الصفحة دي بس، والشيتات زي ما هي. */
+  table.pk.dv-list col.c-lnum { inline-size: 8%; }
+  table.pk.dv-list col.c-lton { inline-size: 16%; }
+  table.pk.dv-list col.c-lcode { inline-size: 14%; }
+  table.pk.dv-list col.c-lclass { inline-size: 18%; }
+  table.pk.dv-list col.c-lwhen { inline-size: 44%; }
+</style>
+
+{% endblock %}
+{% block content %}
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "التسليم للمخزن" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b></p>
+    <h1 class="dcp-h1">{% translate "تسليم البجزات" %}</h1>
+    <p class="dcp-sub">{% translate "اللي اتسلّم في الوردية دي" %}{% if report %} · {{ report.code }}{% endif %} · {{ window }}</p>
+  </div>
+</div>
+
+<div class="dv-headrow">
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:delivery_bags' %}">{% translate "التسليم للمخزن" %}</a>
+  <div class="dv-squares dcp-noprint">
+    <a class="dv-square" href="{% url 'dcp:delivery_bags' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 5.5l4 4"/></svg>
+      <span>{% translate "تعديل التسليم" %}</span>
+    </a>
+    <a class="dv-square is-active" href="{% url 'dcp:delivery_bags_done' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/><path d="M17 16l2 2 3-3"/></svg>
+      <span>{% translate "ما تم تسليمه" %}</span>
+    </a>
+  </div>
+</div>
+
+{% if rows %}
+<div class="pk-wrap">
+  <table class="pk pk-dv dv-sheet dv-list">
+    <colgroup><col class="c-lnum"><col class="c-lton"><col class="c-lcode"><col class="c-lclass"><col class="c-lwhen"></colgroup>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{% translate "رقم الطن" %}</th>
+        <th>{% translate "رقم C" %}</th>
+        <th>{% translate "التصنيف" %}</th>
+        <th>{% translate "وقت التسليم" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr class="pk-saved">
+        <td class="pk-rowno">{{ forloop.counter }}</td>
+        <td class="num">{{ row.number }}</td>
+        <td class="num">{{ row.code|default:"—" }}</td>
+        <td class="pk-class is-{{ row.classification }}">{% if row.classification %}{{ row.classification|class_label }}{% else %}—{% endif %}</td>
+        <td class="pk-cell">{{ row.when }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="dcp-empty">{% translate "مفيش تسليم مسجّل لسه." %}</p>
+{% endif %}
+{% endblock %}

@@ -1557,6 +1557,62 @@ def delivery_hub(request):
     })
 
 
+def _delivery_window_note(request, report):
+    can_edit, cannot_reason = rotation.can_edit(request.user, report)
+    return can_edit, cannot_reason, rotation.window_text(request.user, report)
+
+
+@login_required(login_url="dcp:login")
+def delivery_bags_done(request):
+    """ما تم تسليمه بجزات في الوردية دي — قراءة بس."""
+    current = rotation.shift_at(timezone.now())
+    report = _delivery_report()
+    can_edit, cannot_reason, window = _delivery_window_note(request, report)
+    rows = [
+        {
+            "number": line.bag.number,
+            "code": line.bag.cycle.number if line.bag.cycle_id else "",
+            "classification": line.bag.classification,
+            "when": _delivery_time(line.delivery),
+        }
+        for line in _delivery_saved_lines(report)
+    ]
+    return render(request, "dcp/delivery_bags_done.html", {
+        "report": report,
+        "shift": current,
+        "rows": rows,
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "window": window,
+    })
+
+
+@login_required(login_url="dcp:login")
+def delivery_sacks_done(request):
+    """ما تم تسليمه شكاير في الوردية دي — قراءة بس."""
+    current = rotation.shift_at(timezone.now())
+    report = _delivery_report()
+    can_edit, cannot_reason, window = _delivery_window_note(request, report)
+    rows = [
+        {
+            "number": line.sack_group.source_bag.number,
+            "code": line.sack_group.source_bag.cycle.number if line.sack_group.source_bag.cycle_id else "",
+            "batch": line.sack_group.packing_batch,
+            "sacks": line.sack_group.sacks_count,
+            "when": _delivery_time(line.delivery),
+        }
+        for line in _delivery_saved_sacks(report)
+    ]
+    return render(request, "dcp/delivery_sacks_done.html", {
+        "report": report,
+        "shift": current,
+        "rows": rows,
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "window": window,
+    })
+
+
 def _lock_delivery_tons(ids):
     # Both packing and delivery take the same locks, in the same order.
     list(Bag.objects.select_for_update().filter(pk__in=ids).order_by("pk").values_list("pk", flat=True))

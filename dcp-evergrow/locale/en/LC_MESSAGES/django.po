@@ -1730,3 +1730,12 @@ msgstr "The sheet is wider than the phone screen. Drag the sheet left and right 
 
 msgid "بداية الترقيم"
 msgstr "Numbering starts at"
+
+msgid "تعديل التسليم"
+msgstr "Edit the delivery"
+
+msgid "ما تم تسليمه"
+msgstr "What has been delivered"
+
+msgid "اللي اتسلّم في الوردية دي"
+msgstr "Delivered on this shift"
