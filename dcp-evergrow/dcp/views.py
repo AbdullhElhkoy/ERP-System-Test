@@ -718,7 +718,7 @@ def _update_group(request, report):
 @login_required(login_url="dcp:login")
 def spec(request):
     """المواصفة: ورقة المواصفة فوق، وتحتها كارتين — البجزات، وتعبئة الشكاير."""
-    can_edit = getattr(request.user, "role", "") == "manager"
+    can_edit = can_manage(request.user)
 
     if request.method == "POST":
         if not can_edit:
@@ -750,8 +750,8 @@ def spec(request):
 
 @login_required(login_url="dcp:login")
 def spec_bags(request):
-    """المواصفة: كل الأدوار تقراها، والمدير بس هو اللي بيغيّر فيها."""
-    can_edit = getattr(request.user, "role", "") == "manager"
+    """المواصفة: كل الأدوار تقراها، والأدمن والمدير ورئيس القسم بس هما اللي بيغيّروا فيها."""
+    can_edit = can_manage(request.user)
 
     if request.method == "POST":
         if not can_edit:

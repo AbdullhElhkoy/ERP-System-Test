@@ -10,11 +10,11 @@ def ui_language(request):
     is_head = bool(
         user is not None
         and user.is_authenticated
-        and getattr(user, "role", "") == "department_head"
+        and getattr(user, "can_manage", False)
     )
     return {
         "ui_lang": lang,
         "ui_dir": "rtl" if lang.startswith("ar") else "ltr",
-        # حدود المواصفة لرئيس القسم بس.
+        # حدود المواصفة: الأدمن والمدير ورئيس القسم.
         "can_edit_limits": is_head,
     }
