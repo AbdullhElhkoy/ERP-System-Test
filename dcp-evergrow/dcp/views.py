@@ -14,7 +14,7 @@ from accounts.models import User
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.db.models import Max
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -165,8 +165,33 @@ def home(request):
         "current_shift": current_shift,
         "listing_bags": Bag.objects.count(),
         "user_count": User.objects.filter(is_active=True).count(),
+        "reasons_count": Reason.objects.filter(is_active=True).count(),
+        "theme": _theme(request),
     }
     return render(request, "dcp/home.html", context)
+
+
+@login_required(login_url="dcp:login")
+def set_theme(request):
+    """تبديل الثيم (نهاري/ليلي) — بيتحفظ على المستخدم عشان يفضل معاه."""
+    theme = (request.POST.get("theme") or "").strip()
+    if theme not in ("light", "dark"):
+        theme = "dark" if getattr(request.user, "theme", "light") == "light" else "light"
+    request.user.theme = theme
+    request.user.save(update_fields=["theme"])
+    request.session["theme"] = theme
+    if request.headers.get("x-requested-with") == "fetch" or request.content_type == "application/json":
+        return JsonResponse({"theme": theme})
+    nxt = request.POST.get("next") or reverse("dcp:home")
+    return redirect(nxt)
+
+
+def _theme(request):
+    """الثيم الحالي: اللي المستخدم اختاره، وإلا نهاري."""
+    if not request.user.is_authenticated:
+        return "light"
+    theme = getattr(request.user, "theme", "") or "light"
+    return theme if theme in ("light", "dark") else "light"
 
 
 @login_required(login_url="dcp:login")

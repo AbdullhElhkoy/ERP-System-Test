@@ -1,7 +1,7 @@
 {% load static i18n %}<!doctype html>
 {% get_current_language as CUR_LANG %}
 {% get_current_language_bidi as CUR_BIDI %}
-<html lang="{{ ui_lang }}" dir="{{ ui_dir }}">
+<html lang="{{ ui_lang }}" dir="{{ ui_dir }}" data-theme="{{ theme|default:'light' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="{% static 'design/chemflow.css' %}">
 <link rel="stylesheet" href="{% static 'dcp/dcp.css' %}">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="{% if theme == 'dark' %}#07160f{% else %}#ffffff{% endif %}">
 <link rel="apple-touch-icon" sizes="180x180" href="{% static 'branding/evergrow/apple-touch-icon-180.png' %}">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,14 +32,33 @@
       <span class="dcp-brand__name">Dcp Evergrow</span>
     </a>
     {% if user.is_authenticated %}
+    <form class="dcp-search" method="get" action="{% url 'dcp:listing' %}" role="search">
+      <input type="search" name="number" inputmode="numeric" autocomplete="off"
+             placeholder="{% translate "بحث في النظام..." %}" aria-label="{% translate "بحث في النظام" %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </form>
+    {% if user.can_manage %}
+    <a class="dcp-bell" href="{% url 'dcp:sales_orders' %}" aria-label="{% translate "إخطارات المبيعات" %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5.5 5.5 0 0 0-5.5 5.5v3.2L5 15h14l-1.5-3.3V8.5A5.5 5.5 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 18a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </a>
+    {% endif %}
     <form class="dcp-lang" method="post" action="{% url 'set_language' %}">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button type="submit" name="language" value="ar" aria-pressed="{% if ui_lang == 'ar' %}true{% else %}false{% endif %}">{% translate "عربي" %}</button>
       <button type="submit" name="language" value="en" aria-pressed="{% if ui_lang == 'en' %}true{% else %}false{% endif %}">EN</button>
+      <button type="submit" name="language" value="ar" aria-pressed="{% if ui_lang == 'ar' %}true{% else %}false{% endif %}">{% translate "عربي" %}</button>
     </form>
     <div class="dcp-user">
+      <a class="dcp-avatar" href="{% url 'accounts:own_password' %}" title="{% translate "تغيير كلمة السر" %}">
+        <span aria-hidden="true">{{ user.get_full_name|default:user.username|first|upper }}</span>
+      </a>
       <a class="dcp-user__name" href="{% url 'accounts:own_password' %}" title="{% translate "تغيير كلمة السر" %}">{{ user.get_full_name|default:user.username }}</a>
+      <button type="button" class="dcp-theme" id="theme-toggle"
+              aria-label="{% translate "تبديل الثيم" %}" title="{% translate "تبديل الثيم" %}"
+              data-theme-url="{% url 'dcp:set_theme' %}">
+        <svg class="dcp-theme__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="dcp-theme__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8.2 8.2 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </button>
       <a class="dcp-user__out" href="{% url 'dcp:logout' %}">{% translate "خروج" %}</a>
     </div>
     {% endif %}
@@ -62,6 +81,40 @@
   <span>EV-QC-P-10-F-31 · EV-QC-P-10-F-08 · C-1-10</span>
 </footer>
 {% block scripts %}{% endblock %}
+<script>
+// تبديل الثيم: بيتبدّل في الصفحة على طول، وبيتحفظ على المستخدم.
+(function () {
+  var btn = document.getElementById('theme-toggle');
+  if (!btn) return;
+  var root = document.documentElement;
+  function paint(theme) {
+    root.setAttribute('data-theme', theme);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#07160f' : '#ffffff');
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    paint(next);
+    var body = new FormData();
+    body.append('theme', next);
+    fetch(btn.dataset.themeUrl, {
+      method: 'POST',
+      body: body,
+      headers: { 'X-Requested-With': 'fetch', 'X-CSRFToken': '{{ csrf_token }}' },
+      credentials: 'same-origin'
+    }).catch(function () {
+      var form = document.createElement('form');
+      form.method = 'post';
+      form.action = btn.dataset.themeUrl;
+      var input = document.createElement('input');
+      input.type = 'hidden'; input.name = 'theme'; input.value = next;
+      form.appendChild(input);
+      document.body.appendChild(form);
+      form.submit();
+    });
+  });
+})();
+</script>
 <script>
 // تسجيل الـservice worker: بيخزّن الملفات الثابتة بس، وصفحة «لا يوجد اتصال».
 if ('serviceWorker' in navigator) {

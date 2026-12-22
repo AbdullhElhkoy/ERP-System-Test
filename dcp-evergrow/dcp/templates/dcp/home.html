@@ -3,83 +3,143 @@
 {% block title %}{% translate "الرئيسية" %}{% endblock %}
 {% block content %}
 
-<div class="dcp-head">
-  <div>
-    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {{ today }}</p>
-    <h1 class="dcp-h1">{% translate "النهارده في المصنع" %}</h1>
-    <p class="dcp-sub">{% translate "إدخال البيانات، والبيانات المسجلة، والتحليل، والتقارير." %}</p>
+<section class="dcp-hero">
+  <div class="dcp-hero__photo" aria-hidden="true"></div>
+  <div class="dcp-hero__wave" aria-hidden="true"></div>
+  <div class="dcp-hero__inner">
+    <div class="dcp-hero__text">
+      <p class="dcp-hero__date">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span>{{ today|date:"j F Y" }}</span>
+      </p>
+      <h1 class="dcp-hero__title">{% translate "مرحباً بك في مصنع ثنائي فوسفات الكالسيوم" %}</h1>
+      <p class="dcp-hero__sub">{% translate "كل العمليات تحت السيطرة .. لإنتاج أفضل" %}</p>
+    </div>
+    <div class="dcp-hero__product" aria-hidden="true">
+      <img src="{% static 'branding/evergrow/hero-powder.png' %}" alt="">
+    </div>
   </div>
-  <div class="dcp-actions">
-    <span class="dcp-chip">
-      {% translate "الوردية الحالية" %}: <b>{{ current_shift.group }}</b> — {{ current_shift.slot_label }}
-      · {{ current_shift.start|time:"g:i A" }}–{{ current_shift.end|time:"g:i A" }}
+</section>
+
+<nav class="dcp-cards" aria-label="{% translate "شاشات النظام" %}">
+  <a class="dcp-card-tile" href="{% url 'dcp:entries' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9h17M8.5 9v10.5M13.5 9v10.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
     </span>
-  </div>
-</div>
-
-<div class="dcp-tiles">
-
-  <a class="dcp-tile" href="{% url 'dcp:entries' %}">
-    <h2 class="dcp-tile__title">{% translate "إدخال البيانات" %}</h2>
-    <p class="dcp-tile__hint">{% translate "خمس شاشات إدخال، كل واحدة لخطوة في المصنع." %}</p>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "إدخال البيانات" %}</span>
+      <span class="dcp-card-tile__hint">{% translate "ضمن بياناتك بأرقامها كما بيحصل في الشيت." %}</span>
+    </span>
+    <svg class="dcp-card-tile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
 
-  <a class="dcp-tile" href="{% url 'dcp:listing' %}">
-    <h2 class="dcp-tile__title">{% translate "البيانات المسجلة" %}</h2>
-    <p class="dcp-tile__hint">{% translate "كل اللي اتسجل، مسطح بنفس شكل الشيت." %}</p>
-    <span class="dcp-tile__count">{{ listing_bags }} {% translate "بجزة" %}</span>
+  <a class="dcp-card-tile" href="{% url 'dcp:listing' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+    </span>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "البيانات المسجلة" %}</span>
+      <span class="dcp-card-tile__hint">{% translate "كل البيانات المسجلة بطريقة تفصيلية." %}</span>
+      <span class="dcp-card-tile__count">{{ listing_bags }} {% translate "بجزة" %}</span>
+    </span>
+    <svg class="dcp-card-tile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
 
-  <a class="dcp-tile" href="{% url 'dcp:analysis' %}">
-    <h2 class="dcp-tile__title">{% translate "تحليل البيانات" %}</h2>
-    <p class="dcp-tile__hint">{% translate "الإحصاء، وحدود التحكم، والمقارنة، والارتباطات." %}</p>
+  <a class="dcp-card-tile" href="{% url 'dcp:analysis' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M4 20V10M9.3 20V5M14.7 20v-7M20 20V8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    </span>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "تحليل البيانات" %}</span>
+      <span class="dcp-card-tile__hint">{% translate "الإحصاء وتحديد الممكن، والمقارنة والاتجاهات." %}</span>
+    </span>
+    <svg class="dcp-card-tile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
 
-  <a class="dcp-tile" href="{% url 'dcp:reports' %}">
-    <h2 class="dcp-tile__title">{% translate "استخراج التقارير" %}</h2>
-    <p class="dcp-tile__hint">{% translate "تقرير المصنع C-1-10، والتصدير والطباعة." %}</p>
+  <a class="dcp-card-tile" href="{% url 'dcp:reports' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M6 3.5h7.5L18.5 8v12.5H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13 3.5V8h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12.5h6M9 16h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "استخراج التقارير" %}</span>
+      <span class="dcp-card-tile__hint">{% translate "تقارير مبنية من C-1-10 والتقارير الشاملة." %}</span>
+    </span>
+    <svg class="dcp-card-tile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
 
-</div>
-
-<div class="dcp-tiles dcp-tiles--five">
-
-  <a class="dcp-tile" href="{% url 'dcp:spec' %}">
-    <h2 class="dcp-tile__title">{% translate "المواصفة" %}</h2>
-    <p class="dcp-tile__hint">{% translate "حدود المواصفة وصورة قواعد التصنيف." %}</p>
+  <a class="dcp-card-tile" href="{% url 'dcp:spec' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M9 3.5h6v4l4 10.5a2 2 0 0 1-1.9 2.5H6.9A2 2 0 0 1 5 18L9 7.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.5 15h9" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+    </span>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "المواصفة" %}</span>
+      <span class="dcp-card-tile__hint">{% translate "حدود المواصفة وصورة قواعد التصنيف." %}</span>
+    </span>
+    <svg class="dcp-card-tile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
 
   {% if can_manage %}
-  <a class="dcp-tile" href="{% url 'dcp:reasons' %}">
-    <h2 class="dcp-tile__title">{% translate "الأسباب" %}</h2>
-    <p class="dcp-tile__hint">{% translate "أسباب R-C و W-C، والأسباب الفيزيائية." %}</p>
+  <a class="dcp-card-tile" href="{% url 'dcp:reasons' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M4.5 5.5h15M4.5 12h15M4.5 18.5h9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+    </span>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "الأسباب" %} <span class="dcp-card-tile__pill">{{ reasons_count }}</span></span>
+      <span class="dcp-card-tile__hint">{% translate "أسباب R-C و W-C، والأسباب الفيزيائية والإشراف" %}</span>
+    </span>
+    <svg class="dcp-card-tile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
 
-  <a class="dcp-tile" href="{% url 'accounts:users' %}">
-    <h2 class="dcp-tile__title">{% translate "المستخدمين" %} <span class="dcp-chip dcp-chip--sm">{{ user_count }}</span></h2>
-    <p class="dcp-tile__hint">{% translate "الحسابات والأدوار وكلمات السر." %}</p>
+  <a class="dcp-card-tile" href="{% url 'accounts:users' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16.5 5.4a3.4 3.4 0 0 1 0 6.2M18 14.9c2 .8 3.2 2.6 3.2 5.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "المستخدمين" %}</span>
+      <span class="dcp-card-tile__hint">{% translate "المستخدمين والأدوار وصلاحيات المدير والإشراف" %}</span>
+    </span>
+    <svg class="dcp-card-tile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
 
-  <a class="dcp-tile" href="{% url 'dcp:sales_orders' %}">
-    <h2 class="dcp-tile__title">{% translate "إخطارات المبيعات" %}</h2>
-    <p class="dcp-tile__hint">{% translate "أوامر البيع وإخطاراتها." %}</p>
+  <a class="dcp-card-tile" href="{% url 'dcp:sales_orders' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 3a5.5 5.5 0 0 0-5.5 5.5v3.2L5 15h14l-1.5-3.3V8.5A5.5 5.5 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 18a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "إخطارات المبيعات" %}</span>
+      <span class="dcp-card-tile__hint">{% translate "أوامر البيع وطلبات العملاء" %}</span>
+    </span>
+    <svg class="dcp-card-tile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
-
   {% else %}
-  <div class="dcp-tile dcp-tile--locked">
-    <h2 class="dcp-tile__title">{% translate "الأسباب" %} <span class="dcp-tile__lock">{% translate "لرئيس القسم والمدير" %}</span></h2>
-    <p class="dcp-tile__hint">{% translate "أسباب R-C و W-C، والأسباب الفيزيائية." %}</p>
+  <div class="dcp-card-tile dcp-card-tile--locked">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+    </span>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "الأسباب" %}</span>
+      <span class="dcp-card-tile__hint">{% translate "لرئيس القسم والمدير" %}</span>
+    </span>
   </div>
-  <div class="dcp-tile dcp-tile--locked">
-    <h2 class="dcp-tile__title">{% translate "المستخدمين" %} <span class="dcp-tile__lock">{% translate "لرئيس القسم والمدير" %}</span></h2>
-    <p class="dcp-tile__hint">{% translate "الحسابات والأدوار وكلمات السر." %}</p>
+  <div class="dcp-card-tile dcp-card-tile--locked">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+    </span>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "المستخدمين" %}</span>
+      <span class="dcp-card-tile__hint">{% translate "لرئيس القسم والمدير" %}</span>
+    </span>
   </div>
-  <div class="dcp-tile dcp-tile--locked">
-    <h2 class="dcp-tile__title">{% translate "إخطارات المبيعات" %} <span class="dcp-tile__lock">{% translate "لرئيس القسم والمدير" %}</span></h2>
-    <p class="dcp-tile__hint">{% translate "أوامر البيع وإخطاراتها." %}</p>
+  <div class="dcp-card-tile dcp-card-tile--locked">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+    </span>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "إخطارات المبيعات" %}</span>
+      <span class="dcp-card-tile__hint">{% translate "لرئيس القسم والمدير" %}</span>
+    </span>
   </div>
   {% endif %}
-
-</div>
+</nav>
 
 {% endblock %}

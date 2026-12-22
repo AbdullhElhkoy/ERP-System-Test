@@ -8,6 +8,7 @@ urlpatterns = [
     path("login/", views.dcp_login, name="login"),
     path("logout/", views.dcp_logout, name="logout"),
     path("", views.home, name="home"),
+    path("theme/", views.set_theme, name="set_theme"),
     path("reports/", views.report_list, name="reports"),
     path("reports/new/", views.report_new, name="report_new"),
     path("reports/current/", views.report_current, name="report_current"),

@@ -1643,3 +1643,42 @@ msgstr "Add batch"
 
 msgid "اللستة فاضية."
 msgstr "The list is empty."
+
+msgid "بحث في النظام..."
+msgstr "Search the system..."
+
+msgid "بحث في النظام"
+msgstr "Search the system"
+
+msgid "تبديل الثيم"
+msgstr "Switch theme"
+
+msgid "شاشات النظام"
+msgstr "System screens"
+
+msgid "مرحباً بك في مصنع ثنائي فوسفات الكالسيوم"
+msgstr "Welcome to the calcium di-phosphate plant"
+
+msgid "كل العمليات تحت السيطرة .. لإنتاج أفضل"
+msgstr "Every process under control .. for better production"
+
+msgid "ضمن بياناتك بأرقامها كما بيحصل في الشيت."
+msgstr "Enter your data by its numbers, the same way it is done in the sheet."
+
+msgid "كل البيانات المسجلة بطريقة تفصيلية."
+msgstr "All recorded data, in detail."
+
+msgid "الإحصاء وتحديد الممكن، والمقارنة والاتجاهات."
+msgstr "Statistics, capability, comparison and trends."
+
+msgid "تقارير مبنية من C-1-10 والتقارير الشاملة."
+msgstr "Reports built from C-1-10 and the full reports."
+
+msgid "أسباب R-C و W-C، والأسباب الفيزيائية والإشراف"
+msgstr "R-C and W-C causes, physical causes and supervision"
+
+msgid "المستخدمين والأدوار وصلاحيات المدير والإشراف"
+msgstr "Users, roles, and manager and supervision permissions"
+
+msgid "أوامر البيع وطلبات العملاء"
+msgstr "Sales orders and customer requests"

@@ -33,6 +33,9 @@ class User(AbstractUser):
     SHIFT_GROUP_CHOICES = [("A", "A"), ("B", "B"), ("C", "C"), ("D", "D")]
 
     role = models.CharField("الدور", max_length=20, choices=ROLE_CHOICES, default=ROLE_SPECIALIST)
+    # الثيم اللي اختاره المستخدم — بيتبدّل من الزرار اللي في الشريط العلوي.
+    THEME_CHOICES = [("light", "نهاري"), ("dark", "ليلي")]
+    theme = models.CharField("الثيم", max_length=8, choices=THEME_CHOICES, default="light")
     shift_group = models.CharField(
         "مجموعة الوردية", max_length=1, choices=SHIFT_GROUP_CHOICES, blank=True
     )

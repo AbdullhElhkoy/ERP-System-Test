@@ -289,3 +289,212 @@ a.dcp-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 
   .shift-nav { gap: 6px; }
   .shift-nav__btn { flex: 1 1 0; min-block-size: 38px; padding-inline: 4px; font-size: 12.5px; white-space: nowrap; }
 }
+
+/* ==========================================================================
+   الثيم: نهاري (افتراضي) وليلي — نفس القوالب، بس ألوان مختلفة
+   ========================================================================== */
+html[data-theme="dark"] {
+  --navy-900: #e6f3e9;
+  --navy-800: #cfe6d6;
+  --navy-600: #9ad7ac;
+  --navy-100: #123328;
+  --green-500: #91bf40;
+  --green-700: #a7d152;
+  --green-800: #b9dc8b;
+  --green-50: #122a1e;
+
+  --canvas: #06130e;
+  --surface: #0a1f17;
+  --surface-2: #0e2a20;
+  --surface-3: #123328;
+  --line: #1c4234;
+  --line-strong: #276049;
+
+  --ink: #eaf5ee;
+  --ink-2: #d6e9dc;
+  --muted: #9fbcaa;
+  --muted-2: #9fbcaa;
+
+  --accent: #9ad7ac;
+  --accent-ink: #d6e9dc;
+  --accent-soft: #7fc79a;
+  --accent-tint: #123328;
+  --accent-tint-2: #17402f;
+
+  --primary: #91bf40;
+  --primary-hover: #a7d152;
+  --primary-ink: #06130e;
+  --primary-tint: #14301f;
+  --primary-line: #6e9a2e;
+
+  --ok: #b9dc8b;      --ok-tint: #14301f;
+  --warn: #f0c674;    --warn-tint: #33260a;
+  --bad: #f08a8a;     --bad-tint: #3a1515;
+
+  --sh-1: 0 1px 2px rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.35);
+  --sh-2: 0 10px 30px -18px rgba(0,0,0,.7), 0 2px 8px rgba(0,0,0,.4);
+  --sh-3: 0 30px 70px -30px rgba(0,0,0,.8), 0 4px 12px rgba(0,0,0,.45);
+}
+
+html[data-theme="dark"] body.dcp { background: var(--canvas); color: var(--ink); }
+html[data-theme="dark"] .dcp-flash__item--success { border-color: #2c5a33; color: #cbe6b0; }
+html[data-theme="dark"] .dcp-flash__item--error { border-color: #5d2626; color: #f3b4b4; }
+html[data-theme="dark"] .dcp-flash__item--info { border-color: #2a4a6b; color: #cfe0f5; }
+html[data-theme="dark"] img { color-scheme: dark; }
+
+/* ---------- الشريط العلوي: بحث، جرس، أفاتار، تبديل الثيم ---------- */
+.dcp-search {
+  margin-inline-start: auto;
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  padding: 7px 14px;
+  min-inline-size: 220px;
+  color: var(--muted);
+}
+.dcp-search input {
+  border: 0; background: transparent; outline: none; font: inherit; font-size: 13.5px;
+  color: var(--ink); inline-size: 100%; min-inline-size: 0;
+}
+.dcp-search input::placeholder { color: var(--muted); }
+.dcp-search svg { inline-size: 16px; block-size: 16px; flex: none; }
+
+.dcp-bell {
+  position: relative; display: grid; place-items: center;
+  inline-size: 36px; block-size: 36px; border-radius: 50%;
+  color: var(--ink-2); text-decoration: none;
+}
+.dcp-bell:hover { background: var(--surface-3); text-decoration: none; }
+.dcp-bell svg { inline-size: 20px; block-size: 20px; }
+
+.dcp-avatar {
+  display: grid; place-items: center;
+  inline-size: 34px; block-size: 34px; border-radius: 50%;
+  background: var(--primary); color: var(--primary-ink);
+  font-weight: 700; font-size: 14px; text-decoration: none; flex: none;
+}
+.dcp-avatar:hover { text-decoration: none; filter: brightness(1.05); }
+
+.dcp-theme {
+  display: grid; place-items: center;
+  inline-size: 34px; block-size: 34px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink-2); cursor: pointer;
+}
+.dcp-theme svg { inline-size: 17px; block-size: 17px; }
+.dcp-theme:hover { background: var(--surface-3); }
+html[data-theme="light"] .dcp-theme__moon { display: none; }
+html[data-theme="dark"] .dcp-theme__sun { display: none; }
+
+/* ---------- الهيرو ---------- */
+.dcp-hero {
+  position: relative;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  margin-block-end: var(--s-6);
+  min-block-size: 210px;
+  background: linear-gradient(100deg, #0f7a45 0%, #1c8f52 45%, #0b5c34 100%);
+  isolation: isolate;
+}
+.dcp-hero__photo {
+  position: absolute; inset: 0;
+  background-image: url('/static/branding/evergrow/hero-factory.png');
+  background-size: cover; background-position: center left;
+  opacity: .95;
+}
+.dcp-hero__wave {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(140% 120% at 20% 120%, rgba(6,60,34,.92) 0%, rgba(6,60,34,0) 62%),
+    linear-gradient(90deg, rgba(6,60,34,0) 0%, rgba(6,60,34,.05) 30%, rgba(8,70,40,.78) 58%, rgba(6,60,34,.95) 100%);
+}
+.dcp-hero__inner {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; gap: var(--s-5);
+  padding: var(--s-6);
+  min-block-size: 210px;
+}
+.dcp-hero__text { margin-inline-start: auto; text-align: center; color: #f3fbf5; }
+.dcp-hero__date {
+  display: inline-flex; align-items: center; gap: 7px;
+  margin: 0 0 10px; padding: 5px 12px;
+  border-radius: var(--r-pill);
+  background: rgba(255,255,255,.16);
+  border: 1px solid rgba(255,255,255,.28);
+  font-size: 12.5px; font-weight: 600;
+}
+.dcp-hero__date svg { inline-size: 15px; block-size: 15px; }
+.dcp-hero__title { margin: 0 0 8px; font-size: 26px; line-height: 1.35; font-weight: 700; }
+.dcp-hero__sub { margin: 0; font-size: 14.5px; color: rgba(243,251,245,.85); }
+.dcp-hero__product {
+  flex: none; inline-size: 96px; block-size: 96px; border-radius: 50%;
+  overflow: hidden; border: 4px solid rgba(255,255,255,.55);
+  box-shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+.dcp-hero__product img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+
+/* ---------- كروت الرئيسية ---------- */
+.dcp-cards {
+  display: grid; gap: var(--s-4);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dcp-card-tile {
+  display: flex; align-items: flex-start; gap: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--s-5);
+  text-decoration: none; color: inherit;
+  box-shadow: var(--sh-1);
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+.dcp-card-tile:hover { text-decoration: none; border-color: var(--line-strong); box-shadow: var(--sh-2); transform: translateY(-1px); }
+.dcp-card-tile__icon {
+  display: grid; place-items: center; flex: none;
+  inline-size: 42px; block-size: 42px; border-radius: var(--r-md);
+  background: var(--primary-tint); color: var(--green-800);
+}
+.dcp-card-tile__icon svg { inline-size: 22px; block-size: 22px; }
+.dcp-card-tile__body { display: grid; gap: 5px; min-inline-size: 0; }
+.dcp-card-tile__title { font-size: 15.5px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.dcp-card-tile__hint { font-size: 13px; color: var(--muted); line-height: 1.55; }
+.dcp-card-tile__count {
+  justify-self: start; margin-block-start: 2px;
+  background: var(--primary-tint); color: var(--green-800);
+  border: 1px solid var(--primary-line);
+  border-radius: var(--r-sm); padding: 2px 10px; font-size: 13px; font-weight: 700;
+}
+.dcp-card-tile__pill {
+  background: var(--primary-tint); color: var(--green-800);
+  border: 1px solid var(--primary-line);
+  border-radius: var(--r-pill); padding: 1px 9px; font-size: 12px; font-weight: 700;
+}
+.dcp-card-tile__chev { margin-inline-start: auto; align-self: center; inline-size: 18px; block-size: 18px; color: var(--muted); flex: none; }
+.dcp-card-tile--locked { opacity: .72; }
+.dcp-card-tile--locked .dcp-card-tile__icon { background: var(--surface-3); color: var(--muted); }
+
+html[data-theme="dark"] .dcp-hero { background: linear-gradient(100deg, #06301d 0%, #0a4a2c 45%, #042316 100%); }
+html[data-theme="dark"] .dcp-hero__photo { opacity: .55; filter: saturate(.85) brightness(.8); }
+html[data-theme="dark"] .dcp-card-tile { background: var(--surface); }
+html[data-theme="dark"] .dcp-card-tile__icon { background: #123a26; color: #b9dc8b; }
+
+@media (max-width: 900px) {
+  .dcp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .dcp-top__inner { gap: 8px; padding: 0 var(--s-4); flex-wrap: nowrap; }
+  .dcp-brand img { block-size: 22px; }
+  .dcp-brand__name { display: none; }
+  .dcp-search { min-inline-size: 0; flex: 1; padding: 6px 10px; }
+  .dcp-user__name { display: none; }
+  .dcp-user { gap: 6px; }
+  .dcp-theme, .dcp-bell, .dcp-avatar { inline-size: 30px; block-size: 30px; }
+  .dcp-cards { grid-template-columns: 1fr; gap: 10px; }
+  .dcp-hero { min-block-size: 180px; border-radius: var(--r-lg); }
+  .dcp-hero__inner { padding: var(--s-4); min-block-size: 180px; gap: var(--s-3); }
+  .dcp-hero__title { font-size: 19px; }
+  .dcp-hero__sub { font-size: 12.5px; }
+  .dcp-hero__product { inline-size: 68px; block-size: 68px; border-width: 3px; }
+  .dcp-card-tile { padding: var(--s-4); gap: 12px; }
+}
