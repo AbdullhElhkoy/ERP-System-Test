@@ -114,7 +114,7 @@ table.dcp-table tfoot td { font-weight: 700; background: var(--surface-2); }
 .dcp-field label { font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
 .dcp-field input, .dcp-field select {
   block-size: 40px; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
-  padding-inline: 10px; font-family: inherit; font-size: 14px; background: #fff; color: var(--ink);
+  padding-inline: 10px; font-family: inherit; font-size: 14px; background: var(--surface); color: var(--ink);
 }
 .dcp-field input:focus, .dcp-field select:focus { border-color: var(--navy-600); outline: 2px solid var(--navy-100); }
 .dcp-field small { color: var(--muted); font-size: 11.5px; }
@@ -124,7 +124,7 @@ table.dcp-table tfoot td { font-weight: 700; background: var(--surface-2); }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   block-size: 40px; padding-inline: 16px; border-radius: var(--r-sm);
   font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
-  border: 1px solid var(--line-strong); background: #fff; color: var(--ink); text-decoration: none;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); text-decoration: none;
 }
 .dcp-btn:hover { background: var(--surface-2); text-decoration: none; }
 .dcp-btn--primary { background: var(--primary); border-color: var(--primary-line); color: var(--primary-ink); }
@@ -215,8 +215,8 @@ table.dcp-table tfoot td { font-weight: 700; background: var(--surface-2); }
 }
 .dcp-tile {
   display: block;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 16px;
   padding: 18px 20px;
   text-decoration: none;
@@ -255,7 +255,7 @@ a.dcp-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 
   display: inline-flex; align-items: center; justify-content: center;
   inline-size: 34px; block-size: 34px; padding: 0;
   border: 1px solid var(--line, #e2e8f0); border-radius: 50%;
-  background: #fff; color: #1e448d; cursor: pointer;
+  background: var(--surface); color: #1e448d; cursor: pointer;
   transition: background .12s ease, border-color .12s ease;
 }
 .dcp-back:hover { background: #f6f9f2; border-color: #b6cf8a; }
@@ -518,4 +518,101 @@ html[data-theme="dark"] .dcp-card-tile__icon { background: #123a26; color: #b9dc
   .dcp-hero__sub { font-size: 12.5px; }
   .dcp-hero__product { inline-size: 68px; block-size: 68px; border-width: 3px; }
   .dcp-card-tile { padding: var(--s-4); gap: 12px; }
+}
+
+/* ==========================================================================
+   الليل — استكمال: الشاشات المسجلة والتحليل والتقارير والبلاطات
+   (النهاري مايتغيرش: كل القواعد دي بتشتغل تحت html[data-theme="dark"] بس)
+   ========================================================================== */
+
+/* توكنز كانت مستخدمة في القوالب بالـfallback بس — بنعرّفها عشان تتلوّن مع الثيم */
+:root { --ink-3: #6b7280; --navy-50: #eef2fb; --navy-700: #1e448d; }
+html[data-theme="dark"] { --ink-3: #a9c3b3; --navy-50: #123328; --navy-700: #9ad7ac; }
+
+/* الشعار: على الليل بيتحط على بلوك فاتح عشان يفضل مقروء بنفس ألوان البراند */
+html[data-theme="dark"] .dcp-brand img {
+  box-sizing: content-box;
+  background: #f4f8ee;
+  border-radius: 8px;
+  padding: 3px 6px;
+  block-size: 20px;
+}
+html[data-theme="dark"] .dcp-back { color: var(--navy-600); }
+
+/* مفتاح اللغة */
+html[data-theme="dark"] .dcp-lang { border-color: var(--line-strong); }
+html[data-theme="dark"] .dcp-lang button { background: var(--surface-2); color: var(--ink-2); }
+html[data-theme="dark"] .dcp-lang button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
+
+/* الحقول: خانة أغمق من الكارت، وتقويم التاريخ بلون الليل */
+html[data-theme="dark"] .dcp-field input,
+html[data-theme="dark"] .dcp-field select { background: var(--surface-2); border-color: var(--line-strong); }
+html[data-theme="dark"] .dcp-field input:focus,
+html[data-theme="dark"] .dcp-field select:focus { outline-color: var(--line-strong); border-color: var(--navy-600); }
+html[data-theme="dark"] input[type="date"],
+html[data-theme="dark"] input[type="time"] { color-scheme: dark; }
+html[data-theme="dark"] .dcp-field input::placeholder { color: var(--muted); }
+
+/* خانات الكتابة الكبيرة (أرقام البجزات) — مالهاش ستايل أساسي، فبتورّث أبيض المتصفح */
+html[data-theme="dark"] textarea {
+  background: var(--surface-2); color: var(--ink);
+  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  padding: 8px 10px; font: inherit; font-size: 14px;
+}
+html[data-theme="dark"] textarea::placeholder { color: var(--muted); }
+
+/* الأزرار */
+html[data-theme="dark"] .dcp-btn { background: var(--surface-2); border-color: var(--line-strong); }
+html[data-theme="dark"] .dcp-btn:hover { background: var(--surface-3); }
+html[data-theme="dark"] .dcp-btn--primary { background: var(--primary); border-color: var(--primary-line); color: var(--primary-ink); }
+html[data-theme="dark"] .dcp-btn--primary:hover { background: var(--primary-hover); color: #06130e; }
+html[data-theme="dark"] .dcp-btn--ghost { background: transparent; border-color: transparent; color: var(--navy-600); }
+html[data-theme="dark"] .dcp-btn--danger { background: var(--surface-2); border-color: #5d2626; color: var(--bad); }
+
+/* الكروت والملاحظات */
+html[data-theme="dark"] .dcp-kpi--alert { background: #14251a; border-color: #3a5a2a; }
+html[data-theme="dark"] .dcp-note { background: #10283c; border-color: #24405c; color: #cfe0f5; }
+html[data-theme="dark"] .dcp-note--warn { background: #2a1f08; border-color: #5a4413; color: #f0c674; }
+html[data-theme="dark"] .dcp-signals li { color: #f3b4b4; }
+html[data-theme="dark"] .dcp-code { background: var(--surface-3); color: var(--navy-600); }
+html[data-theme="dark"] .dcp-prop { background: var(--surface); }
+
+/* الشيت المسطح (البيانات المسجلة) */
+html[data-theme="dark"] .dcp-table--flat th { background: #123328; color: #cfe6d6; }
+html[data-theme="dark"] .dcp-table--flat tbody tr.dcp-row--sample td { background: #14301f; border-block-start-color: #2f5c37; }
+
+/* بلاطات شاشة الإدخال */
+html[data-theme="dark"] .dcp-tile__title { color: #9ad7ac; }
+html[data-theme="dark"] .dcp-tile__hint { color: var(--muted); }
+html[data-theme="dark"] .dcp-tile__count { color: #b9dc8b; }
+html[data-theme="dark"] .dcp-tile__link { background: var(--surface-2); color: var(--ink); }
+html[data-theme="dark"] .dcp-tile__link:hover { background: var(--surface-3); }
+html[data-theme="dark"] .dcp-tile--locked { background: var(--surface-2); border-color: var(--line); color: var(--muted); }
+html[data-theme="dark"] .dcp-tile--locked .dcp-tile__title { color: var(--muted); }
+html[data-theme="dark"] .dcp-tile__lock { background: var(--surface-3); color: var(--muted); }
+
+/* شاشات الشيت: الخانة اللي اتكتبت فيها */
+html[data-theme="dark"] table.pg input.pg-filled { background: #14301f; }
+html[data-theme="dark"] .pg-warn,
+html[data-theme="dark"] .pc-warn { background: #2a1f08; border-color: #5a4413; color: #f0c674; }
+html[data-theme="dark"] .pc-step,
+html[data-theme="dark"] .pg-step,
+html[data-theme="dark"] .pg-hint { color: var(--muted); }
+
+/* الرسومات: الـSVG مولّد بألوان ورق فاتح، فبيتقعد على لوحة فاتحة في الليل */
+html[data-theme="dark"] .dcp-chart {
+  background: #f7faf4;
+  border-radius: 10px;
+  padding: 6px;
+  box-sizing: border-box;
+}
+
+/* صفحة الدخول */
+html[data-theme="dark"] .dcp-login {
+  background: radial-gradient(720px 420px at 10% 4%, #0d2c1f 0%, rgba(13,44,31,0) 62%),
+              radial-gradient(680px 420px at 92% 98%, #12301f 0%, rgba(18,48,31,0) 60%), var(--canvas);
+}
+
+@media (max-width: 720px) {
+  html[data-theme="dark"] .dcp-brand img { block-size: 22px; padding: 2px 4px; max-inline-size: calc(100% - 8px); }
 }
