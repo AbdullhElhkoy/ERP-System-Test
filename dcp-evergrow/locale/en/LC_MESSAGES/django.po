@@ -2669,3 +2669,9 @@ msgstr "The loading list is saved — this is the sheet."
 
 msgid "رجوع لقائمة التحميلات"
 msgstr "Back to the loading lists"
+
+msgid "قائمة التحميل"
+msgstr "Loading list"
+
+msgid "ستة أقسام، كل قسم ليه حقوله لوحده."
+msgstr "Six sections, each with its own fields."

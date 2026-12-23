@@ -1,55 +1,37 @@
 {% extends "dcp/base.html" %}
 {% load i18n %}
-{% block title %}{% translate "قائمة التحميلات" %}{% endblock %}
+{% block title %}{% translate "قائمة التحميل" %}{% endblock %}
 {% block content %}
 
 <div class="dcp-head">
   <div>
     <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "التحميل" %}</p>
-    <h1 class="dcp-h1">{% translate "قائمة التحميلات" %}</h1>
-    <p class="dcp-sub">{% translate "أربع أقسام: بجزات تصدير، بجزات محلي، شكاير تصدير، شكاير محلي. التصدير بيتسجل بالكمية مع رقم الإخطار والـ PI، والمحلي بالباتش والعميل وقت التحميل. وكل قسم بيطبع ورقة Loading Report." %}</p>
+    <h1 class="dcp-h1">{% translate "قائمة التحميل" %}</h1>
+    <p class="dcp-sub">{% translate "ستة أقسام، كل قسم ليه حقوله لوحده." %}</p>
   </div>
 </div>
 
-<div class="dcp-tiles dcp-tiles--entries">
-  {% for section in sections %}
-  <a class="dcp-tile" href="{% url 'dcp:loading_section' section.key %}">
-    <h2 class="dcp-tile__title">{{ section.name }}</h2>
-    <p class="dcp-tile__hint">{{ section.count }} {% translate "ورقة تحميل" %}</p>
-  </a>
-  {% endfor %}
-</div>
-
-<section class="dcp-card">
-  <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "آخر قوائم التحميل" %}</h2></div></div>
-  {% if slips %}
+<div class="dcp-card">
   <div class="dcp-table-wrap">
     <table class="dcp-table">
-      <thead><tr><th>{% translate "الوقت" %}</th><th>{% translate "القسم" %}</th><th>{% translate "التاريخ" %}</th>
-        <th>{% translate "العميل" %}</th><th>{% translate "الدولة" %}</th><th>{% translate "الدفعة" %}</th>
-        <th class="num">{% translate "حاويات" %}</th><th></th></tr></thead>
-      <tbody>
-      {% for slip in slips %}
+      <thead>
         <tr>
-          <td>{{ slip.created_at|date:"d/m/Y g:i A" }}</td>
-          <td>{{ slip.get_section_display }}</td>
-          <td>{{ slip.date|date:"d/m/Y" }}</td>
-          <td>{{ slip.customer_name|default:"—" }}</td>
-          <td>{{ slip.country|default:"—" }}</td>
-          <td>
-            {% if slip.notification_id %}{{ slip.notification.kind_label }} {{ slip.notification.number }}{% if slip.instalment_id %} · PI {{ slip.instalment.pi }}{% endif %}
-            {% elif slip.batch_no %}باتش {{ slip.batch_no }}{% else %}—{% endif %}
-          </td>
-          <td class="num">{{ slip.containers.count }}</td>
-          <td><a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:loading_print' slip.pk %}" target="_blank">{% translate "PDF" %}</a></td>
+          <th class="num">#</th>
+          <th>{% translate "القسم" %}</th>
+          <th></th>
         </tr>
-      {% endfor %}
+      </thead>
+      <tbody>
+        {% for key, name in sections %}
+        <tr>
+          <td class="num">{{ forloop.counter }}</td>
+          <td><a href="{% url 'dcp:loading_section' key %}">{{ name }}</a></td>
+          <td class="num">‹</td>
+        </tr>
+        {% endfor %}
       </tbody>
     </table>
   </div>
-  {% else %}
-  <p class="dcp-empty">{% translate "مفيش قوائم تحميل مسجّلة لسه." %}</p>
-  {% endif %}
-</section>
+</div>
 
 {% endblock %}

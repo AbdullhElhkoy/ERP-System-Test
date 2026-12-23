@@ -1,0 +1,17 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{{ section_name }}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "التحميل" %}</p>
+    <h1 class="dcp-h1">{{ section_name }}</h1>
+  </div>
+</div>
+
+<div class="shift-topbar dcp-noprint">
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:loading' %}">{% translate "قائمة التحميل" %}</a>
+</div>
+
+{% endblock %}
