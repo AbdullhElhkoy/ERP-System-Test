@@ -9,10 +9,8 @@ urlpatterns = [
     path("logout/", views.dcp_logout, name="logout"),
     path("", views.home, name="home"),
     path("theme/", views.set_theme, name="set_theme"),
-    path("reports/", views.report_list, name="reports"),
-    path("reports/new/", views.report_new, name="report_new"),
-    path("reports/current/", views.report_current, name="report_current"),
-    path("reports/<int:report_id>/", views.report_detail, name="report_detail"),
+    path("reports/", views.reports_hub, name="reports"),
+    path("reports/<slug:section>/", views.reports_section, name="reports_section"),
     path("limits/", views.limits, name="limits"),
     path("spec/", views.spec, name="spec"),
     path("spec/bags/", views.spec_bags, name="spec_bags"),
@@ -74,7 +72,4 @@ urlpatterns = [
     # بيانات الاختبار متشالة من التطبيق مؤقتاً — الكود موجود في views.test_data
     # وفي testdata.py. ترجيعها = سطر واحد هنا + الكارت في الرئيسية.
     # path("test-data/", views.test_data, name="test_data"),
-    path("analysis/", views.analysis, name="analysis"),
-    path("analysis/export.xlsx", views.analysis_xlsx, name="analysis_xlsx"),
-    path("analysis/print/", views.analysis_print, name="analysis_print"),
 ]

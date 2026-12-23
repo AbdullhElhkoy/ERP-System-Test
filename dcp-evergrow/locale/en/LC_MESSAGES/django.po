@@ -2675,3 +2675,9 @@ msgstr "Loading list"
 
 msgid "ستة أقسام، كل قسم ليه حقوله لوحده."
 msgstr "Six sections, each with its own fields."
+
+msgid "التقارير"
+msgstr "Reports"
+
+msgid "خمسة تقارير، كل تقرير ليه حقوله لوحده."
+msgstr "Five reports, each with its own fields."

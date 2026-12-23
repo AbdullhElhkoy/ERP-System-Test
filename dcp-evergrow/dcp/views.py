@@ -1391,7 +1391,7 @@ ENTRY_SCREENS = {
 def entry_screen(request, slug):
     """شاشات الإدخال: الإنتاج شغال، والباقي بيقول بصراحة إنه لسه ما اتبناش."""
     if slug == "production":
-        return redirect("dcp:report_new")
+        return redirect("dcp:reports")
     if slug == "return_customers":
         return redirect("dcp:return_customers")
     screen = ENTRY_SCREENS.get(slug)
@@ -1446,6 +1446,51 @@ LOADING_SECTION_LIST = [
     ("bags-industrial", "بجزات صناعى"),
     ("sacks-local", "شكاير محلى"),
 ]
+
+
+# تقارير المصنع: خمسة تقارير بالترتيب اللي اتحدد، وكل واحد هيتحدد حقوله لوحده.
+REPORT_LIST = [
+    ("production-bags", "تقرير إنتاج البجزات"),
+    ("sacks-delivery-prep", "تقرير تعبئة الشكاير والتسليمات والتجهيزات"),
+    ("loadings", "تقرير التحميلات"),
+    ("quantities", "تقرير كميات"),
+    ("day-analysis", "تقرير تحليل بيانات اليوم"),
+]
+
+
+def _day_shift():
+    """اليوم والوردية اللي بيتكتبوا تحت كل تقرير."""
+    moment = timezone.now()
+    shift = rotation.shift_at(moment)
+    return {
+        "date": timezone.localdate(moment),
+        "group": shift.get("group", ""),
+        "slot_label": shift.get("slot_label", ""),
+        "start": shift.get("start"),
+        "end": shift.get("end"),
+    }
+
+
+@login_required(login_url="dcp:login")
+def reports_hub(request):
+    """التقارير: خمسة تقارير، كل واحد صفحة لوحده."""
+    return render(request, "dcp/reports_hub.html", {
+        "reports": REPORT_LIST,
+        "day": _day_shift(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def reports_section(request, section):
+    """تقرير: العنوان واليوم والوردية بس، لحد ما حقوله تتحدد."""
+    name = dict(REPORT_LIST).get(section)
+    if name is None:
+        messages.error(request, "التقرير ده مش موجود.")
+        return redirect("dcp:reports")
+    return render(request, "dcp/reports_section.html", {
+        "section_name": name,
+        "day": _day_shift(),
+    })
 
 
 @login_required(login_url="dcp:login")
@@ -4281,7 +4326,7 @@ def _activity_stream(limit=240):
         add(report.created_at, "production", report.created_by, "أنتج",
             f"{trim_decimal(report.tons)} طن بجزات",
             f"{report.date:%d/%m/%Y} · {report.shift_label} · {report.code} · {count} بجزة",
-            reverse("dcp:report_detail", args=[report.pk]))
+            reverse("dcp:reports"))
 
     for prep in Preparation.objects.select_related(
         "created_by", "bag", "notification", "instalment"
