@@ -2679,6 +2679,12 @@ msgstr "Six sections, each with its own fields."
 msgid "الكمية الكلية للإخطار"
 msgstr "Notice total quantity"
 
+msgid "الباقي من الدفعة"
+msgstr "Instalment remaining"
+
+msgid "الباقي من الإخطار"
+msgstr "Notice remaining"
+
 msgid "الباقي"
 msgstr "Remaining"
 

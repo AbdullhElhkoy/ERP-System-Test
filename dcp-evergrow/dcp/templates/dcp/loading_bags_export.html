@@ -17,10 +17,10 @@
   .eb-cell b { unicode-bidi: plaintext; font-size: 15px; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; block-size: 26px; line-height: 26px; }
   .eb-cell b.is-rem { color: var(--navy-700, #1e448d); }
   @media (max-width: 640px) {
-    .eb-strip { inline-size: max-content; }
-    .eb-cell { flex: 0 0 auto; inline-size: auto; min-inline-size: 96px; }
-    .eb-cell--wide { flex: 0 0 auto; inline-size: auto; min-inline-size: 128px; }
-    .eb-cell input, .eb-cell select { inline-size: 6.5em; }
+    .eb-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .eb-cell { border-block-start: 1px solid var(--line); min-inline-size: 0; }
+    .eb-cell:nth-child(-n+3) { border-block-start: 0; }
+    .eb-cell--wide { grid-column: 1 / -1; }
     .eb-cell b { overflow: visible; }
     .eb-cell__k { min-block-size: 0; }
     .eb-cell input, .eb-cell select, .eb-cell b { font-size: 14px; }
@@ -54,8 +54,9 @@
         <label class="eb-cell"><span class="eb-cell__k">PI</span>
           <input id="pi" name="pi" autocomplete="off" maxlength="20"></label>
         <div class="eb-cell"><span class="eb-cell__k">{% translate "كمية الدفعة" %}</span><b id="pi-qty">—</b></div>
+        <div class="eb-cell"><span class="eb-cell__k">{% translate "الباقي من الدفعة" %}</span><b id="pi-left" class="is-rem">—</b></div>
         <div class="eb-cell"><span class="eb-cell__k">{% translate "الكمية الكلية للإخطار" %}</span><b id="notice-total">—</b></div>
-        <div class="eb-cell"><span class="eb-cell__k">{% translate "الباقي" %}</span><b id="notice-left" class="is-rem">—</b></div>
+        <div class="eb-cell"><span class="eb-cell__k">{% translate "الباقي من الإخطار" %}</span><b id="notice-left" class="is-rem">—</b></div>
         <div class="eb-cell eb-cell--wide"><span class="eb-cell__k">QC Specialist</span><b id="specialist">{{ specialist_name }}</b></div>
         <label class="eb-cell eb-cell--wide"><span class="eb-cell__k">QC Chemist</span>
           <select id="qc_chemist" name="qc_chemist">
@@ -153,6 +154,7 @@
   var piQty = document.getElementById('pi-qty');
   var noticeTotal = document.getElementById('notice-total');
   var noticeLeft = document.getElementById('notice-left');
+  var piLeft = document.getElementById('pi-left');
   var bagsBody = document.getElementById('bags-body');
   var bagsTotal = document.getElementById('bags-total');
   var contBody = document.getElementById('cont-body');
@@ -172,9 +174,10 @@
   function paint() {
     var notice = notices[(noticeInput.value || '').trim()];
     noticeTotal.textContent = notice ? notice.total : '—';
+    noticeLeft.textContent = notice ? notice.remaining : '—';
     var line = chosenInstalment();
     piQty.textContent = line ? line.quantity : '—';
-    noticeLeft.textContent = line ? line.remaining : '—';
+    piLeft.textContent = line ? line.remaining : '—';
     var pi = (piInput.value || '').trim().toLowerCase();
     var rows = (line && prepared[pi]) || [];
     bagsBody.innerHTML = '';
@@ -194,13 +197,14 @@
       tons += parseFloat(row.weight) || 0;
       var tr = document.createElement('tr');
       tr.innerHTML = '<td class="pk-rowno">' + (index + 1) + '</td>' +
-        '<td class="pk-cell">' + row.number + '</td>' +
+        '<td class="pk-cell">' + row.number + (row.loaded ? ' — محمّلة' : '') + '</td>' +
         '<td class="pk-cell">' + (row.cycle || '—') + '</td>' +
         '<td class="pk-cell num">' + row.weight + '</td>' +
         '<td class="pk-cell">' + (row.batch || '—') + '</td>';
       bagsBody.appendChild(tr);
     });
-    bagsTotal.textContent = rows.length + ' بجزة · ' + (Math.round(tons * 100) / 100) + ' طن';
+    bagsTotal.textContent = rows.length + ' بجزة · ' + (Math.round(tons * 100) / 100) + ' طن' +
+      (line && parseFloat(line.loaded) > 0 ? ' · اتحمّل منها ' + line.loaded + ' طن' : '');
   }
 
   if (noticeInput) noticeInput.addEventListener('input', paint);

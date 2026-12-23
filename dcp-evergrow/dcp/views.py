@@ -1574,6 +1574,7 @@ def loading_bags_export(request):
         )
         return redirect(page)
 
+    loaded_bag_ids = set(LoadingLine.objects.values_list("bag_id", flat=True))
     prepared = {}
     prepared_tons = {}
     for prep in Preparation.objects.filter(section="bags_export").select_related(
@@ -1587,27 +1588,42 @@ def loading_bags_export(request):
             "cycle": prep.bag.cycle.number if prep.bag.cycle_id else "",
             "weight": trim_decimal(tons),
             "batch": prep.packing_batch,
+            "loaded": prep.bag_id in loaded_bag_ids,
         })
 
-    # كمية الدفعة والباقي: المتجهّز بجزات على نفس الـ PI هو اللي بيتخصم
+    # الباقي بيتحسب على التحميل مش على التجهيز:
+    # الباقي من الدفعة = كمية الدفعة − اللي اتحمّل منها فعلاً،
+    # والباقي من الإخطار = كمية الطلبية − اللي اتحمّل منها.
+    loaded_tons = {}
+    for row in Preparation.objects.filter(
+        instalment__isnull=False, bag__loading_line__isnull=False
+    ).values("instalment_id", "bag__weight_kg"):
+        tons = Decimal(row["bag__weight_kg"] or 1000) / Decimal("1000")
+        loaded_tons[row["instalment_id"]] = loaded_tons.get(row["instalment_id"], Decimal("0")) + tons
+
     notices = {}
     for notification in SalesNotification.objects.filter(kind="export").prefetch_related("instalments"):
+        lines_out = []
+        notice_loaded = Decimal("0")
+        for line in notification.instalments.all():
+            loaded = loaded_tons.get(line.pk, Decimal("0"))
+            notice_loaded += loaded
+            lines_out.append({
+                "pi": line.pi,
+                "batch": line.batch_no,
+                "quantity": trim_decimal(line.quantity),
+                "prepared": trim_decimal(prepared_tons.get(line.pk, Decimal("0"))),
+                "loaded": trim_decimal(loaded),
+                "remaining": trim_decimal(max(Decimal("0"), line.quantity - loaded)),
+            })
+        notice_total = notification.total_quantity or Decimal("0")
         notices[str(notification.number)] = {
-            "total": trim_decimal(notification.total_quantity),
+            "total": trim_decimal(notice_total),
+            "loaded": trim_decimal(notice_loaded),
+            "remaining": trim_decimal(max(Decimal("0"), notice_total - notice_loaded)),
             "customer": notification.customer_name,
             "country": notification.country,
-            "instalments": [
-                {
-                    "pi": line.pi,
-                    "batch": line.batch_no,
-                    "quantity": trim_decimal(line.quantity),
-                    "prepared": trim_decimal(prepared_tons.get(line.pk, Decimal("0"))),
-                    "remaining": trim_decimal(
-                        max(Decimal("0"), line.quantity - prepared_tons.get(line.pk, Decimal("0")))
-                    ),
-                }
-                for line in notification.instalments.all()
-            ],
+            "instalments": lines_out,
         }
     return render(request, "dcp/loading_bags_export.html", {
         "section_name": dict(LOADING_SECTION_LIST)["bags-export"],
