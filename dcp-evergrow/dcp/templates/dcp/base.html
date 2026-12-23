@@ -124,10 +124,10 @@
 <style>
   /* وميض الرقم اللي اتفتح من سجل النشاط: ١٠ ثواني وبعدها يهدى لوحده */
   @keyframes dcp-focus-flash {
-    0%, 100% { background-color: transparent; box-shadow: none; }
-    50% { background-color: color-mix(in srgb, var(--accent) 26%, transparent); box-shadow: inset 0 0 0 2px var(--accent); }
+    0%, 100% { background-image: none; }
+    50% { background-image: linear-gradient(color-mix(in srgb, var(--primary) 42%, transparent), color-mix(in srgb, var(--primary) 42%, transparent)); }
   }
-  tr.is-focus, .is-focus > td { animation: dcp-focus-flash 1.1s ease-in-out 9; }
+  tr.is-focus > td { animation: dcp-focus-flash 1.1s ease-in-out 9; }
   .is-focus { scroll-margin-block: 40vh; }
 </style>
 <script>
