@@ -3995,10 +3995,11 @@ SALES_FORM_FIELDS = [
 
 def _sales_guard(request):
     """إخطارات المبيعات لرئيس القسم والمدير — زي ما كانت."""
-    if not can_manage(request.user):
-        messages.error(request, "إخطارات المبيعات لرئيس القسم والمدير.")
-        return redirect("dcp:home")
-    return None
+    user = request.user
+    if can_manage(user) or getattr(user, "can_enter_notices", False) or getattr(user, "is_superuser", False):
+        return None
+    messages.error(request, "إخطارات المبيعات محتاجة صلاحية «إدخال وتعديل الإخطارات».")
+    return redirect("dcp:home")
 
 
 def _dec_or_none(text):
@@ -4283,12 +4284,10 @@ SALES_EDIT_ROLES = CUSTOMER_RETURN_EDIT_ROLES
 
 
 def _sales_edit_perm(user):
-    """مين يعدّل إخطار: الكميائي أو المشرف أو رئيس الوردية، ورئيس القسم والمدير والأدمن."""
+    """إدخال الإخطارات وتعديلها: صلاحية «إدخال وتعديل الإخطارات» على الحساب نفسه."""
     if not getattr(user, "is_authenticated", False):
         return False
-    if getattr(user, "is_superuser", False):
-        return True
-    return getattr(user, "role", "") in SALES_EDIT_ROLES
+    return bool(getattr(user, "is_superuser", False) or getattr(user, "can_enter_notices", False))
 
 
 @login_required(login_url="dcp:login")
@@ -4298,7 +4297,7 @@ def sales_notice_open(request):
     if blocked:
         return blocked
     if not _sales_edit_perm(request.user):
-        messages.error(request, "تعديل الإخطار للكميائي أو المشرف أو رئيس الوردية — أو رئيس القسم والمدير.")
+        messages.error(request, "تعديل الإخطار محتاج صلاحية «إدخال وتعديل الإخطارات».")
         return redirect("dcp:sales_home")
     kind = (request.POST.get("kind") or "").strip()
     number = (request.POST.get("number") or "").strip()
@@ -4678,6 +4677,9 @@ def sales_new(request, kind):
         return blocked
     if kind not in dict(SALES_KINDS):
         return redirect("dcp:sales_home")
+    if not _sales_edit_perm(request.user):
+        messages.error(request, "إدخال الإخطارات محتاج صلاحية «إدخال وتعديل الإخطارات».")
+        return redirect("dcp:sales_home")
 
     if request.method == "POST":
         target, errors = _sales_apply(request, kind)
@@ -4708,7 +4710,7 @@ def sales_edit(request, pk):
         return blocked
     notification = get_object_or_404(SalesNotification, pk=pk)
     if not _sales_edit_perm(request.user):
-        messages.error(request, "تعديل الإخطار للكميائي أو المشرف أو رئيس الوردية — أو رئيس القسم والمدير.")
+        messages.error(request, "تعديل الإخطار محتاج صلاحية «إدخال وتعديل الإخطارات».")
         return redirect("dcp:sales_export" if notification.kind == "export" else "dcp:sales_local")
     before = _sales_snapshot(notification)
 

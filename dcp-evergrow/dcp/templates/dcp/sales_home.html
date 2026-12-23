@@ -61,7 +61,7 @@
     <input name="number" inputmode="numeric" autocomplete="off" placeholder="{% translate "رقم الإخطار" %}"{% if not can_edit_notice %} disabled{% endif %}>
     <button class="dcp-btn dcp-btn--primary" type="submit"{% if not can_edit_notice %} disabled{% endif %}>{% translate "افتح للتعديل" %}</button>
     {% if not can_edit_notice %}
-    <span class="notice-edit-box__note">{% translate "التعديل للكميائي أو المشرف أو رئيس الوردية — أو رئيس القسم والمدير." %}</span>
+    <span class="notice-edit-box__note">{% translate "تعديل الإخطار محتاج صلاحية «إدخال وتعديل الإخطارات» — بتتفتح للحساب من شاشة تعديل الحساب." %}</span>
     {% endif %}
   </form>
 </section>

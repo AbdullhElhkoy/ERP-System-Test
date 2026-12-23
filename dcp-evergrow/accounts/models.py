@@ -41,6 +41,8 @@ class User(AbstractUser):
     shift_group = models.CharField(
         "مجموعة الوردية", max_length=1, choices=SHIFT_GROUP_CHOICES, blank=True
     )
+    # صلاحية مستقلة: إدخال الإخطارات وتعديلها. بتتفتح للحساب من شاشة تعديل الحساب.
+    can_enter_notices = models.BooleanField("إدخال وتعديل الإخطارات", default=False)
 
     class Meta:
         verbose_name = "مستخدم"
@@ -49,6 +51,10 @@ class User(AbstractUser):
     @property
     def role_label(self):
         return dict(self.ROLE_CHOICES).get(self.role, "")
+
+    @property
+    def can_enter_notices_perm(self):
+        return bool(self.is_superuser or self.can_enter_notices)
 
     @property
     def can_manage(self):
