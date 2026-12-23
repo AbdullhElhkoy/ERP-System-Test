@@ -1305,9 +1305,6 @@ msgstr "Step 2 of 2 - classification and marks"
 msgid "صف لكل عينة ممثلة: التحاليل وأرقام البجزات. بعدها زر التصنيف بينقلك لتصنيف كل بجزة."
 msgstr "One row per representative sample: its chemistry and bag numbers. Then the classification button takes you to per-bag classification."
 
-msgid "البجزة"
-msgstr "Bag"
-
 msgid "الارتفاع"
 msgstr "Height"
 
@@ -1346,12 +1343,6 @@ msgstr "Specification - property limits"
 
 msgid "المواصفة بيعدّلها المدير بس. انت شايف الحدود السارية."
 msgstr "Only the manager edits the specification. You are viewing the limits in force."
-
-msgid "من"
-msgstr "from"
-
-msgid "إلى"
-msgstr "to"
 
 msgid "ورقة المواصفة"
 msgstr "Specification sheet"
@@ -1407,14 +1398,8 @@ msgstr "Sales orders and their notices."
 msgid "الصفحة جاهزة. التفاصيل هتتضاف لما تحددها."
 msgstr "The page is ready. Details will be added once you define them."
 
-msgid "رجوع للرئيسية"
-msgstr "Back to home"
-
 msgid "تعبئة الشكاير"
 msgstr "S.B Packing"
-
-msgid "التحميل"
-msgstr "Loading"
 
 msgid "التسليم للمخزن"
 msgstr "Warehouse Delivery"
@@ -1602,9 +1587,6 @@ msgstr "The rule has not been written yet. The manager writes it."
 msgid "آخر تحديث"
 msgstr "Last updated"
 
-msgid "المواصفة"
-msgstr "Specification"
-
 msgid "كل مواصفة في كارتها: البجزات لوحدها، وتعبئة الشكاير لوحدها. كل واحدة بتفتح صفحتها، والمدير بس هو اللي بيعدّل."
 msgstr "Each specification has its own card: bags on its own, bag filling on its own. Each opens its own page, and only the manager edits."
 
@@ -1622,9 +1604,6 @@ msgstr "Open"
 
 msgid "كل المواصفات"
 msgstr "All specifications"
-
-msgid "رقم البجزة"
-msgstr "Bag number"
 
 msgid "رقم البجزة لوحده مش كفاية — نفس الرقم بيتكرر في دورة تانية. اختار رقم الـ C (الدورة) كمان."
 msgstr "The bag number alone is not enough — the same number repeats in another cycle. Pick the C number (cycle) too."
@@ -2679,17 +2658,11 @@ msgstr "Six sections, each with its own fields."
 msgid "الكمية الكلية للإخطار"
 msgstr "Notice total quantity"
 
-msgid "الباقي من الدفعة"
-msgstr "Instalment remaining"
-
 msgid "كونتينر 1"
 msgstr "Container 1"
 
 msgid "كونتينر 2"
 msgstr "Container 2"
-
-msgid "الباقي من الإخطار"
-msgstr "Notice remaining"
 
 msgid "الباقي"
 msgstr "Remaining"
@@ -2708,3 +2681,18 @@ msgstr "Type the notice number and the PI — the bag numbers come from preparat
 
 msgid "كيميائي الوردية"
 msgstr "Shift chemist"
+
+msgid "التقارير"
+msgstr "Reports"
+
+msgid "خمسة تقارير، كل تقرير ليه حقوله لوحده."
+msgstr "Five reports, each with its own fields."
+
+msgid "اكتب رقم الإخطار ونوعه، وهيتفتح على فورم التعديل."
+msgstr "Type the notice number and its kind, and it opens on the edit form."
+
+msgid "افتح للتعديل"
+msgstr "Open for editing"
+
+msgid "التعديل للكميائي أو المشرف أو رئيس الوردية — أو رئيس القسم والمدير."
+msgstr "Editing is for the chemist, supervisor or shift head — or the department head and manager."

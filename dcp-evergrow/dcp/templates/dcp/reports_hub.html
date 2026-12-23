@@ -1,0 +1,33 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "التقارير" %}{% endblock %}
+{% block extrahead %}
+<style>
+  .rep-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-block-start: 6px; }
+  .rep-tile__when { display: block; margin-block-start: 8px; font-size: 12px; font-weight: 700; color: #64748b; }
+  @media (max-width: 720px) { .rep-tiles { grid-template-columns: 1fr 1fr; gap: 12px; } }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "التقارير" %}</p>
+    <h1 class="dcp-h1">{% translate "التقارير" %}</h1>
+    <p class="dcp-sub">{% translate "خمسة تقارير، كل تقرير ليه حقوله لوحده." %}</p>
+  </div>
+  <div class="dcp-actions">
+    <span class="dcp-chip">{{ day.date|date:"d/m/Y" }} · <b>{{ day.group }}</b> — {{ day.slot_label }}</span>
+  </div>
+</div>
+
+<div class="rep-tiles">
+  {% for key, name in reports %}
+  <a class="dcp-tile" href="{% url 'dcp:reports_section' key %}">
+    <h2 class="dcp-tile__title">{{ name }}</h2>
+    <span class="rep-tile__when">{{ day.date|date:"d/m/Y" }} · {% translate "وردية" %} {{ day.group }} — {{ day.slot_label }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+{% endblock %}

@@ -56,7 +56,7 @@
           <td>{% if row.sticker %}<a class="dcp-link" href="{{ row.sticker_url }}" target="_blank" rel="noopener">{% translate "يوجد" %} ↗</a>{% else %}{% translate "لا يوجد" %}{% endif %}</td>
           <td class="sales-row-actions">
             <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:sales_print' row.pk %}">PDF</a>
-            <a class="dcp-btn dcp-btn--sm dcp-btn--ghost" href="{% url 'dcp:sales_edit' row.pk %}">{% translate "تعديل" %}</a>
+            {% if can_edit_notice %}{% if row.edit_locked %}<span class="dcp-chip dcp-chip--sm" title="{% translate "تم التحميل عليه، مينفعش يتعدل" %}">{% translate "مقفول" %}</span>{% else %}<a class="dcp-btn dcp-btn--sm dcp-btn--ghost" href="{% url 'dcp:sales_edit' row.pk %}">{% translate "تعديل" %}</a>{% endif %}{% endif %}
           </td>
         </tr>
         {% endfor %}

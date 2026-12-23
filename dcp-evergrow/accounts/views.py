@@ -84,6 +84,7 @@ def users(request):
         username = (request.POST.get("username") or "").strip()
         role = (request.POST.get("role") or "").strip()
         shift_group = (request.POST.get("shift_group") or "").strip()
+        can_enter_notices = bool(request.POST.get("can_enter_notices"))
         password = request.POST.get("password") or ""
 
         missing = []
@@ -145,7 +146,8 @@ def edit_user(request, user_id):
             target.first_name = full_name
             target.role = role
             target.shift_group = shift_group
-            target.save(update_fields=["first_name", "role", "shift_group"])
+            target.can_enter_notices = can_enter_notices
+            target.save(update_fields=["first_name", "role", "shift_group", "can_enter_notices"])
             messages.success(request, f"بيانات {full_name} اتحدثت.")
             return redirect("accounts:users")
 

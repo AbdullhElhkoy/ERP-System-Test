@@ -38,6 +38,13 @@
         </select>
       </div>
     </div>
+    <div class="dcp-field" style="margin-block-start:10px;">
+      <label style="display:flex; gap:10px; align-items:center; font-weight:800;">
+        <input type="checkbox" name="can_enter_notices" value="1"{% if target.can_enter_notices %} checked{% endif %} style="inline-size:18px; block-size:18px;">
+        {% translate "إدخال وتعديل الإخطارات" %}
+      </label>
+      <p class="dcp-sub" style="margin-block:4px 0;">{% translate "من غير الصلاحية دي الحساب ما يقدرش يسجّل إخطار ولا يعدّله." %}</p>
+    </div>
     <div class="dcp-actions"><button class="dcp-btn dcp-btn--primary" type="submit">{% translate "حفظ" %}</button></div>
   </form>
 </section>
