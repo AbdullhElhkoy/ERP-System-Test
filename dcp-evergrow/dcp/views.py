@@ -4030,7 +4030,7 @@ def _sales_form_values(request, kind, notification=None):
                 "container_cap": line.container_cap, "pro_date": line.pro_date,
                 "exp_date": line.exp_date, "note": line.note,
             })
-    while len(instalments) < 2:
+    while len(instalments) < 3:
         instalments.append({field: "" for field, _name in INSTALMENT_FIELDS})
     values["instalments"] = instalments
     return values
@@ -4096,6 +4096,8 @@ def _sales_apply(request, kind, notification=None):
     instalments = _sales_instalments_from_post(request)
     if not instalments:
         errors.append("لازم دفعة واحدة على الأقل: PI وباتش وكمية.")
+    elif len(instalments) > 10:
+        errors.append("الحد الأقصى 10 دفعات في الإخطار الواحد.")
     else:
         for number_row, row in enumerate(instalments, start=1):
             if kind == "export" and not row["pi"]:

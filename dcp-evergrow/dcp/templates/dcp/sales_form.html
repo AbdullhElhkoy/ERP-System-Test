@@ -136,9 +136,9 @@
     <div class="sales-items-wrap">
       <table class="sales-items" dir="rtl">
         <colgroup>
-          <col style="width:5%"><col style="width:10%"><col style="width:11%"><col style="width:9%">
-          <col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:9%">
-          <col style="width:9%"><col style="width:9%"><col style="width:6%">
+          <col style="width:4%"><col style="width:14%"><col style="width:12%"><col style="width:8%">
+          <col style="width:7%"><col style="width:7%"><col style="width:12%"><col style="width:8%">
+          <col style="width:8%"><col style="width:8%"><col style="width:4%">
         </colgroup>
         <thead>
           <tr>
@@ -159,7 +159,7 @@
           {% for line in form.instalments %}
           <tr>
             <td class="sales-fixed-cell">{{ forloop.counter }}</td>
-            <td><input class="sales-item-input" name="inst_pi" value="{{ line.pi }}"></td>
+            <td><input class="sales-item-input sales-item-input--num" name="inst_pi" value="{{ line.pi }}" maxlength="20"></td>
             <td><input class="sales-item-input" name="inst_batch" value="{{ line.batch_no }}"></td>
             <td><input class="sales-item-input sales-item-input--num" name="inst_qty" value="{{ line.quantity }}" inputmode="decimal"></td>
             <td><input class="sales-item-input" name="inst_bags" value="{{ line.bags }}"></td>
@@ -179,7 +179,7 @@
         </tbody>
       </table>
     </div>
-    <p class="dcp-hint">{% translate "الإخطار الواحد ممكن يخرج على أكتر من دفعة. كل دفعة ليها PI وباتش وكمية، والباتش بيمشي مع الـ PI." %}</p>
+    <p class="dcp-hint">{% translate "الإخطار الواحد ممكن يخرج على أكتر من دفعة. كل دفعة ليها PI وباتش وكمية، والباتش بيمشي مع الـ PI." %} · {% translate "لحد 10 دفعات في الإخطار." %}</p>
   </section>
 
   <section class="dcp-card">
@@ -198,7 +198,7 @@
 <template id="sales-inst-row">
   <tr>
     <td class="sales-fixed-cell"></td>
-    <td><input class="sales-item-input" name="inst_pi" value=""></td>
+    <td><input class="sales-item-input sales-item-input--num" name="inst_pi" value="" maxlength="20"></td>
     <td><input class="sales-item-input" name="inst_batch" value=""></td>
     <td><input class="sales-item-input sales-item-input--num" name="inst_qty" inputmode="decimal"></td>
     <td><input class="sales-item-input" name="inst_bags" value=""></td>
@@ -251,6 +251,7 @@
   }
   if (instAdd && instBody && instTpl) {
     instAdd.addEventListener('click', function () {
+      if (instBody.querySelectorAll('tr').length >= 10) return;
       instBody.appendChild(instTpl.content.cloneNode(true));
       renumber();
     });

@@ -2606,3 +2606,6 @@ msgstr "The notice number and PI go on top once, the numbers go below in the she
 
 msgid "الإخطار الواحد ممكن يخرج على أكتر من دفعة. كل دفعة ليها PI وباتش وكمية، والباتش بيمشي مع الـ PI."
 msgstr "One notice can go out in more than one instalment. Each instalment has its own PI, batch and quantity, and the batch follows the PI."
+
+msgid "لحد 10 دفعات في الإخطار."
+msgstr "Up to 10 instalments per notice."
