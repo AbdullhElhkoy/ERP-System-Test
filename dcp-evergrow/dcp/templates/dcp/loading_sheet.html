@@ -144,14 +144,17 @@
 
 <script id="notice-data" type="application/json">{{ notice_json|safe }}</script>
 <script id="prepared-data" type="application/json">{{ prepared_json|safe }}</script>
+<script id="delivered-data" type="application/json">{{ delivered_json|safe }}</script>
 <script>
 (function () {
   var body = document.getElementById('load-body');
   if (!body) return;
-  var notices = {}, prepared = {};
+  var notices = {}, prepared = {}, delivered = {};
   try { notices = JSON.parse(document.getElementById('notice-data').textContent); } catch (e) { notices = {}; }
   try { prepared = JSON.parse(document.getElementById('prepared-data').textContent); } catch (e) { prepared = {}; }
+  try { delivered = JSON.parse(document.getElementById('delivered-data').textContent); } catch (e) { delivered = {}; }
   var isExport = {{ info.export|yesno:"true,false" }};
+  var needsPrep = {{ needs_prep|yesno:"true,false" }};
   var noticeInput = document.getElementById('notice');
   var piInput = document.getElementById('pi');
   var bnInput = document.getElementById('bn');
@@ -201,6 +204,10 @@
         else if (line && record.pi && line.pi && record.pi.toLowerCase() !== line.pi.toLowerCase()) {
           problems.push('الطن ' + token + ': على PI ' + record.pi);
         }
+      } else if (needsPrep) {
+        if (!record) problems.push('الطن ' + token + ': مش متجهّز في القسم ده');
+      } else if (!delivered[token]) {
+        problems.push('الطن ' + token + ': مش متسلّم للمخزن');
       }
     });
     if (problems.length) {

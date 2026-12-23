@@ -1679,9 +1679,19 @@ def loading_section(request, section):
                 "bag", "instalment"
             )
         }
+    delivered_json = {}
+    if section == "bags_local":
+        delivered_json = {
+            str(number): True
+            for number in DeliveryLine.objects.filter(bag__isnull=False).values_list(
+                "bag__number", flat=True
+            )
+        }
     return render(request, "dcp/loading_sheet.html", {
         "section": section,
         "info": info,
+        "needs_prep": bool(info["prep"]),
+        "delivered_json": json.dumps(delivered_json, ensure_ascii=False),
         "shift": rotation.shift_at(timezone.now()),
         "sections": [
             {"key": key, "name": value["name"]} for key, value in LOADING_SECTION_INFO.items()
