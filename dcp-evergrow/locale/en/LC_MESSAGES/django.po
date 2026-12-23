@@ -2363,3 +2363,135 @@ msgstr "Cancel"
 
 msgid "مفيش سطور صالحة في الاختيار."
 msgstr "No valid lines in the selection."
+
+msgid "كمية بالطن من غير رقم طن ولا رقم C — بتدخل رصيد المخزن ككمية، وتفضل فيه لحد ما يتسجل التصرف فيها."
+msgstr "A quantity in tons with no ton number and no C number — it enters warehouse stock as a quantity and stays there until its disposal is recorded."
+
+msgid "في المخزن من مرتجع العملاء"
+msgstr "In stock from customer returns"
+
+msgid "تسجيل مرتجع"
+msgstr "Record a return"
+
+msgid "تاريخ المرتجع"
+msgstr "Return date"
+
+msgid "الكمية بالطن"
+msgstr "Quantity in tons"
+
+msgid "سجّل المرتجع"
+msgstr "Record the return"
+
+msgid "في المخزن — كميات من غير أرقام"
+msgstr "In stock — unnumbered quantities"
+
+msgid "الكمية (طن)"
+msgstr "Quantity (tons)"
+
+msgid "الباقي (طن)"
+msgstr "Remaining (tons)"
+
+msgid "التصرف"
+msgstr "Disposal"
+
+msgid "سجّل التصرف"
+msgstr "Record the disposal"
+
+msgid "مفيش كميات مرتجعة من العملاء في المخزن دلوقتي."
+msgstr "No customer-return quantities in stock right now."
+
+msgid "اتصرف فيها بالكامل"
+msgstr "Fully disposed of"
+
+msgid "اللي سجّلها"
+msgstr "Recorded by"
+
+msgid "لسه مفيش كمية اتصرف فيها بالكامل."
+msgstr "No quantity has been fully disposed of yet."
+
+msgid "التصرف في مرتجع عميل"
+msgstr "Disposal of a customer return"
+
+msgid "تسجيل التصرف"
+msgstr "Record the disposal"
+
+msgid "الباقي في المخزن"
+msgstr "Remaining in stock"
+
+msgid "إيه اللي حصل في الكمية دي؟"
+msgstr "What happened to this quantity?"
+
+msgid "نوع التصرف"
+msgstr "Disposal type"
+
+msgid "تاريخ التصرف"
+msgstr "Disposal date"
+
+msgid "التصرفات المسجلة"
+msgstr "Recorded disposals"
+
+msgid "لسه مفيش تصرف مسجل على الكمية دي."
+msgstr "No disposal recorded for this quantity yet."
+
+msgid "مرتجع من العملاء (كميات)"
+msgstr "Customer returns (quantities)"
+
+msgid "كمية بالطن من غير رقم طن ولا رقم C — بتفضل في رصيد المخزن لحد ما يتسجل التصرف فيها."
+msgstr "A quantity in tons with no ton number and no C number — it stays in warehouse stock until its disposal is recorded."
+
+msgid "اكتب اسم العميل."
+msgstr "Enter the customer name."
+
+msgid "اختار تاريخ المرتجع."
+msgstr "Choose the return date."
+
+msgid "تاريخ المرتجع مش مفهوم."
+msgstr "The return date is not valid."
+
+msgid "اكتب الكمية بالطن."
+msgstr "Enter the quantity in tons."
+
+msgid "الكمية لازم تكون رقم."
+msgstr "The quantity must be a number."
+
+msgid "الكمية لازم تكون أكبر من صفر."
+msgstr "The quantity must be greater than zero."
+
+msgid "اتسجل مرتجع {tons} طن من {customer} — دخل رصيد المخزن ككمية."
+msgstr "Recorded a return of {tons} tons from {customer} — added to warehouse stock as a quantity."
+
+msgid "اختار نوع التصرف."
+msgstr "Choose the disposal type."
+
+msgid "اكتب الكمية اللي اتصرف فيها."
+msgstr "Enter the quantity disposed of."
+
+msgid "الباقي في المخزن {left} طن بس — ما ينفعش تصرف أكتر منه."
+msgstr "Only {left} tons remain in stock — you cannot dispose of more than that."
+
+msgid "اختار تاريخ التصرف."
+msgstr "Choose the disposal date."
+
+msgid "تاريخ التصرف مش مفهوم."
+msgstr "The disposal date is not valid."
+
+msgid "اتسجل تصرف {tons} طن من مرتجع {customer} — الباقي {left} طن."
+msgstr "Recorded a disposal of {tons} tons from {customer}'s return — {left} tons remain."
+
+msgid "{tons} طن · كمية بدون أرقام"
+msgstr "{tons} tons · unnumbered quantity"
+
+msgid "تصرف"
+msgstr "Dispose"
+
+msgid "بيع"
+msgstr "Sale"
+
+msgid "مرتجعات العملاء"
+msgstr "Customer returns"
+
+msgid "تصرف في مرتجع عملاء"
+msgstr "Customer return disposal"
+
+msgid "تصرفات مرتجع العملاء"
+msgstr "Customer return disposals"

@@ -15,7 +15,7 @@ from accounts.models import User
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.core.paginator import Paginator
-from django.db.models import Max, Q
+from django.db.models import Max, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -38,6 +38,9 @@ from dcp.models import (
     LOADING_TYPES,
     Country,
     Customer,
+    CustomerReturn,
+    CustomerReturnDisposal,
+    CUSTOMER_RETURN_DISPOSALS,
     Delivery,
     DeliveryLine,
     PackingBatch,
@@ -1384,6 +1387,8 @@ def entry_screen(request, slug):
     """شاشات الإدخال: الإنتاج شغال، والباقي بيقول بصراحة إنه لسه ما اتبناش."""
     if slug == "production":
         return redirect("dcp:report_new")
+    if slug == "return_customers":
+        return redirect("dcp:return_customers")
     screen = ENTRY_SCREENS.get(slug)
     if screen is None:
         messages.error(request, "الشاشة دي مش موجودة.")
@@ -1711,6 +1716,8 @@ def return_hub(request):
     """مرتجع المخزن: قسمين — بجزات وطن شكاير."""
     return render(request, "dcp/return_hub.html", {
         "returns": WarehouseReturn.objects.select_related("created_by")[:20],
+        # مرتجع العملاء كمية مجرّدة — بتتعرض لوحدها، وما بتتخلطش بعدد البجزات.
+        "customer_tons": trim_decimal(_customer_return_stock_tons()),
     })
 
 
@@ -2060,6 +2067,205 @@ def return_done(request):
     ]
     return render(request, "dcp/return_done.html", {
         "report": report, "shift": current, "rows": rows,
+    })
+
+
+# ---------------------------------------------------------------------------
+# مرتجع من العملاء: كمية بالطن من غير رقم طن ولا رقم C
+# ---------------------------------------------------------------------------
+
+
+def _customer_return_form(request):
+    """قيم فورم مرتجع العملاء زي ما المستخدم كتبها — عشان تفضل لو فيه خطأ."""
+    return {
+        "customer_name": (request.POST.get("customer_name") or "").strip(),
+        "returned_on": (request.POST.get("returned_on") or "").strip(),
+        "tons": (request.POST.get("tons") or "").strip(),
+        "note": (request.POST.get("note") or "").strip(),
+    }
+
+
+def _customer_return_errors(values):
+    """أخطاء الفورم — فاضية يعني ينفع يتسجل."""
+    errors = []
+    if not values["customer_name"]:
+        errors.append(_t("اكتب اسم العميل."))
+    if not values["returned_on"]:
+        errors.append(_t("اختار تاريخ المرتجع."))
+    else:
+        try:
+            date.fromisoformat(values["returned_on"])
+        except ValueError:
+            errors.append(_t("تاريخ المرتجع مش مفهوم."))
+    raw = values["tons"].replace(",", ".")
+    if not raw:
+        errors.append(_t("اكتب الكمية بالطن."))
+    else:
+        try:
+            tons = Decimal(raw)
+        except InvalidOperation:
+            errors.append(_t("الكمية لازم تكون رقم."))
+        else:
+            if tons <= 0:
+                errors.append(_t("الكمية لازم تكون أكبر من صفر."))
+    return errors
+
+
+def _customer_return_stock_tons():
+    """رصيد مرتجع العملاء: مجموع (الكمية − اللي اتصرف فيه) لكل السطور."""
+    total = Decimal("0")
+    rows = CustomerReturn.objects.annotate(disposed=Sum("disposals__tons"))
+    for record in rows:
+        total += (record.tons or Decimal("0")) - (record.disposed or Decimal("0"))
+    return total
+
+
+@login_required(login_url="dcp:login")
+def customer_returns(request):
+    """مرتجع من العملاء: كمية بالطن بس — بتدخل المخزن ككمية لحد ما يتسجل التصرف."""
+    current = rotation.shift_at(timezone.now())
+    report = _delivery_report()
+    can_edit, cannot_reason, window = _delivery_window_note(request, report)
+
+    if request.method == "POST":
+        values = _customer_return_form(request)
+        errors = _customer_return_errors(values)
+        if report is None and can_edit is False and not errors:
+            report = _ensure_delivery_report(request)
+            can_edit, cannot_reason, window = _delivery_window_note(request, report)
+        if not errors and not can_edit:
+            errors.append(cannot_reason or _t("المرتجع مقفول."))
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            customer = Customer.objects.filter(name__iexact=values["customer_name"]).first()
+            record = CustomerReturn.objects.create(
+                customer=customer,
+                customer_name=customer.name if customer else values["customer_name"],
+                returned_on=date.fromisoformat(values["returned_on"]),
+                tons=Decimal(values["tons"].replace(",", ".")),
+                note=values["note"],
+                report=report,
+                created_by=request.user,
+            )
+            messages.success(
+                request,
+                _t("اتسجل مرتجع {tons} طن من {customer} — دخل رصيد المخزن ككمية.").format(
+                    tons=trim_decimal(record.tons), customer=record.customer_name
+                ),
+            )
+            return redirect(reverse("dcp:return_customers") + f"#focus-cr-{record.pk}")
+
+    records = list(CustomerReturn.objects.select_related("customer", "created_by").prefetch_related("disposals"))
+    open_rows = []
+    closed_rows = []
+    for record in records:
+        row = {
+            "pk": record.pk,
+            "customer": record.customer_name,
+            "when": record.returned_on,
+            "tons": trim_decimal(record.tons),
+            "remaining": trim_decimal(record.remaining_tons),
+            "note": record.note,
+            "who": (record.created_by.get_full_name() or record.created_by.username) if record.created_by else "",
+            "created_at": record.created_at,
+        }
+        if record.is_open:
+            open_rows.append(row)
+        else:
+            closed_rows.append(row)
+    return render(request, "dcp/customer_returns.html", {
+        "shift": current,
+        "report": report,
+        "open_rows": open_rows,
+        "closed_rows": closed_rows[:20],
+        "stock_tons": trim_decimal(_customer_return_stock_tons()),
+        "customers": Customer.objects.filter(is_active=True),
+        "today": timezone.localdate().isoformat(),
+        "values": _customer_return_form(request) if request.method == "POST" else {
+            "customer_name": "", "returned_on": timezone.localdate().isoformat(), "tons": "", "note": "",
+        },
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "window": window,
+    })
+
+
+@login_required(login_url="dcp:login")
+def customer_return_dispose(request, pk):
+    """تسجيل التصرف في كمية من مرتجع العملاء — تصرف أو بيع أو تحميل."""
+    record = get_object_or_404(CustomerReturn.objects.select_related("customer"), pk=pk)
+    report = _delivery_report()
+    can_edit, cannot_reason, window = _delivery_window_note(request, report)
+    remaining = record.remaining_tons
+
+    if request.method == "POST":
+        raw_tons = (request.POST.get("tons") or "").strip().replace(",", ".")
+        kind = (request.POST.get("kind") or "dispose").strip()
+        raw_day = (request.POST.get("disposed_on") or "").strip()
+        note = (request.POST.get("note") or "").strip()
+        errors = []
+        if kind not in dict(CUSTOMER_RETURN_DISPOSALS):
+            errors.append(_t("اختار نوع التصرف."))
+        if not raw_tons:
+            errors.append(_t("اكتب الكمية اللي اتصرف فيها."))
+        else:
+            try:
+                tons = Decimal(raw_tons)
+            except InvalidOperation:
+                errors.append(_t("الكمية لازم تكون رقم."))
+                tons = None
+            if tons is not None:
+                if tons <= 0:
+                    errors.append(_t("الكمية لازم تكون أكبر من صفر."))
+                elif tons > remaining:
+                    errors.append(
+                        _t("الباقي في المخزن {left} طن بس — ما ينفعش تصرف أكتر منه.").format(
+                            left=trim_decimal(remaining)
+                        )
+                    )
+        if not raw_day:
+            errors.append(_t("اختار تاريخ التصرف."))
+        else:
+            try:
+                disposed_on = date.fromisoformat(raw_day)
+            except ValueError:
+                errors.append(_t("تاريخ التصرف مش مفهوم."))
+        if not can_edit:
+            errors.append(cannot_reason or _t("المرتجع مقفول."))
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            CustomerReturnDisposal.objects.create(
+                customer_return=record,
+                kind=kind,
+                tons=tons,
+                disposed_on=disposed_on,
+                note=note,
+                created_by=request.user,
+            )
+            messages.success(
+                request,
+                _t("اتسجل تصرف {tons} طن من مرتجع {customer} — الباقي {left} طن.").format(
+                    tons=trim_decimal(tons),
+                    customer=record.customer_name,
+                    left=trim_decimal(record.remaining_tons),
+                ),
+            )
+            return redirect(reverse("dcp:return_customers") + f"#focus-cr-{record.pk}")
+
+    return render(request, "dcp/customer_return_dispose.html", {
+        "record": record,
+        "remaining": trim_decimal(remaining),
+        "kinds": CUSTOMER_RETURN_DISPOSALS,
+        "today": timezone.localdate().isoformat(),
+        "shift": rotation.shift_at(timezone.now()),
+        "window": window,
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "disposals": record.disposals.select_related("created_by"),
     })
 
 
@@ -3576,6 +3782,20 @@ def _activity_stream(limit=240):
                 return_what(first),
                 f"{_t('مرتجع من المخزن')} · التسليم كان {first.delivery_at:%Y-%m-%d %H:%M}",
                 f"{target}#focus-return-{first.pk}")
+
+    for record in CustomerReturn.objects.select_related("created_by").order_by("-created_at")[:20]:
+        add(record.created_at, "delivery", record.created_by, "رجّع",
+            _t("{tons} طن · كمية بدون أرقام").format(tons=trim_decimal(record.tons)),
+            _t("مرتجع من العملاء") + f" · {record.customer_name}",
+            reverse("dcp:return_customers") + f"#focus-cr-{record.pk}")
+
+    for disposal in CustomerReturnDisposal.objects.select_related(
+        "created_by", "customer_return"
+    ).order_by("-created_at")[:20]:
+        add(disposal.created_at, "delivery", disposal.created_by, "تصرف",
+            _t("{tons} طن").format(tons=trim_decimal(disposal.tons)),
+            _t("مرتجع من العملاء") + f" · {disposal.customer_return.customer_name} · {disposal.get_kind_display()}",
+            reverse("dcp:return_customers") + f"#focus-cr-{disposal.customer_return_id}")
 
     for notification in SalesNotification.objects.select_related("created_by").order_by("-created_at")[:30]:
         add(notification.created_at, "sales", notification.created_by, "أضاف",

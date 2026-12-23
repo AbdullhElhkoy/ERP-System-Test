@@ -1,0 +1,94 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "التصرف في مرتجع عميل" %}{% endblock %}
+{% block content %}
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مرتجع من العملاء" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b></p>
+    <h1 class="dcp-h1">{% translate "تسجيل التصرف" %}</h1>
+    <p class="dcp-sub">{{ record.customer_name }} · {% translate "الباقي في المخزن" %}: <b>{{ remaining }}</b> {% translate "طن" %}{% if window %} · {{ window }}{% endif %}</p>
+  </div>
+</div>
+
+<div class="cr-toprow">
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:return_customers' %}">{% translate "مرتجع من العملاء" %}</a>
+</div>
+
+<section class="dcp-card">
+  <div class="dcp-card__head">
+    <div><h2 class="dcp-card__title">{% translate "إيه اللي حصل في الكمية دي؟" %}</h2></div>
+  </div>
+  <form method="post" class="cr-form">
+    {% csrf_token %}
+    <div class="dcp-field">
+      <label for="cd-kind">{% translate "نوع التصرف" %}</label>
+      <select id="cd-kind" name="kind">
+        {% for code, label in kinds %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="dcp-field">
+      <label for="cd-tons">{% translate "الكمية (طن)" %}</label>
+      <input id="cd-tons" type="number" name="tons" step="0.01" min="0.01" max="{{ remaining }}"
+             inputmode="decimal" value="{{ remaining }}" required>
+    </div>
+    <div class="dcp-field">
+      <label for="cd-date">{% translate "تاريخ التصرف" %}</label>
+      <input id="cd-date" type="date" name="disposed_on" value="{{ today }}" required>
+    </div>
+    <div class="dcp-field cr-note">
+      <label for="cd-note">{% translate "ملاحظة" %}</label>
+      <input id="cd-note" type="text" name="note" maxlength="200" placeholder="{% translate 'اختياري' %}">
+    </div>
+    <div class="dcp-field cr-save">
+      <label aria-hidden="true">&nbsp;</label>
+      <button class="dcp-btn" type="submit"{% if not can_edit %} disabled title="{{ edit_reason }}"{% endif %}>{% translate "سجّل التصرف" %}</button>
+    </div>
+  </form>
+</section>
+
+<section class="dcp-card">
+  <div class="dcp-card__head">
+    <div><h2 class="dcp-card__title">{% translate "التصرفات المسجلة" %}</h2></div>
+  </div>
+  {% if disposals %}
+  <div class="dcp-table-wrap">
+    <table class="dcp-table">
+      <thead>
+        <tr>
+          <th>{% translate "التاريخ" %}</th>
+          <th>{% translate "النوع" %}</th>
+          <th class="num">{% translate "الكمية (طن)" %}</th>
+          <th>{% translate "ملاحظة" %}</th>
+          <th>{% translate "اللي سجّله" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in disposals %}
+        <tr>
+          <td class="num">{{ row.disposed_on|date:"d/m/Y" }}</td>
+          <td>{{ row.get_kind_display }}</td>
+          <td class="num">{{ row.tons|floatformat:"-2" }}</td>
+          <td>{{ row.note|default:"—" }}</td>
+          <td>{% if row.created_by %}{{ row.created_by.get_full_name|default:row.created_by.username }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="dcp-empty">{% translate "لسه مفيش تصرف مسجل على الكمية دي." %}</p>
+  {% endif %}
+</section>
+
+<style>
+  .cr-toprow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block: 4px 10px; }
+  .cr-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .cr-form .dcp-field { flex: 1 1 150px; min-inline-size: 140px; }
+  .cr-form .cr-note { flex: 2 1 220px; }
+  .cr-form .cr-save { flex: 0 0 auto; }
+  .cr-form .cr-save .dcp-btn { inline-size: 100%; }
+  @media (max-width: 640px) {
+    .cr-form .dcp-field { flex: 1 1 100%; }
+  }
+</style>
+{% endblock %}

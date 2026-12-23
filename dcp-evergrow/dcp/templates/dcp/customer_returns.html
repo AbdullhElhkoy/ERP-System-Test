@@ -1,0 +1,133 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "مرتجع من العملاء" %}{% endblock %}
+{% block content %}
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "إدخال البيانات" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b></p>
+    <h1 class="dcp-h1">{% translate "مرتجع من العملاء" %}</h1>
+    <p class="dcp-sub">{% translate "كمية بالطن من غير رقم طن ولا رقم C — بتدخل رصيد المخزن ككمية، وتفضل فيه لحد ما يتسجل التصرف فيها." %}{% if window %} · {{ window }}{% endif %}</p>
+  </div>
+</div>
+
+<div class="cr-toprow">
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:entries' %}">{% translate "إدخال البيانات" %}</a>
+  <span class="rv-count">{% translate "في المخزن من مرتجع العملاء" %}: <b>{{ stock_tons }}</b> {% translate "طن" %}</span>
+</div>
+
+<section class="dcp-card dcp-noprint">
+  <div class="dcp-card__head">
+    <div><h2 class="dcp-card__title">{% translate "تسجيل مرتجع" %}</h2></div>
+  </div>
+  <form method="post" class="cr-form">
+    {% csrf_token %}
+    <div class="dcp-field">
+      <label for="cr-customer">{% translate "العميل" %}</label>
+      <input id="cr-customer" type="text" name="customer_name" list="cr-customers" autocomplete="off"
+             value="{{ values.customer_name }}" placeholder="{% translate 'اسم العميل' %}" required>
+      <datalist id="cr-customers">
+        {% for customer in customers %}<option value="{{ customer.name }}"></option>{% endfor %}
+      </datalist>
+    </div>
+    <div class="dcp-field">
+      <label for="cr-date">{% translate "تاريخ المرتجع" %}</label>
+      <input id="cr-date" type="date" name="returned_on" value="{{ values.returned_on }}" required>
+    </div>
+    <div class="dcp-field">
+      <label for="cr-tons">{% translate "الكمية بالطن" %}</label>
+      <input id="cr-tons" type="number" name="tons" step="0.01" min="0.01" inputmode="decimal"
+             value="{{ values.tons }}" placeholder="0" required>
+    </div>
+    <div class="dcp-field cr-note">
+      <label for="cr-note">{% translate "ملاحظة" %}</label>
+      <input id="cr-note" type="text" name="note" value="{{ values.note }}" maxlength="200" placeholder="{% translate 'اختياري' %}">
+    </div>
+    <div class="dcp-field cr-save">
+      <label aria-hidden="true">&nbsp;</label>
+      <button class="dcp-btn" type="submit"{% if not can_edit %} disabled title="{{ edit_reason }}"{% endif %}>{% translate "سجّل المرتجع" %}</button>
+    </div>
+  </form>
+</section>
+
+<section class="dcp-card">
+  <div class="dcp-card__head">
+    <div><h2 class="dcp-card__title">{% translate "في المخزن — كميات من غير أرقام" %}</h2></div>
+    <span class="rv-count">{% translate "الإجمالي" %}: <b>{{ stock_tons }}</b> {% translate "طن" %}</span>
+  </div>
+  {% if open_rows %}
+  <div class="dcp-table-wrap">
+    <table class="dcp-table cr-table">
+      <thead>
+        <tr>
+          <th>{% translate "العميل" %}</th>
+          <th class="num">{% translate "الكمية (طن)" %}</th>
+          <th class="num">{% translate "الباقي (طن)" %}</th>
+          <th class="dcp-noprint">{% translate "التصرف" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in open_rows %}
+        <tr id="focus-cr-{{ row.pk }}">
+          <td class="cr-name">{{ row.customer }}<span class="cr-in">{{ row.when|date:"d/m/Y" }}{% if row.note %} · {{ row.note }}{% endif %}</span></td>
+          <td class="num">{{ row.tons }}</td>
+          <td class="num"><b>{{ row.remaining }}</b></td>
+          <td class="dcp-noprint">
+            <a class="dcp-btn dcp-btn--ghost cr-go" href="{% url 'dcp:customer_return_dispose' row.pk %}">{% translate "تصرف" %}</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="dcp-empty">{% translate "مفيش كميات مرتجعة من العملاء في المخزن دلوقتي." %}</p>
+  {% endif %}
+</section>
+
+<section class="dcp-card">
+  <div class="dcp-card__head">
+    <div><h2 class="dcp-card__title">{% translate "اتصرف فيها بالكامل" %}</h2></div>
+  </div>
+  {% if closed_rows %}
+  <div class="dcp-table-wrap">
+    <table class="dcp-table cr-table">
+      <thead>
+        <tr>
+          <th>{% translate "العميل" %}</th>
+          <th>{% translate "تاريخ المرتجع" %}</th>
+          <th class="num">{% translate "الكمية (طن)" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in closed_rows %}
+        <tr>
+          <td>{{ row.customer }}{% if row.who %}<span class="cr-in">{% translate "اللي سجّلها" %}: {{ row.who }}</span>{% endif %}</td>
+          <td class="num">{{ row.when|date:"d/m/Y" }}</td>
+          <td class="num">{{ row.tons }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="dcp-empty">{% translate "لسه مفيش كمية اتصرف فيها بالكامل." %}</p>
+  {% endif %}
+</section>
+
+<style>
+  table.cr-table th, table.cr-table td { padding: 8px 6px; }
+  table.cr-table thead th { font-size: 11px; }
+  table.cr-table td.cr-name { white-space: normal; min-inline-size: 92px; }
+  .cr-in { display: block; font-size: 11.5px; color: var(--muted); }
+  .cr-go { padding: 6px 10px; font-size: 12.5px; white-space: nowrap; }
+  .cr-toprow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block: 4px 10px; }
+  .cr-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .cr-form .dcp-field { flex: 1 1 150px; min-inline-size: 140px; }
+  .cr-form .cr-note { flex: 2 1 220px; }
+  .cr-form .cr-save { flex: 0 0 auto; }
+  .cr-form .cr-save .dcp-btn { inline-size: 100%; }
+  @media (max-width: 640px) {
+    .cr-form .dcp-field { flex: 1 1 100%; }
+  }
+</style>
+{% endblock %}
