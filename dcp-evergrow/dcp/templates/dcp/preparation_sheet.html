@@ -4,6 +4,36 @@
 {% block extrahead %}
 {% include "dcp/_pk_style.html" %}
 {% include "dcp/_dv_style.html" %}
+<style>
+  .prep-inputs { display: flex; gap: 12px; align-items: flex-end; margin: 0 0 12px; }
+  .prep-inputs__f { display: flex; flex-direction: column; gap: 4px; }
+  .prep-inputs__f span { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .prep-inputs__f input { inline-size: 160px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 16px; font-weight: 800; text-align: center; background: var(--surface); color: var(--ink); }
+  .prep-inputs__f input:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
+  .prep-facts { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .prep-facts__row { display: grid; }
+  .prep-facts__row--id { grid-template-columns: 1fr 1.4fr 1fr 1.4fr; }
+  .prep-facts__row--num { grid-template-columns: repeat(4, 1fr); border-block-start: 1px solid var(--line); background: var(--surface-2); }
+  .prep-facts__cell { padding: 8px 12px; border-inline-start: 1px solid var(--line); min-inline-size: 0; }
+  .prep-facts__cell:first-child { border-inline-start: 0; }
+  .prep-facts__k { display: block; font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+  .prep-facts__v { display: block; font-size: 15px; font-weight: 800; margin-block-start: 3px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prep-facts__v--num { font-size: 19px; font-variant-numeric: tabular-nums; }
+  .prep-facts__v--note { font-weight: 600; font-size: 13.5px; color: var(--ink-2); }
+  .prep-facts__cell--rem .prep-facts__v { color: var(--navy-700, #1e448d); }
+  @media (max-width: 640px) {
+    .prep-inputs { display: grid; grid-template-columns: 1fr 1fr; }
+    .prep-inputs__f input { inline-size: 100%; }
+    .prep-facts__row--id { grid-template-columns: 1fr 1fr; }
+    .prep-facts__row--num { grid-template-columns: 1fr 1fr; }
+    .prep-facts__cell { border-block-start: 1px solid var(--line); }
+    .prep-facts__row--id .prep-facts__cell:nth-child(-n+2),
+    .prep-facts__row--num .prep-facts__cell:nth-child(-n+2) { border-block-start: 0; }
+    .prep-facts__cell:nth-child(odd) { border-inline-start: 0; }
+    .prep-facts__v--num { font-size: 17px; }
+    .prep-facts__v--note { white-space: normal; }
+  }
+</style>
 {% endblock %}
 {% block content %}
 
@@ -23,23 +53,25 @@
   {% csrf_token %}
 
   <div class="dcp-card" style="margin-block-end:14px;">
-    <div class="pk-default" style="margin:0 0 12px;">
-      <label for="notice">{% translate "رقم الإخطار" %}</label>
-      <input id="notice" name="notice" inputmode="numeric" autocomplete="off" style="inline-size:130px;">
-      <label for="pi" style="margin-inline-start:12px;">PI</label>
-      <input id="pi" name="pi" autocomplete="off" maxlength="20" style="inline-size:170px;">
-      <span class="dcp-chip">{{ info.name }}</span>
+    <div class="prep-inputs">
+      <label class="prep-inputs__f" for="notice"><span>{% translate "رقم الإخطار" %}</span>
+        <input id="notice" name="notice" inputmode="numeric" autocomplete="off"></label>
+      <label class="prep-inputs__f" for="pi"><span>PI</span>
+        <input id="pi" name="pi" autocomplete="off" maxlength="20"></label>
     </div>
-    <div class="dcp-grid" id="notice-strip">
-      <div class="dcp-field"><label>{% translate "الباتش" %}</label><div id="strip-batch">—</div></div>
-      <div class="dcp-field"><label>{% translate "العميل" %}</label><div id="strip-customer">—</div></div>
-      <div class="dcp-field"><label>{% translate "الدولة" %}</label><div id="strip-country">—</div></div>
-    </div>
-    <div class="dcp-grid" id="notice-strip-qty" style="margin-block-start:10px;">
-      <div class="dcp-field"><label>{% translate "كمية الدفعة" %}</label><div id="strip-qty">—</div></div>
-      <div class="dcp-field"><label>{% translate "الباقي من الدفعة" %}</label><div id="strip-rem">—</div></div>
-      <div class="dcp-field"><label>{% translate "إجمالي كمية الإخطار" %}</label><div id="strip-total">—</div></div>
-      <div class="dcp-field"><label>{% translate "الباقي من الإخطار" %}</label><div id="strip-total-rem">—</div></div>
+    <div class="prep-facts">
+      <div class="prep-facts__row prep-facts__row--id">
+        <div class="prep-facts__cell"><span class="prep-facts__k">{% translate "الباتش" %}</span><span class="prep-facts__v" id="strip-batch">—</span></div>
+        <div class="prep-facts__cell"><span class="prep-facts__k">{% translate "العميل" %}</span><span class="prep-facts__v" id="strip-customer">—</span></div>
+        <div class="prep-facts__cell"><span class="prep-facts__k">{% translate "الدولة" %}</span><span class="prep-facts__v" id="strip-country">—</span></div>
+        <div class="prep-facts__cell"><span class="prep-facts__k">{% translate "ملاحظات" %}</span><span class="prep-facts__v prep-facts__v--note" id="strip-notes">—</span></div>
+      </div>
+      <div class="prep-facts__row prep-facts__row--num">
+        <div class="prep-facts__cell"><span class="prep-facts__k">{% translate "كمية الدفعة" %}</span><span class="prep-facts__v prep-facts__v--num" id="strip-qty">—</span></div>
+        <div class="prep-facts__cell prep-facts__cell--rem"><span class="prep-facts__k">{% translate "الباقي من الدفعة" %}</span><span class="prep-facts__v prep-facts__v--num" id="strip-rem">—</span></div>
+        <div class="prep-facts__cell"><span class="prep-facts__k">{% translate "إجمالي كمية الإخطار" %}</span><span class="prep-facts__v prep-facts__v--num" id="strip-total">—</span></div>
+        <div class="prep-facts__cell prep-facts__cell--rem"><span class="prep-facts__k">{% translate "الباقي من الإخطار" %}</span><span class="prep-facts__v prep-facts__v--num" id="strip-total-rem">—</span></div>
+      </div>
     </div>
   </div>
 
@@ -121,6 +153,7 @@
   var stripBatch = document.getElementById('strip-batch');
   var stripCustomer = document.getElementById('strip-customer');
   var stripCountry = document.getElementById('strip-country');
+  var stripNotes = document.getElementById('strip-notes');
   var stripQty = document.getElementById('strip-qty');
   var stripTotal = document.getElementById('strip-total');
   var stripRem = document.getElementById('strip-rem');
@@ -144,12 +177,14 @@
     var pi = (piInput.value || '').trim().toLowerCase();
     var notice = notices[number];
     stripBatch.textContent = '—'; stripCustomer.textContent = '—';
-    stripCountry.textContent = '—'; stripQty.textContent = '—';
+    stripCountry.textContent = '—'; stripNotes.textContent = '—'; stripQty.textContent = '—';
     stripTotal.textContent = '—';
     stripRem.textContent = '—'; stripTotalRem.textContent = '—';
     if (!notice) return;
     stripCustomer.textContent = notice.customer || '—';
     stripCountry.textContent = notice.country || '—';
+    stripNotes.textContent = notice.notes || '—';
+    stripNotes.title = notice.notes || '';
     stripTotal.textContent = (notice.total || '0') + ' طن';
     stripTotalRem.textContent = (notice.remaining || '0') + ' طن';
     var chosen = null;

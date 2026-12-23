@@ -1616,6 +1616,7 @@ def _prep_notice_json():
             "kind_label": notification.kind_label,
             "customer": notification.customer_name,
             "country": notification.country,
+            "notes": notification.notes,
             "total": trim_decimal(notification.total_quantity),
             "prepared": trim_decimal(prepared_total),
             "remaining": trim_decimal(
