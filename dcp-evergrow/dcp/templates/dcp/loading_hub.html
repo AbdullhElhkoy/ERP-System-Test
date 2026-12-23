@@ -1,6 +1,12 @@
 {% extends "dcp/base.html" %}
 {% load i18n %}
 {% block title %}{% translate "قائمة التحميل" %}{% endblock %}
+{% block extrahead %}
+<style>
+  .load-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-block-start: 6px; }
+  @media (max-width: 720px) { .load-tiles { grid-template-columns: 1fr 1fr; gap: 12px; } }
+</style>
+{% endblock %}
 {% block content %}
 
 <div class="dcp-head">
@@ -11,27 +17,12 @@
   </div>
 </div>
 
-<div class="dcp-card">
-  <div class="dcp-table-wrap">
-    <table class="dcp-table">
-      <thead>
-        <tr>
-          <th class="num">#</th>
-          <th>{% translate "القسم" %}</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for key, name in sections %}
-        <tr>
-          <td class="num">{{ forloop.counter }}</td>
-          <td><a href="{% url 'dcp:loading_section' key %}">{{ name }}</a></td>
-          <td class="num">‹</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+<div class="load-tiles">
+  {% for key, name in sections %}
+  <a class="dcp-tile" href="{% url 'dcp:loading_section' key %}">
+    <h2 class="dcp-tile__title">{{ name }}</h2>
+  </a>
+  {% endfor %}
 </div>
 
 {% endblock %}
