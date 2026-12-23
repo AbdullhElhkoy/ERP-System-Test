@@ -2294,3 +2294,72 @@ msgstr "This line is not in a delivery — it cannot be returned."
 
 msgid "أي طن في المخزن لسه ما اتحمّلش ينفع يترجع — والتسليم بتاعه بيتلغي والكمية ترجع مكانها."
 msgstr "Any ton still in the warehouse that has not been loaded can be returned — its delivery is cancelled and the quantity goes back."
+
+msgid "السطر مش موجود في التسليم."
+msgstr "That line is not in a delivery."
+
+msgid "السطر ده مش بجزة."
+msgstr "That line is not a bag."
+
+msgid "السطر ده مش شكاير."
+msgstr "That line is not sacks."
+
+msgid "الطن {number} مش في المخزن — مش متسلّم أو رجع قبل كده."
+msgstr "Ton {number} is not in the warehouse — it was not delivered or was already returned."
+
+msgid "ما اخترتش حاجة — علّم على طن أو اكتب رقمه."
+msgstr "Nothing selected — tick a ton or type its number."
+
+msgid "ما اترجعش حاجة: "
+msgstr "Nothing was returned: "
+
+msgid "اتسجل مرتجع {tons} طن ({count} سطر) — التسليمات اتلغت."
+msgstr "Return recorded: {tons} tons ({count} lines) — the deliveries were cancelled."
+
+msgid "{tons} طن · {count} سطر"
+msgstr "{tons} tons · {count} lines"
+
+msgid "مرتجع جماعي"
+msgstr "batch return"
+
+msgid "المحدد"
+msgstr "Selected"
+
+msgid "رجّع المحدد"
+msgstr "Return selected"
+
+msgid "أو اكتب أرقام الطن"
+msgstr "or type ton numbers"
+
+msgid "مثال: 11 12 15"
+msgstr "e.g. 11 12 15"
+
+msgid "أرقام الطن"
+msgstr "ton numbers"
+
+msgid "اختيار"
+msgstr "select"
+
+msgid "تأكيد المرتجع"
+msgstr "Confirm the return"
+
+msgid "دي الحاجات اللي هترجع — راجعها قبل التنفيذ"
+msgstr "These are the items going back — review them before confirming"
+
+msgid "رجوع للقايمة"
+msgstr "Back to the list"
+
+msgid "فيه سطور ما ينفعش تترجع:"
+msgstr "Some lines cannot be returned:"
+
+msgid "شيلها من الاختيار وبعدين نفّذ — المرتجع بيتنفذ كله مرة واحدة أو ولا حاجة."
+msgstr "Remove them from the selection, then confirm — a return is applied all at once or not at all."
+
+msgid "المختار"
+msgstr "Selected"
+
+msgid "إلغاء"
+msgstr "Cancel"
+
+msgid "مفيش سطور صالحة في الاختيار."
+msgstr "No valid lines in the selection."

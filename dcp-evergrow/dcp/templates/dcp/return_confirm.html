@@ -1,0 +1,70 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "تأكيد المرتجع" %}{% endblock %}
+{% block extrahead %}
+{% include "dcp/_pk_style.html" %}
+{% include "dcp/_dv_style.html" %}
+{% endblock %}
+{% block content %}
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مرتجع من المخزن" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b></p>
+    <h1 class="dcp-h1">{% translate "تأكيد المرتجع" %}</h1>
+    <p class="dcp-sub">{% translate "دي الحاجات اللي هترجع — راجعها قبل التنفيذ" %}{% if window %} · {{ window }}{% endif %}</p>
+  </div>
+</div>
+
+<div class="dv-headrow">
+  <a class="dcp-btn dcp-btn--ghost" href="{% if kind == 'bag' %}{% url 'dcp:return_store_bags' %}{% else %}{% url 'dcp:return_store_sacks' %}{% endif %}">{% translate "رجوع للقايمة" %}</a>
+</div>
+
+{% if problems %}
+<div class="rv-problems">
+  <b>{% translate "فيه سطور ما ينفعش تترجع:" %}</b>
+  <ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+  <p>{% translate "شيلها من الاختيار وبعدين نفّذ — المرتجع بيتنفذ كله مرة واحدة أو ولا حاجة." %}</p>
+</div>
+{% endif %}
+
+{% if rows %}
+<div class="rv-summary">
+  <span>{% translate "المختار" %}: <b>{{ rows|length }}</b></span>
+  <span>{% translate "الإجمالي" %}: <b>{{ total }}</b> {% translate "طن" %}</span>
+</div>
+
+<div class="dcp-table-wrap">
+  <table class="dcp-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{% translate "رقم الطن" %}</th>
+        <th>{% translate "رقم C" %}</th>
+        {% if kind == "sack" %}<th>{% translate "الباتش" %}</th><th class="num">{% translate "طن شكاير" %}</th>{% endif %}
+        <th>{% translate "اتسلّم" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="num">{{ forloop.counter }}</td>
+        <td class="num">{{ row.number }}</td>
+        <td class="num">{{ row.code|default:"—" }}</td>
+        {% if kind == "sack" %}<td class="num">{{ row.batch|default:"—" }}</td><td class="num">{{ row.tons }}</td>{% endif %}
+        <td>{{ row.delivered }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<form method="post" class="rv-actions dcp-noprint"
+      action="{% if kind == 'bag' %}{% url 'dcp:return_apply_bags' %}{% else %}{% url 'dcp:return_apply_sacks' %}{% endif %}">
+  {% csrf_token %}
+  {% for row in rows %}<input type="hidden" name="line" value="{{ row.line }}">{% endfor %}
+  <button class="dcp-btn" type="submit"{% if problems or not can_edit %} disabled title="{{ edit_reason }}"{% endif %}>{% translate "رجّع المحدد" %}</button>
+  <a class="dcp-btn dcp-btn--ghost" href="{% if kind == 'bag' %}{% url 'dcp:return_store_bags' %}{% else %}{% url 'dcp:return_store_sacks' %}{% endif %}">{% translate "إلغاء" %}</a>
+</form>
+{% else %}
+<p class="dcp-empty">{% translate "مفيش سطور صالحة في الاختيار." %}</p>
+{% endif %}
+{% endblock %}

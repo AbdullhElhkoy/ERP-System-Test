@@ -36,7 +36,7 @@
     </thead>
     <tbody>
       {% for row in rows %}
-      <tr id="focus-return-{{ row.pk }}">
+      <tr id="focus-return-{{ row.pk }}" data-batch="{{ row.batch_key }}">
         <td class="num">{{ forloop.counter }}</td>
         <td>{{ row.kind }}</td>
         <td class="num">{{ row.number }}</td>

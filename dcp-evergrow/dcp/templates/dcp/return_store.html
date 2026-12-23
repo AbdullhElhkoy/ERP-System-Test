@@ -37,12 +37,22 @@
   <span class="rv-count">{% translate "في المخزن" %}: <b>{{ total }}</b></span>
 </div>
 
+<form id="rv-batch" method="get" class="rv-batchbar dcp-noprint"
+      action="{% if kind == 'bag' %}{% url 'dcp:return_confirm_bags' %}{% else %}{% url 'dcp:return_confirm_sacks' %}{% endif %}">
+  <label class="rv-pick"><input type="checkbox" id="rv-all"> {% translate "الكل" %}</label>
+  <span class="rv-sel">{% translate "المحدد" %}: <b id="rv-selected">0</b></span>
+  <span class="rv-or">{% translate "أو اكتب أرقام الطن" %}</span>
+  <input class="rv-nums" type="text" name="numbers" inputmode="numeric" autocomplete="off"
+         placeholder="{% translate 'مثال: 11 12 15' %}" aria-label="{% translate 'أرقام الطن' %}">
+  <button class="dcp-btn" type="submit" id="rv-go"{% if not can_edit %} disabled title="{{ edit_reason }}"{% endif %}>{% translate "رجّع المحدد" %}</button>
+</form>
+
 {% if rows %}
 <div class="dcp-table-wrap">
   <table class="dcp-table">
     <thead>
       <tr>
-        <th>{% translate "رجّع" %}</th>
+        <th class="rv-pick"><span class="dcp-sr">{% translate "اختيار" %}</span></th>
         <th>{% translate "رقم الطن" %}</th>
         <th>{% translate "رقم C" %}</th>
         {% if kind == "sack" %}<th>{% translate "الباتش" %}</th><th class="num">{% translate "طن شكاير" %}</th>{% endif %}
@@ -51,13 +61,7 @@
     <tbody>
       {% for row in rows %}
       <tr>
-        <td>
-          <form method="post" class="dcp-noprint">
-            {% csrf_token %}
-            <input type="hidden" name="line" value="{{ row.line }}">
-            <button class="dcp-btn dcp-btn--ghost" type="submit"{% if not can_edit %} disabled title="{{ edit_reason }}"{% endif %}>{% translate "رجّع" %}</button>
-          </form>
-        </td>
+        <td class="rv-pick"><input type="checkbox" class="rv-check" name="line" value="{{ row.line }}" form="rv-batch" aria-label="{{ row.number }}"></td>
         <td class="num">{{ row.number }}<span class="rv-in">{{ row.delivered }}</span></td>
         <td class="num">{{ row.code|default:"—" }}</td>
         {% if kind == "sack" %}<td class="num">{{ row.batch|default:"—" }}</td><td class="num">{{ row.tons }}</td>{% endif %}
@@ -69,4 +73,34 @@
 {% else %}
 <p class="dcp-empty">{% if search %}{% translate "مفيش حاجة في المخزن تطابق البحث." %}{% else %}{% translate "مفيش حاجة في المخزن — كل اللي اتسلّم اتحمّل." %}{% endif %}</p>{% if more %}<p class="dcp-empty">{% translate "في سطور أقدم كتير — استخدم البحث برقم الطن." %}</p>{% endif %}
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var all = document.getElementById('rv-all');
+  var go = document.getElementById('rv-go');
+  var out = document.getElementById('rv-selected');
+  var boxes = function () { return Array.prototype.slice.call(document.querySelectorAll('.rv-check')); };
+  function refresh() {
+    var list = boxes();
+    var picked = list.filter(function (b) { return b.checked; }).length;
+    if (out) out.textContent = picked;
+    if (all) {
+      all.checked = list.length > 0 && picked === list.length;
+      all.indeterminate = picked > 0 && picked < list.length;
+    }
+  }
+  if (all) {
+    all.addEventListener('change', function () {
+      boxes().forEach(function (b) { b.checked = all.checked; });
+      refresh();
+    });
+  }
+  document.addEventListener('change', function (event) {
+    if (event.target && event.target.classList && event.target.classList.contains('rv-check')) refresh();
+  });
+  refresh();
+})();
+</script>
 {% endblock %}

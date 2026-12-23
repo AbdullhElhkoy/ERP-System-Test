@@ -3,6 +3,7 @@
 import json
 import random
 import re
+from uuid import uuid4
 from collections import OrderedDict, defaultdict
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -1660,7 +1661,7 @@ def return_what(record):
     return f"{record.tons} {_t('طن شكاير')}"
 
 
-def _save_warehouse_return(request, line, kind, report=None):
+def _save_warehouse_return(request, line, kind, report=None, batch_key=""):
     """بيسجّل المرتجع ويشيل سطر التسليم في نفس القفل — التسليم بيتلغي فعلًا.
 
     المرتجع بيتحسب على الوردية اللي اتعمل فيها دلوقتي، مش على وردية التسليم
@@ -1674,6 +1675,7 @@ def _save_warehouse_return(request, line, kind, report=None):
             _lock_delivery_tons([bag.pk])
             record = WarehouseReturn.objects.create(
                 kind="bag",
+                batch_key=batch_key,
                 report=report if report is not None else delivery.report,
                 delivery_at=delivery.delivered_at,
                 ton_number=bag.number,
@@ -1687,6 +1689,7 @@ def _save_warehouse_return(request, line, kind, report=None):
             _lock_delivery_tons([bag.pk])
             record = WarehouseReturn.objects.create(
                 kind="sack",
+                batch_key=batch_key,
                 report=report if report is not None else delivery.report,
                 delivery_at=delivery.delivered_at,
                 ton_number=bag.number,
@@ -1721,6 +1724,103 @@ def _ensure_delivery_report(request):
         defaults={"cycle_day": shift.get("cycle_day"), "created_by": request.user},
     )
     return report
+
+
+def _return_tons(record):
+    """وزن المرتجع بالطن — البجزة وزنها من البجزة، والشكاير عدد × وزن الشيكارة."""
+    if record.kind == "sack":
+        return (Decimal(record.sacks_count or 0) * Decimal(record.weight_per_sack_kg or 25)) / Decimal("1000")
+    bag = record.bag
+    if bag is not None and bag.weight_kg:
+        return Decimal(bag.weight_kg) / Decimal("1000")
+    return Decimal("1")
+
+
+def _tons_text(value):
+    """رقم الطن من غير أصفار زيادة: 1 و 1.5 و 0.75."""
+    text = format(Decimal(value).normalize(), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def _return_line(kind, raw_pk):
+    """سطر التسليم بالرقم، مع كل اللي بنحتاجه في الشاشة."""
+    if not str(raw_pk).isdigit():
+        return None
+    return DeliveryLine.objects.filter(pk=int(raw_pk)).select_related(
+        "bag__cycle", "delivery__report", "sack_group__source_bag__cycle"
+    ).first()
+
+
+def _return_line_problem(kind, line):
+    """سبب رفض السطر — فاضي يعني ينفع يترجع."""
+    if line is None:
+        return _t("السطر مش موجود في التسليم.")
+    if kind == "bag" and not line.bag_id:
+        return _t("السطر ده مش بجزة.")
+    if kind == "sack" and not line.sack_group_id:
+        return _t("السطر ده مش شكاير.")
+    bag = line.bag if kind == "bag" else line.sack_group.source_bag
+    if LoadingLine.objects.filter(bag=bag).exists():
+        return _t("الطن {number} اتحمّل — ما ينفعش يترجع.").format(number=bag.number)
+    return ""
+
+
+def _return_row(kind, line):
+    """بيانات السطر اللي بتتعرض في شاشة التأكيد."""
+    if kind == "bag":
+        bag = line.bag
+        return {
+            "line": line.pk,
+            "number": bag.number,
+            "code": bag.cycle.number if bag.cycle_id else "",
+            "batch": "",
+            "tons": _tons_text(Decimal(bag.weight_kg or 1000) / Decimal("1000")),
+            "delivered": _delivered_label(line.delivery),
+        }
+    group = line.sack_group
+    bag = group.source_bag
+    return {
+        "line": line.pk,
+        "number": bag.number,
+        "code": bag.cycle.number if bag.cycle_id else "",
+        "batch": group.packing_batch,
+        "tons": sacks_tons(group.sacks_count, group.weight_per_sack_kg),
+        "delivered": _delivered_label(line.delivery),
+    }
+
+
+def _return_selection(kind, raw_lines, numbers_text=""):
+    """المختار من القايمة أو من أرقام مكتوبة — بيرجّع (سطور، مشاكل، مجموع الأطنان)."""
+    rows, problems, seen = [], [], set()
+
+    def take(line, label):
+        if line is None:
+            problems.append(_t("الطن {number} مش في المخزن — مش متسلّم أو رجع قبل كده.").format(number=label))
+            return
+        if line.pk in seen:
+            return
+        seen.add(line.pk)
+        problem = _return_line_problem(kind, line)
+        if problem:
+            problems.append(problem)
+            return
+        rows.append(_return_row(kind, line))
+
+    for raw in raw_lines:
+        if str(raw).strip():
+            take(_return_line(kind, raw), str(raw).strip())
+
+    numbers = [int(n) for n in re.findall(r"\d+", numbers_text or "")]
+    for number in numbers:
+        qs = DeliveryLine.objects.filter(bag__number=number) if kind == "bag" else \
+            DeliveryLine.objects.filter(sack_group__source_bag__number=number)
+        line = qs.select_related(
+            "bag__cycle", "delivery__report", "sack_group__source_bag__cycle"
+        ).first()
+        take(line, number)
+
+    total = sum((Decimal(row["tons"].replace(",", ".")) for row in rows), Decimal("0"))
+    return rows, problems, total
 
 
 RETURN_PAGE_SIZE = 100
@@ -1857,6 +1957,84 @@ def return_store_section(request, section):
 
 
 @login_required(login_url="dcp:login")
+def return_confirm(request, section):
+    """تأكيد المرتجع: بنعرض بيانات كل طن مختار قبل ما يترجع."""
+    kind = RETURN_SECTIONS.get(section)
+    if kind is None:
+        messages.error(request, _t("القسم ده مش موجود."))
+        return redirect("dcp:return_store")
+    report = _delivery_report()
+    can_edit, cannot_reason, window = _delivery_window_note(request, report)
+    rows, problems, total = _return_selection(
+        kind, request.GET.getlist("line"), request.GET.get("numbers") or ""
+    )
+    if not rows and not problems:
+        messages.error(request, _t("ما اخترتش حاجة — علّم على طن أو اكتب رقمه."))
+        return redirect(return_section_url(section))
+    return render(request, "dcp/return_confirm.html", {
+        "kind": kind,
+        "section": section,
+        "shift": rotation.shift_at(timezone.now()),
+        "rows": rows,
+        "problems": problems,
+        "total": _tons_text(total),
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "window": window,
+    })
+
+
+@login_required(login_url="dcp:login")
+def return_apply(request, section):
+    """تنفيذ المرتجع لكل المختار مرة واحدة — يا كلهم يا ولا واحد."""
+    kind = RETURN_SECTIONS.get(section)
+    if kind is None:
+        messages.error(request, _t("القسم ده مش موجود."))
+        return redirect("dcp:return_store")
+    if request.method != "POST":
+        return redirect(return_section_url(section))
+
+    report = _delivery_report()
+    if report is None:
+        report = _ensure_delivery_report(request)
+    can_edit, cannot_reason, _window = _delivery_window_note(request, report)
+    rows, problems, total = _return_selection(kind, request.POST.getlist("line"))
+    if problems:
+        messages.error(request, _t("ما اترجعش حاجة: ") + " · ".join(problems))
+        return redirect(return_section_url(section))
+    if not rows:
+        messages.error(request, _t("ما اخترتش حاجة — علّم على طن أو اكتب رقمه."))
+        return redirect(return_section_url(section))
+    if not can_edit:
+        messages.error(request, cannot_reason or _t("المرتجع مقفول."))
+        return redirect(return_section_url(section))
+
+    batch_key = uuid4().hex[:12]
+    try:
+        with transaction.atomic():
+            for row in rows:
+                line = _return_line(kind, row["line"])
+                problem = _return_line_problem(kind, line)
+                if problem:
+                    raise ValueError(problem)
+                _save_warehouse_return(request, line, kind, report, batch_key=batch_key)
+    except ValueError as error:
+        messages.error(request, _t("ما اترجعش حاجة: ") + str(error))
+        return redirect(return_section_url(section))
+
+    messages.success(
+        request,
+        _t("اتسجل مرتجع {tons} طن ({count} سطر) — التسليمات اتلغت.").format(
+            tons=_tons_text(total), count=len(rows)
+        ),
+    )
+    target = reverse("dcp:return_done")
+    if report is not None:
+        target += f"?report={report.pk}"
+    return redirect(f"{target}&batch={batch_key}#focus-batch-{batch_key}")
+
+
+@login_required(login_url="dcp:login")
 def return_done(request):
     """اللي رجع من المخزن في الوردية دي — قراءة بس."""
     current = rotation.shift_at(timezone.now())
@@ -1876,6 +2054,7 @@ def return_done(request):
             "delivered": record.delivery_at,
             "when": record.returned_at,
             "who": (record.created_by.get_full_name() or record.created_by.username) if record.created_by else "",
+            "batch_key": record.batch_key,
         }
         for record in records
     ]
@@ -3376,14 +3555,27 @@ def _activity_stream(limit=240):
         add(delivery.delivered_at, "delivery", delivery.created_by, "سلّم", what, detail,
             f"{target}#{anchor}" if anchor else target)
 
-    for record in WarehouseReturn.objects.select_related("created_by").order_by("-returned_at")[:20]:
+    # المرتجع الجماعي بيظهر حركة واحدة بعدد الأطنان، والفردي بيفضل سطر لوحده.
+    return_groups = OrderedDict()
+    for record in WarehouseReturn.objects.select_related("created_by", "bag").order_by("-returned_at")[:60]:
+        key = record.batch_key or f"one-{record.pk}"
+        return_groups.setdefault(key, []).append(record)
+    for key, records in list(return_groups.items())[:20]:
+        first = records[0]
         target = reverse("dcp:return_done")
-        if record.report_id:
-            target += f"?report={record.report_id}"
-        add(record.returned_at, "delivery", record.created_by, "رجّع",
-            return_what(record),
-            f"{_t('مرتجع من المخزن')} · التسليم كان {record.delivery_at:%Y-%m-%d %H:%M}",
-            f"{target}#focus-return-{record.pk}")
+        if first.report_id:
+            target += f"?report={first.report_id}"
+        if first.batch_key:
+            total = sum((_return_tons(record) for record in records), Decimal("0"))
+            add(first.returned_at, "delivery", first.created_by, "رجّع",
+                _t("{tons} طن · {count} سطر").format(tons=_tons_text(total), count=len(records)),
+                _t("مرتجع من المخزن") + " · " + _t("مرتجع جماعي"),
+                f"{target}&batch={first.batch_key}#focus-batch-{first.batch_key}")
+        else:
+            add(first.returned_at, "delivery", first.created_by, "رجّع",
+                return_what(first),
+                f"{_t('مرتجع من المخزن')} · التسليم كان {first.delivery_at:%Y-%m-%d %H:%M}",
+                f"{target}#focus-return-{first.pk}")
 
     for notification in SalesNotification.objects.select_related("created_by").order_by("-created_at")[:30]:
         add(notification.created_at, "sales", notification.created_by, "أضاف",

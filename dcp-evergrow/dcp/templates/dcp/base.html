@@ -7,8 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{% translate "Dcp Evergrow" %}{% endblock %} · Dcp Evergrow</title>
 <link rel="icon" type="image/png" sizes="32x32" href="{% static 'branding/evergrow/favicon-32.png' %}">
-<link rel="stylesheet" href="{% static 'design/chemflow.css' %}?v=20261223b">
-<link rel="stylesheet" href="{% static 'dcp/dcp.css' %}?v=20261223b">
+<link rel="stylesheet" href="{% static 'design/chemflow.css' %}?v=20261223d">
+<link rel="stylesheet" href="{% static 'dcp/dcp.css' %}?v=20261223d">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="{% if theme == 'dark' %}#07160f{% else %}#ffffff{% endif %}">
 <link rel="apple-touch-icon" sizes="180x180" href="{% static 'branding/evergrow/apple-touch-icon-180.png' %}">
@@ -148,22 +148,35 @@
   function jump() {
     var id = (location.hash || '').replace('#', '');
     if (!id) return;
-    var el = document.getElementById(id);
-    if (!el) return;
+    // focus-batch-<key>: المرتجع الجماعي كله بيتعلّم مرة واحدة
+    var targets = [];
+    if (id.indexOf('focus-batch-') === 0) {
+      var key = id.slice('focus-batch-'.length);
+      targets = Array.prototype.slice.call(
+        document.querySelectorAll('tr[data-batch="' + key.replace(/"/g, '') + '"]')
+      );
+    } else {
+      var el = document.getElementById(id);
+      if (el) targets = [el];
+    }
+    if (!targets.length) return;
     // بنشيل الـ# من الرابط بعد ما مسكناه، عشان المتصفح ما يعملش قفزة تانية لوحده
     if (window.history && history.replaceState) {
       history.replaceState(null, '', location.pathname + location.search);
     }
-    var box = scrollerOf(el);
+    var first = targets[0];
+    var box = scrollerOf(first);
     if (box) {
       var boxRect = box.getBoundingClientRect();
-      var elRect = el.getBoundingClientRect();
+      var elRect = first.getBoundingClientRect();
       box.scrollTop += (elRect.top - boxRect.top) - (box.clientHeight / 2) + (elRect.height / 2);
     } else {
-      el.scrollIntoView({ block: 'center', behavior: 'auto' });
+      first.scrollIntoView({ block: 'center', behavior: 'auto' });
     }
-    el.classList.add('is-focus');
-    setTimeout(function () { el.classList.remove('is-focus'); }, 10000);
+    targets.forEach(function (node) { node.classList.add('is-focus'); });
+    setTimeout(function () {
+      targets.forEach(function (node) { node.classList.remove('is-focus'); });
+    }, 10000);
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', jump);

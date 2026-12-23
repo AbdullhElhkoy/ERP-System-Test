@@ -852,6 +852,10 @@ class WarehouseReturn(models.Model):
         related_name="warehouse_returns", verbose_name=_("مجموعة الشكاير"),
     )
     note = models.CharField(_("ملاحظة"), max_length=200, blank=True)
+    batch_key = models.CharField(
+        _("مجموعة المرتجع"), max_length=32, blank=True,
+        help_text="المرتجع الجماعي بيتسجل بمفتاح واحد عشان يظهر حركة واحدة في سجل النشاط",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name="dcp_warehouse_returns",
