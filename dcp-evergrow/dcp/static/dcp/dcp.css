@@ -489,7 +489,7 @@ html[data-theme="dark"] .dcp-card-tile__icon { background: #123a26; color: #b9dc
     grid-template-areas:
       "lead lead avatar theme out"
       "search chat bell lang lang";
-    gap: 10px 8px;
+    gap: 10px 10px;
     padding: 12px var(--s-4) 14px;
     block-size: auto;
     min-block-size: 0;
@@ -505,7 +505,13 @@ html[data-theme="dark"] .dcp-card-tile__icon { background: #123a26; color: #b9dc
   .dcp-avatar { grid-area: avatar; }
   .dcp-theme { grid-area: theme; }
   .dcp-user__out { grid-area: out; padding: 9px 12px; white-space: nowrap; }
-  .dcp-search { grid-area: search; margin-inline-start: 0; min-inline-size: 0; padding: 8px 12px; }
+  /* البحث أضيق على الفون عشان يسيب مكان للأيقونتين */
+  .dcp-search { grid-area: search; margin-inline-start: 0; min-inline-size: 0; padding: 7px 10px; gap: 6px; }
+  .dcp-search input { font-size: 12.5px; }
+  /* أيقونة العدسة بتاخد مكان من النص على الشاشات الضيقة — النص نفسه بيقول بحث */
+  .dcp-search svg { display: none; }
+  .dcp-search { padding: 6px 8px; }
+  .dcp-search input { font-size: 12px; }
   /* كل أيقونة في خانتها: الشات لوحده والجرس لوحده عشان ما يركبوش فوق بعض */
   .dcp-top__inner > .dcp-bell { grid-area: bell; justify-self: center; }
   .dcp-top__inner > .dcp-chat-link { grid-area: chat; justify-self: center; }
