@@ -5,25 +5,26 @@
 {% include "dcp/_pk_style.html" %}
 {% include "dcp/_dv_style.html" %}
 <style>
-  .load-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 12px; }
-  .load-inputs__f { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
-  .load-inputs__f span { font-size: 12px; font-weight: 700; color: var(--ink-2); }
-  .load-inputs__f input, .load-inputs__f select { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 15px; font-weight: 700; text-align: center; background: var(--surface); color: var(--ink); min-inline-size: 0; block-size: 40px; }
-  .load-inputs__f select { text-align-last: center; }
-  .load-inputs__f input:focus, .load-inputs__f select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
-  .load-facts { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
-  .load-facts__row { display: grid; grid-template-columns: repeat(4, 1fr); }
-  .load-facts__cell { padding: 8px 12px; border-inline-start: 1px solid var(--line); min-inline-size: 0; }
-  .load-facts__cell:first-child { border-inline-start: 0; }
-  .load-facts__k { display: block; font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
-  .load-facts__v { display: block; font-size: 15px; font-weight: 800; margin-block-start: 3px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .load-strip-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .load-strip { display: flex; inline-size: 100%; }
+  .load-cell { flex: 1 1 0; min-inline-size: 96px; padding: 6px 8px 7px; border-inline-start: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; }
+  .load-cell:first-child { border-inline-start: 0; }
+  .load-cell--wide { flex: 1.8 1 0; }
+  .load-cell__k { font-size: 11px; font-weight: 700; color: var(--ink-2); text-align: center; line-height: 1.15; min-block-size: 25px; display: flex; align-items: center; justify-content: center; }
+  .load-cell input, .load-cell select { unicode-bidi: plaintext; border: 0; background: transparent; padding: 0; font: inherit; font-size: 15px; font-weight: 800; color: var(--ink); text-align: center; inline-size: 100%; min-inline-size: 0; block-size: 26px; }
+  .load-cell select { text-align-last: center; }
+  .load-cell input:focus, .load-cell select:focus { outline: 2px solid var(--navy-600); outline-offset: 1px; border-radius: 4px; }
+  .load-cell b { unicode-bidi: plaintext; font-size: 15px; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; block-size: 26px; line-height: 26px; }
+  .load-cell b.is-rem { color: var(--navy-700, #1e448d); }
   .load-bags { inline-size: 100%; min-block-size: 64px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 14px; font-weight: 700; text-align: start; background: var(--surface); color: var(--ink); resize: vertical; }
   @media (max-width: 640px) {
-    .load-inputs { grid-template-columns: 1fr 1fr; }
-    .load-facts__row { grid-template-columns: 1fr 1fr; }
-    .load-facts__cell { border-block-start: 1px solid var(--line); }
-    .load-facts__row .load-facts__cell:nth-child(-n+2) { border-block-start: 0; }
-    .load-facts__cell:nth-child(odd) { border-inline-start: 0; }
+    .load-strip { inline-size: max-content; }
+    .load-cell { flex: 0 0 auto; inline-size: auto; min-inline-size: 96px; }
+    .load-cell--wide { flex: 0 0 auto; inline-size: auto; min-inline-size: 120px; }
+    .load-cell input, .load-cell select { inline-size: 6.5em; }
+    .load-cell b { overflow: visible; }
+    .load-cell__k { min-block-size: 0; }
+    .load-cell input, .load-cell select, .load-cell b { font-size: 14px; }
   }
 </style>
 {% endblock %}
@@ -45,46 +46,40 @@
   {% csrf_token %}
 
   <div class="dcp-card" style="margin-block-end:14px;">
-    <div class="load-inputs">
-      {% if info.export %}
-      <label class="load-inputs__f" for="notice"><span>{% translate "رقم الإخطار" %}</span>
-        <input id="notice" name="notice" inputmode="numeric" autocomplete="off"></label>
-      <label class="load-inputs__f" for="pi"><span>PI</span>
-        <input id="pi" name="pi" autocomplete="off" maxlength="20"></label>
-      {% else %}
-      <label class="load-inputs__f" for="customer_name"><span>{% translate "العميل" %}</span>
-        <input id="customer_name" name="customer_name" autocomplete="off"></label>
-      <label class="load-inputs__f" for="batch_no"><span>{% translate "الباتش" %}</span>
-        <input id="batch_no" name="batch_no" autocomplete="off" maxlength="40"></label>
-      {% endif %}
-      <label class="load-inputs__f" for="country"><span>{% translate "الدولة" %}</span>
-        <input id="country" name="country" autocomplete="off"></label>
-      <label class="load-inputs__f" for="dom_exp"><span>DOM / EXP</span>
-        <select id="dom_exp" name="dom_exp">
-          <option value="EXP"{% if info.export %} selected{% endif %}>EXP</option>
-          <option value="DOM"{% if not info.export %} selected{% endif %}>DOM</option>
-        </select></label>
-      <label class="load-inputs__f" for="packing"><span>{% translate "التعبئة" %}</span>
-        <input id="packing" name="packing" autocomplete="off" value="{% if info.sacks %}25 KG{% else %}BULK{% endif %}"></label>
-      <label class="load-inputs__f" for="bn"><span>B.N</span>
-        <input id="bn" name="bn" autocomplete="off" maxlength="40"></label>
-      <label class="load-inputs__f" for="premission_no"><span>Premission No</span>
-        <input id="premission_no" name="premission_no" autocomplete="off" maxlength="40"></label>
-      <label class="load-inputs__f" for="net_wt"><span>Net.WT</span>
-        <input id="net_wt" name="net_wt" inputmode="decimal" autocomplete="off"></label>
-      <label class="load-inputs__f" for="gross_wt"><span>Gross WT</span>
-        <input id="gross_wt" name="gross_wt" inputmode="decimal" autocomplete="off"></label>
-    </div>
-    {% if info.export %}
-    <div class="load-facts">
-      <div class="load-facts__row">
-        <div class="load-facts__cell"><span class="load-facts__k">{% translate "العميل" %}</span><span class="load-facts__v" id="strip-customer">—</span></div>
-        <div class="load-facts__cell"><span class="load-facts__k">{% translate "الدولة" %}</span><span class="load-facts__v" id="strip-country">—</span></div>
-        <div class="load-facts__cell"><span class="load-facts__k">{% translate "الباتش" %}</span><span class="load-facts__v" id="strip-batch">—</span></div>
-        <div class="load-facts__cell"><span class="load-facts__k">{% translate "المتجهّز على الدفعة" %}</span><span class="load-facts__v" id="strip-prepared">—</span></div>
+    <div class="load-strip-wrap">
+      <div class="load-strip">
+        {% if info.export %}
+        <label class="load-cell"><span class="load-cell__k">{% translate "رقم الإخطار" %}</span>
+          <input id="notice" name="notice" inputmode="numeric" autocomplete="off"></label>
+        <label class="load-cell"><span class="load-cell__k">PI</span>
+          <input id="pi" name="pi" autocomplete="off" maxlength="20"></label>
+        <div class="load-cell load-cell--wide"><span class="load-cell__k">{% translate "العميل" %}</span><b id="strip-customer">—</b></div>
+        <div class="load-cell"><span class="load-cell__k">{% translate "الدولة" %}</span><b id="strip-country">—</b></div>
+        <div class="load-cell"><span class="load-cell__k">{% translate "الباتش" %}</span><b id="strip-batch">—</b></div>
+        <div class="load-cell"><span class="load-cell__k">{% translate "المتجهّز على الدفعة" %}</span><b id="strip-prepared" class="is-rem">—</b></div>
+        {% else %}
+        <label class="load-cell load-cell--wide"><span class="load-cell__k">{% translate "العميل" %}</span>
+          <input id="customer_name" name="customer_name" autocomplete="off"></label>
+        <label class="load-cell"><span class="load-cell__k">{% translate "الباتش" %}</span>
+          <input id="batch_no" name="batch_no" autocomplete="off" maxlength="40"></label>
+        <label class="load-cell"><span class="load-cell__k">{% translate "الدولة" %}</span>
+          <input id="country" name="country" autocomplete="off"></label>
+        {% endif %}
+        <label class="load-cell"><span class="load-cell__k">DOM / EXP</span>
+          <select id="dom_exp" name="dom_exp">
+            <option value="EXP"{% if info.export %} selected{% endif %}>EXP</option>
+            <option value="DOM"{% if not info.export %} selected{% endif %}>DOM</option>
+          </select></label>
+        <label class="load-cell"><span class="load-cell__k">{% translate "التعبئة" %}</span>
+          <input id="packing" name="packing" autocomplete="off" value="{% if info.sacks %}25 KG{% else %}BULK{% endif %}"></label>
+        <label class="load-cell"><span class="load-cell__k">Net.WT</span>
+          <input id="net_wt" name="net_wt" inputmode="decimal" autocomplete="off"></label>
+        <label class="load-cell"><span class="load-cell__k">Gross WT</span>
+          <input id="gross_wt" name="gross_wt" inputmode="decimal" autocomplete="off"></label>
+        <label class="load-cell"><span class="load-cell__k">Premission No</span>
+          <input id="premission_no" name="premission_no" autocomplete="off" maxlength="40"></label>
       </div>
     </div>
-    {% endif %}
   </div>
 
   <div class="pk-wrap">
@@ -157,7 +152,6 @@
   var needsPrep = {{ needs_prep|yesno:"true,false" }};
   var noticeInput = document.getElementById('notice');
   var piInput = document.getElementById('pi');
-  var bnInput = document.getElementById('bn');
   var stripCustomer = document.getElementById('strip-customer');
   var stripCountry = document.getElementById('strip-country');
   var stripBatch = document.getElementById('strip-batch');
@@ -183,7 +177,6 @@
     var line = chosenInstalment();
     stripBatch.textContent = (line && line.batch) || '—';
     stripPrepared.textContent = line ? ((line.prepared || '0') + ' طن') : '—';
-    if (line && line.batch && bnInput && !bnInput.value.trim()) bnInput.value = line.batch;
   }
 
   function check(row) {
