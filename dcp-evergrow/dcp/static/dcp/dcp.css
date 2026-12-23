@@ -488,7 +488,7 @@ html[data-theme="dark"] .dcp-card-tile__icon { background: #123a26; color: #b9dc
     grid-template-columns: minmax(0, 1fr) auto auto auto auto;
     grid-template-areas:
       "lead lead avatar theme out"
-      "search search bell lang lang";
+      "search chat bell lang lang";
     gap: 10px 8px;
     padding: 12px var(--s-4) 14px;
     block-size: auto;
@@ -506,7 +506,9 @@ html[data-theme="dark"] .dcp-card-tile__icon { background: #123a26; color: #b9dc
   .dcp-theme { grid-area: theme; }
   .dcp-user__out { grid-area: out; padding: 9px 12px; white-space: nowrap; }
   .dcp-search { grid-area: search; margin-inline-start: 0; min-inline-size: 0; padding: 8px 12px; }
-  .dcp-bell { grid-area: bell; }
+  /* كل أيقونة في خانتها: الشات لوحده والجرس لوحده عشان ما يركبوش فوق بعض */
+  .dcp-top__inner > .dcp-bell { grid-area: bell; justify-self: center; }
+  .dcp-top__inner > .dcp-chat-link { grid-area: chat; justify-self: center; }
   .dcp-lang { grid-area: lang; margin-inline-end: 0; justify-self: end; }
   .dcp-theme, .dcp-bell, .dcp-avatar { inline-size: 40px; block-size: 40px; }
   .dcp-theme svg { inline-size: 19px; block-size: 19px; }
