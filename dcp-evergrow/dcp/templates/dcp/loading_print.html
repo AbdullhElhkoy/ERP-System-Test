@@ -1,0 +1,129 @@
+{% load i18n dcp_numbers %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Loading Report — {{ slip.date|date:"d/m/Y" }}</title>
+<style>
+  @page { size: A4 landscape; margin: 8mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e9e9; font-family: "Cairo", "Tajawal", "Segoe UI", Arial, sans-serif; color: #111; }
+  .sheet { inline-size: 297mm; min-block-size: 210mm; margin: 6mm auto; background: #fff; padding: 6mm 7mm; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 6mm; }
+  .brand img { block-size: 15mm; inline-size: auto; max-inline-size: 62mm; display: block; }
+  .title { font-size: 15pt; font-weight: 800; text-align: center; }
+  .rule { border-block-start: 1.4pt solid #111; margin-block: 3mm 0; }
+  .ltr { direction: ltr; }
+
+  table { inline-size: 100%; border-collapse: collapse; }
+  .meta td { border: .8pt solid #111; padding: 1.4mm 2mm; font-size: 9pt; }
+  .meta .cap { background: #f2f2f2; font-weight: 800; text-align: center; inline-size: 1%; white-space: nowrap; }
+  .meta .val { text-align: center; font-weight: 700; }
+
+  .rep { margin-block-start: 0; }
+  .rep th, .rep td { border: .8pt solid #111; padding: 1.2mm 1.4mm; font-size: 8.5pt; text-align: center; vertical-align: middle; }
+  .rep thead th { background: #f2f2f2; font-weight: 800; font-size: 8pt; }
+  .rep .bags-head { background: #f2f2f2; }
+  .rep .num { font-variant-numeric: tabular-nums; }
+  .rep .container { direction: ltr; unicode-bidi: isolate; font-weight: 700; }
+  .bags { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; }
+  .bags span { border-inline-start: .5pt solid #999; border-block-start: .5pt solid #999; padding: .6mm 1mm; font-size: 8pt; font-variant-numeric: tabular-nums; min-block-size: 4mm; }
+  .bags span:nth-child(-n+5) { border-block-start: 0; }
+  .bags span:nth-child(5n+1) { border-inline-start: 0; }
+  .bags-cell { padding: 0 !important; }
+  .empty-row td { block-size: 12mm; }
+
+  .sign { margin-block-start: 5mm; }
+  .sign td { border: .8pt solid #111; padding: 2mm; font-size: 9pt; }
+  .sign .cap { font-weight: 800; text-align: center; inline-size: 1%; white-space: nowrap; background: #f2f2f2; }
+  .sign .val { font-weight: 800; text-align: center; }
+
+  .foot { margin-block-start: 3mm; }
+  .foot td { border: .8pt solid #111; padding: 1.2mm 2mm; font-size: 7.5pt; text-align: center; }
+  .noprint { text-align: center; padding: 5mm; }
+  .noprint button { font: inherit; padding: 8px 18px; border-radius: 8px; border: 1px solid #333; background: #fff; cursor: pointer; }
+  @media print { body { background: #fff; } .sheet { margin: 0; box-shadow: none; inline-size: auto; min-block-size: auto; padding: 0; } .noprint { display: none; } }
+</style>
+</head>
+<body>
+<div class="noprint">
+  <p style="font-weight:800;color:#1d6b2f;">{% translate "اتسجلت قائمة التحميل — دي الورقة." %}</p>
+  <button onclick="window.print()">{% translate "اطبع / احفظ PDF" %}</button>
+  <p><a href="{% url 'dcp:loading' %}">{% translate "رجوع لقائمة التحميلات" %}</a></p>
+</div>
+
+<div class="sheet">
+  <div class="top">
+    <div class="brand"><img src="/static/branding/evergrow/evergrow-logo.svg" alt="EVERGROW"></div>
+    <div class="title">Loading Report</div>
+    <div class="brand"><img src="/static/branding/evergrow/evergrow-logo.svg" alt="EVERGROW"></div>
+  </div>
+  <div class="rule"></div>
+
+  <div class="ltr">
+  <table class="meta">
+    <tr>
+      <td class="cap">Date :-</td><td class="val">{{ slip.date|date:"d/m/Y" }}</td>
+      <td class="cap">Shift :-</td><td class="val">{{ slip.report.code|default:"—" }}</td>
+      <td class="cap" dir="rtl">{% translate "القسم" %}</td><td class="val" dir="rtl">{{ section_name }}</td>
+    </tr>
+  </table>
+
+  <table class="rep" dir="ltr">
+    <colgroup>
+      <col style="width:7%"><col style="width:8%"><col style="width:10%"><col style="width:6%"><col style="width:7%">
+      <col style="width:9%"><col style="width:5%"><col style="width:7%"><col style="width:7%"><col style="width:12%"><col style="width:22%">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Product</th><th>Country</th><th>Customer</th><th>DOM / EXP</th><th>Packing</th>
+        <th>B.N</th><th>Net.WT</th><th>Gross WT</th><th>Premission No</th><th>Container No.</th><th class="bags-head">Bags No</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for container in containers %}
+      <tr>
+        {% if forloop.first %}
+        <td rowspan="{{ containers|length }}">{{ slip.product }}</td>
+        <td rowspan="{{ containers|length }}">{{ slip.country|default:"—" }}</td>
+        <td rowspan="{{ containers|length }}">{{ slip.customer_name|default:"—" }}</td>
+        <td rowspan="{{ containers|length }}">{{ slip.dom_exp|default:"—" }}</td>
+        <td rowspan="{{ containers|length }}">{{ slip.packing|default:"—" }}</td>
+        <td rowspan="{{ containers|length }}">{{ slip.bn|default:"—" }}</td>
+        <td rowspan="{{ containers|length }}" class="num">{{ slip.net_wt|floatformat:"-2" }}</td>
+        <td rowspan="{{ containers|length }}" class="num">{{ slip.gross_wt|floatformat:"-2" }}</td>
+        <td rowspan="{{ containers|length }}">{{ slip.premission_no|default:"—" }}</td>
+        {% endif %}
+        <td class="container">{{ container.container_no|default:"—" }}</td>
+        <td class="bags-cell">
+          <div class="bags">
+            {% for number in container.numbers %}<span>{{ number }}</span>{% endfor %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      {% for i in pad_rows %}
+      <tr class="empty-row"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="bags-cell"></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  </div>
+  <table class="sign">
+    <tr>
+      <td class="cap">QC Specialist /</td><td class="val">{{ slip.created_by.get_full_name|default:slip.created_by.username|default:"—" }}</td>
+      <td class="cap">QC Chemist /</td><td class="val">—</td>
+    </tr>
+  </table>
+
+  <table class="foot">
+    <tr>
+      <td>EV-QC-P-10-F-08</td>
+      <td>page 1 of 1</td>
+      <td>Amend. Date : {{ slip.date|date:"d/m/Y" }}</td>
+      <td>Issue date : 10/08/2018</td>
+      <td>Issue No / Amend. No : 2/2</td>
+    </tr>
+  </table>
+</div>
+</body>
+</html>

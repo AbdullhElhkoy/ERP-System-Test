@@ -2618,3 +2618,54 @@ msgstr "Pile type"
 
 msgid "وزن الشيكارة"
 msgstr "Sack weight"
+
+msgid "قائمة التحميلات"
+msgstr "Loading lists"
+
+msgid "أربع أقسام: بجزات تصدير، بجزات محلي، شكاير تصدير، شكاير محلي. التصدير بيتسجل بالكمية مع رقم الإخطار والـ PI، والمحلي بالباتش والعميل وقت التحميل. وكل قسم بيطبع ورقة Loading Report."
+msgstr "Four sections: export bags, local bags, export sacks, local sacks. Export is recorded as a quantity with the notice number and PI; local records the batch and the client at loading time. Every section prints a Loading Report sheet."
+
+msgid "ورقة تحميل"
+msgstr "Loading sheets"
+
+msgid "آخر قوائم التحميل"
+msgstr "Latest loading lists"
+
+msgid "القسم"
+msgstr "Section"
+
+msgid "الدفعة"
+msgstr "Instalment"
+
+msgid "حاويات"
+msgstr "Containers"
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "مفيش قوائم تحميل مسجّلة لسه."
+msgstr "No loading lists recorded yet."
+
+msgid "التعبئة"
+msgstr "Packing"
+
+msgid "المتجهّز على الدفعة"
+msgstr "Prepared on the instalment"
+
+msgid "النتيجة"
+msgstr "Result"
+
+msgid "اكتب أرقام البجزات بينهم مسافة"
+msgstr "Type the bag numbers separated by spaces"
+
+msgid "احفظ القائمة"
+msgstr "Save the list"
+
+msgid "اتسجل في القسم ده"
+msgstr "Recorded in this section"
+
+msgid "اتسجلت قائمة التحميل — دي الورقة."
+msgstr "The loading list is saved — this is the sheet."
+
+msgid "رجوع لقائمة التحميلات"
+msgstr "Back to the loading lists"

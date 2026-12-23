@@ -46,6 +46,9 @@ from dcp.models import (
     PackingBatch,
     Loading,
     LoadingLine,
+    LOADING_SECTIONS,
+    LoadingSlip,
+    LoadingSlipLine,
     PackingSpec,
     Preparation,
     SackGroup,
@@ -1434,14 +1437,284 @@ def _shift_report(moment):
     ).first(), shift
 
 
+LOADING_SECTION_INFO = {
+    "bags_export": {
+        "name": "بجزات تصدير", "sacks": False, "export": True, "prep": "bags_export",
+        "hint": "التصدير بيتسجل بالكمية مع رقم الإخطار والـ PI: الأرقام لازم تكون متجهّزة بجزات على نفس الـ PI، ومش متحمّلة قبل كده.",
+    },
+    "bags_local": {
+        "name": "بجزات محلي", "sacks": False, "export": False, "prep": "",
+        "hint": "المحلي بيتحمّل مباشرة من غير تجهيز: بتكتب الباتش والعميل وقت التحميل، والأرقام لازم تكون متسلّمة بجزات للمخزن.",
+    },
+    "sacks_export": {
+        "name": "شكاير تصدير", "sacks": True, "export": True, "prep": "sacks_export",
+        "hint": "التصدير بيتسجل بالكمية مع رقم الإخطار والـ PI: الأرقام لازم تكون متجهّزة شكاير على نفس الـ PI، ومش متحمّلة قبل كده.",
+    },
+    "sacks_local": {
+        "name": "شكاير محلي", "sacks": True, "export": False, "prep": "sacks_local",
+        "hint": "المحلي بيتسجل بالباتش والعميل وقت التحميل، والأرقام لازم تكون متجهّزة في شكاير المحلي.",
+    },
+}
+
+
+def _loading_bag(number, eligible=None):
+    """الطن من رقمه.
+
+    الرقم لوحده مش كفاية لو متكرر في أكتر من دورة، فبندوّر الأول في الطن
+    اللي ينفع يتحمّل فعلاً (متجهّز أو متسلّم، ومش متحمّل قبل كده). لو واحد
+    بس، بناخده؛ ولو أكتر من واحد، بنطلب رقم الـ C.
+    """
+    text = str(number or "").strip()
+    if not text.isdigit():
+        return None, f"الرقم {text} أرقام بس."
+    matches = list(Bag.objects.filter(number=int(text)).select_related("cycle", "report"))
+    if not matches:
+        return None, f"الطن {text} مش موجود."
+    if len(matches) > 1 and eligible is not None:
+        matches = [bag for bag in matches if eligible(bag)]
+        if not matches:
+            return None, f"الطن {text}: مفيش طن بالرقم ده ينفع يتحمّل هنا."
+    if len(matches) > 1:
+        codes = "، ".join(str(bag.cycle.number) for bag in matches if bag.cycle_id)
+        return None, f"الطن {text} موجود في أكتر من دورة ({codes}) — اكتبه برقم C."
+    return matches[0], ""
+
+
+def loading_hub(request):
+    """قائمة التحميلات: أربع أقسام، والورق اللي اتطبع قبل كده."""
+    slips = list(
+        LoadingSlip.objects.select_related("notification", "instalment")[:15]
+    )
+    return render(request, "dcp/loading_hub.html", {
+        "sections": [
+            {
+                "key": key,
+                "name": info["name"],
+                "count": LoadingSlip.objects.filter(section=key).count(),
+                "hint": info["hint"],
+            }
+            for key, info in LOADING_SECTION_INFO.items()
+        ],
+        "slips": slips,
+    })
+
+
 @login_required(login_url="dcp:login")
+def loading_section(request, section):
+    """قسم من قائمة التحميل: بيانات الورقة فوق، والحاويات وأرقامها تحت."""
+    section = (section or "").replace("-", "_")
+    info = LOADING_SECTION_INFO.get(section)
+    if info is None:
+        messages.error(request, "القسم ده مش موجود.")
+        return redirect("dcp:loading")
+    page = reverse("dcp:loading_section", args=[section])
+
+    if request.method == "POST":
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        problems = []
+        notification = None
+        instalment = None
+        if info["export"]:
+            notice_no = (request.POST.get("notice") or "").strip()
+            pi = (request.POST.get("pi") or "").strip()
+            if not notice_no.isdigit():
+                problems.append("رقم الإخطار مطلوب.")
+            else:
+                notification = SalesNotification.objects.filter(
+                    kind="export", number=int(notice_no)
+                ).first()
+                if notification is None:
+                    problems.append(f"الإخطار رقم {notice_no} مش موجود.")
+                else:
+                    lines = list(notification.instalments.all())
+                    if pi:
+                        instalment = next(
+                            (line for line in lines
+                             if (line.pi or "").strip().lower() == pi.lower()), None
+                        )
+                        if instalment is None:
+                            problems.append(f"PI {pi} مش في الإخطار {notice_no}.")
+                    elif len(lines) == 1:
+                        instalment = lines[0]
+                    else:
+                        problems.append("اكتب رقم الـ PI — الإخطار فيه أكتر من دفعة.")
+
+        customer_name = (request.POST.get("customer_name") or "").strip()
+        country = (request.POST.get("country") or "").strip()
+        batch_no = (request.POST.get("batch_no") or "").strip()
+        if notification is not None:
+            customer_name = customer_name or notification.customer_name
+            country = country or notification.country
+        if not info["export"]:
+            if not customer_name:
+                problems.append("اسم العميل مطلوب في المحلي.")
+            if not batch_no:
+                problems.append("الباتش مطلوب في المحلي.")
+
+        product = (request.POST.get("product") or "").strip() or "DCP"
+        packing = (request.POST.get("packing") or "").strip()
+        dom_exp = (request.POST.get("dom_exp") or "").strip() or ("EXP" if info["export"] else "DOM")
+        bn = (request.POST.get("bn") or "").strip()
+        premission_no = (request.POST.get("premission_no") or "").strip()
+        net_wt = (request.POST.get("net_wt") or "").strip()
+        gross_wt = (request.POST.get("gross_wt") or "").strip()
+        note = (request.POST.get("note") or "").strip()
+        if instalment is not None:
+            bn = bn or (instalment.batch_no or "").strip()
+        bn = bn or batch_no
+
+        containers = []
+        for index, container_no in enumerate(request.POST.getlist("row_container")):
+            container_no = (container_no or "").strip()
+            numbers_text = (request.POST.get("row_bags_%d" % index) or "").strip()
+            if not container_no and not numbers_text:
+                continue
+            containers.append({"container_no": container_no, "numbers": numbers_text})
+        if not containers:
+            problems.append("مفيش حاويات في الورقة.")
+
+        expected_prep = info["prep"]
+
+        def _eligible(candidate):
+            """الطن ينفع يتحمّل في القسم ده؟ (بتتفلتر بيه الأرقام المتكررة)"""
+            if LoadingLine.objects.filter(bag=candidate).exists():
+                return False
+            if expected_prep:
+                prep = Preparation.objects.filter(bag=candidate).first()
+                if prep is None or prep.section != expected_prep:
+                    return False
+                if instalment is not None and prep.instalment_id != instalment.pk:
+                    return False
+                return True
+            return DeliveryLine.objects.filter(bag=candidate).exists()
+
+        loaded_rows = []
+        seen = set()
+        for container in containers:
+            for token in container["numbers"].replace(",", " ").split():
+                bag, why = _loading_bag(token, _eligible)
+                if bag is None:
+                    problems.append(why)
+                    continue
+                if bag.pk in seen:
+                    problems.append(f"الطن {token}: مكرر في الورقة.")
+                    continue
+                seen.add(bag.pk)
+                if LoadingLine.objects.filter(bag=bag).exists():
+                    problems.append(f"الطن {token}: متحمّل قبل كده.")
+                    continue
+                if expected_prep:
+                    prep = Preparation.objects.filter(bag=bag).select_related("instalment").first()
+                    if prep is None or prep.section != expected_prep:
+                        problems.append(f"الطن {token}: مش متجهّز في {LOADING_SECTION_INFO[expected_prep]['name']}.")
+                        continue
+                    if instalment is not None and prep.instalment_id != instalment.pk:
+                        problems.append(f"الطن {token}: متجهّز على دفعة تانية.")
+                        continue
+                else:
+                    if not DeliveryLine.objects.filter(bag=bag).exists():
+                        problems.append(f"الطن {token}: مش متسلّم بجزات للمخزن.")
+                        continue
+                loaded_rows.append(bag)
+
+        if problems:
+            messages.error(request, "ما اتحفظش — " + " · ".join(problems))
+            return redirect(page)
+
+        report = _shift_report(timezone.now())[0]
+        with transaction.atomic():
+            slip = LoadingSlip.objects.create(
+                section=section,
+                report=report,
+                notification=notification,
+                instalment=instalment,
+                product=product,
+                country=country,
+                customer_name=customer_name,
+                dom_exp=dom_exp,
+                packing=packing,
+                bn=bn,
+                net_wt=Decimal(net_wt or "0"),
+                gross_wt=Decimal(gross_wt or "0"),
+                premission_no=premission_no,
+                batch_no=batch_no or bn,
+                note=note,
+                created_by=request.user,
+            )
+            for position, container in enumerate(containers):
+                LoadingSlipLine.objects.create(
+                    slip=slip,
+                    container_no=container["container_no"],
+                    bags_numbers=container["numbers"],
+                    position=position,
+                )
+            loading = Loading.objects.create(
+                customer=None,
+                loading_type="EXPORT" if info["export"] else "DOMESTIC",
+                container_no=containers[0]["container_no"] if containers else "",
+                note=f"قائمة تحميل {slip.get_section_display()}",
+                created_by=request.user,
+                report=report,
+            )
+            for bag in loaded_rows:
+                LoadingLine.objects.create(loading=loading, bag=bag)
+        messages.success(
+            request,
+            f"اتسجلت قائمة تحميل {info['name']} — {len(containers)} حاوية · {len(loaded_rows)} طن.",
+        )
+        return redirect(reverse("dcp:loading_print", args=[slip.pk]))
+
+    prepared_json = {}
+    if info["prep"]:
+        prepared_json = {
+            str(prep.bag.number): {
+                "pi": (prep.instalment.pi if prep.instalment_id else ""),
+                "batch": prep.packing_batch,
+            }
+            for prep in Preparation.objects.filter(section=info["prep"]).select_related(
+                "bag", "instalment"
+            )
+        }
+    return render(request, "dcp/loading_sheet.html", {
+        "section": section,
+        "info": info,
+        "shift": rotation.shift_at(timezone.now()),
+        "sections": [
+            {"key": key, "name": value["name"]} for key, value in LOADING_SECTION_INFO.items()
+        ],
+        "notice_json": json.dumps(_prep_notice_json(), ensure_ascii=False),
+        "prepared_json": json.dumps(prepared_json, ensure_ascii=False),
+        "blank_rows": range(3),
+        "recent": LoadingSlip.objects.filter(section=section)[:10],
+    })
+
+
+@login_required(login_url="dcp:login")
+def loading_print(request, pk):
+    """الورقة المطبوعة: Loading Report — نفس نموذج EV-QC-P-10-F-08."""
+    slip = get_object_or_404(
+        LoadingSlip.objects.select_related("notification", "instalment", "report"), pk=pk
+    )
+    containers = list(slip.containers.all())
+    return render(request, "dcp/loading_print.html", {
+        "slip": slip,
+        "containers": containers,
+        "pad_rows": range(max(0, 5 - len(containers))),
+        "section_name": dict(LOADING_SECTIONS).get(slip.section, ""),
+    })
+
+
 def loading_entry(request):
     """إدخال بيانات التحميل: كل رقم على البجزة، والعميل والدولة من القايمة."""
     if request.method == "POST":
         blocked = _shift_guard(request)
         if blocked:
             messages.error(request, blocked)
-            return redirect("dcp:loading")
+            return redirect("dcp:loading_direct")
         customer_id = request.POST.get("customer") or ""
         country_id = request.POST.get("country") or ""
         loading_type = request.POST.get("loading_type") or ""
@@ -1488,11 +1761,11 @@ def loading_entry(request):
         blocked = _shift_guard(request, bags)
         if blocked:
             messages.error(request, blocked)
-            return redirect("dcp:loading")
+            return redirect("dcp:loading_direct")
 
         if missing:
             messages.error(request, "ناقص: " + " · ".join(missing))
-            return redirect("dcp:loading")
+            return redirect("dcp:loading_direct")
 
         with transaction.atomic():
             loading = Loading.objects.create(
@@ -1508,7 +1781,7 @@ def loading_entry(request):
             for bag in bags:
                 LoadingLine.objects.create(loading=loading, bag=bag)
         messages.success(request, f"التحميل اتسجل: {len(bags)} بجزة.")
-        return redirect("dcp:loading")
+        return redirect("dcp:loading_direct")
 
     return render(request, "dcp/loading.html", {
         "customers": Customer.objects.filter(is_active=True),
@@ -4277,7 +4550,7 @@ def _activity_stream(limit=240):
         add(loading.loaded_at, "delivery", loading.created_by, "حمّل",
             f"{loading.bags_count} بجزة",
             f"{loading.customer} · {loading.get_loading_type_display()}",
-            reverse("dcp:loading") + f"#focus-load-{loading.pk}")
+            reverse("dcp:loading_direct") + f"#focus-load-{loading.pk}")
 
     for delivery in Delivery.objects.select_related("created_by", "customer").order_by("-delivered_at")[:30]:
         lines = list(delivery.lines.all())

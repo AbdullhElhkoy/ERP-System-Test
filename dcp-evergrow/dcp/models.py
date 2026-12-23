@@ -713,6 +713,95 @@ class PackingSpec(models.Model):
         return spec
 
 
+LOADING_SECTIONS = [
+    ("bags_export", "بجزات تصدير"),
+    ("bags_local", "بجزات محلي"),
+    ("sacks_export", "شكاير تصدير"),
+    ("sacks_local", "شكاير محلي"),
+]
+
+
+class LoadingSlip(models.Model):
+    """قائمة تحميل: الورقة اللي بتتطبع — التاريخ والوردية والبيانات المشتركة على الحاويات.
+
+    أقسامها أربعة: بجزات تصدير، بجزات محلي، شكاير تصدير، شكاير محلي. التصدير
+    بيتسجل بالكمية مع رقم الإخطار والـ PI، والمحلي بيتسجل بالباتش والعميل وقت
+    التحميل. الحاويات تحت الورقة، وكل حاوية ليها أرقامها.
+    """
+
+    section = models.CharField(_("القسم"), max_length=14, choices=LOADING_SECTIONS)
+    report = models.ForeignKey(
+        "DcpReport", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="loading_slips", verbose_name=_("الوردية"),
+    )
+    date = models.DateField(_("التاريخ"), default=timezone.localdate)
+    notification = models.ForeignKey(
+        "SalesNotification", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="loading_slips", verbose_name=_("الإخطار"),
+    )
+    instalment = models.ForeignKey(
+        "SalesInstalment", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="loading_slips", verbose_name=_("الدفعة"),
+    )
+    product = models.CharField(_("الصنف"), max_length=40, default="DCP")
+    country = models.CharField(_("الدولة"), max_length=60, blank=True)
+    customer_name = models.CharField(_("العميل"), max_length=120, blank=True)
+    dom_exp = models.CharField(_("DOM / EXP"), max_length=10, blank=True)
+    packing = models.CharField(_("التعبئة"), max_length=40, blank=True)
+    bn = models.CharField(_("B.N"), max_length=40, blank=True)
+    net_wt = models.DecimalField(
+        _("Net.WT"), max_digits=10, decimal_places=2, default=Decimal("0")
+    )
+    gross_wt = models.DecimalField(
+        _("Gross WT"), max_digits=12, decimal_places=2, default=Decimal("0")
+    )
+    premission_no = models.CharField(_("Premission No"), max_length=40, blank=True)
+    batch_no = models.CharField(_("الباتش"), max_length=40, blank=True)
+    note = models.CharField(_("ملاحظة"), max_length=200, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_loading_slips",
+    )
+    created_at = models.DateTimeField(_("وقت التسجيل"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = _("قائمة تحميل")
+        verbose_name_plural = _("قائمة التحميلات")
+
+    def __str__(self):
+        return f"{self.get_section_display()} — {self.date:%d/%m/%Y}"
+
+    @property
+    def is_export(self):
+        return self.section.endswith("_export")
+
+    @property
+    def is_sacks(self):
+        return self.section.startswith("sacks")
+
+
+class LoadingSlipLine(models.Model):
+    """حاوية في قائمة التحميل: رقم الحاوية وأرقامها اللي في الخانة."""
+
+    slip = models.ForeignKey(LoadingSlip, on_delete=models.CASCADE, related_name="containers")
+    container_no = models.CharField(_("رقم الحاوية"), max_length=40, blank=True)
+    bags_numbers = models.TextField(_("أرقام البجزات"), blank=True)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "pk"]
+        verbose_name = _("حاوية")
+        verbose_name_plural = _("الحاويات")
+
+    def __str__(self):
+        return self.container_no or "—"
+
+    @property
+    def numbers(self):
+        return [part for part in (self.bags_numbers or "").replace("\n", " ").split() if part]
+
+
 class Loading(models.Model):
     """التحميل: كل رقم موجود على البجزة بيتنقل هنا، والتحميل مجمّع بالتصنيف."""
 
@@ -720,7 +809,9 @@ class Loading(models.Model):
     report = models.ForeignKey(
         DcpReport, null=True, blank=True, on_delete=models.SET_NULL, related_name="loadings"
     )
-    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, verbose_name=_("العميل"))
+    customer = models.ForeignKey(
+        Customer, null=True, blank=True, on_delete=models.PROTECT, verbose_name=_("العميل")
+    )
     country = models.ForeignKey(
         Country, null=True, blank=True, on_delete=models.SET_NULL, verbose_name=_("الدولة")
     )

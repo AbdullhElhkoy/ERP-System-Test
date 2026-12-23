@@ -1,0 +1,243 @@
+{% extends "dcp/base.html" %}
+{% load i18n dcp_numbers %}
+{% block title %}{{ info.name }}{% endblock %}
+{% block extrahead %}
+{% include "dcp/_pk_style.html" %}
+{% include "dcp/_dv_style.html" %}
+<style>
+  .load-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 12px; }
+  .load-inputs__f { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
+  .load-inputs__f span { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .load-inputs__f input, .load-inputs__f select { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 15px; font-weight: 700; text-align: center; background: var(--surface); color: var(--ink); min-inline-size: 0; block-size: 40px; }
+  .load-inputs__f select { text-align-last: center; }
+  .load-inputs__f input:focus, .load-inputs__f select:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; }
+  .load-facts { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .load-facts__row { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .load-facts__cell { padding: 8px 12px; border-inline-start: 1px solid var(--line); min-inline-size: 0; }
+  .load-facts__cell:first-child { border-inline-start: 0; }
+  .load-facts__k { display: block; font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+  .load-facts__v { display: block; font-size: 15px; font-weight: 800; margin-block-start: 3px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .load-bags { inline-size: 100%; min-block-size: 64px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 14px; font-weight: 700; text-align: start; background: var(--surface); color: var(--ink); resize: vertical; }
+  @media (max-width: 640px) {
+    .load-inputs { grid-template-columns: 1fr 1fr; }
+    .load-facts__row { grid-template-columns: 1fr 1fr; }
+    .load-facts__cell { border-block-start: 1px solid var(--line); }
+    .load-facts__row .load-facts__cell:nth-child(-n+2) { border-block-start: 0; }
+    .load-facts__cell:nth-child(odd) { border-inline-start: 0; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
+    <h1 class="dcp-h1">{{ info.name }}</h1>
+    <p class="dcp-sub">{{ info.hint }}</p>
+  </div>
+</div>
+
+<div class="shift-topbar dcp-noprint">
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:loading' %}">{% translate "قائمة التحميلات" %}</a>
+</div>
+
+<form method="post" id="load-form">
+  {% csrf_token %}
+
+  <div class="dcp-card" style="margin-block-end:14px;">
+    <div class="load-inputs">
+      {% if info.export %}
+      <label class="load-inputs__f" for="notice"><span>{% translate "رقم الإخطار" %}</span>
+        <input id="notice" name="notice" inputmode="numeric" autocomplete="off"></label>
+      <label class="load-inputs__f" for="pi"><span>PI</span>
+        <input id="pi" name="pi" autocomplete="off" maxlength="20"></label>
+      {% else %}
+      <label class="load-inputs__f" for="customer_name"><span>{% translate "العميل" %}</span>
+        <input id="customer_name" name="customer_name" autocomplete="off"></label>
+      <label class="load-inputs__f" for="batch_no"><span>{% translate "الباتش" %}</span>
+        <input id="batch_no" name="batch_no" autocomplete="off" maxlength="40"></label>
+      {% endif %}
+      <label class="load-inputs__f" for="country"><span>{% translate "الدولة" %}</span>
+        <input id="country" name="country" autocomplete="off"></label>
+      <label class="load-inputs__f" for="dom_exp"><span>DOM / EXP</span>
+        <select id="dom_exp" name="dom_exp">
+          <option value="EXP"{% if info.export %} selected{% endif %}>EXP</option>
+          <option value="DOM"{% if not info.export %} selected{% endif %}>DOM</option>
+        </select></label>
+      <label class="load-inputs__f" for="packing"><span>{% translate "التعبئة" %}</span>
+        <input id="packing" name="packing" autocomplete="off" value="{% if info.sacks %}25 KG{% else %}BULK{% endif %}"></label>
+      <label class="load-inputs__f" for="bn"><span>B.N</span>
+        <input id="bn" name="bn" autocomplete="off" maxlength="40"></label>
+      <label class="load-inputs__f" for="premission_no"><span>Premission No</span>
+        <input id="premission_no" name="premission_no" autocomplete="off" maxlength="40"></label>
+      <label class="load-inputs__f" for="net_wt"><span>Net.WT</span>
+        <input id="net_wt" name="net_wt" inputmode="decimal" autocomplete="off"></label>
+      <label class="load-inputs__f" for="gross_wt"><span>Gross WT</span>
+        <input id="gross_wt" name="gross_wt" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    {% if info.export %}
+    <div class="load-facts">
+      <div class="load-facts__row">
+        <div class="load-facts__cell"><span class="load-facts__k">{% translate "العميل" %}</span><span class="load-facts__v" id="strip-customer">—</span></div>
+        <div class="load-facts__cell"><span class="load-facts__k">{% translate "الدولة" %}</span><span class="load-facts__v" id="strip-country">—</span></div>
+        <div class="load-facts__cell"><span class="load-facts__k">{% translate "الباتش" %}</span><span class="load-facts__v" id="strip-batch">—</span></div>
+        <div class="load-facts__cell"><span class="load-facts__k">{% translate "المتجهّز على الدفعة" %}</span><span class="load-facts__v" id="strip-prepared">—</span></div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="pk-wrap">
+    <table class="pk dv-sheet">
+      <colgroup>
+        <col class="c-rowno"><col><col style="width:46%"><col>
+      </colgroup>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>{% translate "رقم الحاوية" %}</th>
+          <th>{% translate "أرقام البجزات" %}</th>
+          <th>{% translate "النتيجة" %}</th>
+        </tr>
+      </thead>
+      <tbody id="load-body">
+        {% for i in blank_rows %}
+        <tr class="load-new">
+          <td class="pk-rowno">{{ i|add:1 }}</td>
+          <td><input class="load-container" name="row_container" inputmode="text" autocomplete="off"></td>
+          <td><textarea class="load-bags" name="row_bags_{{ forloop.counter0 }}" rows="2" placeholder="{% translate "اكتب أرقام البجزات بينهم مسافة" %}"></textarea></td>
+          <td class="pk-cell load-result"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="pk-hint">{{ info.hint }}</p>
+  <div class="dcp-actions">
+    <button class="dcp-btn dcp-btn--primary" type="submit">{% translate "احفظ القائمة" %}</button>
+  </div>
+</form>
+
+{% if recent %}
+<section class="dcp-card" style="margin-block-start:16px;">
+  <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "اتسجل في القسم ده" %}</h2></div></div>
+  <div class="dcp-table-wrap">
+    <table class="dcp-table">
+      <thead><tr><th>{% translate "الوقت" %}</th><th>{% translate "التاريخ" %}</th><th>{% translate "العميل" %}</th>
+        <th>{% translate "الدفعة" %}</th><th class="num">{% translate "حاويات" %}</th><th></th></tr></thead>
+      <tbody>
+      {% for slip in recent %}
+        <tr>
+          <td>{{ slip.created_at|date:"d/m/Y g:i A" }}</td>
+          <td>{{ slip.date|date:"d/m/Y" }}</td>
+          <td>{{ slip.customer_name|default:"—" }}</td>
+          <td>{% if slip.notification_id %}{{ slip.notification.kind_label }} {{ slip.notification.number }}{% if slip.instalment_id %} · PI {{ slip.instalment.pi }}{% endif %}{% elif slip.batch_no %}باتش {{ slip.batch_no }}{% else %}—{% endif %}</td>
+          <td class="num">{{ slip.containers.count }}</td>
+          <td><a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:loading_print' slip.pk %}" target="_blank">PDF</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<script id="notice-data" type="application/json">{{ notice_json|safe }}</script>
+<script id="prepared-data" type="application/json">{{ prepared_json|safe }}</script>
+<script>
+(function () {
+  var body = document.getElementById('load-body');
+  if (!body) return;
+  var notices = {}, prepared = {};
+  try { notices = JSON.parse(document.getElementById('notice-data').textContent); } catch (e) { notices = {}; }
+  try { prepared = JSON.parse(document.getElementById('prepared-data').textContent); } catch (e) { prepared = {}; }
+  var isExport = {{ info.export|yesno:"true,false" }};
+  var noticeInput = document.getElementById('notice');
+  var piInput = document.getElementById('pi');
+  var bnInput = document.getElementById('bn');
+  var stripCustomer = document.getElementById('strip-customer');
+  var stripCountry = document.getElementById('strip-country');
+  var stripBatch = document.getElementById('strip-batch');
+  var stripPrepared = document.getElementById('strip-prepared');
+
+  function chosenInstalment() {
+    if (!isExport || !noticeInput) return null;
+    var notice = notices[(noticeInput.value || '').trim()];
+    if (!notice) return null;
+    var pi = (piInput.value || '').trim().toLowerCase();
+    if (!pi) return notice.instalments.length === 1 ? notice.instalments[0] : null;
+    for (var i = 0; i < notice.instalments.length; i++) {
+      if ((notice.instalments[i].pi || '').toLowerCase() === pi) return notice.instalments[i];
+    }
+    return null;
+  }
+
+  function paint() {
+    if (!stripCustomer) return;
+    var notice = notices[(noticeInput.value || '').trim()];
+    stripCustomer.textContent = (notice && notice.customer) || '—';
+    stripCountry.textContent = (notice && notice.country) || '—';
+    var line = chosenInstalment();
+    stripBatch.textContent = (line && line.batch) || '—';
+    stripPrepared.textContent = line ? ((line.prepared || '0') + ' طن') : '—';
+    if (line && line.batch && bnInput && !bnInput.value.trim()) bnInput.value = line.batch;
+  }
+
+  function check(row) {
+    var out = row.querySelector('.load-result');
+    var area = row.querySelector('.load-bags');
+    out.textContent = '';
+    if (!area || !area.value.trim()) return;
+    var tokens = area.value.replace(/,/g, ' ').split(/\s+/).filter(Boolean);
+    var line = chosenInstalment();
+    var problems = [];
+    var seen = {};
+    tokens.forEach(function (token) {
+      if (seen[token]) { problems.push('الطن ' + token + ': مكرر'); return; }
+      seen[token] = 1;
+      var record = prepared[token];
+      if (isExport) {
+        if (!record) problems.push('الطن ' + token + ': مش متجهّز');
+        else if (line && record.pi && line.pi && record.pi.toLowerCase() !== line.pi.toLowerCase()) {
+          problems.push('الطن ' + token + ': على PI ' + record.pi);
+        }
+      }
+    });
+    if (problems.length) {
+      out.textContent = problems.slice(0, 3).join(' · ');
+      out.className = 'pk-cell load-result is-taken';
+    } else {
+      out.textContent = tokens.length + ' طن';
+      out.className = 'pk-cell load-result is-free';
+    }
+  }
+
+  function addRow() {
+    var last = body.querySelector('tr.load-new:last-child');
+    if (!last) return null;
+    var row = last.cloneNode(true);
+    var index = body.querySelectorAll('tr').length;
+    row.querySelectorAll('input, textarea').forEach(function (field) { field.value = ''; });
+    var area = row.querySelector('textarea');
+    if (area) { area.name = 'row_bags_' + index; area.rows = 2; }
+    row.querySelector('.pk-rowno').textContent = index + 1;
+    row.querySelector('.load-result').textContent = '';
+    row.querySelector('.load-result').className = 'pk-cell load-result';
+    body.appendChild(row);
+    return row;
+  }
+
+  if (noticeInput) noticeInput.addEventListener('input', paint);
+  if (piInput) piInput.addEventListener('input', paint);
+  paint();
+
+  body.addEventListener('input', function (event) {
+    var row = event.target.closest('tr');
+    if (!row) return;
+    check(row);
+    if (row === body.querySelector('tr.load-new:last-child') && (event.target.value || '').trim()) addRow();
+  });
+})();
+</script>
+
+{% endblock %}
