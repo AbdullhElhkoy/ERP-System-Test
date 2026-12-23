@@ -4278,6 +4278,40 @@ def _sales_apply(request, kind, notification=None):
     return target, []
 
 
+# تعديل الإخطار: نفس مجموعة الأدوار اللي بتعدّل وتمسح مرتجع العملاء.
+SALES_EDIT_ROLES = CUSTOMER_RETURN_EDIT_ROLES
+
+
+def _sales_edit_perm(user):
+    """مين يعدّل إخطار: الكميائي أو المشرف أو رئيس الوردية، ورئيس القسم والمدير والأدمن."""
+    if not getattr(user, "is_authenticated", False):
+        return False
+    if getattr(user, "is_superuser", False):
+        return True
+    return getattr(user, "role", "") in SALES_EDIT_ROLES
+
+
+@login_required(login_url="dcp:login")
+def sales_notice_open(request):
+    """«تعديل إخطار»: بيفتح الإخطار برقمه ونوعه على فورم التعديل."""
+    blocked = _sales_guard(request)
+    if blocked:
+        return blocked
+    if not _sales_edit_perm(request.user):
+        messages.error(request, "تعديل الإخطار للكميائي أو المشرف أو رئيس الوردية — أو رئيس القسم والمدير.")
+        return redirect("dcp:sales_home")
+    kind = (request.POST.get("kind") or "").strip()
+    number = (request.POST.get("number") or "").strip()
+    if kind not in dict(SALES_KINDS) or not number.isdigit():
+        messages.error(request, "اختار النوع واكتب رقم الإخطار.")
+        return redirect("dcp:sales_home")
+    notification = SalesNotification.objects.filter(kind=kind, number=int(number)).first()
+    if notification is None:
+        messages.error(request, f"مفيش {dict(SALES_KINDS).get(kind)} بالرقم {number}.")
+        return redirect("dcp:sales_home")
+    return redirect("dcp:sales_edit", notification.pk)
+
+
 def _sales_notice(notification, user, kind, changes=None):
     """إشعار لكل المستخدمين: إضافة أو تعديل، وكل تفاصيله."""
     title = f"{notification.kind_label} رقم {notification.number}"
@@ -4609,6 +4643,8 @@ def sales_home(request):
     return render(request, "dcp/sales_home.html", {
         "export_count": SalesNotification.objects.filter(kind="export").count(),
         "local_count": SalesNotification.objects.filter(kind="local").count(),
+        "can_edit_notice": _sales_edit_perm(request.user),
+        "kinds": SALES_KINDS,
     })
 
 
@@ -4618,7 +4654,9 @@ def sales_export_list(request):
     if blocked:
         return blocked
     rows = SalesNotification.objects.filter(kind="export").prefetch_related("items", "instalments")
-    return render(request, "dcp/sales_export_list.html", {"rows": rows, "kind": "export"})
+    return render(request, "dcp/sales_export_list.html", {
+        "rows": rows, "kind": "export", "can_edit_notice": _sales_edit_perm(request.user),
+    })
 
 
 @login_required(login_url="dcp:login")
@@ -4627,7 +4665,9 @@ def sales_local_list(request):
     if blocked:
         return blocked
     rows = SalesNotification.objects.filter(kind="local").prefetch_related("items", "instalments")
-    return render(request, "dcp/sales_local_list.html", {"rows": rows, "kind": "local"})
+    return render(request, "dcp/sales_local_list.html", {
+        "rows": rows, "kind": "local", "can_edit_notice": _sales_edit_perm(request.user),
+    })
 
 
 @login_required(login_url="dcp:login")
@@ -4667,6 +4707,9 @@ def sales_edit(request, pk):
     if blocked:
         return blocked
     notification = get_object_or_404(SalesNotification, pk=pk)
+    if not _sales_edit_perm(request.user):
+        messages.error(request, "تعديل الإخطار للكميائي أو المشرف أو رئيس الوردية — أو رئيس القسم والمدير.")
+        return redirect("dcp:sales_export" if notification.kind == "export" else "dcp:sales_local")
     before = _sales_snapshot(notification)
 
     if request.method == "POST":

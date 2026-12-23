@@ -63,6 +63,7 @@ urlpatterns = [
     path("chat/<int:pk>/", views.chat_room, name="chat_room"),
     path("chat/<int:pk>/poll/", views.chat_poll, name="chat_poll"),
     path("sales/notices/seen/", views.sales_notices_seen, name="sales_notices_seen"),
+    path("sales/notice-open/", views.sales_notice_open, name="sales_notice_open"),
     path("sales/<int:pk>/edit/", views.sales_edit, name="sales_edit"),
     path("sales/<int:pk>/print/", views.sales_print, name="sales_print"),
     path("entry/<slug:slug>/", views.entry_screen, name="entry"),

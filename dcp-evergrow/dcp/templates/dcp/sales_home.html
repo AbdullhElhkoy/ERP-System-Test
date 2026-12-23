@@ -1,5 +1,13 @@
 {% extends "dcp/base.html" %}
 {% load i18n %}
+{% block extrahead %}
+<style>
+  .notice-edit-box { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .notice-edit-box select, .notice-edit-box input { min-inline-size: 160px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-weight: 700; background: var(--surface); color: var(--ink); }
+  .notice-edit-box__note { font-size: 12px; color: #64748b; font-weight: 700; }
+  @media (max-width: 640px) { .notice-edit-box { flex-direction: column; align-items: stretch; } }
+</style>
+{% endblock %}
 {% block title %}{% translate "إخطارات المبيعات" %}{% endblock %}
 {% block content %}
 
@@ -37,5 +45,25 @@
   </a>
 
 </div>
+
+<section class="dcp-card" style="margin-block-start:18px;">
+  <div class="dcp-card__head">
+    <div><h2 class="dcp-card__title">{% translate "تعديل إخطار" %}</h2></div>
+  </div>
+  <p class="dcp-sub" style="margin-block:0 12px;">{% translate "اكتب رقم الإخطار ونوعه، وهيتفتح على فورم التعديل." %}</p>
+  <form method="post" action="{% url 'dcp:sales_notice_open' %}" class="notice-edit-box">
+    {% csrf_token %}
+    <select name="kind" aria-label="{% translate "النوع" %}"{% if not can_edit_notice %} disabled{% endif %}>
+      {% for key, label in kinds %}
+      <option value="{{ key }}">{{ label }}</option>
+      {% endfor %}
+    </select>
+    <input name="number" inputmode="numeric" autocomplete="off" placeholder="{% translate "رقم الإخطار" %}"{% if not can_edit_notice %} disabled{% endif %}>
+    <button class="dcp-btn dcp-btn--primary" type="submit"{% if not can_edit_notice %} disabled{% endif %}>{% translate "افتح للتعديل" %}</button>
+    {% if not can_edit_notice %}
+    <span class="notice-edit-box__note">{% translate "التعديل للكميائي أو المشرف أو رئيس الوردية — أو رئيس القسم والمدير." %}</span>
+    {% endif %}
+  </form>
+</section>
 
 {% endblock %}

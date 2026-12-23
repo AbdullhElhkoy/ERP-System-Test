@@ -2681,3 +2681,12 @@ msgstr "Reports"
 
 msgid "خمسة تقارير، كل تقرير ليه حقوله لوحده."
 msgstr "Five reports, each with its own fields."
+
+msgid "اكتب رقم الإخطار ونوعه، وهيتفتح على فورم التعديل."
+msgstr "Type the notice number and its kind, and it opens on the edit form."
+
+msgid "افتح للتعديل"
+msgstr "Open for editing"
+
+msgid "التعديل للكميائي أو المشرف أو رئيس الوردية — أو رئيس القسم والمدير."
+msgstr "Editing is for the chemist, supervisor or shift head — or the department head and manager."
