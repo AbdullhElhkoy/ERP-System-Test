@@ -55,7 +55,7 @@ SERVICE_WORKER = r"""
 /* Dcp Evergrow — service worker.
    بيخزّن الملفات الثابتة بس. صفحات البيانات والتقارير وصفحة الدخول
    مش بتتخزن أبدًا: أي طلب عليها بيروح للشبكة على طول. */
-const VERSION = 'dcp-static-v1';
+const VERSION = 'dcp-static-v2';
 const OFFLINE_URL = '/static/dcp/offline.html';
 const PRECACHE = [
   OFFLINE_URL,

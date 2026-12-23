@@ -780,7 +780,8 @@ a.feed-card:hover { border-color: var(--accent); background: var(--surface); }
 .chat-time { font-size: 11px; color: var(--muted); direction: ltr; }
 .chat-badge { min-inline-size: 20px; padding: 1px 6px; border-radius: 999px; background: #e03131; color: #fff; font-size: 11.5px; font-weight: 800; text-align: center; line-height: 18px; }
 .chat-lock { font-size: 12.5px; color: var(--muted); padding: 10px 14px; margin: 0; }
-.chat-thread { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; display: grid; min-inline-size: 0; }
+.chat-thread { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.chat-thread > * { min-inline-size: 0; }
 .chat-thread__head { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-block-end: 1px solid var(--line); background: var(--surface-2); }
 .chat-thread__name { font-size: 15px; font-weight: 800; }
 .chat-thread__sub { font-size: 11.5px; color: var(--muted); }
