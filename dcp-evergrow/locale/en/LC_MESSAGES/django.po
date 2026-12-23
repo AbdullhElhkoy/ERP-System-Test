@@ -2696,3 +2696,27 @@ msgstr "Open for editing"
 
 msgid "التعديل للكميائي أو المشرف أو رئيس الوردية — أو رئيس القسم والمدير."
 msgstr "Editing is for the chemist, supervisor or shift head — or the department head and manager."
+
+msgid "تقرير التحميلات"
+msgstr "Loadings report"
+
+msgid "ستة أقسام، كل قسم بياخد بياناته من قسم الإدخال بتاعه."
+msgstr "Six sections, each takes its data from its entry section."
+
+msgid "عدد القوائم"
+msgstr "Lists"
+
+msgid "البجزات"
+msgstr "Bags"
+
+msgid "محمّلة"
+msgstr "Loaded"
+
+msgid "مفيش بجزات متجهّزة على الدفعة دي."
+msgstr "No bags prepared on this instalment."
+
+msgid "مفيش تحميل بجزات تصدير مسجل في الوردية دي."
+msgstr "No export bags loading recorded in this shift."
+
+msgid "القسم ده لسه بيتحدد — حقوله هتيجي مع قسم الإدخال بتاعه، والتقرير هياخد منه على طول."
+msgstr "This section is not defined yet — its fields come with its entry section, and this report reads from it."

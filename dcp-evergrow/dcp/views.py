@@ -1489,10 +1489,68 @@ def reports_section(request, section):
     if name is None:
         messages.error(request, "التقرير ده مش موجود.")
         return redirect("dcp:reports")
+    if section == "loadings":
+        # تقرير التحميلات: نفس الستة أقسام بالترتيب والاسم، وكل قسم تقريره لوحده
+        return render(request, "dcp/reports_loading_hub.html", {
+            "sections": LOADING_SECTION_LIST,
+            "day": _day_shift(),
+        })
     return render(request, "dcp/reports_section.html", {
         "section_name": name,
         "day": _day_shift(),
     })
+
+
+@login_required(login_url="dcp:login")
+def reports_loading_section(request, section):
+    """تقرير قسم من قائمة التحميل: بيانات القسم في اليوم والوردية، أو صفحة فاضية لحد ما القسم يتبني."""
+    name = dict(LOADING_SECTION_LIST).get(section)
+    if name is None:
+        messages.error(request, "القسم ده مش موجود.")
+        return redirect("dcp:reports_section", section="loadings")
+    day = _day_shift()
+    report, _shift = _shift_report(timezone.now())
+    context = {
+        "section_name": name,
+        "section": section,
+        "day": day,
+        "slips": [],
+        "totals": None,
+    }
+    if section == "bags-export":
+        slips = ExportBagsLoading.objects.select_related(
+            "notification", "instalment"
+        ).prefetch_related("containers")
+        if report is not None:
+            slips = slips.filter(report=report)
+        else:
+            slips = slips.filter(date=day["date"])
+        slips = list(slips.order_by("created_at"))
+
+        loaded_ids = set(LoadingLine.objects.values_list("bag_id", flat=True))
+        prepared = {}
+        for prep in Preparation.objects.filter(
+            section="bags_export", instalment_id__in=[slip.instalment_id for slip in slips]
+        ).select_related("bag__cycle"):
+            prepared.setdefault(prep.instalment_id, []).append({
+                "number": prep.bag.number,
+                "cycle": prep.bag.cycle.number if prep.bag.cycle_id else "",
+                "weight": trim_decimal(Decimal(prep.bag.weight_kg or 1000) / Decimal("1000")),
+                "batch": prep.packing_batch,
+                "loaded": prep.bag_id in loaded_ids,
+            })
+        for slip in slips:
+            slip.bag_rows = prepared.get(slip.instalment_id, [])
+        context["slips"] = slips
+        context["totals"] = {
+            "lists": len(slips),
+            "containers": sum(slip.containers_total for slip in slips),
+            "bags": sum(len(slip.bag_rows) for slip in slips),
+            "net": trim_decimal(
+                sum((row.net_wt or Decimal("0")) for slip in slips for row in slip.containers.all())
+            ),
+        }
+    return render(request, "dcp/reports_loading_section.html", context)
 
 
 @login_required(login_url="dcp:login")

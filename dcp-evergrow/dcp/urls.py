@@ -10,6 +10,11 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("theme/", views.set_theme, name="set_theme"),
     path("reports/", views.reports_hub, name="reports"),
+    path(
+        "reports/loadings/<slug:section>/",
+        views.reports_loading_section,
+        name="reports_loading_section",
+    ),
     path("reports/<slug:section>/", views.reports_section, name="reports_section"),
     path("limits/", views.limits, name="limits"),
     path("spec/", views.spec, name="spec"),

@@ -1,0 +1,116 @@
+{% extends "dcp/base.html" %}
+{% load i18n dcp_numbers %}
+{% block title %}{{ section_name }}{% endblock %}
+{% block extrahead %}
+{% include "dcp/_pk_style.html" %}
+<style>
+  .rl-sum { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-block: 4px 14px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .rl-sum b { color: var(--ink); font-size: 15px; }
+  .rl-slip { margin-block-end: 16px; }
+  .rl-slip__strip { display: flex; flex-wrap: wrap; gap: 8px 26px; padding: 10px 12px; border-block-end: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
+  .rl-slip__strip b { color: var(--ink); font-size: 15px; }
+  .rl-sect { margin-block: 12px 6px; font-size: 13px; font-weight: 800; color: #1e448d; }
+  .rl-empty { padding: 26px 14px; text-align: center; color: var(--ink-2); font-size: 14px; }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "التقارير" %} · {% translate "تقرير التحميلات" %}</p>
+    <h1 class="dcp-h1">{{ section_name }}</h1>
+    <p class="dcp-sub">{{ day.date|date:"d/m/Y" }} · {% translate "وردية" %} <b>{{ day.group }}</b> — {{ day.slot_label }}</p>
+  </div>
+</div>
+
+<div class="shift-topbar dcp-noprint">
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:reports_section' 'loadings' %}">{% translate "تقرير التحميلات" %}</a>
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:reports' %}">{% translate "التقارير" %}</a>
+</div>
+
+{% if section == "bags-export" %}
+  {% if slips %}
+  <div class="rl-sum">
+    <span>{% translate "عدد القوائم" %} <b>{{ totals.lists }}</b></span>
+    <span>{% translate "الحاويات" %} <b>{{ totals.containers }}</b></span>
+    <span>{% translate "البجزات" %} <b>{{ totals.bags }}</b></span>
+    <span>Net WT <b>{{ totals.net }}</b></span>
+  </div>
+  {% for slip in slips %}
+  <section class="dcp-card rl-slip">
+    <div class="rl-slip__strip">
+      <span>{% translate "الإخطار" %} <b>{{ slip.notification.number }}</b></span>
+      <span>PI <b>{{ slip.instalment.pi|default:"—" }}</b></span>
+      <span>{% translate "العميل" %} <b>{{ slip.notification.customer_name|default:"—" }}</b></span>
+      <span>{% translate "الدولة" %} <b>{{ slip.notification.country|default:"—" }}</b></span>
+      <span>QC Specialist <b>{{ slip.qc_specialist_name|default:"—" }}</b></span>
+      <span>QC Chemist <b>{{ slip.qc_chemist_name|default:"—" }}</b></span>
+    </div>
+
+    <div class="rl-sect">{% translate "البجزات المتجهّزة على الدفعة" %}</div>
+    <div class="pk-wrap">
+      <table class="pk dv-sheet">
+        <colgroup><col class="c-rowno"><col><col><col><col><col></colgroup>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>{% translate "رقم البجزة" %}</th>
+            <th>{% translate "رقم C" %}</th>
+            <th>{% translate "الوزن (طن)" %}</th>
+            <th>{% translate "باتش التعبئة" %}</th>
+            <th>{% translate "الحالة" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for bag in slip.bag_rows %}
+          <tr>
+            <td class="pk-rowno">{{ forloop.counter }}</td>
+            <td class="pk-cell">{{ bag.number }}</td>
+            <td class="pk-cell">{{ bag.cycle|default:"—" }}</td>
+            <td class="pk-cell num">{{ bag.weight }}</td>
+            <td class="pk-cell">{{ bag.batch|default:"—" }}</td>
+            <td class="pk-cell">{% if bag.loaded %}{% translate "محمّلة" %}{% else %}—{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td class="pk-cell rl-empty" colspan="6">{% translate "مفيش بجزات متجهّزة على الدفعة دي." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rl-sect">{% translate "الحاويات" %}</div>
+    <div class="pk-wrap">
+      <table class="pk dv-sheet">
+        <colgroup><col class="c-rowno"><col><col><col><col></colgroup>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>{% translate "كونتينر 1" %}</th>
+            <th>{% translate "كونتينر 2" %}</th>
+            <th>Gross WT</th>
+            <th>Net WT</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in slip.containers.all %}
+          <tr>
+            <td class="pk-rowno">{{ forloop.counter }}</td>
+            <td class="pk-cell">{{ row.container_no|default:"—" }}</td>
+            <td class="pk-cell">{{ row.container_no_2|default:"—" }}</td>
+            <td class="pk-cell num">{{ row.gross_wt|floatformat:"-2" }}</td>
+            <td class="pk-cell num">{{ row.net_wt|floatformat:"-2" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+  {% else %}
+  <div class="dcp-card rl-empty">{% translate "مفيش تحميل بجزات تصدير مسجل في الوردية دي." %}</div>
+  {% endif %}
+{% else %}
+<div class="dcp-card rl-empty">{% translate "القسم ده لسه بيتحدد — حقوله هتيجي مع قسم الإدخال بتاعه، والتقرير هياخد منه على طول." %}</div>
+{% endif %}
+
+{% endblock %}
