@@ -4247,9 +4247,25 @@ def _sales_apply(request, kind, notification=None):
         target.created_by = request.user
     target.save()
 
-    target.instalments.all().delete()
+    # الدفعات بتتحدّث في مكانها لو الـ PI زي ما هو، عشان تجهيز البجزات يفضل مربوظ
+    # بالدفعة. اللي بيتشال هو اللي الـ PI بتاعه مش موجود في الفورم.
+    existing = {}
+    if notification is not None:
+        for line in notification.instalments.all():
+            existing[(line.pi or "").strip().lower()] = line
+    keep = set()
     for row in instalments:
-        SalesInstalment.objects.create(notification=target, **row)
+        key = (row["pi"] or "").strip().lower()
+        line = existing.get(key)
+        if line is None:
+            SalesInstalment.objects.create(notification=target, **row)
+            continue
+        for field, value in row.items():
+            setattr(line, field, value)
+        line.save()
+        keep.add(line.pk)
+    if notification is not None:
+        notification.instalments.exclude(pk__in=keep).delete()
 
     # راس الإخطار بياخد قيم أول دفعة — أي شاشة قديمة بتقرا من الراس تفضل شغالة.
     first = target.instalments.first()
@@ -4296,6 +4312,82 @@ def _notice_has_loading(notification):
         "bag_id", flat=True
     )
     return bool(bags) and LoadingLine.objects.filter(bag_id__in=list(bags)).exists()
+
+
+def _prep_tons_on(instalment):
+    """أطنان البجزات المتجهّزة على دفعة، وعددها."""
+    preps = list(Preparation.objects.filter(instalment=instalment).select_related("bag"))
+    tons = sum((Decimal(prep.bag.weight_kg or 1000) / Decimal("1000") for prep in preps), Decimal("0"))
+    return tons, preps
+
+
+def _sales_transfer_needs(notification, posted_rows):
+    """التلات حالات اللي محتاجة تحويل: حذف دفعة، تغيير باتشها، أو تقليل كميتها عن المتجهّز.
+
+    بيرجّع قايمة بالدفعات المتأثرة واللي عليها تجهيز. لو مفيش تجهيز، مفيش تحويل —
+    الجزء ده بيتشال عادي.
+    """
+    posted = {(row["pi"] or "").strip().lower(): row for row in posted_rows}
+    needs = []
+    for line in notification.instalments.all():
+        key = (line.pi or "").strip().lower()
+        prepared_tons, preps = _prep_tons_on(line)
+        if prepared_tons <= 0:
+            continue
+        row = posted.get(key)
+        reason = ""
+        if row is None:
+            reason = "removed"
+        elif (row["batch_no"] or "").strip() != (line.batch_no or "").strip():
+            reason = "batch"
+        elif row["quantity"] < prepared_tons:
+            reason = "quantity"
+        if not reason:
+            continue
+        needs.append({
+            "key": key,
+            "pi": line.pi,
+            "batch": line.batch_no,
+            "prepared": trim_decimal(prepared_tons),
+            "count": len(preps),
+            "prep_ids": [prep.pk for prep in preps],
+            "reason": reason,
+            "move_tons": trim_decimal(
+                prepared_tons if reason != "quantity" else prepared_tons - row["quantity"]
+            ),
+        })
+    return needs
+
+
+def _sales_move_prepared_ids(prep_ids, target_instalment, tons_to_move):
+    """بينقل تجهيزات محددة (بالأقدم) لدفعة تانية في إخطار تاني."""
+    moved = Decimal("0")
+    count = 0
+    preps = Preparation.objects.filter(pk__in=prep_ids).select_related("bag").order_by("prepared_at")
+    for prep in preps:
+        if moved >= tons_to_move:
+            break
+        prep.instalment = target_instalment
+        prep.notification = target_instalment.notification
+        prep.save(update_fields=["instalment", "notification"])
+        moved += Decimal(prep.bag.weight_kg or 1000) / Decimal("1000")
+        count += 1
+    return moved, count
+
+
+def _sales_move_prepared(instalment, target_instalment, tons_to_move):
+    """بينقل البجزات المتجهّزة على دفعة لدفعة تانية في إخطار تاني — الأقدم الأول."""
+    moved = Decimal("0")
+    count = 0
+    for prep in Preparation.objects.filter(instalment=instalment).select_related("bag").order_by("prepared_at"):
+        if moved >= tons_to_move:
+            break
+        prep.instalment = target_instalment
+        prep.notification = target_instalment.notification
+        prep.save(update_fields=["instalment", "notification"])
+        moved += Decimal(prep.bag.weight_kg or 1000) / Decimal("1000")
+        count += 1
+    return moved, count
 
 
 @login_required(login_url="dcp:login")
@@ -4733,18 +4825,83 @@ def sales_edit(request, pk):
     before = _sales_snapshot(notification)
 
     if request.method == "POST":
+        posted_rows = _sales_instalments_from_post(request)
+        needs = _sales_transfer_needs(notification, posted_rows)
+        targets = []
+        if needs:
+            for other in SalesNotification.objects.exclude(pk=notification.pk).prefetch_related("instalments"):
+                targets.append({
+                    "id": other.pk,
+                    "label": f"{other.kind_label} {other.number} — {other.customer_name}",
+                    "pis": [line.pi for line in other.instalments.all() if line.pi],
+                })
+        pending = []
+        for need in needs:
+            move_notice = (request.POST.get("move_notice_%s" % need["key"]) or "").strip()
+            move_pi = (request.POST.get("move_pi_%s" % need["key"]) or "").strip()
+            if not move_notice.isdigit() or not move_pi:
+                pending.append(need)
+                continue
+            target_notice = SalesNotification.objects.filter(pk=int(move_notice)).first()
+            target_line = None
+            if target_notice is not None:
+                target_line = next(
+                    (line for line in target_notice.instalments.all()
+                     if (line.pi or "").strip().lower() == move_pi.strip().lower()),
+                    None,
+                )
+            if target_line is None:
+                need["bad_target"] = True
+                pending.append(need)
+                continue
+            need["target_line"] = target_line
+
+        if pending:
+            messages.error(
+                request,
+                "في تجهيز على دفعة اتشالت أو اتغيّر باتشها أو قلت كميتها — اختار إخطار ودفعة تحوّلهم عليهم الأول.",
+            )
+            return render(request, "dcp/sales_form.html", {
+                "kind": notification.kind,
+                "form": _sales_form_values(request, notification.kind, notification),
+                "units": SALES_UNITS,
+                "pallets": SALES_PALLETS,
+                "item_name": SALES_ITEM_NAME,
+                "item_code": SALES_ITEM_CODE,
+                "is_edit": True,
+                "notification": notification,
+                "transfers": needs,
+                "transfer_targets": targets,
+            })
+
         target, errors = _sales_apply(request, notification.kind, notification)
         if errors:
             for error in errors:
                 messages.error(request, error)
         else:
+            # التحويل بعد الحفظ: البجزات المتجهّزة تتنقل للدفعة اللي اختارها
+            moved_notes = []
+            for need in needs:
+                target_line = need.get("target_line")
+                if target_line is None:
+                    continue
+                moved_tons, moved_count = _sales_move_prepared_ids(
+                    need["prep_ids"], target_line, Decimal(str(need["move_tons"]))
+                )
+                if moved_count:
+                    moved_notes.append(
+                        f"PI {need['pi']}: اتحوّل {trim_decimal(moved_tons)} طن ({moved_count} بجزة) "
+                        f"إلى {target_line.notification.kind_label} {target_line.notification.number} · PI {target_line.pi}"
+                    )
             after = _sales_snapshot(target)
             changes = []
             for label in before:
                 if before.get(label, "") != after.get(label, ""):
                     changes.append(f"{label} من «{before.get(label) or '—'}» إلى «{after.get(label) or '—'}»")
-            _sales_notice(target, request.user, "edit", " · ".join(changes))
+            _sales_notice(target, request.user, "edit", " · ".join(changes + moved_notes))
             messages.success(request, f"اتحفظ تعديل {target.kind_label} رقم {target.number}.")
+            for note in moved_notes:
+                messages.success(request, note)
             return redirect("dcp:sales_export" if target.kind == "export" else "dcp:sales_local")
 
     return render(request, "dcp/sales_form.html", {

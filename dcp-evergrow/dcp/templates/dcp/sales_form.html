@@ -16,6 +16,35 @@
 </div>
 
 <form method="post" class="dcp-form">
+    {% if transfers %}
+    <div class="dcp-card__head" style="margin-block-start:16px;"><div><h2 class="dcp-card__title">{% translate "تحويل التجهيز" %}</h2></div></div>
+    <p class="dcp-sub" style="margin-block:0 10px;">{% translate "في تجهيز على دفعة اتشالت أو اتغيّر باتشها أو قلت كميتها. اختار إخطار ودفعة تحوّله عليهم، أو التجهيز هيضيع." %}</p>
+    {% for need in transfers %}
+    <div class="sales-transfer" data-key="{{ need.key }}" style="border:1px solid var(--line); border-radius:10px; padding:12px; margin-block-end:10px;">
+      <p style="margin:0 0 8px; font-weight:800;">
+        PI {{ need.pi }} · {% translate "باتش" %} {{ need.batch }} —
+        {{ need.prepared }} {% translate "طن متجهّز" %} ({{ need.count }} {% translate "بجزة" %})
+        · {% translate "هيتحوّل" %} {{ need.move_tons }} {% translate "طن" %}
+      </p>
+      <div class="dcp-grid">
+        <div class="dcp-field">
+          <label>{% translate "الإخطار اللي هيتحوّل عليه" %}</label>
+          <select class="transfer-notice" name="move_notice_{{ need.key }}">
+            <option value="">—</option>
+            {% for t in transfer_targets %}
+            <option value="{{ t.id }}" data-pis="{{ t.pis|join:"," }}">{{ t.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="dcp-field">
+          <label>PI</label>
+          <select class="transfer-pi" name="move_pi_{{ need.key }}"><option value="">—</option></select>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
   {% csrf_token %}
 
   <section class="dcp-card">
@@ -194,6 +223,28 @@
   </section>
 
 </form>
+
+<script>
+(function () {
+  document.querySelectorAll('.sales-transfer').forEach(function (box) {
+    var notice = box.querySelector('.transfer-notice');
+    var pi = box.querySelector('.transfer-pi');
+    if (!notice || !pi) return;
+    function fill() {
+      pi.innerHTML = '<option value="">—</option>';
+      var chosen = notice.options[notice.selectedIndex];
+      var pis = chosen && chosen.dataset.pis ? chosen.dataset.pis.split(',') : [];
+      pis.filter(Boolean).forEach(function (value) {
+        var option = document.createElement('option');
+        option.value = value; option.textContent = value;
+        pi.appendChild(option);
+      });
+    }
+    notice.addEventListener('change', fill);
+    fill();
+  });
+})();
+</script>
 
 <template id="sales-inst-row">
   <tr>
