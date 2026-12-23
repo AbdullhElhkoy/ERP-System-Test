@@ -43,6 +43,8 @@ from dcp.models import (
     CUSTOMER_RETURN_DISPOSALS,
     Delivery,
     DeliveryLine,
+    ExportBagsContainer,
+    ExportBagsLoading,
     PackingBatch,
     Loading,
     LoadingLine,
@@ -1452,6 +1454,175 @@ LOADING_SECTION_LIST = [
 def loading_hub(request):
     """قائمة التحميل: الستة أقسام، كل واحد صفحة لوحده."""
     return render(request, "dcp/loading_hub.html", {"sections": LOADING_SECTION_LIST})
+
+
+# كيميائي الوردية بيتختار من الأدوار دي، من ناس الوردية الحالية
+CHEMIST_ROLES = ("chemist", "shift_head", "supervisor")
+
+
+def _shift_people():
+    """ناس الوردية اللي ينفع يكونوا كيميائي: كميائي أو رئيس وردية أو مشرف.
+
+    بيفضّل اللي مجموعته هي مجموعة الوردية الحالية، ولو مفيش ولا واحد
+    بيرجّع كل الناس بالأدوار دي عشان الشاشة ما تفضلش فاضية.
+    """
+    group = rotation.shift_at(timezone.now()).get("group", "")
+    people = list(
+        User.objects.filter(is_active=True, role__in=CHEMIST_ROLES).order_by("role", "first_name", "username")
+    )
+    same = [person for person in people if group and person.shift_group == group]
+    return same or people
+
+
+def _person_name(user):
+    return (user.get_full_name() or user.username) if user is not None else ""
+
+
+@login_required(login_url="dcp:login")
+def loading_bags_export(request):
+    """بجزات تصدير: الإخطار والـ PI بيجيبوا الدفعة والبجزات المتجهّزة، والحاويات بتتكتب."""
+    page = reverse("dcp:loading_bags_export")
+
+    if request.method == "POST":
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        problems = []
+        notice_no = (request.POST.get("notice") or "").strip()
+        pi = (request.POST.get("pi") or "").strip()
+        notification = None
+        instalment = None
+        if not notice_no.isdigit():
+            problems.append("رقم الإخطار مطلوب.")
+        else:
+            notification = SalesNotification.objects.filter(kind="export", number=int(notice_no)).first()
+            if notification is None:
+                problems.append(f"إخطار تصدير رقم {notice_no} مش موجود.")
+        if notification is not None:
+            lines = list(notification.instalments.all())
+            if pi:
+                instalment = next(
+                    (line for line in lines if (line.pi or "").strip().lower() == pi.lower()), None
+                )
+                if instalment is None:
+                    problems.append(f"PI {pi} مش في الإخطار {notice_no}.")
+            elif len(lines) == 1:
+                instalment = lines[0]
+            else:
+                problems.append("اكتب رقم الـ PI — الإخطار فيه أكتر من دفعة.")
+
+        containers = []
+        for index, container_no in enumerate(request.POST.getlist("row_container")):
+            container_no = (container_no or "").strip()
+            gross = (request.POST.get("row_gross_%d" % index) or "").strip()
+            net = (request.POST.get("row_net_%d" % index) or "").strip()
+            if not (container_no or gross or net):
+                continue
+            if not container_no:
+                problems.append(f"سطر {index + 1}: رقم الحاوية مطلوب.")
+                continue
+            try:
+                gross_value = Decimal(gross or "0")
+                net_value = Decimal(net or "0")
+            except InvalidOperation:
+                problems.append(f"الحاوية {container_no}: الأوزان أرقام بس.")
+                continue
+            containers.append(
+                {"container_no": container_no, "gross": gross_value, "net": net_value}
+            )
+        if not containers:
+            problems.append("اكتب حاوية واحدة على الأقل برقمها ووزنها.")
+
+        chemist = None
+        chemist_id = (request.POST.get("qc_chemist") or "").strip()
+        if chemist_id:
+            chemist = next(
+                (person for person in _shift_people() if str(person.pk) == chemist_id), None
+            )
+            if chemist is None:
+                problems.append("كيميائي الوردية لازم يكون واحد من ناس الوردية.")
+
+        if problems:
+            messages.error(request, "ما اتحفظش — " + " · ".join(problems))
+            return redirect(page)
+
+        report = _shift_report(timezone.now())[0]
+        with transaction.atomic():
+            slip = ExportBagsLoading.objects.create(
+                notification=notification,
+                instalment=instalment,
+                report=report,
+                qc_specialist=request.user,
+                qc_specialist_name=_person_name(request.user),
+                qc_chemist=chemist,
+                qc_chemist_name=_person_name(chemist),
+                qc_chemist_role=chemist.role if chemist else "",
+            )
+            for position, container in enumerate(containers):
+                ExportBagsContainer.objects.create(
+                    loading=slip,
+                    container_no=container["container_no"],
+                    gross_wt=container["gross"],
+                    net_wt=container["net"],
+                    position=position,
+                )
+        messages.success(
+            request,
+            f"اتسجلت قائمة بجزات تصدير — إخطار {notification.number} · PI {instalment.pi} · {len(containers)} حاوية.",
+        )
+        return redirect(page)
+
+    prepared = {}
+    prepared_tons = {}
+    for prep in Preparation.objects.filter(section="bags_export").select_related(
+        "bag__cycle", "instalment"
+    ):
+        key = (prep.instalment.pi or "").strip().lower() if prep.instalment_id else ""
+        tons = Decimal(prep.bag.weight_kg or 1000) / Decimal("1000")
+        prepared_tons[prep.instalment_id] = prepared_tons.get(prep.instalment_id, Decimal("0")) + tons
+        prepared.setdefault(key, []).append({
+            "number": prep.bag.number,
+            "cycle": prep.bag.cycle.number if prep.bag.cycle_id else "",
+            "weight": trim_decimal(tons),
+            "batch": prep.packing_batch,
+        })
+
+    # كمية الدفعة والباقي: المتجهّز بجزات على نفس الـ PI هو اللي بيتخصم
+    notices = {}
+    for notification in SalesNotification.objects.filter(kind="export").prefetch_related("instalments"):
+        notices[str(notification.number)] = {
+            "total": trim_decimal(notification.total_quantity),
+            "customer": notification.customer_name,
+            "country": notification.country,
+            "instalments": [
+                {
+                    "pi": line.pi,
+                    "batch": line.batch_no,
+                    "quantity": trim_decimal(line.quantity),
+                    "prepared": trim_decimal(prepared_tons.get(line.pk, Decimal("0"))),
+                    "remaining": trim_decimal(
+                        max(Decimal("0"), line.quantity - prepared_tons.get(line.pk, Decimal("0")))
+                    ),
+                }
+                for line in notification.instalments.all()
+            ],
+        }
+    return render(request, "dcp/loading_bags_export.html", {
+        "section_name": dict(LOADING_SECTION_LIST)["bags-export"],
+        "notice_json": json.dumps(notices, ensure_ascii=False),
+        "prepared_json": json.dumps(prepared, ensure_ascii=False),
+        "specialist_name": _person_name(request.user),
+        "chemists": [
+            {"id": person.pk, "label": f"{_person_name(person)} — {person.role_label}"}
+            for person in _shift_people()
+        ],
+        "blank_rows": range(3),
+        "recent": ExportBagsLoading.objects.select_related(
+            "notification", "instalment"
+        )[:6],
+    })
 
 
 @login_required(login_url="dcp:login")

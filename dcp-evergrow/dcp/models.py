@@ -1447,3 +1447,71 @@ class SalesNoticeSeen(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["notice", "user"], name="dcp_sales_notice_one_per_user"),
         ]
+
+
+class ExportBagsLoading(models.Model):
+    """قائمة تحميل بجزات التصدير: الإخطار والدفعة فوق، والحاويات تحت.
+
+    أرقام البجزات مش بتتكتب هنا — بتتقرأ من التجهيز على نفس الـ PI،
+    وأوزان الحاويات بس هي اللي بتتكتب. أخصائي الجودة هو اللي بيسجّل،
+    وكيميائي الوردية بيتختار من ناس الوردية.
+    """
+
+    notification = models.ForeignKey(
+        "SalesNotification", on_delete=models.PROTECT, related_name="export_bags_loadings",
+        verbose_name=_("الإخطار"),
+    )
+    instalment = models.ForeignKey(
+        "SalesInstalment", on_delete=models.PROTECT, related_name="export_bags_loadings",
+        verbose_name=_("الدفعة"),
+    )
+    date = models.DateField(_("التاريخ"), default=timezone.localdate)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="export_bags_loadings", verbose_name=_("الوردية"),
+    )
+    qc_specialist = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="dcp_export_bags_loadings", verbose_name=_("أخصائي الجودة"),
+    )
+    qc_specialist_name = models.CharField(_("اسم أخصائي الجودة"), max_length=120, blank=True)
+    qc_chemist = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="dcp_export_bags_chemist_loadings", verbose_name=_("كيميائي الوردية"),
+    )
+    qc_chemist_name = models.CharField(_("اسم كيميائي الوردية"), max_length=120, blank=True)
+    qc_chemist_role = models.CharField(_("دور كيميائي الوردية"), max_length=20, blank=True)
+    created_at = models.DateTimeField(_("وقت التسجيل"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = _("تحميل بجزات تصدير")
+        verbose_name_plural = _("تحميل بجزات التصدير")
+
+    def __str__(self):
+        return f"بجزات تصدير — إخطار {self.notification.number} · PI {self.instalment.pi}"
+
+
+class ExportBagsContainer(models.Model):
+    """حاوية في قائمة بجزات التصدير: رقمها ووزنها القائم والصافي."""
+
+    loading = models.ForeignKey(
+        ExportBagsLoading, on_delete=models.CASCADE, related_name="containers",
+        verbose_name=_("قائمة التحميل"),
+    )
+    container_no = models.CharField(_("رقم الحاوية"), max_length=40, blank=True)
+    gross_wt = models.DecimalField(
+        _("Gross WT"), max_digits=12, decimal_places=2, default=Decimal("0")
+    )
+    net_wt = models.DecimalField(
+        _("Net WT"), max_digits=12, decimal_places=2, default=Decimal("0")
+    )
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "pk"]
+        verbose_name = _("حاوية تحميل")
+        verbose_name_plural = _("حاويات التحميل")
+
+    def __str__(self):
+        return self.container_no or "—"

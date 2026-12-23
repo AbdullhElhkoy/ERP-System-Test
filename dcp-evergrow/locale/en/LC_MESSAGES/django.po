@@ -2675,3 +2675,24 @@ msgstr "Loading list"
 
 msgid "ستة أقسام، كل قسم ليه حقوله لوحده."
 msgstr "Six sections, each with its own fields."
+
+msgid "الكمية الكلية للإخطار"
+msgstr "Notice total quantity"
+
+msgid "الباقي"
+msgstr "Remaining"
+
+msgid "البجزات المتجهّزة على الدفعة"
+msgstr "Bags prepared on the instalment"
+
+msgid "الوزن (طن)"
+msgstr "Weight (t)"
+
+msgid "الحاويات"
+msgstr "Containers"
+
+msgid "اكتب رقم الإخطار والـ PI — أرقام البجزات بتيجي لوحدها من التجهيز."
+msgstr "Type the notice number and the PI — the bag numbers come from preparation."
+
+msgid "كيميائي الوردية"
+msgstr "Shift chemist"
