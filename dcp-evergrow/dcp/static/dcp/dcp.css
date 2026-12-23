@@ -780,22 +780,22 @@ a.feed-card:hover { border-color: var(--accent); background: var(--surface); }
 .chat-time { font-size: 11px; color: var(--muted); direction: ltr; }
 .chat-badge { min-inline-size: 20px; padding: 1px 6px; border-radius: 999px; background: #e03131; color: #fff; font-size: 11.5px; font-weight: 800; text-align: center; line-height: 18px; }
 .chat-lock { font-size: 12.5px; color: var(--muted); padding: 10px 14px; margin: 0; }
-.chat-thread { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; display: grid; }
+.chat-thread { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; display: grid; min-inline-size: 0; }
 .chat-thread__head { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-block-end: 1px solid var(--line); background: var(--surface-2); }
 .chat-thread__name { font-size: 15px; font-weight: 800; }
 .chat-thread__sub { font-size: 11.5px; color: var(--muted); }
-.chat-stream { padding: 16px 14px; display: grid; gap: 10px; background: var(--surface-2); max-block-size: 62vh; overflow-y: auto; }
-.msg { max-inline-size: 72%; display: grid; gap: 3px; padding: 8px 12px; border-radius: 14px; font-size: 14px; line-height: 1.5; border: 1px solid var(--line); }
+.chat-stream { padding: 16px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; background: var(--surface-2); max-block-size: 62vh; overflow-y: auto; overflow-x: hidden; }
+.msg { max-inline-size: 72%; min-inline-size: 0; display: grid; gap: 3px; padding: 8px 12px; border-radius: 14px; font-size: 14px; line-height: 1.5; border: 1px solid var(--line); overflow-wrap: anywhere; word-break: break-word; }
 .msg--in { justify-self: start; background: var(--surface); color: var(--ink); border-start-start-radius: 4px; }
 .msg--out { justify-self: end; background: color-mix(in srgb, var(--accent) 16%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--ink); border-start-end-radius: 4px; }
-.msg__who { font-size: 11.5px; font-weight: 800; color: var(--accent); }
+.msg__who { font-size: 11.5px; font-weight: 800; color: var(--accent); overflow-wrap: anywhere; }
 .msg__time { font-size: 10.5px; color: var(--muted); direction: ltr; justify-self: end; }
 .chat-composer { display: flex; gap: 8px; padding: 10px 12px; border-block-start: 1px solid var(--line); background: var(--surface); }
-.chat-composer input { flex: 1; border: 1px solid var(--line-strong); border-radius: 999px; padding: 9px 14px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; }
-.chat-send { border: 0; border-radius: 999px; padding: 0 18px; background: var(--accent); color: #08160f; font-weight: 800; font-size: 14px; cursor: pointer; }
+.chat-composer input { flex: 1; min-inline-size: 0; border: 1px solid var(--line-strong); border-radius: 999px; padding: 9px 14px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; }
+.chat-send { border: 0; border-radius: 999px; padding: 0 18px; background: var(--accent); color: #08160f; font-weight: 800; font-size: 14px; cursor: pointer; flex: 0 0 auto; }
 .pick-role { font-size: 11.5px; color: var(--muted); }
 .pick-btn { margin-inline-start: auto; }
 @media (max-width: 600px) {
-  .msg { max-inline-size: 88%; }
+  .msg { max-inline-size: 85%; }
   .chat-prev { max-inline-size: 34ch; }
 }
