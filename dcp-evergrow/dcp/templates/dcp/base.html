@@ -121,6 +121,57 @@
   });
 })();
 </script>
+<style>
+  /* وميض الرقم اللي اتفتح من سجل النشاط: ١٠ ثواني وبعدها يهدى لوحده */
+  @keyframes dcp-focus-flash {
+    0%, 100% { background-color: transparent; box-shadow: none; }
+    50% { background-color: color-mix(in srgb, var(--accent) 26%, transparent); box-shadow: inset 0 0 0 2px var(--accent); }
+  }
+  tr.is-focus, .is-focus > td { animation: dcp-focus-flash 1.1s ease-in-out 9; }
+  .is-focus { scroll-margin-block: 40vh; }
+</style>
+<script>
+// القفز للرقم اللي جاي من سجل النشاط ووميضه ١٠ ثواني
+(function () {
+  // بندوّر على أقرب حاوية بتتزحلق (شيت الطن مثلًا) ونوسّط الصف جواها،
+  // عشان الصفحة نفسها ما تنطش والهيدر يفضل مكانه.
+  function scrollerOf(el) {
+    var node = el.parentElement;
+    while (node && node !== document.body) {
+      var style = window.getComputedStyle(node);
+      var scrollable = /(auto|scroll)/.test(style.overflowY) || /(auto|scroll)/.test(style.overflow);
+      if (scrollable && node.scrollHeight > node.clientHeight + 4) return node;
+      node = node.parentElement;
+    }
+    return null;
+  }
+  function jump() {
+    var id = (location.hash || '').replace('#', '');
+    if (!id) return;
+    var el = document.getElementById(id);
+    if (!el) return;
+    // بنشيل الـ# من الرابط بعد ما مسكناه، عشان المتصفح ما يعملش قفزة تانية لوحده
+    if (window.history && history.replaceState) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    var box = scrollerOf(el);
+    if (box) {
+      var boxRect = box.getBoundingClientRect();
+      var elRect = el.getBoundingClientRect();
+      box.scrollTop += (elRect.top - boxRect.top) - (box.clientHeight / 2) + (elRect.height / 2);
+    } else {
+      el.scrollIntoView({ block: 'center', behavior: 'auto' });
+    }
+    el.classList.add('is-focus');
+    setTimeout(function () { el.classList.remove('is-focus'); }, 10000);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', jump);
+  } else {
+    jump();
+  }
+})();
+</script>
 <script>
 // تسجيل الـservice worker: بيخزّن الملفات الثابتة بس، وصفحة «لا يوجد اتصال».
 if ('serviceWorker' in navigator) {

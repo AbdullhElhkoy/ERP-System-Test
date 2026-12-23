@@ -76,7 +76,7 @@
         <th class="num">{% translate "بجزات" %}</th><th class="num">{% translate "طن" %}</th></tr></thead>
       <tbody>
       {% for row in loadings %}
-        <tr>
+        <tr id="focus-load-{{ row.pk }}">
           <td>{{ row.loaded_at|date:"Y-m-d g:i A" }}</td>
           <td>{{ row.customer.name }}</td>
           <td>{{ row.country.name|default:"—" }}</td>

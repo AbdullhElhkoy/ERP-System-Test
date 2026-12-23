@@ -2210,3 +2210,6 @@ msgstr "Private chat"
 
 msgid "الشات العام"
 msgstr "General chat"
+
+msgid "طن شكاير"
+msgstr "tons of sacks"

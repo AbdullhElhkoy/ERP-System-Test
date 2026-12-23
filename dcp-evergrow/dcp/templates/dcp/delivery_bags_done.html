@@ -52,7 +52,7 @@
     </thead>
     <tbody>
       {% for row in rows %}
-      <tr class="pk-saved">
+      <tr class="pk-saved" id="{{ row.focus }}">
         <td class="pk-rowno">{{ forloop.counter }}</td>
         <td class="num">{{ row.number }}</td>
         <td class="num">{{ row.code|default:"—" }}</td>

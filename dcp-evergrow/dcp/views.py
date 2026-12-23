@@ -1559,8 +1559,12 @@ def preparation_entry(request):
         messages.success(request, f"التجهيز اتسجل للبجزة {bag.label}.")
         return redirect("dcp:preparation")
 
+    rows = list(Preparation.objects.select_related("bag", "created_by")[:30])
+    for row in rows:
+        row.tons = sacks_tons(row.sacks_count)
+        row.focus_id = f"focus-prep-{row.pk}"
     return render(request, "dcp/preparation.html", {
-        "rows": Preparation.objects.select_related("bag", "created_by")[:30],
+        "rows": rows,
     })
 
 
@@ -1583,7 +1587,7 @@ def _delivery_window_note(request, report):
 def delivery_bags_done(request):
     """ما تم تسليمه بجزات في الوردية دي — قراءة بس."""
     current = rotation.shift_at(timezone.now())
-    report = _delivery_report()
+    report = _report_from_query(request) or _delivery_report()
     can_edit, cannot_reason, window = _delivery_window_note(request, report)
     rows = [
         {
@@ -1591,6 +1595,7 @@ def delivery_bags_done(request):
             "code": line.bag.cycle.number if line.bag.cycle_id else "",
             "classification": line.bag.classification,
             "when": _delivery_time(line.delivery),
+            "focus": f"focus-bag-{line.pk}",
         }
         for line in _delivery_saved_lines(report)
     ]
@@ -1608,7 +1613,7 @@ def delivery_bags_done(request):
 def delivery_sacks_done(request):
     """ما تم تسليمه شكاير في الوردية دي — قراءة بس."""
     current = rotation.shift_at(timezone.now())
-    report = _delivery_report()
+    report = _report_from_query(request) or _delivery_report()
     can_edit, cannot_reason, window = _delivery_window_note(request, report)
     rows = [
         {
@@ -1616,7 +1621,9 @@ def delivery_sacks_done(request):
             "code": line.sack_group.source_bag.cycle.number if line.sack_group.source_bag.cycle_id else "",
             "batch": line.sack_group.packing_batch,
             "sacks": line.sack_group.sacks_count,
+            "tons": sacks_tons(line.sack_group.sacks_count, line.sack_group.weight_per_sack_kg),
             "when": _delivery_time(line.delivery),
+            "focus": f"focus-sack-{line.pk}",
         }
         for line in _delivery_saved_sacks(report)
     ]
@@ -1644,6 +1651,14 @@ DELIVERY_START_ROWS = 3
 def _delivery_report():
     """وردية التسليم: نفس وردية المصنع الحالية."""
     return _shift_report(timezone.now())[0]
+
+
+def _report_from_query(request):
+    """التقرير اللي جاي في الرابط (?report=) — من سجل النشاط لما بنقف على حركة قديمة."""
+    raw = (request.GET.get("report") or "").strip()
+    if not raw.isdigit():
+        return None
+    return DcpReport.objects.filter(pk=int(raw)).first()
 
 
 def _delivery_time(delivery):
@@ -2240,6 +2255,15 @@ def sacks_per_bag(bag):
     return int((Decimal(weight) / SACK_KG).to_integral_value(rounding="ROUND_HALF_UP"))
 
 
+def sacks_tons(count, weight_per_sack_kg=None):
+    """طن شكاير: عدد الشكاير × وزن الشيكارة ÷ ١٠٠٠.
+
+    التخزين فضل عدد شكاير زي ما هو — ده عرض بالطن بس.
+    """
+    weight = Decimal(str(weight_per_sack_kg or SACK_KG))
+    return trim_decimal(Decimal(count or 0) * weight / Decimal("1000"))
+
+
 def _delivery_when(delivery):
     """وقت التسليم بالتوقيت المحلي: التاريخ، والوردية لو مسجلة."""
     moment = delivery.delivered_at
@@ -2536,6 +2560,7 @@ def _packing_rows(report):
             "classification": group.classification,
             "reason": _colour_reason(bag),
             "sacks": group.sacks_count,
+            "tons": sacks_tons(group.sacks_count, group.weight_per_sack_kg),
         })
     return rows
 
@@ -2578,6 +2603,7 @@ def packing_classify(request):
         "counts": counts,
         "total_tons": len(rows),
         "total_sacks": sum(row["sacks"] for row in rows),
+        "total_sack_tons": trim_decimal(sum((row["tons"] for row in rows), Decimal("0"))),
     })
 
 
@@ -2592,6 +2618,7 @@ def packing_shift(request):
         "rows": rows,
         "total_tons": len(rows),
         "total_sacks": sum(row["sacks"] for row in rows),
+        "total_sack_tons": trim_decimal(sum((row["tons"] for row in rows), Decimal("0"))),
     })
 
 
@@ -3056,31 +3083,51 @@ def _activity_stream(limit=240):
 
     for prep in Preparation.objects.select_related("created_by", "bag").order_by("-prepared_at")[:20]:
         add(prep.prepared_at, "packing", prep.created_by, "جهّز",
-            f"{prep.sacks_count} شيكارة",
+            f"{sacks_tons(prep.sacks_count)} طن شكاير",
             f"بجزة {prep.bag.label} · باتش {prep.packing_batch}",
-            reverse("dcp:preparation"))
+            reverse("dcp:preparation") + f"#focus-prep-{prep.pk}")
 
     for loading in Loading.objects.select_related("created_by", "customer").order_by("-loaded_at")[:20]:
         add(loading.loaded_at, "delivery", loading.created_by, "حمّل",
             f"{loading.bags_count} بجزة",
             f"{loading.customer} · {loading.get_loading_type_display()}",
-            reverse("dcp:loading"))
+            reverse("dcp:loading") + f"#focus-load-{loading.pk}")
 
     for delivery in Delivery.objects.select_related("created_by", "customer").order_by("-delivered_at")[:30]:
         lines = list(delivery.lines.all())
-        bags = sum(1 for line in lines if line.bag_id)
-        sacks = len(lines) - bags
-        if bags and sacks:
-            what = f"{bags} بجزة و{sacks} شيكارة"
+        bag_lines = [line for line in lines if line.bag_id]
+        sack_lines = [line for line in lines if line.sack_group_id]
+        bags = len(bag_lines)
+        sack_tons = sum(
+            (
+                Decimal(line.sack_group.sacks_count or 0) * Decimal(line.sack_group.weight_per_sack_kg or SACK_KG)
+                for line in sack_lines
+            ),
+            Decimal("0"),
+        ) / Decimal("1000")
+        sack_tons_text = trim_decimal(sack_tons)
+        if bags and sack_lines:
+            what = f"{bags} بجزة و{sack_tons_text} طن شكاير"
         elif bags:
             what = f"{bags} بجزة"
         else:
-            what = f"{sacks} شيكارة"
+            what = f"{sack_tons_text} طن شكاير"
         detail = delivery.destination_label
         if delivery.customer:
             detail = f"{detail} · {delivery.customer}"
+        # الرابط بيفتح شيت «ما تم تسليمه» بتاع نفس الوردية، ويقف على الطن اللي اتسلّم.
+        if sack_lines:
+            target = reverse("dcp:delivery_sacks_done")
+            anchor = f"focus-sack-{sack_lines[0].pk}"
+        elif bag_lines:
+            target = reverse("dcp:delivery_bags_done")
+            anchor = f"focus-bag-{bag_lines[0].pk}"
+        else:
+            target, anchor = reverse("dcp:delivery"), ""
+        if delivery.report_id:
+            target += f"?report={delivery.report_id}"
         add(delivery.delivered_at, "delivery", delivery.created_by, "سلّم", what, detail,
-            reverse("dcp:delivery"))
+            f"{target}#{anchor}" if anchor else target)
 
     for notification in SalesNotification.objects.select_related("created_by").order_by("-created_at")[:30]:
         add(notification.created_at, "sales", notification.created_by, "أضاف",

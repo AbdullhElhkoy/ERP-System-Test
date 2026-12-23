@@ -45,14 +45,14 @@
   <div class="dcp-table-wrap">
     <table class="dcp-table">
       <thead><tr><th>{% translate "الوقت" %}</th><th>{% translate "البجزة" %}</th><th>{% translate "باتش التعبئة" %}</th>
-        <th class="num">{% translate "عدد الشكاير" %}</th><th>{% translate "اللي سجّله" %}</th></tr></thead>
+        <th class="num">{% translate "طن شكاير" %}</th><th>{% translate "اللي سجّله" %}</th></tr></thead>
       <tbody>
       {% for row in rows %}
-        <tr>
+        <tr id="{{ row.focus_id }}">
           <td>{{ row.prepared_at|date:"Y-m-d g:i A" }}</td>
           <td>{{ row.bag.label }}</td>
           <td>{{ row.packing_batch }}</td>
-          <td class="num">{{ row.sacks_count }}</td>
+          <td class="num">{{ row.tons }}</td>
           <td>{% firstof row.created_by.get_full_name row.created_by.username "—" %}</td>
         </tr>
       {% endfor %}

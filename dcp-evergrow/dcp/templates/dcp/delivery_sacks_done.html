@@ -48,18 +48,18 @@
         <th>{% translate "رقم الطن" %}</th>
         <th>{% translate "رقم C" %}</th>
         <th>{% translate "الباتش" %}</th>
-        <th>{% translate "عدد الشكاير" %}</th>
+        <th>{% translate "طن شكاير" %}</th>
         <th>{% translate "وقت التسليم" %}</th>
       </tr>
     </thead>
     <tbody>
       {% for row in rows %}
-      <tr class="pk-saved">
+      <tr class="pk-saved" id="{{ row.focus }}">
         <td class="pk-rowno">{{ forloop.counter }}</td>
         <td class="num">{{ row.number }}</td>
         <td class="num">{{ row.code|default:"—" }}</td>
         <td class="num">{{ row.batch|default:"—" }}</td>
-        <td class="num">{{ row.sacks }}</td>
+        <td class="num">{{ row.tons }}</td>
         <td class="pk-cell">{{ row.when }}</td>
       </tr>
       {% endfor %}
