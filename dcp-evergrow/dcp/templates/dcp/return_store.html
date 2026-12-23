@@ -10,7 +10,7 @@
   <div>
     <p class="dcp-eyebrow">{% translate "مرتجع من المخزن" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b></p>
     <h1 class="dcp-h1">{% if kind == "bag" %}{% translate "مرتجع بجزات" %}{% else %}{% translate "مرتجع طن شكاير" %}{% endif %}</h1>
-    <p class="dcp-sub">{% translate "اللي اتسلّم في الوردية دي" %}{% if report %} · {{ report.code }}{% endif %} · {{ window }}</p>
+    <p class="dcp-sub">{% translate "كل طن في المخزن لسه ما اتحمّلش — من أي وردية" %}{% if report %} · {{ report.code }}{% endif %} · {{ window }}</p>
   </div>
 </div>
 
@@ -28,17 +28,24 @@
   </div>
 </div>
 
+<div class="rv-searchrow dcp-noprint">
+  <form method="get" class="rv-search">
+    <input type="search" name="q" value="{{ search }}" placeholder="{% translate 'بحث برقم الطن أو رقم C' %}" aria-label="{% translate 'بحث برقم الطن أو رقم C' %}">
+    <button class="dcp-btn dcp-btn--ghost" type="submit">{% translate "بحث" %}</button>
+    {% if search %}<a class="dcp-btn dcp-btn--ghost" href="{% if kind == 'bag' %}{% url 'dcp:return_store_bags' %}{% else %}{% url 'dcp:return_store_sacks' %}{% endif %}">{% translate "مسح" %}</a>{% endif %}
+  </form>
+  <span class="rv-count">{% translate "في المخزن" %}: <b>{{ total }}</b></span>
+</div>
+
 {% if rows %}
 <div class="dcp-table-wrap">
   <table class="dcp-table">
     <thead>
       <tr>
         <th>{% translate "رجّع" %}</th>
-        <th>#</th>
         <th>{% translate "رقم الطن" %}</th>
         <th>{% translate "رقم C" %}</th>
         {% if kind == "sack" %}<th>{% translate "الباتش" %}</th><th class="num">{% translate "طن شكاير" %}</th>{% endif %}
-        <th>{% translate "وقت التسليم" %}</th>
       </tr>
     </thead>
     <tbody>
@@ -51,17 +58,15 @@
             <button class="dcp-btn dcp-btn--ghost" type="submit"{% if not can_edit %} disabled title="{{ edit_reason }}"{% endif %}>{% translate "رجّع" %}</button>
           </form>
         </td>
-        <td class="num">{{ forloop.counter }}</td>
-        <td class="num">{{ row.number }}</td>
+        <td class="num">{{ row.number }}<span class="rv-in">{{ row.delivered }}</span></td>
         <td class="num">{{ row.code|default:"—" }}</td>
         {% if kind == "sack" %}<td class="num">{{ row.batch|default:"—" }}</td><td class="num">{{ row.tons }}</td>{% endif %}
-        <td>{{ row.when }}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 {% else %}
-<p class="dcp-empty">{% translate "مفيش سطور متسلّمة في الوردية دي — مفيش حاجة تترجع." %}</p>
+<p class="dcp-empty">{% if search %}{% translate "مفيش حاجة في المخزن تطابق البحث." %}{% else %}{% translate "مفيش حاجة في المخزن — كل اللي اتسلّم اتحمّل." %}{% endif %}</p>{% if more %}<p class="dcp-empty">{% translate "في سطور أقدم كتير — استخدم البحث برقم الطن." %}</p>{% endif %}
 {% endif %}
 {% endblock %}

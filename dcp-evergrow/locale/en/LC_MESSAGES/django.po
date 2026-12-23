@@ -2258,3 +2258,39 @@ msgstr "No returns recorded in this shift."
 
 msgid "الوردية دي لسه ما اتسجلش فيها حاجة — مفيش حاجة تتعدل عليها."
 msgstr "Nothing has been entered in this shift yet — nothing to edit."
+
+msgid "كل طن في المخزن لسه ما اتحمّلش — من أي وردية"
+msgstr "Every ton in the warehouse that has not been loaded yet — from any shift."
+
+msgid "بحث برقم الطن أو رقم C"
+msgstr "Search by ton number or C number"
+
+msgid "بحث"
+msgstr "Search"
+
+msgid "مسح"
+msgstr "Clear"
+
+msgid "في المخزن"
+msgstr "In the warehouse"
+
+msgid "اتسلّم"
+msgstr "Delivered"
+
+msgid "مفيش حاجة في المخزن تطابق البحث."
+msgstr "Nothing in the warehouse matches this search."
+
+msgid "مفيش حاجة في المخزن — كل اللي اتسلّم اتحمّل."
+msgstr "Nothing in the warehouse — everything delivered has been loaded."
+
+msgid "في سطور أقدم كتير — استخدم البحث برقم الطن."
+msgstr "There are many older rows — search by ton number."
+
+msgid "الطن {number} اتحمّل — ما ينفعش يترجع."
+msgstr "Ton {number} has been loaded — it cannot be returned."
+
+msgid "السطر ده مش موجود في التسليم — ما ينفعش يترجع."
+msgstr "This line is not in a delivery — it cannot be returned."
+
+msgid "أي طن في المخزن لسه ما اتحمّلش ينفع يترجع — والتسليم بتاعه بيتلغي والكمية ترجع مكانها."
+msgstr "Any ton still in the warehouse that has not been loaded can be returned — its delivery is cancelled and the quantity goes back."

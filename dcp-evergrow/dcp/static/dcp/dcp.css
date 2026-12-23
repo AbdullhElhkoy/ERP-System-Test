@@ -800,3 +800,25 @@ a.feed-card:hover { border-color: var(--accent); background: var(--surface); }
   .msg { max-inline-size: 85%; }
   .chat-prev { max-inline-size: 34ch; }
 }
+
+/* مرتجع المخزن: خلية «اتسلّم» بتتلف على سطرين بدل ما تتقطع */
+.rv-when { white-space: normal; line-height: 1.45; }
+.rv-in { display: block; margin-block-start: 2px; font-size: 10.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+
+/* مرتجع المخزن: سطر البحث وعدد المخزون فوق الجدول */
+.rv-searchrow {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin: 10px 0 8px; flex-wrap: wrap;
+}
+.rv-search { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-inline-size: 0; }
+.rv-search input {
+  flex: 1 1 auto; min-inline-size: 0; max-inline-size: 260px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--panel);
+  color: inherit; font: inherit; font-size: 13px; padding: 7px 9px;
+}
+.rv-count { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.rv-count b { color: inherit; font-size: 13.5px; }
+@media (max-width: 560px) {
+  .rv-search input { max-inline-size: none; }
+  .rv-count { font-size: 12px; }
+}
