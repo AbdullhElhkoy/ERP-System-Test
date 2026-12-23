@@ -2255,3 +2255,6 @@ msgstr "No delivered lines in this shift, so there is nothing to return."
 
 msgid "مفيش مرتجع مسجّل في الوردية دي."
 msgstr "No returns recorded in this shift."
+
+msgid "الوردية دي لسه ما اتسجلش فيها حاجة — مفيش حاجة تتعدل عليها."
+msgstr "Nothing has been entered in this shift yet — nothing to edit."

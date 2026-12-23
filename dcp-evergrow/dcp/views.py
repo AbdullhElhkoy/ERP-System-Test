@@ -1580,6 +1580,9 @@ def delivery_hub(request):
 
 
 def _delivery_window_note(request, report):
+    # وردية لسه ما اتسجلش فيها حاجة = مفيش تقرير، ومفيش نافذة تعديل عليها.
+    if report is None:
+        return False, _t("الوردية دي لسه ما اتسجلش فيها حاجة — مفيش حاجة تتعدل عليها."), ""
     can_edit, cannot_reason = rotation.can_edit(request.user, report)
     return can_edit, cannot_reason, rotation.window_text(request.user, report)
 
