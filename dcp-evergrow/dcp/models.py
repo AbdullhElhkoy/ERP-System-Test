@@ -911,6 +911,17 @@ class CustomerReturn(models.Model):
         on_delete=models.SET_NULL, related_name="dcp_customer_returns",
     )
     created_at = models.DateTimeField(_("وقت التسجيل"), auto_now_add=True)
+    # آخر تعديل وآخر مسح: بيتحفظوا عشان الحركة تفضل في سجل النشاط بعد الحذف.
+    edited_at = models.DateTimeField(_("وقت آخر تعديل"), null=True, blank=True)
+    edited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_customer_returns_edited",
+    )
+    deleted_at = models.DateTimeField(_("وقت المسح"), null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_customer_returns_deleted",
+    )
 
     class Meta:
         ordering = ["-created_at"]
@@ -919,8 +930,8 @@ class CustomerReturn(models.Model):
 
     @property
     def disposed_tons(self):
-        """اللي اتصرف فيه بالفعل — مجموع التصرفات المسجلة."""
-        total = self.disposals.aggregate(total=models.Sum("tons"))["total"]
+        """اللي اتصرف فيه بالفعل — مجموع التصرفات المسجلة اللي ما اتمسحتش."""
+        total = self.disposals.filter(deleted_at__isnull=True).aggregate(total=models.Sum("tons"))["total"]
         return total or Decimal("0")
 
     @property
@@ -951,6 +962,11 @@ class CustomerReturnDisposal(models.Model):
         on_delete=models.SET_NULL, related_name="dcp_customer_return_disposals",
     )
     created_at = models.DateTimeField(_("وقت التسجيل"), auto_now_add=True)
+    deleted_at = models.DateTimeField(_("وقت المسح"), null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_customer_return_disposals_deleted",
+    )
 
     class Meta:
         ordering = ["-created_at"]

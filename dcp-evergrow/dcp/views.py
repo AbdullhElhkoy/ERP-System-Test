@@ -2112,12 +2112,44 @@ def _customer_return_errors(values):
 
 
 def _customer_return_stock_tons():
-    """رصيد مرتجع العملاء: مجموع (الكمية − اللي اتصرف فيه) لكل السطور."""
+    """رصيد مرتجع العملاء: مجموع (الكمية − اللي اتصرف فيه) لكل السطور اللي ما اتمسحتش."""
     total = Decimal("0")
-    rows = CustomerReturn.objects.annotate(disposed=Sum("disposals__tons"))
+    rows = CustomerReturn.objects.filter(deleted_at__isnull=True).annotate(
+        disposed=Sum("disposals__tons", filter=Q(disposals__deleted_at__isnull=True))
+    )
     for record in rows:
         total += (record.tons or Decimal("0")) - (record.disposed or Decimal("0"))
     return total
+
+
+# الأدوار اللي ليها تعديل ومسح مرتجع العملاء على طول.
+CUSTOMER_RETURN_EDIT_ROLES = (
+    "shift_head", "chemist", "supervisor",          # رئيس وردية / كميائي / مشرف
+    "department_head", "manager", "admin",          # رئيس قسم / مدير / أدمن
+)
+
+# «أو خلال الوردية»: سؤال مفتوح معاه — أي حد شغّال الوردية، ولا الأدوار التلاتة بس؟
+# True = أي حد ورديته مفتوحة للتعديل (السلوك الحالي)، False = الأدوار اللي فوق بس.
+# التغيير سطر واحد هنا وخلاص.
+CUSTOMER_RETURN_ANYONE_IN_SHIFT = True
+
+
+def _customer_return_perm(request, record):
+    """مين يعدّل أو يمسح مرتجع عميل: الكميائي أو المشرف أو رئيس الوردية (ورئيس القسم والمدير)، أو خلال الوردية."""
+    user = request.user
+    if not getattr(user, "is_authenticated", False):
+        return False, _t("لازم تسجل دخول الأول.")
+    if getattr(user, "is_superuser", False) or getattr(user, "role", "") in CUSTOMER_RETURN_EDIT_ROLES:
+        return True, ""
+    if CUSTOMER_RETURN_ANYONE_IN_SHIFT and record.report_id:
+        return rotation.can_edit(user, record.report)
+    return False, _t("التعديل والمسح للكميائي أو المشرف أو رئيس الوردية — أو خلال الوردية.")
+
+
+def _customer_return_who(user):
+    if user is None:
+        return ""
+    return user.get_full_name() or user.username
 
 
 @login_required(login_url="dcp:login")
@@ -2157,10 +2189,15 @@ def customer_returns(request):
             )
             return redirect(reverse("dcp:return_customers") + f"#focus-cr-{record.pk}")
 
-    records = list(CustomerReturn.objects.select_related("customer", "created_by").prefetch_related("disposals"))
+    records = list(
+        CustomerReturn.objects.filter(deleted_at__isnull=True)
+        .select_related("customer", "created_by", "report")
+        .prefetch_related("disposals")
+    )
     open_rows = []
     closed_rows = []
     for record in records:
+        allowed, _why = _customer_return_perm(request, record)
         row = {
             "pk": record.pk,
             "customer": record.customer_name,
@@ -2168,8 +2205,10 @@ def customer_returns(request):
             "tons": trim_decimal(record.tons),
             "remaining": trim_decimal(record.remaining_tons),
             "note": record.note,
-            "who": (record.created_by.get_full_name() or record.created_by.username) if record.created_by else "",
+            "who": _customer_return_who(record.created_by),
             "created_at": record.created_at,
+            "can_change": allowed,
+            "edited": record.edited_at is not None,
         }
         if record.is_open:
             open_rows.append(row)
@@ -2195,9 +2234,15 @@ def customer_returns(request):
 @login_required(login_url="dcp:login")
 def customer_return_dispose(request, pk):
     """تسجيل التصرف في كمية من مرتجع العملاء — تصرف أو بيع أو تحميل."""
-    record = get_object_or_404(CustomerReturn.objects.select_related("customer"), pk=pk)
+    record = get_object_or_404(
+        CustomerReturn.objects.select_related("customer", "report"), pk=pk
+    )
+    if record.deleted_at is not None:
+        messages.error(request, _t("المرتجع ده اتمسح — ما ينفعش يتصرف فيه."))
+        return redirect("dcp:return_customers")
     report = _delivery_report()
-    can_edit, cannot_reason, window = _delivery_window_note(request, report)
+    can_edit, cannot_reason = _customer_return_perm(request, record)
+    window = _delivery_window_note(request, report)[2]
     remaining = record.remaining_tons
 
     if request.method == "POST":
@@ -2265,8 +2310,132 @@ def customer_return_dispose(request, pk):
         "window": window,
         "can_edit": can_edit,
         "edit_reason": cannot_reason,
-        "disposals": record.disposals.select_related("created_by"),
+        "disposals": record.disposals.filter(deleted_at__isnull=True).select_related("created_by"),
     })
+
+
+@login_required(login_url="dcp:login")
+def customer_return_edit(request, pk):
+    """تعديل مرتجع عميل اتسجل غلط — الكمية ما تنزلش تحت اللي اتصرف فيه."""
+    record = get_object_or_404(
+        CustomerReturn.objects.select_related("customer", "report"), pk=pk
+    )
+    if record.deleted_at is not None:
+        messages.error(request, _t("المرتجع ده اتمسح — ما ينفعش يتعدل."))
+        return redirect("dcp:return_customers")
+    allowed, why = _customer_return_perm(request, record)
+    disposed = record.disposed_tons
+
+    if request.method == "POST":
+        if not allowed:
+            messages.error(request, why or _t("مش مسموح لك تعدّل المرتجع ده."))
+            return redirect("dcp:return_customers")
+        values = _customer_return_form(request)
+        errors = _customer_return_errors(values)
+        new_tons = None
+        if not errors:
+            new_tons = Decimal(values["tons"].replace(",", "."))
+            if new_tons < disposed:
+                errors.append(
+                    _t("اتصرف في {disposed} طن من الكمية دي — ما ينفعش تخليها {tons} طن.").format(
+                        disposed=trim_decimal(disposed), tons=trim_decimal(new_tons)
+                    )
+                )
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            customer = Customer.objects.filter(name__iexact=values["customer_name"]).first()
+            record.customer = customer
+            record.customer_name = customer.name if customer else values["customer_name"]
+            record.returned_on = date.fromisoformat(values["returned_on"])
+            record.tons = new_tons
+            record.note = values["note"]
+            record.edited_at = timezone.now()
+            record.edited_by = request.user
+            record.save(update_fields=[
+                "customer", "customer_name", "returned_on", "tons", "note", "edited_at", "edited_by",
+            ])
+            messages.success(
+                request,
+                _t("اتعدّل مرتجع {customer} — الكمية بقت {tons} طن، والباقي {left} طن.").format(
+                    customer=record.customer_name,
+                    tons=trim_decimal(record.tons),
+                    left=trim_decimal(record.remaining_tons),
+                ),
+            )
+            return redirect(reverse("dcp:return_customers") + f"#focus-cr-{record.pk}")
+
+    return render(request, "dcp/customer_return_edit.html", {
+        "record": record,
+        "disposed": trim_decimal(disposed),
+        "remaining": trim_decimal(record.remaining_tons),
+        "customers": Customer.objects.filter(is_active=True),
+        "values": {
+            "customer_name": record.customer_name,
+            "returned_on": record.returned_on.isoformat(),
+            "tons": trim_decimal(record.tons),
+            "note": record.note,
+        } if request.method != "POST" else _customer_return_form(request),
+        "can_change": allowed,
+        "edit_reason": why,
+        "shift": rotation.shift_at(timezone.now()),
+    })
+
+
+@login_required(login_url="dcp:login")
+def customer_return_delete(request, pk):
+    """مسح مرتجع عميل — بيتشال من الرصيد، وحركته تفضل في سجل النشاط."""
+    record = get_object_or_404(
+        CustomerReturn.objects.select_related("customer", "report"), pk=pk
+    )
+    if request.method != "POST":
+        return redirect("dcp:return_customers")
+    if record.deleted_at is not None:
+        messages.error(request, _t("المرتجع ده متمسوح خلاص."))
+        return redirect("dcp:return_customers")
+    allowed, why = _customer_return_perm(request, record)
+    if not allowed:
+        messages.error(request, why or _t("مش مسموح لك تمسح المرتجع ده."))
+        return redirect("dcp:return_customers")
+    record.deleted_at = timezone.now()
+    record.deleted_by = request.user
+    record.save(update_fields=["deleted_at", "deleted_by"])
+    messages.success(
+        request,
+        _t("اتمسح مرتجع {customer} ({tons} طن) — خرج من رصيد المخزن.").format(
+            customer=record.customer_name, tons=trim_decimal(record.tons)
+        ),
+    )
+    return redirect("dcp:return_customers")
+
+
+@login_required(login_url="dcp:login")
+def customer_return_disposal_delete(request, pk):
+    """مسح تصرف اتسجل غلط — الكمية ترجع للباقي في المخزن."""
+    disposal = get_object_or_404(
+        CustomerReturnDisposal.objects.select_related("customer_return__report", "customer_return"), pk=pk
+    )
+    record = disposal.customer_return
+    if request.method != "POST":
+        return redirect("dcp:return_customers")
+    allowed, why = _customer_return_perm(request, record)
+    if not allowed:
+        messages.error(request, why or _t("مش مسموح لك تمسح التصرف ده."))
+        return redirect(reverse("dcp:return_customers") + f"#focus-cr-{record.pk}")
+    if disposal.deleted_at is not None:
+        messages.error(request, _t("التصرف ده متمسوح خلاص."))
+        return redirect(reverse("dcp:customer_return_dispose", args=[record.pk]))
+    disposal.deleted_at = timezone.now()
+    disposal.deleted_by = request.user
+    disposal.save(update_fields=["deleted_at", "deleted_by"])
+    messages.success(
+        request,
+        _t("اتمسح تصرف {tons} طن — الباقي في المخزن {left} طن.").format(
+            tons=trim_decimal(disposal.tons), left=trim_decimal(record.remaining_tons)
+        ),
+    )
+    return redirect(reverse("dcp:customer_return_dispose", args=[record.pk]))
 
 
 def _lock_delivery_tons(ids):
@@ -3783,19 +3952,36 @@ def _activity_stream(limit=240):
                 f"{_t('مرتجع من المخزن')} · التسليم كان {first.delivery_at:%Y-%m-%d %H:%M}",
                 f"{target}#focus-return-{first.pk}")
 
-    for record in CustomerReturn.objects.select_related("created_by").order_by("-created_at")[:20]:
-        add(record.created_at, "delivery", record.created_by, "رجّع",
-            _t("{tons} طن · كمية بدون أرقام").format(tons=trim_decimal(record.tons)),
-            _t("مرتجع من العملاء") + f" · {record.customer_name}",
-            reverse("dcp:return_customers") + f"#focus-cr-{record.pk}")
+    for record in CustomerReturn.objects.select_related(
+        "created_by", "edited_by", "deleted_by"
+    ).order_by("-created_at")[:20]:
+        link = reverse("dcp:return_customers") + f"#focus-cr-{record.pk}"
+        what = _t("{tons} طن · كمية بدون أرقام").format(tons=trim_decimal(record.tons))
+        who = _t("مرتجع من العملاء") + f" · {record.customer_name}"
+        add(record.created_at, "delivery", record.created_by, "رجّع", what, who, link)
+        if record.edited_at is not None:
+            add(record.edited_at, "delivery", record.edited_by, "عدّل",
+                _t("{tons} طن · كمية بدون أرقام").format(tons=trim_decimal(record.tons)),
+                who + " · " + _t("تعديل مرتجع عميل"), link)
+        if record.deleted_at is not None:
+            add(record.deleted_at, "delivery", record.deleted_by, "مسح",
+                _t("{tons} طن · كمية بدون أرقام").format(tons=trim_decimal(record.tons)),
+                who + " · " + _t("مسح مرتجع عميل"), link)
 
     for disposal in CustomerReturnDisposal.objects.select_related(
-        "created_by", "customer_return"
+        "created_by", "deleted_by", "customer_return"
     ).order_by("-created_at")[:20]:
+        link = reverse("dcp:return_customers") + f"#focus-cr-{disposal.customer_return_id}"
+        who = (
+            _t("مرتجع من العملاء")
+            + f" · {disposal.customer_return.customer_name} · {disposal.get_kind_display()}"
+        )
         add(disposal.created_at, "delivery", disposal.created_by, "تصرف",
-            _t("{tons} طن").format(tons=trim_decimal(disposal.tons)),
-            _t("مرتجع من العملاء") + f" · {disposal.customer_return.customer_name} · {disposal.get_kind_display()}",
-            reverse("dcp:return_customers") + f"#focus-cr-{disposal.customer_return_id}")
+            _t("{tons} طن").format(tons=trim_decimal(disposal.tons)), who, link)
+        if disposal.deleted_at is not None:
+            add(disposal.deleted_at, "delivery", disposal.deleted_by, "مسح",
+                _t("تصرف {tons} طن").format(tons=trim_decimal(disposal.tons)),
+                who + " · " + _t("مسح تصرف"), link)
 
     for notification in SalesNotification.objects.select_related("created_by").order_by("-created_at")[:30]:
         add(notification.created_at, "sales", notification.created_by, "أضاف",

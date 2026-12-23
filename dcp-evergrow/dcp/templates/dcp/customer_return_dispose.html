@@ -52,24 +52,32 @@
   </div>
   {% if disposals %}
   <div class="dcp-table-wrap">
-    <table class="dcp-table">
+    <table class="dcp-table cr-table">
       <thead>
         <tr>
           <th>{% translate "التاريخ" %}</th>
           <th>{% translate "النوع" %}</th>
           <th class="num">{% translate "الكمية (طن)" %}</th>
           <th>{% translate "ملاحظة" %}</th>
-          <th>{% translate "اللي سجّله" %}</th>
+          {% if can_edit %}<th class="dcp-noprint"><span class="dcp-sr">{% translate "مسح" %}</span></th>{% endif %}
         </tr>
       </thead>
       <tbody>
         {% for row in disposals %}
         <tr>
-          <td class="num">{{ row.disposed_on|date:"d/m/Y" }}</td>
+          <td class="num">{{ row.disposed_on|date:"d/m/Y" }}<span class="cr-in">{% if row.created_by %}{{ row.created_by.get_full_name|default:row.created_by.username }}{% endif %}</span></td>
           <td>{{ row.get_kind_display }}</td>
           <td class="num">{{ row.tons|floatformat:"-2" }}</td>
           <td>{{ row.note|default:"—" }}</td>
-          <td>{% if row.created_by %}{{ row.created_by.get_full_name|default:row.created_by.username }}{% else %}—{% endif %}</td>
+          {% if can_edit %}
+          <td class="dcp-noprint cr-acts">
+            <form method="post" action="{% url 'dcp:customer_return_disposal_delete' row.pk %}"
+                  onsubmit="return confirm('{% translate "متأكد من مسح التصرف؟" %}');">
+              {% csrf_token %}
+              <button class="cr-mini cr-mini--danger" type="submit">{% translate "مسح" %}</button>
+            </form>
+          </td>
+          {% endif %}
         </tr>
         {% endfor %}
       </tbody>
@@ -81,6 +89,12 @@
 </section>
 
 <style>
+  table.cr-table th, table.cr-table td { padding: 8px 5px; }
+  table.cr-table thead th { font-size: 10.5px; }
+  .cr-acts { white-space: normal; inline-size: 52px; }
+  .cr-in { display: block; font-size: 11px; color: var(--muted); }
+  .cr-mini { background: none; border: 0; padding: 2px 4px; font: inherit; font-size: 11.5px; color: var(--navy-600); cursor: pointer; text-decoration: underline; }
+  .cr-mini--danger { color: #a30000; }
   .cr-toprow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block: 4px 10px; }
   .cr-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
   .cr-form .dcp-field { flex: 1 1 150px; min-inline-size: 140px; }

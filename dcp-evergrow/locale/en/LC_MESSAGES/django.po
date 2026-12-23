@@ -2495,3 +2495,75 @@ msgstr "Customer return disposal"
 
 msgid "تصرفات مرتجع العملاء"
 msgstr "Customer return disposals"
+
+msgid "تعديل مرتجع عميل"
+msgstr "Edit a customer return"
+
+msgid "تعديل المرتجع"
+msgstr "Edit the return"
+
+msgid "اتصرف فيه"
+msgstr "Disposed of"
+
+msgid "بيانات المرتجع"
+msgstr "Return details"
+
+msgid "ما ينفعش تقل عن اللي اتصرف فيه"
+msgstr "It cannot go below what was already disposed of"
+
+msgid "احفظ التعديل"
+msgstr "Save the change"
+
+msgid "مسح المرتجع"
+msgstr "Delete the return"
+
+msgid "المسح بيشيل الكمية من رصيد المخزن، والحركة تفضل في سجل النشاط."
+msgstr "Deleting removes the quantity from warehouse stock; the movement stays in the activity feed."
+
+msgid "متأكد من مسح المرتجع؟"
+msgstr "Delete this return?"
+
+msgid "امسح المرتجع"
+msgstr "Delete the return"
+
+msgid "متأكد من مسح التصرف؟"
+msgstr "Delete this disposal?"
+
+msgid "لازم تسجل دخول الأول."
+msgstr "You need to sign in first."
+
+msgid "التعديل والمسح للكميائي أو المشرف أو رئيس الوردية — أو خلال الوردية."
+msgstr "Editing and deleting are for the chemist, the supervisor or the shift head — or during the shift."
+
+msgid "المرتجع ده اتمسح — ما ينفعش يتصرف فيه."
+msgstr "This return was deleted — nothing can be disposed of on it."
+
+msgid "المرتجع ده اتمسح — ما ينفعش يتعدل."
+msgstr "This return was deleted — it cannot be edited."
+
+msgid "مش مسموح لك تعدّل المرتجع ده."
+msgstr "You are not allowed to edit this return."
+
+msgid "اتصرف في {disposed} طن من الكمية دي — ما ينفعش تخليها {tons} طن."
+msgstr "{disposed} tons of this quantity were already disposed of — it cannot become {tons} tons."
+
+msgid "اتعدّل مرتجع {customer} — الكمية بقت {tons} طن، والباقي {left} طن."
+msgstr "{customer}'s return was updated — the quantity is now {tons} tons, with {left} tons remaining."
+
+msgid "المرتجع ده متمسوح خلاص."
+msgstr "This return is already deleted."
+
+msgid "مش مسموح لك تمسح المرتجع ده."
+msgstr "You are not allowed to delete this return."
+
+msgid "اتمسح مرتجع {customer} ({tons} طن) — خرج من رصيد المخزن."
+msgstr "{customer}'s return was deleted ({tons} tons) — removed from warehouse stock."
+
+msgid "مش مسموح لك تمسح التصرف ده."
+msgstr "You are not allowed to delete this disposal."
+
+msgid "التصرف ده متمسوح خلاص."
+msgstr "This disposal is already deleted."
+
+msgid "اتمسح تصرف {tons} طن — الباقي في المخزن {left} طن."
+msgstr "A disposal of {tons} tons was deleted — {left} tons remain in stock."

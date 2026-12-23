@@ -71,8 +71,18 @@
           <td class="cr-name">{{ row.customer }}<span class="cr-in">{{ row.when|date:"d/m/Y" }}{% if row.note %} · {{ row.note }}{% endif %}</span></td>
           <td class="num">{{ row.tons }}</td>
           <td class="num"><b>{{ row.remaining }}</b></td>
-          <td class="dcp-noprint">
+          <td class="dcp-noprint cr-acts">
             <a class="dcp-btn dcp-btn--ghost cr-go" href="{% url 'dcp:customer_return_dispose' row.pk %}">{% translate "تصرف" %}</a>
+            {% if row.can_change %}
+            <span class="cr-links">
+              <a class="cr-mini" href="{% url 'dcp:customer_return_edit' row.pk %}">{% translate "تعديل" %}</a>
+              <form method="post" action="{% url 'dcp:customer_return_delete' row.pk %}"
+                    onsubmit="return confirm('{% translate "متأكد من مسح المرتجع؟" %}');">
+                {% csrf_token %}
+                <button class="cr-mini cr-mini--danger" type="submit">{% translate "مسح" %}</button>
+              </form>
+            </span>
+            {% endif %}
           </td>
         </tr>
         {% endfor %}
@@ -96,6 +106,7 @@
           <th>{% translate "العميل" %}</th>
           <th>{% translate "تاريخ المرتجع" %}</th>
           <th class="num">{% translate "الكمية (طن)" %}</th>
+          <th class="dcp-noprint"><span class="dcp-sr">{% translate "تعديل" %}</span></th>
         </tr>
       </thead>
       <tbody>
@@ -104,6 +115,18 @@
           <td>{{ row.customer }}{% if row.who %}<span class="cr-in">{% translate "اللي سجّلها" %}: {{ row.who }}</span>{% endif %}</td>
           <td class="num">{{ row.when|date:"d/m/Y" }}</td>
           <td class="num">{{ row.tons }}</td>
+          <td class="dcp-noprint cr-acts">
+            {% if row.can_change %}
+            <span class="cr-links">
+              <a class="cr-mini" href="{% url 'dcp:customer_return_edit' row.pk %}">{% translate "تعديل" %}</a>
+              <form method="post" action="{% url 'dcp:customer_return_delete' row.pk %}"
+                    onsubmit="return confirm('{% translate "متأكد من مسح المرتجع؟" %}');">
+                {% csrf_token %}
+                <button class="cr-mini cr-mini--danger" type="submit">{% translate "مسح" %}</button>
+              </form>
+            </span>
+            {% endif %}
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -115,11 +138,17 @@
 </section>
 
 <style>
-  table.cr-table th, table.cr-table td { padding: 8px 6px; }
-  table.cr-table thead th { font-size: 11px; }
-  table.cr-table td.cr-name { white-space: normal; min-inline-size: 92px; }
+  table.cr-table th, table.cr-table td { padding: 8px 4px; }
+  table.cr-table thead th { font-size: 10.5px; }
+  table.cr-table td.cr-name { white-space: normal; min-inline-size: 84px; }
   .cr-in { display: block; font-size: 11.5px; color: var(--muted); }
-  .cr-go { padding: 6px 10px; font-size: 12.5px; white-space: nowrap; }
+  .cr-go { padding: 5px 8px; font-size: 12px; white-space: nowrap; }
+  .cr-acts { white-space: normal; inline-size: 58px; }
+  .cr-acts form { display: inline; margin: 0; }
+  .cr-links { display: block; margin-block-start: 2px; }
+  .cr-links a, .cr-links form { display: block; }
+  .cr-mini { background: none; border: 0; padding: 2px 4px; font: inherit; font-size: 11.5px; color: var(--navy-600); cursor: pointer; text-decoration: underline; }
+  .cr-mini--danger { color: #a30000; }
   .cr-toprow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block: 4px 10px; }
   .cr-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
   .cr-form .dcp-field { flex: 1 1 150px; min-inline-size: 140px; }
