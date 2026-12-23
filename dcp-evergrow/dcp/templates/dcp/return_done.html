@@ -1,0 +1,57 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "مرتجع من المخزن" %}{% endblock %}
+{% block extrahead %}
+{% include "dcp/_pk_style.html" %}
+{% include "dcp/_dv_style.html" %}
+{% endblock %}
+{% block content %}
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مرتجع من المخزن" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b></p>
+    <h1 class="dcp-h1">{% translate "ما تم رجوعه" %}</h1>
+    <p class="dcp-sub">{% translate "اللي رجع من المخزن في الوردية دي" %}{% if report %} · {{ report.code }}{% endif %}</p>
+  </div>
+</div>
+
+<div class="dv-headrow">
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:return_store' %}">{% translate "مرتجع من المخزن" %}</a>
+</div>
+
+{% if rows %}
+<div class="dcp-table-wrap">
+  <table class="dcp-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{% translate "النوع" %}</th>
+        <th>{% translate "رقم الطن" %}</th>
+        <th>{% translate "رقم C" %}</th>
+        <th>{% translate "الباتش" %}</th>
+        <th class="num">{% translate "طن شكاير" %}</th>
+        <th>{% translate "وقت التسليم الأصلي" %}</th>
+        <th>{% translate "وقت المرتجع" %}</th>
+        <th>{% translate "اللي رجّع" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr id="focus-return-{{ row.pk }}">
+        <td class="num">{{ forloop.counter }}</td>
+        <td>{{ row.kind }}</td>
+        <td class="num">{{ row.number }}</td>
+        <td class="num">{{ row.code|default:"—" }}</td>
+        <td>{{ row.batch|default:"—" }}</td>
+        <td class="num">{{ row.what }}</td>
+        <td>{{ row.delivered|date:"Y-m-d g:i A" }}</td>
+        <td>{{ row.when|date:"Y-m-d g:i A" }}</td>
+        <td>{{ row.who|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="dcp-empty">{% translate "مفيش مرتجع مسجّل في الوردية دي." %}</p>
+{% endif %}
+{% endblock %}

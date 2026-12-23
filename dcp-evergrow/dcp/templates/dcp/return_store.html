@@ -1,0 +1,67 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% if kind == "bag" %}{% translate "مرتجع بجزات" %}{% else %}{% translate "مرتجع طن شكاير" %}{% endif %}{% endblock %}
+{% block extrahead %}
+{% include "dcp/_pk_style.html" %}
+{% include "dcp/_dv_style.html" %}
+{% endblock %}
+{% block content %}
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مرتجع من المخزن" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b></p>
+    <h1 class="dcp-h1">{% if kind == "bag" %}{% translate "مرتجع بجزات" %}{% else %}{% translate "مرتجع طن شكاير" %}{% endif %}</h1>
+    <p class="dcp-sub">{% translate "اللي اتسلّم في الوردية دي" %}{% if report %} · {{ report.code }}{% endif %} · {{ window }}</p>
+  </div>
+</div>
+
+<div class="dv-headrow">
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:return_store' %}">{% translate "مرتجع من المخزن" %}</a>
+  <div class="dv-squares dcp-noprint">
+    <a class="dv-square is-active" href="{% if kind == 'bag' %}{% url 'dcp:return_store_bags' %}{% else %}{% url 'dcp:return_store_sacks' %}{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h9a7 7 0 010 14H7"/></svg>
+      <span>{% translate "رجّع" %}</span>
+    </a>
+    <a class="dv-square" href="{% url 'dcp:return_done' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/><path d="M17 16l2 2 3-3"/></svg>
+      <span>{% translate "ما تم رجوعه" %}</span>
+    </a>
+  </div>
+</div>
+
+{% if rows %}
+<div class="dcp-table-wrap">
+  <table class="dcp-table">
+    <thead>
+      <tr>
+        <th>{% translate "رجّع" %}</th>
+        <th>#</th>
+        <th>{% translate "رقم الطن" %}</th>
+        <th>{% translate "رقم C" %}</th>
+        {% if kind == "sack" %}<th>{% translate "الباتش" %}</th><th class="num">{% translate "طن شكاير" %}</th>{% endif %}
+        <th>{% translate "وقت التسليم" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>
+          <form method="post" class="dcp-noprint">
+            {% csrf_token %}
+            <input type="hidden" name="line" value="{{ row.line }}">
+            <button class="dcp-btn dcp-btn--ghost" type="submit"{% if not can_edit %} disabled title="{{ edit_reason }}"{% endif %}>{% translate "رجّع" %}</button>
+          </form>
+        </td>
+        <td class="num">{{ forloop.counter }}</td>
+        <td class="num">{{ row.number }}</td>
+        <td class="num">{{ row.code|default:"—" }}</td>
+        {% if kind == "sack" %}<td class="num">{{ row.batch|default:"—" }}</td><td class="num">{{ row.tons }}</td>{% endif %}
+        <td>{{ row.when }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="dcp-empty">{% translate "مفيش سطور متسلّمة في الوردية دي — مفيش حاجة تترجع." %}</p>
+{% endif %}
+{% endblock %}

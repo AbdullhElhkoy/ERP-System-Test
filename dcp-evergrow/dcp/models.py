@@ -817,6 +817,62 @@ class DeliveryLine(models.Model):
         return str(self.bag or self.sack_group)
 
 
+RETURN_KINDS = [
+    ("bag", "بجزة"),
+    ("sack", "طن شكاير"),
+]
+
+
+class WarehouseReturn(models.Model):
+    """مرتجع من المخزن: بيلغي تسليم سطر واحد ويرجّع الكمية مكانها.
+
+    السطر بيتشال من التسليم، والمرتجع بيحفظ صورة منه (رقم الطن ورقم C
+    والباتش والكمية) عشان يطبع ويتقري في سجل النشاط بعد ما التسليم يتلغي.
+    """
+
+    returned_at = models.DateTimeField(_("وقت المرتجع"), auto_now_add=True)
+    kind = models.CharField(_("النوع"), max_length=6, choices=RETURN_KINDS)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL, related_name="warehouse_returns"
+    )
+    delivery_at = models.DateTimeField(_("وقت التسليم الأصلي"))
+    ton_number = models.PositiveIntegerField(_("رقم الطن"))
+    c_number = models.CharField(_("رقم C"), max_length=8, blank=True)
+    batch = models.CharField(_("الباتش"), max_length=40, blank=True)
+    sacks_count = models.PositiveIntegerField(_("عدد الشكاير"), default=0)
+    weight_per_sack_kg = models.DecimalField(
+        _("وزن الشيكارة كجم"), max_digits=8, decimal_places=2, default=Decimal("25")
+    )
+    bag = models.ForeignKey(
+        Bag, null=True, blank=True, on_delete=models.PROTECT,
+        related_name="warehouse_returns", verbose_name=_("البجزة"),
+    )
+    sack_group = models.ForeignKey(
+        SackGroup, null=True, blank=True, on_delete=models.PROTECT,
+        related_name="warehouse_returns", verbose_name=_("مجموعة الشكاير"),
+    )
+    note = models.CharField(_("ملاحظة"), max_length=200, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="dcp_warehouse_returns",
+    )
+
+    class Meta:
+        ordering = ["-returned_at"]
+        verbose_name = _("مرتجع من المخزن")
+        verbose_name_plural = _("مرتجعات المخزن")
+
+    @property
+    def tons(self):
+        """طن شكاير = عدد الشكاير × وزن الشيكارة ÷ ١٠٠٠ (المخزّن فضل عدد)."""
+        value = Decimal(self.sacks_count or 0) * Decimal(self.weight_per_sack_kg or 25) / Decimal("1000")
+        text = format(value.normalize(), "f")
+        return text.rstrip("0").rstrip(".") if "." in text else text
+
+    def __str__(self):
+        return f"{self.get_kind_display()} — {self.ton_number}"
+
+
 # ---------------------------------------------------------------------------
 # إخطارات المبيعات
 # ---------------------------------------------------------------------------

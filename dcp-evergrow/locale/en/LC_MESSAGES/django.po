@@ -2213,3 +2213,45 @@ msgstr "General chat"
 
 msgid "طن شكاير"
 msgstr "tons of sacks"
+
+msgid "مرتجع بجزات"
+msgstr "Bag returns"
+
+msgid "مرتجع طن شكاير"
+msgstr "Sack-ton returns"
+
+msgid "رجّع"
+msgstr "Return"
+
+msgid "ما تم رجوعه"
+msgstr "Returned"
+
+msgid "اللي رجّع"
+msgstr "Returned by"
+
+msgid "وقت المرتجع"
+msgstr "Returned at"
+
+msgid "وقت التسليم الأصلي"
+msgstr "Original delivery"
+
+msgid "القسم ده مش موجود."
+msgstr "That section does not exist."
+
+msgid "السطر ده مش متسلّم في الوردية دي — ما ينفعش يترجع."
+msgstr "That line is not delivered in this shift, so it cannot be returned."
+
+msgid "المرتجع مقفول."
+msgstr "Returns are locked."
+
+msgid "اتسجل مرتجع {what} — التسليم اتلغى."
+msgstr "Returned {what} — the delivery was cancelled."
+
+msgid "مفيش مرتجع مسجّل لسه."
+msgstr "No returns recorded yet."
+
+msgid "مفيش سطور متسلّمة في الوردية دي — مفيش حاجة تترجع."
+msgstr "No delivered lines in this shift, so there is nothing to return."
+
+msgid "مفيش مرتجع مسجّل في الوردية دي."
+msgstr "No returns recorded in this shift."

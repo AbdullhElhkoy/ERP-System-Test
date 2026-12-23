@@ -45,6 +45,7 @@ from dcp.models import (
     PackingSpec,
     Preparation,
     SackGroup,
+    WarehouseReturn,
     CLASS_LABELS,
     DISPOSITION,
     DISPOSITION_LABELS,
@@ -1637,6 +1638,161 @@ def delivery_sacks_done(request):
     })
 
 
+# ---------------------------------------------------------------------------
+# مرتجع من المخزن: بيلغي تسليم سطر اتسلّم ويرجّع الكمية مكانها
+# ---------------------------------------------------------------------------
+
+RETURN_SECTIONS = {"bags": "bag", "sacks": "sack"}
+
+
+def return_section_url(section):
+    """اسم الرابط بتاع القسم — بجزات ولا شكاير."""
+    return "dcp:return_store_bags" if section == "bags" else "dcp:return_store_sacks"
+
+
+def return_what(record):
+    """نص الكمية في المرتجع: بجزة برقمها، أو طن شكاير."""
+    if record.kind == "bag":
+        return f"{_t('بجزة')} {record.ton_number}"
+    return f"{record.tons} {_t('طن شكاير')}"
+
+
+def _save_warehouse_return(request, line, kind):
+    """بيسجّل المرتجع ويشيل سطر التسليم في نفس القفل — التسليم بيتلغي فعلًا."""
+    delivery = line.delivery
+    user = request.user if getattr(request.user, "is_authenticated", False) else None
+    with transaction.atomic():
+        if kind == "bag":
+            bag = line.bag
+            _lock_delivery_tons([bag.pk])
+            record = WarehouseReturn.objects.create(
+                kind="bag",
+                report=delivery.report,
+                delivery_at=delivery.delivered_at,
+                ton_number=bag.number,
+                c_number=bag.cycle.number if bag.cycle_id else "",
+                bag=bag,
+                created_by=user,
+            )
+        else:
+            group = line.sack_group
+            bag = group.source_bag
+            _lock_delivery_tons([bag.pk])
+            record = WarehouseReturn.objects.create(
+                kind="sack",
+                report=delivery.report,
+                delivery_at=delivery.delivered_at,
+                ton_number=bag.number,
+                c_number=bag.cycle.number if bag.cycle_id else "",
+                batch=group.packing_batch,
+                sacks_count=group.sacks_count,
+                weight_per_sack_kg=group.weight_per_sack_kg,
+                sack_group=group,
+                created_by=user,
+            )
+        line.delete()
+        # تسليم بقى من غير سطور مش بيفضل معلّق في السجل.
+        Delivery.objects.filter(pk=delivery.pk, lines__isnull=True).delete()
+    return record
+
+
+@login_required(login_url="dcp:login")
+def return_hub(request):
+    """مرتجع المخزن: قسمين — بجزات وطن شكاير."""
+    return render(request, "dcp/return_hub.html", {
+        "returns": WarehouseReturn.objects.select_related("created_by")[:20],
+    })
+
+
+@login_required(login_url="dcp:login")
+def return_store_section(request, section):
+    """قسم المرتجع: كل سطر اتسلّم في الوردية جنبه زرار رجّع."""
+    kind = RETURN_SECTIONS.get(section)
+    if kind is None:
+        messages.error(request, _t("القسم ده مش موجود."))
+        return redirect("dcp:return_store")
+    current = rotation.shift_at(timezone.now())
+    report = _delivery_report()
+    can_edit, cannot_reason, window = _delivery_window_note(request, report)
+    lines = _delivery_saved_lines(report) if kind == "bag" else _delivery_saved_sacks(report)
+
+    if request.method == "POST":
+        raw = (request.POST.get("line") or "").strip()
+        line = next((row for row in lines if raw.isdigit() and row.pk == int(raw)), None)
+        if line is None:
+            messages.error(request, _t("السطر ده مش متسلّم في الوردية دي — ما ينفعش يترجع."))
+            return redirect(return_section_url(section))
+        if not can_edit:
+            messages.error(request, cannot_reason or _t("المرتجع مقفول."))
+            return redirect(return_section_url(section))
+        bag = line.bag if kind == "bag" else line.sack_group.source_bag
+        blocked = _shift_guard(request, [bag])
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(return_section_url(section))
+        record = _save_warehouse_return(request, line, kind)
+        messages.success(request, _t("اتسجل مرتجع {what} — التسليم اتلغى.").format(what=return_what(record)))
+        return redirect("dcp:return_done")
+
+    rows = []
+    for line in lines:
+        if kind == "bag":
+            bag = line.bag
+            rows.append({
+                "line": line.pk, "number": bag.number,
+                "code": bag.cycle.number if bag.cycle_id else "",
+                "batch": "", "tons": "", "when": _delivery_time(line.delivery),
+            })
+        else:
+            group = line.sack_group
+            bag = group.source_bag
+            rows.append({
+                "line": line.pk, "number": bag.number,
+                "code": bag.cycle.number if bag.cycle_id else "",
+                "batch": group.packing_batch,
+                "tons": sacks_tons(group.sacks_count, group.weight_per_sack_kg),
+                "when": _delivery_time(line.delivery),
+            })
+    return render(request, "dcp/return_store.html", {
+        "kind": kind,
+        "section": section,
+        "report": report,
+        "shift": current,
+        "rows": rows,
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "window": window,
+    })
+
+
+@login_required(login_url="dcp:login")
+def return_done(request):
+    """اللي رجع من المخزن في الوردية دي — قراءة بس."""
+    current = rotation.shift_at(timezone.now())
+    report = _report_from_query(request) or _delivery_report()
+    records = (
+        WarehouseReturn.objects.filter(report=report).select_related("created_by")
+        if report is not None else WarehouseReturn.objects.none()
+    )
+    rows = [
+        {
+            "pk": record.pk,
+            "kind": record.get_kind_display(),
+            "number": record.ton_number,
+            "code": record.c_number,
+            "batch": record.batch,
+            "what": record.tons if record.kind == "sack" else "—",
+            "delivered": record.delivery_at,
+            "when": record.returned_at,
+            "who": (record.created_by.get_full_name() or record.created_by.username) if record.created_by else "",
+        }
+        for record in records
+    ]
+    return render(request, "dcp/return_done.html", {
+        "report": report, "shift": current, "rows": rows,
+    })
+
+
 def _lock_delivery_tons(ids):
     # Both packing and delivery take the same locks, in the same order.
     list(Bag.objects.select_for_update().filter(pk__in=ids).order_by("pk").values_list("pk", flat=True))
@@ -3128,6 +3284,15 @@ def _activity_stream(limit=240):
             target += f"?report={delivery.report_id}"
         add(delivery.delivered_at, "delivery", delivery.created_by, "سلّم", what, detail,
             f"{target}#{anchor}" if anchor else target)
+
+    for record in WarehouseReturn.objects.select_related("created_by").order_by("-returned_at")[:20]:
+        target = reverse("dcp:return_done")
+        if record.report_id:
+            target += f"?report={record.report_id}"
+        add(record.returned_at, "delivery", record.created_by, "رجّع",
+            return_what(record),
+            f"{_t('مرتجع من المخزن')} · التسليم كان {record.delivery_at:%Y-%m-%d %H:%M}",
+            f"{target}#focus-return-{record.pk}")
 
     for notification in SalesNotification.objects.select_related("created_by").order_by("-created_at")[:30]:
         add(notification.created_at, "sales", notification.created_by, "أضاف",
