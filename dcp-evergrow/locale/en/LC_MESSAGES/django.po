@@ -2567,3 +2567,42 @@ msgstr "This disposal is already deleted."
 
 msgid "اتمسح تصرف {tons} طن — الباقي في المخزن {left} طن."
 msgstr "A disposal of {tons} tons was deleted — {left} tons remain in stock."
+
+msgid "تجهيز الطن لدفعة في إخطار: رقم الإخطار والـ PI فوق، والأرقام تحت في الشيت."
+msgstr "Prepare a ton for an instalment: the notice number and PI on top, the numbers below in the sheet."
+
+msgid "طن متجهّز"
+msgstr "tons prepared"
+
+msgid "رقم الإخطار"
+msgstr "Notice number"
+
+msgid "كمية الدفعة"
+msgstr "Instalment quantity"
+
+msgid "الباقي من الدفعة"
+msgstr "Remaining on the instalment"
+
+msgid "إجمالي كمية الإخطار"
+msgstr "Notice total quantity"
+
+msgid "الباقي من الإخطار"
+msgstr "Remaining on the notice"
+
+msgid "احفظ التجهيز"
+msgstr "Save preparation"
+
+msgid "متجهّز في القسم ده"
+msgstr "Prepared in this section"
+
+msgid "الدفعات · PI"
+msgstr "Instalments · PI"
+
+msgid "دفعة"
+msgstr "Instalment"
+
+msgid "رقم الإخطار ورقم الـ PI فوق مرة واحدة، والأرقام تحت في الشيت. كل الأرقام اللي هتتحفظ في المرة دي على نفس الدفعة."
+msgstr "The notice number and PI go on top once, the numbers go below in the sheet. Every number saved in one go belongs to the same instalment."
+
+msgid "الإخطار الواحد ممكن يخرج على أكتر من دفعة. كل دفعة ليها PI وباتش وكمية، والباتش بيمشي مع الـ PI."
+msgstr "One notice can go out in more than one instalment. Each instalment has its own PI, batch and quantity, and the batch follows the PI."

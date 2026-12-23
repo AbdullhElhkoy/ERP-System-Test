@@ -42,10 +42,6 @@
         <label for="country">{% translate "الدولة" %}</label>
         <input id="country" name="country" value="{{ form.country }}">
       </div>
-      <div class="dcp-field">
-        <label for="pi">PI</label>
-        <input id="pi" name="pi" value="{{ form.pi }}">
-      </div>
       {% endif %}
       <div class="dcp-field">
         <label for="purchase_request">{% translate "طلب شراء" %}</label>
@@ -119,27 +115,6 @@
         </select>
       </div>
       {% endif %}
-      <div class="dcp-field">
-        <label for="pallets">{% translate "البالتات" %}</label>
-        <select id="pallets" name="pallets">
-          <option value="">—</option>
-          {% for value, label in pallets %}<option value="{{ value }}"{% if form.pallets == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
-        </select>
-      </div>
-      {% if kind == "export" %}
-      <div class="dcp-field">
-        <label for="container_cap">{% translate "سعة الحاوية" %}</label>
-        <input id="container_cap" name="container_cap" value="{{ form.container_cap }}">
-      </div>
-      {% endif %}
-      <div class="dcp-field">
-        <label for="sacks">{% translate "الشكائر" %}</label>
-        <input id="sacks" name="sacks" value="{{ form.sacks }}">
-      </div>
-      <div class="dcp-field">
-        <label for="bags">{% translate "الباجزات" %}</label>
-        <input id="bags" name="bags" value="{{ form.bags }}">
-      </div>
       {% if kind == "export" %}
       <div class="dcp-field sales-span-all" id="sticker-url-field">
         <label for="sticker_url">{% translate "رابط الاستيكر" %}</label>
@@ -154,26 +129,64 @@
   </section>
 
   <section class="dcp-card">
-    <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "الباتش والتواريخ" %}</h2></div></div>
-    <div class="sales-batch-row">
-      <div class="sales-stack">
-        <div class="dcp-field">
-          <label for="batch_no">Batch No</label>
-          <input id="batch_no" name="batch_no" value="{{ form.batch_no }}">
-        </div>
-        <div class="dcp-field">
-          <label for="pro_date">Pro Date</label>
-          <input id="pro_date" name="pro_date" value="{{ form.pro_date }}">
-        </div>
-        <div class="dcp-field">
-          <label for="exp_date">Exp Date</label>
-          <input id="exp_date" name="exp_date" value="{{ form.exp_date }}">
-        </div>
-      </div>
-      <div class="dcp-field sales-notes">
-        <label for="notes">{% translate "ملاحظات" %}</label>
-        <textarea id="notes" name="notes" rows="3">{{ form.notes }}</textarea>
-      </div>
+    <div class="dcp-card__head">
+      <div><h2 class="dcp-card__title">{% translate "الدفعات · PI" %}</h2></div>
+      <div class="dcp-actions"><button class="dcp-btn dcp-btn--sm" type="button" id="sales-add-inst">+ {% translate "دفعة" %}</button></div>
+    </div>
+    <div class="sales-items-wrap">
+      <table class="sales-items" dir="rtl">
+        <colgroup>
+          <col style="width:5%"><col style="width:10%"><col style="width:11%"><col style="width:9%">
+          <col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:9%">
+          <col style="width:9%"><col style="width:9%"><col style="width:6%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>PI{% if kind != "export" %} <span class="sales-fixed-tag">{% translate "اختياري" %}</span>{% endif %}</th>
+            <th>{% translate "الباتش" %}</th>
+            <th>{% translate "الكمية (طن)" %}</th>
+            <th>{% translate "الباجزات" %}</th>
+            <th>{% translate "الشكاير" %}</th>
+            {% if kind == "export" %}<th>{% translate "سعة الحاوية" %}</th>{% endif %}
+            <th>Pro Date</th>
+            <th>Exp Date</th>
+            <th>{% translate "البالتات" %}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="sales-inst-body">
+          {% for line in form.instalments %}
+          <tr>
+            <td class="sales-fixed-cell">{{ forloop.counter }}</td>
+            <td><input class="sales-item-input" name="inst_pi" value="{{ line.pi }}"></td>
+            <td><input class="sales-item-input" name="inst_batch" value="{{ line.batch_no }}"></td>
+            <td><input class="sales-item-input sales-item-input--num" name="inst_qty" value="{{ line.quantity }}" inputmode="decimal"></td>
+            <td><input class="sales-item-input" name="inst_bags" value="{{ line.bags }}"></td>
+            <td><input class="sales-item-input" name="inst_sacks" value="{{ line.sacks }}"></td>
+            {% if kind == "export" %}<td><input class="sales-item-input" name="inst_container" value="{{ line.container_cap }}"></td>{% endif %}
+            <td><input class="sales-item-input" name="inst_pro" value="{{ line.pro_date }}"></td>
+            <td><input class="sales-item-input" name="inst_exp" value="{{ line.exp_date }}"></td>
+            <td>
+              <select class="sales-item-input" name="inst_pallets">
+                <option value="">—</option>
+                {% for value, label in pallets %}<option value="{{ value }}"{% if line.pallets == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+            </td>
+            <td></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="dcp-hint">{% translate "الإخطار الواحد ممكن يخرج على أكتر من دفعة. كل دفعة ليها PI وباتش وكمية، والباتش بيمشي مع الـ PI." %}</p>
+  </section>
+
+  <section class="dcp-card">
+    <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "ملاحظات" %}</h2></div></div>
+    <div class="dcp-field sales-notes">
+      <label for="notes">{% translate "ملاحظات" %}</label>
+      <textarea id="notes" name="notes" rows="3">{{ form.notes }}</textarea>
     </div>
     <div class="dcp-actions">
       <button class="dcp-btn dcp-btn--primary" type="submit">{% if is_edit %}{% translate "حفظ التعديل" %}{% else %}{% translate "حفظ الإخطار" %}{% endif %}</button>
@@ -181,6 +194,27 @@
   </section>
 
 </form>
+
+<template id="sales-inst-row">
+  <tr>
+    <td class="sales-fixed-cell"></td>
+    <td><input class="sales-item-input" name="inst_pi" value=""></td>
+    <td><input class="sales-item-input" name="inst_batch" value=""></td>
+    <td><input class="sales-item-input sales-item-input--num" name="inst_qty" inputmode="decimal"></td>
+    <td><input class="sales-item-input" name="inst_bags" value=""></td>
+    <td><input class="sales-item-input" name="inst_sacks" value=""></td>
+    {% if kind == "export" %}<td><input class="sales-item-input" name="inst_container" value=""></td>{% endif %}
+    <td><input class="sales-item-input" name="inst_pro" value=""></td>
+    <td><input class="sales-item-input" name="inst_exp" value=""></td>
+    <td>
+      <select class="sales-item-input" name="inst_pallets">
+        <option value="">—</option>
+        {% for value, label in pallets %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </td>
+    <td></td>
+  </tr>
+</template>
 
 <template id="sales-item-row">
   <tr>
@@ -204,6 +238,23 @@
     add.addEventListener('click', function () {
       body.appendChild(tpl.content.cloneNode(true));
     });
+  }
+  var instBody = document.getElementById('sales-inst-body');
+  var instAdd = document.getElementById('sales-add-inst');
+  var instTpl = document.getElementById('sales-inst-row');
+  function renumber() {
+    if (!instBody) return;
+    Array.prototype.forEach.call(instBody.querySelectorAll('tr'), function (row, i) {
+      var cell = row.querySelector('td');
+      if (cell) cell.textContent = i + 1;
+    });
+  }
+  if (instAdd && instBody && instTpl) {
+    instAdd.addEventListener('click', function () {
+      instBody.appendChild(instTpl.content.cloneNode(true));
+      renumber();
+    });
+    renumber();
   }
   var sticker = document.getElementById('sticker');
   var urlField = document.getElementById('sticker-url-field');

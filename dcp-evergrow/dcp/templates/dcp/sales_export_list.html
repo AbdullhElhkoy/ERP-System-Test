@@ -32,6 +32,7 @@
           <th>{% translate "كود العميل" %}</th>
           <th>{% translate "الدولة" %}</th>
           <th>PI</th>
+          <th>{% translate "الباتش" %}</th>
           <th>{% translate "امر بيع" %}</th>
           <th>{% translate "الصنف" %}</th>
           <th>{% translate "الكمية" %}</th>
@@ -47,7 +48,8 @@
           <td class="sales-ltr">{{ row.customer_name }}</td>
           <td class="num">{{ row.customer_code }}</td>
           <td class="sales-ltr">{{ row.country }}</td>
-          <td class="num">{{ row.pi }}</td>
+          <td class="num">{{ row.pi_label|default:"—" }}</td>
+          <td class="num">{{ row.batch_label|default:"—" }}</td>
           <td class="num">{{ row.sales_order }}</td>
           <td>{% translate "ثنائي فوسفات الكالسيوم" %}</td>
           <td class="num sales-qty">{{ row.quantity_label }}</td>

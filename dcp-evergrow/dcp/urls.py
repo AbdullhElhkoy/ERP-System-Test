@@ -21,6 +21,7 @@ urlpatterns = [
     path("entry/", views.entries_page, name="entries"),
     path("entry/loading/", views.loading_entry, name="loading"),
     path("entry/preparation/", views.preparation_entry, name="preparation"),
+    path("entry/preparation/<slug:section>/", views.preparation_section, name="preparation_section"),
     path("entry/production/", views.production_grid, name="production"),
     path("entry/production/classify/", views.production_classify, name="production_classify"),
     path("entry/production/classify.xlsx", views.classify_xlsx, name="classify_xlsx"),

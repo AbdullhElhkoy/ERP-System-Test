@@ -56,6 +56,7 @@ from dcp.models import (
     PROPERTIES,
     PROPERTY_CODES,
     PROPERTY_LABELS,
+    PREPARATION_SECTIONS,
     PROPERTY_UNITS,
     SILO_CHOICES,
     SHIFT_CHOICES,
@@ -78,6 +79,7 @@ from dcp.models import (
     SALES_UNITS,
     SalesNotice,
     SalesNoticeSeen,
+    SalesInstalment,
     SalesNotification,
     SalesNotificationItem,
     trim_decimal,
@@ -1518,62 +1520,304 @@ def loading_entry(request):
     })
 
 
+PREP_SECTIONS = {
+    "bags_export": {
+        "name": "تجهيز بجزات التصدير", "kind": "export", "sacks": False,
+        "hint": "الطن لازم يكون متسلّم بجزات، ومش متجهّز قبل كده، ومش متحمّل، وباتشه باتش الدفعة.",
+    },
+    "sacks_export": {
+        "name": "تجهيز شكاير التصدير", "kind": "export", "sacks": True,
+        "hint": "الطن لازم يكون متسلّم شكاير، ومش متجهّز قبل كده، ومش متحمّل، وباتشه باتش الدفعة.",
+    },
+    "sacks_local": {
+        "name": "تجهيز شكاير المحلي", "kind": "local", "sacks": True,
+        "hint": "الطن لازم يكون متسلّم شكاير، ومش متجهّز قبل كده، ومش متحمّل، وباتشه باتش الدفعة.",
+    },
+}
+
+
+def _prep_where(prep):
+    """«إخطار تصدير 1042 · PI G115» — فين الطن ده اتجهّز."""
+    if prep is None:
+        return ""
+    parts = []
+    if prep.notification_id:
+        parts.append(f"{prep.notification.kind_label} {prep.notification.number}")
+    if prep.instalment_id and prep.instalment.pi:
+        parts.append(f"PI {prep.instalment.pi}")
+    if not parts and prep.packing_batch:
+        parts.append(f"باتش {prep.packing_batch}")
+    return " · ".join(parts)
+
+
+def _prep_rows_from_post(request):
+    """صفوف الشيت: رقم الطن، رقم C، وعدد الشكاير في أقسام الشكاير."""
+    numbers = request.POST.getlist("row_ton")
+    codes = request.POST.getlist("row_code")
+    sacks = request.POST.getlist("row_sacks")
+    rows = []
+    for index, ton in enumerate(numbers):
+        ton = (ton or "").strip()
+        if not ton:
+            continue
+        rows.append({
+            "ton": ton,
+            "code": (codes[index] if index < len(codes) else "").strip(),
+            "sacks": (sacks[index] if index < len(sacks) else "").strip(),
+        })
+    return rows
+
+
+def _prep_ton_rows(bags):
+    """بيانات الشيت: كل طن وحالته بالنسبة للتجهيز والتحميل."""
+    rows = _ton_rows(bags)
+    prepared = {
+        prep.bag_id: prep
+        for prep in Preparation.objects.filter(bag__in=bags).select_related("notification", "instalment")
+    }
+    loaded = set(LoadingLine.objects.filter(bag__in=bags).values_list("bag_id", flat=True))
+    for bag in bags:
+        key = f"{bag.cycle.number}-{bag.number}" if bag.cycle_id else str(bag.number)
+        row = rows.get(key)
+        if row is None:
+            continue
+        prep = prepared.get(bag.pk)
+        row["batch"] = bag.batch.code if bag.batch_id else ""
+        row["prepared"] = prep is not None
+        row["prepared_where"] = _prep_where(prep)
+        row["loaded"] = bag.pk in loaded
+    return rows
+
+
+def _prep_tons(preparations):
+    """أطنان التجهيز: كل بجزة بوزنها (الطن الافتراضي ١٠٠٠ كجم)."""
+    total = Decimal("0")
+    for prep in preparations:
+        total += Decimal(prep.bag.weight_kg or 1000) / Decimal("1000")
+    return total
+
+
+def _prep_notice_json():
+    """كل الإخطارات ودفعاتها للشيت: الرقم بيجيب العميل والدولة، والـ PI بيجيب الباتش والكميات."""
+    data = {}
+    for notification in SalesNotification.objects.prefetch_related("instalments"):
+        preparations = list(
+            Preparation.objects.filter(notification=notification).select_related("bag")
+        )
+        prepared_by_instalment = {}
+        for prep in preparations:
+            tons = Decimal(prep.bag.weight_kg or 1000) / Decimal("1000")
+            prepared_by_instalment[prep.instalment_id] = (
+                prepared_by_instalment.get(prep.instalment_id, Decimal("0")) + tons
+            )
+        prepared_total = sum(prepared_by_instalment.values(), Decimal("0"))
+        data[str(notification.number)] = {
+            "kind": notification.kind,
+            "kind_label": notification.kind_label,
+            "customer": notification.customer_name,
+            "country": notification.country,
+            "total": trim_decimal(notification.total_quantity),
+            "prepared": trim_decimal(prepared_total),
+            "remaining": trim_decimal(
+                max(Decimal("0"), notification.total_quantity - prepared_total)
+            ),
+            "instalments": [
+                {
+                    "pi": line.pi,
+                    "batch": line.batch_no,
+                    "quantity": trim_decimal(line.quantity),
+                    "prepared": trim_decimal(prepared_by_instalment.get(line.pk, Decimal("0"))),
+                    "remaining": trim_decimal(
+                        max(
+                            Decimal("0"),
+                            line.quantity - prepared_by_instalment.get(line.pk, Decimal("0")),
+                        )
+                    ),
+                }
+                for line in notification.instalments.all()
+            ],
+        }
+    return data
+
+
 @login_required(login_url="dcp:login")
 def preparation_entry(request):
-    """التجهيز: الشكاير اللي بتتجهز قبل التحميل، وباتش التعبئة مكتوب بإيد."""
+    """التجهيز: تلات أقسام — بجزات التصدير، شكاير التصدير، شكاير المحلي."""
+    counts = {key: Preparation.objects.filter(section=key).count() for key in PREP_SECTIONS}
+    recent = list(
+        Preparation.objects.select_related("bag", "created_by", "notification", "instalment")[:12]
+    )
+    for row in recent:
+        row.tons = sacks_tons(row.sacks_count)
+        row.focus_id = f"focus-prep-{row.pk}"
+        row.where = _prep_where(row)
+        row.section_label = dict(PREPARATION_SECTIONS).get(row.section, "التجهيز")
+    return render(request, "dcp/preparation.html", {
+        "shift": rotation.shift_at(timezone.now()),
+        "sections": [
+            {"key": key, "name": info["name"], "count": counts.get(key, 0)}
+            for key, info in PREP_SECTIONS.items()
+        ],
+        "rows": recent,
+    })
+
+
+@login_required(login_url="dcp:login")
+def preparation_section(request, section):
+    """قسم تجهيز: رقم الإخطار والـ PI فوق، والأرقام تحت في الشيت — كله دفعة واحدة."""
+    section = (section or "").replace("-", "_")
+    info = PREP_SECTIONS.get(section)
+    if info is None:
+        messages.error(request, "القسم ده مش موجود.")
+        return redirect("dcp:preparation")
+    page = reverse("dcp:preparation_section", args=[section])
+
     if request.method == "POST":
         blocked = _shift_guard(request)
         if blocked:
             messages.error(request, blocked)
-            return redirect("dcp:preparation")
-        number = (request.POST.get("bag_number") or "").strip()
-        packing_batch = (request.POST.get("packing_batch") or "").strip()
-        sacks_raw = (request.POST.get("sacks_count") or "").strip()
-        note = (request.POST.get("note") or "").strip()
+            return redirect(page)
 
-        missing = []
-        bag = Bag.objects.select_related("group").filter(number=number).first() if number.isdigit() else None
-        if bag is None:
-            missing.append("رقم البجزة (لازم يكون مسجّل في تقرير المصنع)")
-        if not packing_batch:
-            missing.append("باتش التعبئة")
-        try:
-            sacks_count = int(sacks_raw)
-        except (TypeError, ValueError):
-            sacks_count = -1
-        if sacks_count < 0:
-            missing.append("عدد الشكاير")
-        if bag is not None and Preparation.objects.filter(bag=bag).exists():
-            missing.append("البجزة دي متجهزة قبل كده")
+        notice_no = (request.POST.get("notice") or "").strip()
+        pi = (request.POST.get("pi") or "").strip()
+        problems = []
 
-        blocked = _shift_guard(request, [bag] if bag is not None else [])
-        if blocked:
-            messages.error(request, blocked)
-            return redirect("dcp:preparation")
+        notification = None
+        instalment = None
+        if not notice_no.isdigit():
+            problems.append("رقم الإخطار مطلوب.")
+        else:
+            notification = SalesNotification.objects.filter(
+                kind=info["kind"], number=int(notice_no)
+            ).first()
+            if notification is None:
+                problems.append(f"الإخطار رقم {notice_no} مش موجود.")
 
-        if missing:
-            messages.error(request, "ناقص: " + " · ".join(missing))
-            return redirect("dcp:preparation")
+        if notification is not None:
+            instalments = list(notification.instalments.all())
+            if pi:
+                instalment = next(
+                    (line for line in instalments if (line.pi or "").strip().lower() == pi.lower()),
+                    None,
+                )
+                if instalment is None:
+                    problems.append(f"PI {pi} مش في الإخطار {notice_no}.")
+            elif len(instalments) == 1:
+                instalment = instalments[0]
+            else:
+                problems.append("اكتب رقم الـ PI — الإخطار فيه أكتر من دفعة.")
 
-        Preparation.objects.create(
-            bag=bag,
-            packing_batch=packing_batch,
-            sacks_count=sacks_count,
-            note=note,
-            created_by=request.user,
-            report=_shift_report(timezone.now())[0],
+        rows = _prep_rows_from_post(request)
+        if not rows:
+            problems.append("مفيش أرقام في الشيت.")
+
+        seen = set()
+        prepared_rows = []
+        if instalment is not None:
+            for row in rows:
+                label = row["ton"]
+                bag, bag_problem = _bag_from_ton(row["ton"], row["code"])
+                if bag is None:
+                    problems.append(bag_problem)
+                    continue
+                if bag.pk in seen:
+                    problems.append(f"الطن {label}: مكرر في الشيت.")
+                    continue
+                seen.add(bag.pk)
+
+                if info["sacks"]:
+                    try:
+                        sacks_count = int(row["sacks"] or "0")
+                    except ValueError:
+                        sacks_count = 0
+                    if sacks_count <= 0:
+                        problems.append(f"الطن {label}: عدد الشكاير مطلوب.")
+                        continue
+                else:
+                    sacks_count = 0
+
+                bag_line = DeliveryLine.objects.filter(bag=bag).exists()
+                sack_line = DeliveryLine.objects.filter(sack_group__source_bag=bag).exists()
+                if info["sacks"] and not sack_line:
+                    problems.append(f"الطن {label}: مش متسلّم شكاير.")
+                    continue
+                if not info["sacks"] and not bag_line:
+                    problems.append(f"الطن {label}: مش متسلّم بجزات.")
+                    continue
+
+                previous = Preparation.objects.filter(bag=bag).select_related(
+                    "notification", "instalment"
+                ).first()
+                if previous is not None:
+                    where = _prep_where(previous)
+                    problems.append(f"الطن {label}: متجهّز قبل كده" + (f" في {where}" if where else "") + ".")
+                    continue
+
+                loading_line = LoadingLine.objects.filter(bag=bag).select_related("loading").first()
+                if loading_line is not None:
+                    problems.append(f"الطن {label}: متحمّل قبل كده.")
+                    continue
+
+                batch_no = (instalment.batch_no or "").strip()
+                bag_batch = (bag.batch.code if bag.batch_id else "").strip()
+                if batch_no and bag_batch and bag_batch.lower() != batch_no.lower():
+                    problems.append(
+                        f"الطن {label}: باتشه {bag_batch} مش باتش الدفعة {batch_no}."
+                    )
+                    continue
+
+                prepared_rows.append({"bag": bag, "sacks": sacks_count})
+
+        if problems:
+            messages.error(request, "ما اتحفظش — " + " · ".join(problems))
+            return redirect(page)
+
+        with transaction.atomic():
+            report = _shift_report(timezone.now())[0]
+            for row in prepared_rows:
+                Preparation.objects.create(
+                    bag=row["bag"],
+                    section=section,
+                    notification=notification,
+                    instalment=instalment,
+                    packing_batch=(instalment.batch_no or "").strip(),
+                    sacks_count=row["sacks"],
+                    created_by=request.user,
+                    report=report,
+                )
+        what = f"{len(prepared_rows)} طن"
+        if info["sacks"]:
+            total_sacks = sum(row["sacks"] for row in prepared_rows)
+            what = f"{len(prepared_rows)} طن · {total_sacks} شيكارة"
+        messages.success(
+            request,
+            f"اتجهّز {what} على {notification.kind_label} {notification.number}"
+            + (f" · PI {instalment.pi}" if instalment.pi else "") + ".",
         )
-        messages.success(request, f"التجهيز اتسجل للبجزة {bag.label}.")
-        return redirect("dcp:preparation")
+        return redirect(page)
 
-    rows = list(Preparation.objects.select_related("bag", "created_by")[:30])
-    for row in rows:
+    bags = list(
+        Bag.objects.select_related("report", "group", "cycle", "batch").order_by(
+            "-cycle__number", "-report__date", "number"
+        )
+    )
+    recent = list(
+        Preparation.objects.filter(section=section)
+        .select_related("bag", "created_by", "notification", "instalment")[:15]
+    )
+    for row in recent:
         row.tons = sacks_tons(row.sacks_count)
-        row.focus_id = f"focus-prep-{row.pk}"
-    return render(request, "dcp/preparation.html", {
-        "rows": rows,
+        row.where = _prep_where(row)
+    return render(request, "dcp/preparation_sheet.html", {
+        "section": section,
+        "shift": rotation.shift_at(timezone.now()),
+        "info": info,
+        "sections": [{"key": key, "name": value["name"]} for key, value in PREP_SECTIONS.items()],
+        "ton_json": json.dumps(_prep_ton_rows(bags), ensure_ascii=False),
+        "notice_json": json.dumps(_prep_notice_json(), ensure_ascii=False),
+        "rows": recent,
+        "blank_rows": range(8),
     })
-
 
 @login_required(login_url="dcp:login")
 def delivery_hub(request):
@@ -3686,6 +3930,39 @@ def _sales_items_from_post(request):
     return rows
 
 
+INSTALMENT_FIELDS = [
+    ("pi", "inst_pi"), ("batch_no", "inst_batch"), ("quantity", "inst_qty"),
+    ("bags", "inst_bags"), ("sacks", "inst_sacks"), ("pallets", "inst_pallets"),
+    ("container_cap", "inst_container"), ("pro_date", "inst_pro"),
+    ("exp_date", "inst_exp"), ("note", "inst_note"),
+]
+
+
+def _sales_instalments_from_post(request):
+    """سطور الدفعات (PI) اللي فيها كمية أو PI — السطور الفاضية بتتشال."""
+    columns = {}
+    for field, name in INSTALMENT_FIELDS:
+        columns[field] = request.POST.getlist(name)
+    count = max((len(values) for values in columns.values()), default=0)
+    rows = []
+    for index in range(count):
+        row = {}
+        for field, _name in INSTALMENT_FIELDS:
+            values = columns[field]
+            row[field] = (values[index] if index < len(values) else "").strip()
+        quantity = _dec_or_none(row["quantity"])
+        if quantity is None or quantity <= 0:
+            if not row["pi"] and not row["batch_no"]:
+                continue
+            quantity = Decimal("0")
+        row["quantity"] = quantity
+        if row["pallets"] not in dict(SALES_PALLETS):
+            row["pallets"] = ""
+        row["position"] = len(rows)
+        rows.append(row)
+    return rows
+
+
 def _sales_form_values(request, kind, notification=None):
     """قيم الفورم: من البوست لو فيه خطأ، وإلا من الإخطار، وإلا فاضية."""
     source = request.POST if request.method == "POST" else None
@@ -3733,6 +4010,29 @@ def _sales_form_values(request, kind, notification=None):
     while len(rows) < 3:
         rows.append({"code": "", "quantity": "", "unit": "TO", "note": ""})
     values["items"] = rows
+
+    instalments = []
+    if source is not None:
+        columns = {field: source.getlist(name) for field, name in INSTALMENT_FIELDS}
+        count = max((len(v) for v in columns.values()), default=0)
+        for index in range(count):
+            row = {}
+            for field, _name in INSTALMENT_FIELDS:
+                v = columns[field]
+                row[field] = (v[index] if index < len(v) else "").strip()
+            instalments.append(row)
+    elif notification is not None:
+        for line in notification.instalments.all():
+            instalments.append({
+                "pi": line.pi, "batch_no": line.batch_no,
+                "quantity": trim_decimal(line.quantity) if line.quantity else "",
+                "bags": line.bags, "sacks": line.sacks, "pallets": line.pallets,
+                "container_cap": line.container_cap, "pro_date": line.pro_date,
+                "exp_date": line.exp_date, "note": line.note,
+            })
+    while len(instalments) < 2:
+        instalments.append({field: "" for field, _name in INSTALMENT_FIELDS})
+    values["instalments"] = instalments
     return values
 
 
@@ -3750,6 +4050,10 @@ def _sales_snapshot(notification):
         else:
             value = value or ""
         snap[label] = str(value).strip()
+    snap["الدفعات"] = " · ".join(
+        f"PI {line.pi or '—'} · {line.batch_no or '—'} · {line.quantity_label} طن"
+        for line in notification.instalments.all()
+    )
     snap["الكمية"] = notification.quantity_label
     snap["الأصناف"] = " · ".join(
         f"{line.code or '—'} {line.name} {SALES_UNIT_LABELS.get(line.unit, line.unit)} {line.note}".strip()
@@ -3789,6 +4093,26 @@ def _sales_apply(request, kind, notification=None):
     if not items:
         errors.append("لازم سطر صنف واحد على الأقل بكمية.")
 
+    instalments = _sales_instalments_from_post(request)
+    if not instalments:
+        errors.append("لازم دفعة واحدة على الأقل: PI وباتش وكمية.")
+    else:
+        for number_row, row in enumerate(instalments, start=1):
+            if kind == "export" and not row["pi"]:
+                errors.append(f"الدفعة {number_row}: PI مطلوب.")
+            if not row["batch_no"]:
+                errors.append(f"الدفعة {number_row}: الباتش مطلوب.")
+            if row["quantity"] <= 0:
+                errors.append(f"الدفعة {number_row}: الكمية مطلوبة.")
+        seen_pi = set()
+        for row in instalments:
+            key = (row["pi"] or "").strip().lower()
+            if not key:
+                continue
+            if key in seen_pi:
+                errors.append(f"PI {row['pi']} متكرر في نفس الإخطار.")
+            seen_pi.add(key)
+
     if values["sticker"] and not values["sticker_url"]:
         errors.append("اخترت «يوجد» استيكر — حط رابط الاستيكر.")
 
@@ -3817,6 +4141,24 @@ def _sales_apply(request, kind, notification=None):
     if notification is None:
         target.created_by = request.user
     target.save()
+
+    target.instalments.all().delete()
+    for row in instalments:
+        SalesInstalment.objects.create(notification=target, **row)
+
+    # راس الإخطار بياخد قيم أول دفعة — أي شاشة قديمة بتقرا من الراس تفضل شغالة.
+    first = target.instalments.first()
+    if first is not None:
+        target.pi = first.pi
+        target.batch_no = first.batch_no
+        target.pallets = first.pallets
+        target.container_cap = first.container_cap
+        target.sacks = first.sacks
+        target.bags = first.bags
+        target.pro_date = first.pro_date
+        target.exp_date = first.exp_date
+        target.save(update_fields=["pi", "batch_no", "pallets", "container_cap", "sacks",
+                                   "bags", "pro_date", "exp_date"])
 
     target.items.all().delete()
     for row in items:
@@ -3882,11 +4224,24 @@ def _activity_stream(limit=240):
             f"{report.date:%d/%m/%Y} · {report.shift_label} · {report.code} · {count} بجزة",
             reverse("dcp:report_detail", args=[report.pk]))
 
-    for prep in Preparation.objects.select_related("created_by", "bag").order_by("-prepared_at")[:20]:
-        add(prep.prepared_at, "packing", prep.created_by, "جهّز",
-            f"{sacks_tons(prep.sacks_count)} طن شكاير",
-            f"بجزة {prep.bag.label} · باتش {prep.packing_batch}",
-            reverse("dcp:preparation") + f"#focus-prep-{prep.pk}")
+    for prep in Preparation.objects.select_related(
+        "created_by", "bag", "notification", "instalment"
+    ).order_by("-prepared_at")[:20]:
+        section_label = dict(PREPARATION_SECTIONS).get(prep.section, "")
+        where = _prep_where(prep)
+        if prep.sacks_count:
+            what = f"{sacks_tons(prep.sacks_count)} طن شكاير"
+        else:
+            what = "طن بجزات"
+        detail = f"بجزة {prep.bag.label}"
+        if section_label:
+            detail = f"{section_label} · {detail}"
+        if where:
+            detail += f" · {where}"
+        target = reverse("dcp:preparation")
+        if prep.section:
+            target = reverse("dcp:preparation_section", args=[prep.section])
+        add(prep.prepared_at, "packing", prep.created_by, "جهّز", what, detail, target)
 
     for loading in Loading.objects.select_related("created_by", "customer").order_by("-loaded_at")[:20]:
         add(loading.loaded_at, "delivery", loading.created_by, "حمّل",
@@ -4158,7 +4513,7 @@ def sales_export_list(request):
     blocked = _sales_guard(request)
     if blocked:
         return blocked
-    rows = SalesNotification.objects.filter(kind="export").prefetch_related("items")
+    rows = SalesNotification.objects.filter(kind="export").prefetch_related("items", "instalments")
     return render(request, "dcp/sales_export_list.html", {"rows": rows, "kind": "export"})
 
 
@@ -4167,7 +4522,7 @@ def sales_local_list(request):
     blocked = _sales_guard(request)
     if blocked:
         return blocked
-    rows = SalesNotification.objects.filter(kind="local").prefetch_related("items")
+    rows = SalesNotification.objects.filter(kind="local").prefetch_related("items", "instalments")
     return render(request, "dcp/sales_local_list.html", {"rows": rows, "kind": "local"})
 
 
@@ -4242,8 +4597,19 @@ def sales_print(request, pk):
     """نسخة الطباعة A4 — نفس الورقة."""
     notification = get_object_or_404(SalesNotification, pk=pk)
     items = list(notification.items.all())
+    sheets = list(notification.instalments.all())
+    if not sheets:
+        sheets = [SalesInstalment(
+            notification=notification, pi=notification.pi, batch_no=notification.batch_no,
+            bags=notification.bags, sacks=notification.sacks, pallets=notification.pallets,
+            container_cap=notification.container_cap, pro_date=notification.pro_date,
+            exp_date=notification.exp_date, quantity=notification.total_quantity,
+        )]
+    for index, sheet in enumerate(sheets, start=1):
+        sheet.number_in_notice = index
     return render(request, "dcp/sales_print.html", {
         "n": notification,
+        "sheets": sheets,
         "items": items,
         "pad_rows": range(max(0, 3 - len(items))),
         "printed_at": timezone.localtime().strftime("%I:%M %p").lstrip("0"),

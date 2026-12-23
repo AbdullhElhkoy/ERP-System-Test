@@ -601,11 +601,33 @@ class Customer(models.Model):
         return self.name
 
 
+PREPARATION_SECTIONS = [
+    ("bags_export", "بجزات التصدير"),
+    ("sacks_export", "شكاير التصدير"),
+    ("sacks_local", "شكاير المحلي"),
+]
+
+
 class Preparation(models.Model):
-    """التجهيز: الشكاير اللي بتتجهز قبل التحميل، وباتش التعبئة مكتوب بإيد."""
+    """التجهيز: طن بيتجهّز لدفعة في إخطار، وباتش التعبئة مكتوب بإيد.
+
+    البجزة بتتجهّز مرة واحدة بس (OneToOne)، وده اللي بيمنع تجهيزها في
+    طلبية تانية. الدفعة (الإخطار + الـ PI) بتتسجل على نفس السطر.
+    """
 
     bag = models.OneToOneField(
         Bag, on_delete=models.PROTECT, related_name="preparation", verbose_name=_("البجزة")
+    )
+    section = models.CharField(
+        _("القسم"), max_length=14, choices=PREPARATION_SECTIONS, blank=True,
+    )
+    notification = models.ForeignKey(
+        "SalesNotification", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="preparations", verbose_name=_("الإخطار"),
+    )
+    instalment = models.ForeignKey(
+        "SalesInstalment", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="preparations", verbose_name=_("الدفعة"),
     )
     packing_batch = models.CharField(_("باتش التعبئة"), max_length=40)
     sacks_count = models.PositiveIntegerField(_("عدد الشكاير"), default=0)
@@ -1178,7 +1200,20 @@ class SalesNotification(models.Model):
 
     @property
     def total_quantity(self):
+        """إجمالي الدفعات لو فيه دفعات، وإلا إجمالي الأصناف (إخطار قديم)."""
+        total = sum((line.quantity for line in self.instalments.all()), Decimal("0"))
+        if total:
+            return total
         return sum((line.quantity for line in self.items.all()), Decimal("0"))
+
+    @property
+    def pi_label(self):
+        """«G115 · G116» — كل الـ PI في الإخطار."""
+        return " · ".join(line.pi for line in self.instalments.all() if line.pi)
+
+    @property
+    def batch_label(self):
+        return " · ".join(line.batch_no for line in self.instalments.all() if line.batch_no)
 
     @property
     def quantity_label(self):
@@ -1224,6 +1259,47 @@ class SalesNotificationItem(models.Model):
 
     def __str__(self):
         return f"{self.name} — {trim_decimal(self.quantity)}"
+
+
+class SalesInstalment(models.Model):
+    """دفعة في الإخطار: الإخطار الواحد ممكن يخرج على أكتر من دفعة.
+
+    كل دفعة ليها PI وباتش وكمية وحاوية وتواريخ لوحدها، والباتش بيمشي مع الـ PI.
+    """
+
+    notification = models.ForeignKey(
+        SalesNotification, on_delete=models.CASCADE, related_name="instalments",
+        verbose_name=_("الإخطار"),
+    )
+    pi = models.CharField(_("PI"), max_length=40, blank=True)
+    batch_no = models.CharField(_("الباتش"), max_length=40, blank=True)
+    quantity = models.DecimalField(
+        _("الكمية (طن)"), max_digits=12, decimal_places=2, default=Decimal("0")
+    )
+    bags = models.CharField(_("الباجزات"), max_length=60, blank=True)
+    sacks = models.CharField(_("الشكاير"), max_length=60, blank=True)
+    pallets = models.CharField(_("البالتات"), max_length=20, blank=True)
+    container_cap = models.CharField(_("سعة الحاوية"), max_length=30, blank=True)
+    pro_date = models.CharField(_("Pro Date"), max_length=20, blank=True)
+    exp_date = models.CharField(_("Exp Date"), max_length=20, blank=True)
+    note = models.CharField(_("ملاحظات"), max_length=160, blank=True)
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "id"]
+        verbose_name = _("دفعة")
+        verbose_name_plural = _("الدفعات")
+
+    def __str__(self):
+        return f"{self.pi or '—'} · {self.batch_no or '—'}"
+
+    @property
+    def quantity_label(self):
+        return trim_decimal(self.quantity)
+
+    @property
+    def pallets_label(self):
+        return SALES_PALLET_LABELS.get(self.pallets, "")
 
 
 class SalesNotice(models.Model):

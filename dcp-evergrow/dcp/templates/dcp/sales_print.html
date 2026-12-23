@@ -65,6 +65,7 @@
   .foot { position: absolute; inset-inline: 9mm; inset-block-end: 8mm; }
   .foot table td { border: .8pt solid #111; padding: 1.4mm 2mm; font-size: 7.5pt; text-align: center; }
   .foot .stamp { display: flex; justify-content: space-between; font-size: 8pt; margin-block-start: 2mm; }
+  .dcp-inst-tag { position: absolute; inset-inline-start: 9mm; inset-block-start: 4mm; font-size: 8pt; font-weight: 800; color: #444; }
   .noprint { text-align: center; padding: 6mm; }
   .noprint button { font: inherit; padding: 8px 18px; border-radius: 8px; border: 1px solid #333; background: #fff; cursor: pointer; }
   @media print { body { background: #fff; } .sheet { margin: 0; box-shadow: none; inline-size: auto; min-block-size: auto; padding: 0; } .noprint { display: none; } .foot { position: static; margin-block-start: 8mm; } }
@@ -73,7 +74,9 @@
 <body>
 <div class="noprint"><button onclick="window.print()">{% translate "اطبع / احفظ PDF" %}</button></div>
 
+{% for s in sheets %}
 <div class="sheet">
+  {% if sheets|length > 1 %}<div class="dcp-inst-tag">{% translate "دفعة" %} {{ s.number_in_notice }} / {{ sheets|length }}</div>{% endif %}
   <div class="top">
     <div class="org">
       <div><b>{% translate "القطاع التجاري" %}</b></div>
@@ -101,7 +104,7 @@
     <tr>
       <td class="lbl">{% translate "طلب شراء" %} <span class="colon">:</span></td><td class="val">{{ n.purchase_request|default:"&nbsp;"|safe }}</td>
       <td class="lbl">{% translate "امر بيع" %} <span class="colon">:</span></td><td class="val">{{ n.sales_order|default:"&nbsp;"|safe }}</td>
-      {% if n.kind == "export" %}<td class="lbl">PI <span class="colon">:</span></td><td class="val">{{ n.pi|default:"&nbsp;"|safe }}</td>
+      {% if n.kind == "export" %}<td class="lbl">PI <span class="colon">:</span></td><td class="val">{{ s.pi|default:"&nbsp;"|safe }}</td>
       {% else %}<td class="lbl">&nbsp;</td><td class="val">&nbsp;</td>{% endif %}
     </tr>
   </table>
@@ -140,12 +143,12 @@
     </tr>
     {% endif %}
     <tr>
-      <td class="cap">{% translate "البالتات" %}</td><td>{{ n.pallets_label }}</td>
-      <td colspan="3">{% if n.kind == "export" %}{% translate "سعة الحاوية" %} {{ n.container_cap }}{% else %}&nbsp;{% endif %}</td>
+      <td class="cap">{% translate "البالتات" %}</td><td>{{ s.pallets_label }}</td>
+      <td colspan="3">{% if n.kind == "export" %}{% translate "سعة الحاوية" %} {{ s.container_cap }}{% else %}&nbsp;{% endif %}</td>
     </tr>
     <tr>
-      <td class="cap">{% translate "الشكائر" %}</td><td>{{ n.sacks }}</td>
-      <td class="cap" style="inline-size:44mm;">{% translate "الباجزات" %}</td><td colspan="2">{{ n.bags }}</td>
+      <td class="cap">{% translate "الشكائر" %}</td><td>{{ s.sacks }}</td>
+      <td class="cap" style="inline-size:44mm;">{% translate "الباجزات" %}</td><td colspan="2">{{ s.bags }}</td>
     </tr>
   </table>
 
@@ -156,9 +159,10 @@
   </div>
 
   <div class="batch">
-    <div><span class="k">Batch No:</span><span class="v">{{ n.batch_no }}</span></div>
-    <div><span class="k">Pro Date:</span><span class="v">{{ n.pro_date }}</span></div>
-    <div><span class="k">Exp Date:</span><span class="v">{{ n.exp_date }}</span></div>
+    <div><span class="k">Batch No:</span><span class="v">{{ s.batch_no }}</span></div>
+    <div><span class="k">Pro Date:</span><span class="v">{{ s.pro_date }}</span></div>
+    <div><span class="k">Exp Date:</span><span class="v">{{ s.exp_date }}</span></div>
+    <div><span class="k">Qty:</span><span class="v">{{ s.quantity_label }} TO</span></div>
   </div>
 
   <div class="sign">
@@ -189,5 +193,6 @@
     </div>
   </div>
 </div>
+{% endfor %}
 </body>
 </html>

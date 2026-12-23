@@ -1,0 +1,287 @@
+{% extends "dcp/base.html" %}
+{% load i18n dcp_numbers %}
+{% block title %}{{ info.name }}{% endblock %}
+{% block extrahead %}
+{% include "dcp/_pk_style.html" %}
+{% include "dcp/_dv_style.html" %}
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
+    <h1 class="dcp-h1">{{ info.name }}</h1>
+    <p class="dcp-sub">{% translate "رقم الإخطار ورقم الـ PI فوق مرة واحدة، والأرقام تحت في الشيت. كل الأرقام اللي هتتحفظ في المرة دي على نفس الدفعة." %}</p>
+  </div>
+</div>
+
+<div class="shift-topbar dcp-noprint">
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:preparation' %}">{% translate "التجهيز" %}</a>
+</div>
+
+<form method="post" id="prep-form">
+  {% csrf_token %}
+
+  <div class="dcp-card" style="margin-block-end:14px;">
+    <div class="pk-default" style="margin:0 0 12px;">
+      <label for="notice">{% translate "رقم الإخطار" %}</label>
+      <input id="notice" name="notice" inputmode="numeric" autocomplete="off" style="inline-size:110px;">
+      <label for="pi" style="margin-inline-start:12px;">PI</label>
+      <input id="pi" name="pi" autocomplete="off" style="inline-size:120px;">
+      <span class="dcp-chip">{{ info.name }}</span>
+    </div>
+    <div class="dcp-grid" id="notice-strip">
+      <div class="dcp-field"><label>{% translate "الباتش" %}</label><div id="strip-batch">—</div></div>
+      <div class="dcp-field"><label>{% translate "العميل" %}</label><div id="strip-customer">—</div></div>
+      <div class="dcp-field"><label>{% translate "الدولة" %}</label><div id="strip-country">—</div></div>
+    </div>
+    <div class="dcp-grid" id="notice-strip-qty" style="margin-block-start:10px;">
+      <div class="dcp-field"><label>{% translate "كمية الدفعة" %}</label><div id="strip-qty">—</div></div>
+      <div class="dcp-field"><label>{% translate "الباقي من الدفعة" %}</label><div id="strip-rem">—</div></div>
+      <div class="dcp-field"><label>{% translate "إجمالي كمية الإخطار" %}</label><div id="strip-total">—</div></div>
+      <div class="dcp-field"><label>{% translate "الباقي من الإخطار" %}</label><div id="strip-total-rem">—</div></div>
+    </div>
+  </div>
+
+  <div class="pk-wrap">
+    <table class="pk dv-sheet">
+      <colgroup>
+        <col class="c-rowno"><col class="c-ton"><col class="c-code"><col class="c-class">
+        {% if info.sacks %}<col class="c-sacks">{% endif %}
+        <col class="c-status"><col>
+      </colgroup>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>{% translate "رقم الطن" %}</th>
+          <th>{% translate "رقم C" %}</th>
+          <th>{% translate "التصنيف" %}</th>
+          {% if info.sacks %}<th>{% translate "عدد الشكاير" %}</th>{% endif %}
+          <th>{% translate "حالة الطن" %}</th>
+          <th>{% translate "النتيجة" %}</th>
+        </tr>
+      </thead>
+      <tbody id="pk-body">
+        {% for i in blank_rows %}
+        <tr class="pk-new">
+          <td class="pk-rowno">{{ i|add:1 }}</td>
+          <td><input class="pk-ton" name="row_ton" data-col="ton" inputmode="numeric" autocomplete="off"></td>
+          <td><input class="pk-code" name="row_code" data-col="code" autocomplete="off"></td>
+          <td class="pk-cell pk-cls"></td>
+          {% if info.sacks %}<td><input name="row_sacks" data-col="sacks" inputmode="numeric" autocomplete="off"></td>{% endif %}
+          <td class="pk-cell pk-status"></td>
+          <td class="pk-cell pk-result"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="pk-hint">{{ info.hint }}</p>
+  <div class="dcp-actions">
+    <button class="dcp-btn dcp-btn--primary" type="submit">{% translate "احفظ التجهيز" %}</button>
+  </div>
+</form>
+
+{% if rows %}
+<section class="dcp-card" style="margin-block-start:16px;">
+  <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "متجهّز في القسم ده" %}</h2></div></div>
+  <div class="dcp-table-wrap">
+    <table class="dcp-table">
+      <thead><tr><th>{% translate "الوقت" %}</th><th>{% translate "رقم الطن" %}</th><th>{% translate "رقم C" %}</th>
+        <th>{% translate "الدفعة" %}</th>{% if info.sacks %}<th class="num">{% translate "طن شكاير" %}</th>{% endif %}<th>{% translate "اللي سجّله" %}</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>{{ row.prepared_at|date:"d/m/Y g:i A" }}</td>
+          <td class="num">{{ row.bag.number }}</td>
+          <td class="num">{{ row.bag.cycle.number|default:"—" }}</td>
+          <td>{{ row.where|default:"—" }}</td>
+          {% if info.sacks %}<td class="num">{{ row.tons }}</td>{% endif %}
+          <td>{% firstof row.created_by.get_full_name row.created_by.username "—" %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<script id="ton-data" type="application/json">{{ ton_json|safe }}</script>
+<script id="notice-data" type="application/json">{{ notice_json|safe }}</script>
+<script>
+(function () {
+  var body = document.getElementById('pk-body');
+  if (!body) return;
+  var data = {}, notices = {};
+  try { data = JSON.parse(document.getElementById('ton-data').textContent); } catch (e) { data = {}; }
+  try { notices = JSON.parse(document.getElementById('notice-data').textContent); } catch (e) { notices = {}; }
+
+  var noticeInput = document.getElementById('notice');
+  var piInput = document.getElementById('pi');
+  var stripBatch = document.getElementById('strip-batch');
+  var stripCustomer = document.getElementById('strip-customer');
+  var stripCountry = document.getElementById('strip-country');
+  var stripQty = document.getElementById('strip-qty');
+  var stripTotal = document.getElementById('strip-total');
+  var stripRem = document.getElementById('strip-rem');
+  var stripTotalRem = document.getElementById('strip-total-rem');
+  var sacksMode = {{ info.sacks|yesno:"true,false" }};
+
+  function currentBatch() {
+    var number = (noticeInput.value || '').trim();
+    var pi = (piInput.value || '').trim().toLowerCase();
+    var notice = notices[number];
+    if (!notice) return '';
+    if (!pi) return notice.instalments.length === 1 ? (notice.instalments[0].batch || '') : '';
+    for (var i = 0; i < notice.instalments.length; i++) {
+      if ((notice.instalments[i].pi || '').toLowerCase() === pi) return notice.instalments[i].batch || '';
+    }
+    return '';
+  }
+
+  function paintNotice() {
+    var number = (noticeInput.value || '').trim();
+    var pi = (piInput.value || '').trim().toLowerCase();
+    var notice = notices[number];
+    stripBatch.textContent = '—'; stripCustomer.textContent = '—';
+    stripCountry.textContent = '—'; stripQty.textContent = '—';
+    stripTotal.textContent = '—';
+    stripRem.textContent = '—'; stripTotalRem.textContent = '—';
+    if (!notice) return;
+    stripCustomer.textContent = notice.customer || '—';
+    stripCountry.textContent = notice.country || '—';
+    stripTotal.textContent = (notice.total || '0') + ' طن';
+    stripTotalRem.textContent = (notice.remaining || '0') + ' طن';
+    var chosen = null;
+    if (pi) {
+      for (var i = 0; i < notice.instalments.length; i++) {
+        if ((notice.instalments[i].pi || '').toLowerCase() === pi) { chosen = notice.instalments[i]; break; }
+      }
+    } else if (notice.instalments.length === 1) {
+      chosen = notice.instalments[0];
+    }
+    if (chosen) {
+      stripBatch.textContent = chosen.batch || '—';
+      stripQty.textContent = (chosen.quantity || '0') + ' طن';
+      stripRem.textContent = (chosen.remaining || '0') + ' طن';
+    }
+  }
+
+  function fill(row) {
+    var ton = row.querySelector('input.pk-ton').value.trim();
+    var codeInput = row.querySelector('input.pk-code');
+    var cls = row.querySelector('.pk-cls');
+    var status = row.querySelector('.pk-status');
+    var result = row.querySelector('.pk-result');
+    cls.textContent = ''; cls.className = 'pk-class pk-cls';
+    status.textContent = ''; status.className = 'pk-cell pk-status';
+    result.textContent = '';
+    if (!ton) return;
+
+    var codeValue = (codeInput.value || '').trim();
+    var info = null;
+    if (codeValue) {
+      info = data[codeValue + '-' + ton] || null;
+      if (!info) {
+        status.textContent = 'مش موجود تحت C ' + codeValue;
+        status.className = 'pk-cell pk-status is-taken';
+        return;
+      }
+    } else {
+      var numInfo = data['num-' + ton];
+      if (!numInfo || !numInfo.cycles || !numInfo.cycles.length) {
+        status.textContent = 'الطن مش موجود';
+        status.className = 'pk-cell pk-status is-taken';
+        return;
+      }
+      if (numInfo.cycles.length > 1) {
+        status.textContent = 'اكتب رقم C';
+        status.className = 'pk-cell pk-status is-taken';
+        return;
+      }
+      info = data[numInfo.cycles[0] + '-' + ton];
+    }
+
+    if (!codeInput.value.trim() && info.code) codeInput.value = info.code;
+    if (info.cls) { cls.textContent = info.cls; cls.className = 'pk-class pk-cls is-' + info.cls; }
+
+    var delivered = info.delivered;
+    var where = info.status_detail || '';
+    if (sacksMode && where && where.indexOf('شكاير') === -1) delivered = false;
+    if (info.loaded) {
+      status.textContent = 'متحمّل'; status.className = 'pk-cell pk-status is-taken';
+      result.textContent = 'متحمّل قبل كده';
+      return;
+    }
+    if (info.prepared) {
+      status.textContent = 'متجهّز قبل كده'; status.className = 'pk-cell pk-status is-taken';
+      result.textContent = info.prepared_where ? ('متجهّز في ' + info.prepared_where) : 'متجهّز قبل كده';
+      return;
+    }
+    if (!delivered) {
+      status.textContent = sacksMode ? 'مش متسلّم شكاير' : 'مش متسلّم بجزات';
+      status.className = 'pk-cell pk-status is-taken';
+      return;
+    }
+    var batch = currentBatch();
+    if (batch && info.batch && info.batch.toLowerCase() !== batch.toLowerCase()) {
+      status.textContent = 'باتش مختلف'; status.className = 'pk-cell pk-status is-taken';
+      result.textContent = 'باتشه ' + info.batch + ' مش باتش الدفعة ' + batch;
+      return;
+    }
+    status.textContent = 'متاح'; status.className = 'pk-cell pk-status is-free';
+    result.textContent = 'متاح للتجهيز';
+  }
+
+  function addRow() {
+    var last = body.querySelector('tr.pk-new:last-child');
+    if (!last) return null;
+    var row = last.cloneNode(true);
+    row.querySelectorAll('input').forEach(function (field) { field.value = ''; });
+    row.querySelector('.pk-rowno').textContent = body.querySelectorAll('tr').length + 1;
+    row.querySelector('.pk-cls').textContent = '';
+    row.querySelector('.pk-cls').className = 'pk-class pk-cls';
+    row.querySelector('.pk-status').textContent = '';
+    row.querySelector('.pk-status').className = 'pk-cell pk-status';
+    row.querySelector('.pk-result').textContent = '';
+    body.appendChild(row);
+    return row;
+  }
+
+  function refillAll() {
+    Array.prototype.forEach.call(body.querySelectorAll('tr.pk-new'), function (row) {
+      if (row.querySelector('input.pk-ton').value.trim()) fill(row);
+    });
+  }
+
+  if (noticeInput) noticeInput.addEventListener('input', function () { paintNotice(); refillAll(); });
+  if (piInput) piInput.addEventListener('input', function () { paintNotice(); refillAll(); });
+  paintNotice();
+
+  body.addEventListener('input', function (event) {
+    var row = event.target.closest('tr');
+    if (!row) return;
+    if (event.target.classList.contains('pk-ton')) fill(row);
+    if (row.classList.contains('pk-new') && row === body.querySelector('tr.pk-new:last-child')) addRow();
+  });
+
+  body.addEventListener('keydown', function (event) {
+    var input = event.target;
+    if (!input || input.tagName !== 'INPUT') return;
+    var col = input.getAttribute('data-col');
+    if (!col) return;
+    var down = event.key === 'Enter' || event.key === 'ArrowDown';
+    var up = event.key === 'ArrowUp';
+    if (!down && !up) return;
+    event.preventDefault();
+    var all = Array.prototype.slice.call(body.querySelectorAll('tr'));
+    var position = all.indexOf(input.closest('tr'));
+    var target = all[position + (down ? 1 : -1)];
+    if (!target) { if (!down) return; target = addRow(); if (!target) return; }
+    var next = target.querySelector('[data-col="' + col + '"]');
+    if (next) { next.focus(); next.select && next.select(); }
+  });
+})();
+</script>
+
+{% endblock %}
