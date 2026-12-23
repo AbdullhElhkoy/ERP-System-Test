@@ -50,7 +50,7 @@
           <td class="dcp-muted">{{ row.notes }}</td>
           <td class="sales-row-actions">
             <a class="dcp-btn dcp-btn--sm" href="{% url 'dcp:sales_print' row.pk %}">PDF</a>
-            {% if can_edit_notice %}<a class="dcp-btn dcp-btn--sm dcp-btn--ghost" href="{% url 'dcp:sales_edit' row.pk %}">{% translate "تعديل" %}</a>{% endif %}
+            {% if can_edit_notice %}{% if row.edit_locked %}<span class="dcp-chip dcp-chip--sm" title="{% translate "تم التحميل عليه، مينفعش يتعدل" %}">{% translate "مقفول" %}</span>{% else %}<a class="dcp-btn dcp-btn--sm dcp-btn--ghost" href="{% url 'dcp:sales_edit' row.pk %}">{% translate "تعديل" %}</a>{% endif %}{% endif %}
           </td>
         </tr>
         {% endfor %}

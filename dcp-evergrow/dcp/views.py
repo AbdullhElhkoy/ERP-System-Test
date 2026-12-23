@@ -4290,6 +4290,14 @@ def _sales_edit_perm(user):
     return bool(getattr(user, "is_superuser", False) or getattr(user, "can_enter_notices", False))
 
 
+def _notice_has_loading(notification):
+    """الإخطار اللي اتحمّل عليه ما يتعدلش: أي بجزة متجهّزة على دفعاته اتحمّلت، أو قائمة تحميل عليه."""
+    bags = Preparation.objects.filter(instalment__notification=notification).values_list(
+        "bag_id", flat=True
+    )
+    return bool(bags) and LoadingLine.objects.filter(bag_id__in=list(bags)).exists()
+
+
 @login_required(login_url="dcp:login")
 def sales_notice_open(request):
     """«تعديل إخطار»: بيفتح الإخطار برقمه ونوعه على فورم التعديل."""
@@ -4307,6 +4315,9 @@ def sales_notice_open(request):
     notification = SalesNotification.objects.filter(kind=kind, number=int(number)).first()
     if notification is None:
         messages.error(request, f"مفيش {dict(SALES_KINDS).get(kind)} بالرقم {number}.")
+        return redirect("dcp:sales_home")
+    if _notice_has_loading(notification):
+        messages.error(request, f"الإخطار {notification.number}: تم التحميل عليه، مينفعش يتعدل.")
         return redirect("dcp:sales_home")
     return redirect("dcp:sales_edit", notification.pk)
 
@@ -4652,7 +4663,9 @@ def sales_export_list(request):
     blocked = _sales_guard(request)
     if blocked:
         return blocked
-    rows = SalesNotification.objects.filter(kind="export").prefetch_related("items", "instalments")
+    rows = list(SalesNotification.objects.filter(kind="export").prefetch_related("items", "instalments"))
+    for row in rows:
+        row.edit_locked = _notice_has_loading(row)
     return render(request, "dcp/sales_export_list.html", {
         "rows": rows, "kind": "export", "can_edit_notice": _sales_edit_perm(request.user),
     })
@@ -4663,7 +4676,9 @@ def sales_local_list(request):
     blocked = _sales_guard(request)
     if blocked:
         return blocked
-    rows = SalesNotification.objects.filter(kind="local").prefetch_related("items", "instalments")
+    rows = list(SalesNotification.objects.filter(kind="local").prefetch_related("items", "instalments"))
+    for row in rows:
+        row.edit_locked = _notice_has_loading(row)
     return render(request, "dcp/sales_local_list.html", {
         "rows": rows, "kind": "local", "can_edit_notice": _sales_edit_perm(request.user),
     })
@@ -4711,6 +4726,9 @@ def sales_edit(request, pk):
     notification = get_object_or_404(SalesNotification, pk=pk)
     if not _sales_edit_perm(request.user):
         messages.error(request, "تعديل الإخطار محتاج صلاحية «إدخال وتعديل الإخطارات».")
+        return redirect("dcp:sales_export" if notification.kind == "export" else "dcp:sales_local")
+    if _notice_has_loading(notification):
+        messages.error(request, f"الإخطار {notification.number}: تم التحميل عليه، مينفعش يتعدل.")
         return redirect("dcp:sales_export" if notification.kind == "export" else "dcp:sales_local")
     before = _sales_snapshot(notification)
 
