@@ -1491,6 +1491,13 @@ class ExportBagsLoading(models.Model):
     def __str__(self):
         return f"بجزات تصدير — إخطار {self.notification.number} · PI {self.instalment.pi}"
 
+    @property
+    def containers_total(self):
+        """عدد أرقام الحاويات: السطر ممكن يشيل حاويتين بأوزان واحدة."""
+        return sum(1 for row in self.containers.all() if row.container_no) + sum(
+            1 for row in self.containers.all() if row.container_no_2
+        )
+
 
 class ExportBagsContainer(models.Model):
     """حاوية في قائمة بجزات التصدير: رقمها ووزنها القائم والصافي."""
@@ -1500,6 +1507,7 @@ class ExportBagsContainer(models.Model):
         verbose_name=_("قائمة التحميل"),
     )
     container_no = models.CharField(_("رقم الحاوية"), max_length=40, blank=True)
+    container_no_2 = models.CharField(_("رقم الحاوية التاني"), max_length=40, blank=True)
     gross_wt = models.DecimalField(
         _("Gross WT"), max_digits=12, decimal_places=2, default=Decimal("0")
     )

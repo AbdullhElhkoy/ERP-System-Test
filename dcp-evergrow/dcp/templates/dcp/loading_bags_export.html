@@ -24,6 +24,7 @@
     .eb-cell b { overflow: visible; }
     .eb-cell__k { min-block-size: 0; }
     .eb-cell input, .eb-cell select, .eb-cell b { font-size: 14px; }
+    #cont-body input { font-size: 12px; padding: 0 1px; }
   }
   .eb-sect { margin-block: 16px 8px; font-size: 14px; font-weight: 800; color: #1e448d; }
   .eb-empty { color: var(--ink-2); font-size: 13px; padding: 14px; text-align: center; }
@@ -92,11 +93,12 @@
   <div class="eb-sect">{% translate "الحاويات" %}</div>
   <div class="pk-wrap">
     <table class="pk dv-sheet">
-      <colgroup><col class="c-rowno"><col style="width:38%"><col><col></colgroup>
+      <colgroup><col class="c-rowno"><col><col><col><col></colgroup>
       <thead>
         <tr>
           <th>#</th>
-          <th>{% translate "Container No" %}</th>
+          <th>{% translate "كونتينر 1" %}</th>
+          <th>{% translate "كونتينر 2" %}</th>
           <th>Gross WT</th>
           <th>Net WT</th>
         </tr>
@@ -106,6 +108,7 @@
         <tr class="eb-new">
           <td class="pk-rowno">{{ i|add:1 }}</td>
           <td><input class="eb-cont" name="row_container" autocomplete="off"></td>
+          <td><input class="eb-cont" name="row_container2" autocomplete="off"></td>
           <td><input name="row_gross_{{ forloop.counter0 }}" inputmode="decimal" autocomplete="off"></td>
           <td><input name="row_net_{{ forloop.counter0 }}" inputmode="decimal" autocomplete="off"></td>
         </tr>
@@ -132,7 +135,7 @@
           <td>{{ slip.created_at|date:"d/m/Y g:i A" }}</td>
           <td>{{ slip.notification.number }}</td>
           <td>{{ slip.instalment.pi|default:"—" }}</td>
-          <td class="num">{{ slip.containers.count }}</td>
+          <td class="num">{{ slip.containers_total }}</td>
           <td>{{ slip.qc_chemist_name|default:"—" }}</td>
         </tr>
       {% endfor %}
@@ -220,8 +223,8 @@
       var index = contBody.querySelectorAll('tr').length;
       clone.querySelectorAll('input').forEach(function (field) { field.value = ''; });
       clone.querySelectorAll('input').forEach(function (field, i) {
-        if (i === 1) field.name = 'row_gross_' + index;
-        if (i === 2) field.name = 'row_net_' + index;
+        if (i === 2) field.name = 'row_gross_' + index;
+        if (i === 3) field.name = 'row_net_' + index;
       });
       clone.querySelector('.pk-rowno').textContent = index + 1;
       contBody.appendChild(clone);

@@ -1514,25 +1514,35 @@ def loading_bags_export(request):
                 problems.append("اكتب رقم الـ PI — الإخطار فيه أكتر من دفعة.")
 
         containers = []
-        for index, container_no in enumerate(request.POST.getlist("row_container")):
+        touched_rows = False
+        first_numbers = request.POST.getlist("row_container")
+        second_numbers = request.POST.getlist("row_container2")
+        for index, container_no in enumerate(first_numbers):
             container_no = (container_no or "").strip()
+            container_no_2 = (
+                second_numbers[index] if index < len(second_numbers) else ""
+            ).strip()
             gross = (request.POST.get("row_gross_%d" % index) or "").strip()
             net = (request.POST.get("row_net_%d" % index) or "").strip()
-            if not (container_no or gross or net):
+            if not (container_no or container_no_2 or gross or net):
                 continue
+            touched_rows = True
             if not container_no:
-                problems.append(f"سطر {index + 1}: رقم الحاوية مطلوب.")
+                problems.append(f"سطر {index + 1}: رقم الحاوية الأول مطلوب.")
                 continue
             try:
                 gross_value = Decimal(gross or "0")
                 net_value = Decimal(net or "0")
             except InvalidOperation:
-                problems.append(f"الحاوية {container_no}: الأوزان أرقام بس.")
+                problems.append(f"سطر {index + 1}: الأوزان أرقام بس.")
                 continue
-            containers.append(
-                {"container_no": container_no, "gross": gross_value, "net": net_value}
-            )
-        if not containers:
+            containers.append({
+                "container_no": container_no,
+                "container_no_2": container_no_2,
+                "gross": gross_value,
+                "net": net_value,
+            })
+        if not containers and not touched_rows:
             problems.append("اكتب حاوية واحدة على الأقل برقمها ووزنها.")
 
         chemist = None
@@ -1564,13 +1574,15 @@ def loading_bags_export(request):
                 ExportBagsContainer.objects.create(
                     loading=slip,
                     container_no=container["container_no"],
+                    container_no_2=container["container_no_2"],
                     gross_wt=container["gross"],
                     net_wt=container["net"],
                     position=position,
                 )
         messages.success(
             request,
-            f"اتسجلت قائمة بجزات تصدير — إخطار {notification.number} · PI {instalment.pi} · {len(containers)} حاوية.",
+            f"اتسجلت قائمة بجزات تصدير — إخطار {notification.number} · PI {instalment.pi} · "
+            f"{len(containers) + sum(1 for row in containers if row['container_no_2'])} حاوية.",
         )
         return redirect(page)
 
@@ -1637,7 +1649,7 @@ def loading_bags_export(request):
         "blank_rows": range(3),
         "recent": ExportBagsLoading.objects.select_related(
             "notification", "instalment"
-        )[:6],
+        ).prefetch_related("containers")[:6],
     })
 
 

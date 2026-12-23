@@ -2682,6 +2682,12 @@ msgstr "Notice total quantity"
 msgid "الباقي من الدفعة"
 msgstr "Instalment remaining"
 
+msgid "كونتينر 1"
+msgstr "Container 1"
+
+msgid "كونتينر 2"
+msgstr "Container 2"
+
 msgid "الباقي من الإخطار"
 msgstr "Notice remaining"
 
