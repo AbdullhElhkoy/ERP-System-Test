@@ -2609,3 +2609,12 @@ msgstr "One notice can go out in more than one instalment. Each instalment has i
 
 msgid "لحد 10 دفعات في الإخطار."
 msgstr "Up to 10 instalments per notice."
+
+msgid "مفيش إخطار ومفيش PI — بتكتب رقم الطن في الشيت، ونوع القفير والباتش وعدد الشكاير بيتقرأوا من سجل تعبئته."
+msgstr "No notice and no PI here: type the ton number in the sheet, and the pile type, batch and sacks count are read from its packing record."
+
+msgid "نوع القفير"
+msgstr "Pile type"
+
+msgid "وزن الشيكارة"
+msgstr "Sack weight"

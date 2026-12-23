@@ -1522,16 +1522,16 @@ def loading_entry(request):
 
 PREP_SECTIONS = {
     "bags_export": {
-        "name": "تجهيز بجزات التصدير", "kind": "export", "sacks": False,
+        "name": "تجهيز بجزات التصدير", "kind": "export", "sacks": False, "notice": True,
         "hint": "الطن لازم يكون متسلّم بجزات، ومش متجهّز قبل كده، ومش متحمّل، وباتشه باتش الدفعة.",
     },
     "sacks_export": {
-        "name": "تجهيز شكاير التصدير", "kind": "export", "sacks": True,
+        "name": "تجهيز شكاير التصدير", "kind": "export", "sacks": True, "notice": True,
         "hint": "الطن لازم يكون متسلّم شكاير، ومش متجهّز قبل كده، ومش متحمّل، وباتشه باتش الدفعة.",
     },
     "sacks_local": {
-        "name": "تجهيز شكاير المحلي", "kind": "local", "sacks": True,
-        "hint": "الطن لازم يكون متسلّم شكاير، ومش متجهّز قبل كده، ومش متحمّل، وباتشه باتش الدفعة.",
+        "name": "تجهيز شكاير المحلي", "kind": "local", "sacks": True, "notice": False,
+        "hint": "مفيش إخطار ومفيش PI — بتكتب رقم الطن بس، ونوع القفير والباتش وعدد الشكاير بيتقرأوا من سجل تعبئته. الطن لازم يكون متعبّى شكاير ومتسلّم شكاير، ومش متجهّز قبل كده، ومش متحمّل.",
     },
 }
 
@@ -1576,6 +1576,7 @@ def _prep_ton_rows(bags):
         for prep in Preparation.objects.filter(bag__in=bags).select_related("notification", "instalment")
     }
     loaded = set(LoadingLine.objects.filter(bag__in=bags).values_list("bag_id", flat=True))
+    packing = {group.source_bag_id: group for group in SackGroup.objects.filter(source_bag__in=bags)}
     for bag in bags:
         key = f"{bag.cycle.number}-{bag.number}" if bag.cycle_id else str(bag.number)
         row = rows.get(key)
@@ -1583,6 +1584,11 @@ def _prep_ton_rows(bags):
             continue
         prep = prepared.get(bag.pk)
         row["batch"] = bag.batch.code if bag.batch_id else ""
+        pack = packing.get(bag.pk)
+        row["pack_batch"] = (pack.packing_batch or "") if pack is not None else ""
+        row["pack_sacks"] = str(pack.sacks_count or "") if pack is not None else ""
+        row["pack_cls"] = (pack.classification or "") if pack is not None else ""
+        row["pack_kg"] = trim_decimal(pack.weight_per_sack_kg) if pack is not None else ""
         row["prepared"] = prep is not None
         row["prepared_where"] = _prep_where(prep)
         row["loaded"] = bag.pk in loaded
@@ -1679,15 +1685,16 @@ def preparation_section(request, section):
             messages.error(request, blocked)
             return redirect(page)
 
-        notice_no = (request.POST.get("notice") or "").strip()
-        pi = (request.POST.get("pi") or "").strip()
+        wants_notice = info.get("notice", True)
+        notice_no = (request.POST.get("notice") or "").strip() if wants_notice else ""
+        pi = (request.POST.get("pi") or "").strip() if wants_notice else ""
         problems = []
 
         notification = None
         instalment = None
-        if not notice_no.isdigit():
+        if wants_notice and not notice_no.isdigit():
             problems.append("رقم الإخطار مطلوب.")
-        else:
+        elif wants_notice:
             notification = SalesNotification.objects.filter(
                 kind=info["kind"], number=int(notice_no)
             ).first()
@@ -1714,7 +1721,8 @@ def preparation_section(request, section):
 
         seen = set()
         prepared_rows = []
-        if instalment is not None:
+        rows_ready = instalment is not None if wants_notice else True
+        if rows_ready:
             for row in rows:
                 label = row["ton"]
                 bag, bag_problem = _bag_from_ton(row["ton"], row["code"])
@@ -1726,7 +1734,14 @@ def preparation_section(request, section):
                     continue
                 seen.add(bag.pk)
 
-                if info["sacks"]:
+                if info["sacks"] and not wants_notice:
+                    # المحلي: العدد بيتقرا من سجل تعبئة الطن، مش بيتكتب في الشيت.
+                    packed_group = SackGroup.objects.filter(source_bag=bag).first()
+                    sacks_count = packed_group.sacks_count if packed_group is not None else 0
+                    if sacks_count <= 0:
+                        problems.append(f"الطن {label}: مش متعبّى شكاير.")
+                        continue
+                elif info["sacks"]:
                     try:
                         sacks_count = int(row["sacks"] or "0")
                     except ValueError:
@@ -1759,7 +1774,11 @@ def preparation_section(request, section):
                     problems.append(f"الطن {label}: متحمّل قبل كده.")
                     continue
 
-                batch_no = (instalment.batch_no or "").strip()
+                pack_batch = ""
+                if not wants_notice:
+                    packed_group = SackGroup.objects.filter(source_bag=bag).first()
+                    pack_batch = (packed_group.packing_batch or "").strip() if packed_group else ""
+                batch_no = (instalment.batch_no or "").strip() if instalment is not None else pack_batch
                 bag_batch = (bag.batch.code if bag.batch_id else "").strip()
                 if batch_no and bag_batch and bag_batch.lower() != batch_no.lower():
                     problems.append(
@@ -1767,7 +1786,7 @@ def preparation_section(request, section):
                     )
                     continue
 
-                prepared_rows.append({"bag": bag, "sacks": sacks_count})
+                prepared_rows.append({"bag": bag, "sacks": sacks_count, "batch": batch_no})
 
         if problems:
             messages.error(request, "ما اتحفظش — " + " · ".join(problems))
@@ -1781,7 +1800,7 @@ def preparation_section(request, section):
                     section=section,
                     notification=notification,
                     instalment=instalment,
-                    packing_batch=(instalment.batch_no or "").strip(),
+                    packing_batch=row["batch"],
                     sacks_count=row["sacks"],
                     created_by=request.user,
                     report=report,
@@ -1790,11 +1809,19 @@ def preparation_section(request, section):
         if info["sacks"]:
             total_sacks = sum(row["sacks"] for row in prepared_rows)
             what = f"{len(prepared_rows)} طن · {total_sacks} شيكارة"
-        messages.success(
-            request,
-            f"اتجهّز {what} على {notification.kind_label} {notification.number}"
-            + (f" · PI {instalment.pi}" if instalment.pi else "") + ".",
-        )
+        if notification is not None:
+            messages.success(
+                request,
+                f"اتجهّز {what} على {notification.kind_label} {notification.number}"
+                + (f" · PI {instalment.pi}" if instalment is not None and instalment.pi else "") + ".",
+            )
+        else:
+            batches = sorted({row["batch"] for row in prepared_rows if row["batch"]})
+            messages.success(
+                request,
+                f"اتجهّز {what} — {info['name']}"
+                + (f" · باتش {' · '.join(batches)}" if batches else "") + ".",
+            )
         return redirect(page)
 
     bags = list(

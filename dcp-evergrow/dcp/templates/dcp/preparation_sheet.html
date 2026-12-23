@@ -41,7 +41,11 @@
   <div>
     <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
     <h1 class="dcp-h1">{{ info.name }}</h1>
+    {% if info.notice %}
     <p class="dcp-sub">{% translate "رقم الإخطار ورقم الـ PI فوق مرة واحدة، والأرقام تحت في الشيت. كل الأرقام اللي هتتحفظ في المرة دي على نفس الدفعة." %}</p>
+    {% else %}
+    <p class="dcp-sub">{% translate "مفيش إخطار ومفيش PI — بتكتب رقم الطن في الشيت، ونوع القفير والباتش وعدد الشكاير بيتقرأوا من سجل تعبئته." %}</p>
+    {% endif %}
   </div>
 </div>
 
@@ -53,6 +57,16 @@
   {% csrf_token %}
 
   <div class="dcp-card" style="margin-block-end:14px;">
+    {% if not info.notice %}
+    <div class="prep-facts">
+      <div class="prep-facts__row prep-facts__row--id">
+        <div class="prep-facts__cell"><span class="prep-facts__k">{% translate "نوع القفير" %}</span><span class="prep-facts__v" id="pack-cls">—</span></div>
+        <div class="prep-facts__cell"><span class="prep-facts__k">{% translate "الباتش" %}</span><span class="prep-facts__v" id="pack-batch">—</span></div>
+        <div class="prep-facts__cell"><span class="prep-facts__k">{% translate "عدد الشكاير" %}</span><span class="prep-facts__v prep-facts__v--num" id="pack-sacks">—</span></div>
+        <div class="prep-facts__cell"><span class="prep-facts__k">{% translate "وزن الشيكارة" %}</span><span class="prep-facts__v prep-facts__v--num" id="pack-kg">—</span></div>
+      </div>
+    </div>
+    {% else %}
     <div class="prep-inputs">
       <label class="prep-inputs__f" for="notice"><span>{% translate "رقم الإخطار" %}</span>
         <input id="notice" name="notice" inputmode="numeric" autocomplete="off"></label>
@@ -73,6 +87,7 @@
         <div class="prep-facts__cell prep-facts__cell--rem"><span class="prep-facts__k">{% translate "الباقي من الإخطار" %}</span><span class="prep-facts__v prep-facts__v--num" id="strip-total-rem">—</span></div>
       </div>
     </div>
+    {% endif %}
   </div>
 
   <div class="pk-wrap">
@@ -100,7 +115,7 @@
           <td><input class="pk-ton" name="row_ton" data-col="ton" inputmode="numeric" autocomplete="off"></td>
           <td><input class="pk-code" name="row_code" data-col="code" autocomplete="off"></td>
           <td class="pk-cell pk-cls"></td>
-          {% if info.sacks %}<td><input name="row_sacks" data-col="sacks" inputmode="numeric" autocomplete="off"></td>{% endif %}
+          {% if info.sacks %}<td>{% if info.notice %}<input name="row_sacks" data-col="sacks" inputmode="numeric" autocomplete="off">{% else %}<span class="pk-cell pk-sacks-out"></span>{% endif %}</td>{% endif %}
           <td class="pk-cell pk-status"></td>
           <td class="pk-cell pk-result"></td>
         </tr>
@@ -120,7 +135,7 @@
   <div class="dcp-table-wrap">
     <table class="dcp-table">
       <thead><tr><th>{% translate "الوقت" %}</th><th>{% translate "رقم الطن" %}</th><th>{% translate "رقم C" %}</th>
-        <th>{% translate "الدفعة" %}</th>{% if info.sacks %}<th class="num">{% translate "طن شكاير" %}</th>{% endif %}<th>{% translate "اللي سجّله" %}</th></tr></thead>
+        <th>{% if info.notice %}{% translate "الدفعة" %}{% else %}{% translate "الباتش" %}{% endif %}</th>{% if info.sacks %}<th class="num">{% translate "طن شكاير" %}</th>{% endif %}<th>{% translate "اللي سجّله" %}</th></tr></thead>
       <tbody>
       {% for row in rows %}
         <tr>
@@ -159,8 +174,22 @@
   var stripRem = document.getElementById('strip-rem');
   var stripTotalRem = document.getElementById('strip-total-rem');
   var sacksMode = {{ info.sacks|yesno:"true,false" }};
+  var noticesMode = {{ info.notice|yesno:"true,false" }};
+  var packCls = document.getElementById('pack-cls');
+  var packBatch = document.getElementById('pack-batch');
+  var packSacks = document.getElementById('pack-sacks');
+  var packKg = document.getElementById('pack-kg');
+
+  function paintPack(info) {
+    if (!packCls) return;
+    packCls.textContent = (info && info.pack_cls) || '—';
+    packBatch.textContent = (info && info.pack_batch) || '—';
+    packSacks.textContent = (info && info.pack_sacks) || '—';
+    packKg.textContent = info && info.pack_kg ? (info.pack_kg + ' كجم') : '—';
+  }
 
   function currentBatch() {
+    if (!noticesMode || !noticeInput) return '';
     var number = (noticeInput.value || '').trim();
     var pi = (piInput.value || '').trim().toLowerCase();
     var notice = notices[number];
@@ -173,6 +202,7 @@
   }
 
   function paintNotice() {
+    if (!noticesMode || !noticeInput) return;
     var number = (noticeInput.value || '').trim();
     var pi = (piInput.value || '').trim().toLowerCase();
     var notice = notices[number];
@@ -211,7 +241,8 @@
     cls.textContent = ''; cls.className = 'pk-class pk-cls';
     status.textContent = ''; status.className = 'pk-cell pk-status';
     result.textContent = '';
-    if (!ton) return;
+    if (row.querySelector('.pk-sacks-out')) row.querySelector('.pk-sacks-out').textContent = '';
+    if (!ton) { if (!noticesMode) paintPack(null); return; }
 
     var codeValue = (codeInput.value || '').trim();
     var info = null;
@@ -239,6 +270,11 @@
 
     if (!codeInput.value.trim() && info.code) codeInput.value = info.code;
     if (info.cls) { cls.textContent = info.cls; cls.className = 'pk-class pk-cls is-' + info.cls; }
+    if (!noticesMode) {
+      paintPack(info);
+      var sacksOut = row.querySelector('.pk-sacks-out');
+      if (sacksOut) sacksOut.textContent = info.pack_sacks || '';
+    }
 
     var delivered = info.delivered;
     var where = info.status_detail || '';
@@ -258,14 +294,18 @@
       status.className = 'pk-cell pk-status is-taken';
       return;
     }
-    var batch = currentBatch();
+    var batch = noticesMode ? currentBatch() : '';
     if (batch && info.batch && info.batch.toLowerCase() !== batch.toLowerCase()) {
       status.textContent = 'باتش مختلف'; status.className = 'pk-cell pk-status is-taken';
       result.textContent = 'باتشه ' + info.batch + ' مش باتش الدفعة ' + batch;
       return;
     }
     status.textContent = 'متاح'; status.className = 'pk-cell pk-status is-free';
-    result.textContent = 'متاح للتجهيز';
+    if (!noticesMode) {
+      result.textContent = 'متاح للتجهيز' + (info.pack_batch ? (' · باتش ' + info.pack_batch) : '');
+    } else {
+      result.textContent = 'متاح للتجهيز';
+    }
   }
 
   function addRow() {
@@ -279,6 +319,7 @@
     row.querySelector('.pk-status').textContent = '';
     row.querySelector('.pk-status').className = 'pk-cell pk-status';
     row.querySelector('.pk-result').textContent = '';
+    if (row.querySelector('.pk-sacks-out')) row.querySelector('.pk-sacks-out').textContent = '';
     body.appendChild(row);
     return row;
   }
