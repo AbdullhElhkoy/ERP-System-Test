@@ -226,19 +226,16 @@ def final_classification(values, height_cm=None, im="", over="", color="", overr
 
 
 def white_locked(values, height_cm=None, im="", over="", color="", stored="", override=""):
-    """«الأبيض» في IM و OVER و COLOR مقفول طول ما البجزة حمرا لأي سبب.
+    """طول ما البجزة حمرا — لأي سبب — مينفعش يتسجل عليها سبب أبيض.
 
-    الاستثناء الوحيد: الأحمر اللي جه من اختيار R في IM/OVER/COLOR والكيمياء
-    مش حمرا — ساعتها الأبيض بيفضل مفتوح.
+    الأبيض بيرجع متاح لما سبب الأحمر يزول خالص (الكيمياء تبقى سليمة، مفيش
+    علامة R، ومفيش حكم طبيعة R).
 
-    stored: التصنيف المحفوظ على البجزة. بيفرق لما البجزة تكون محفوظة R بسبب
-    مش كيميائي ومش علامة (حكم الطبيعة أو سبب فيزيائي) — دي برضه حمرا ومقفولة.
+    stored: التصنيف المحفوظ، عشان البجزة اللي محفوظة R تفضل مقفولة لحد ما
+    تتحسب من جديد وتطلع مش حمرا.
     """
-    chemical, _detail = evaluate(values, height_cm)
-    if chemical == LEVEL_R or (override or "").strip().upper() == LEVEL_R:
+    if final_classification(values, height_cm, im, over, color, override) == LEVEL_R:
         return True
-    if "R" in (im, over, color):
-        return False
     return (stored or "").strip().upper() == LEVEL_R
 
 

@@ -65,7 +65,7 @@
     // جه من علامة R والكيمياء سليمة — نفس قاعدة السيرفر.
     var wrapEl = table.closest(".pc-wrap");
     var lockText = wrapEl ? (wrapEl.getAttribute("data-wlock") || "") : "";
-    var whiteLock = chemical === "R";
+    var whiteLock = finalCls === "R";
     Array.prototype.forEach.call(tr.querySelectorAll(".pc-mark .pg-w"), function (b) {
       var ro = b.getAttribute("data-ro") === "1";
       b.disabled = ro || whiteLock;
