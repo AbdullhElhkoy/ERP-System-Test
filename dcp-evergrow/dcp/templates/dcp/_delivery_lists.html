@@ -1,0 +1,111 @@
+{% load i18n %}
+{# قايمتين تحت شيت التسليم: تسليمات الوردية، وكل التسليمات — قراءة بس. #}
+<style>
+  .dv-boxes { display: grid; gap: 12px; margin-block-start: 16px; }
+  .dv-box { margin: 0; }
+  .dv-box .dcp-card__head { align-items: center; }
+  .dv-box__count { font-size: 11.5px; font-weight: 800; color: var(--ink-2); }
+  .dv-box table.pk { table-layout: fixed; }
+  .dv-box table.pk th, .dv-box table.pk td { padding-inline: 3px; }
+  .dv-box table.pk td { block-size: auto; min-block-size: 26px; font-size: 12.5px; white-space: nowrap; }
+  .dv-box table.pk td.dv-qty { font-size: 11.5px; color: var(--ink-2); line-height: 1.3; }
+  .dv-box table.pk td.dv-qty span { display: block; }
+  .dv-box table.pk td.dv-who { font-size: 11.5px; }
+  .dv-box table.pk td.dv-when { font-size: 11px; color: var(--ink-3, #6b7280); line-height: 1.3; }
+  .dv-box table.pk td.dv-when span { display: block; }
+  .dv-box table.pk td.dv-who { white-space: normal; line-height: 1.25; }
+  .dv-box col.c-num { inline-size: 6%; }
+  .dv-box col.c-ton { inline-size: 13%; }
+  .dv-box col.c-code { inline-size: 11%; }
+  .dv-box col.c-qty { inline-size: 26%; }
+  .dv-box col.c-who { inline-size: 18%; }
+  .dv-box col.c-when { inline-size: 26%; }
+  .dv-box__scroll { max-block-size: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .dv-box table.pk td.dv-who { overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 720px) {
+    .dv-box table.pk td { font-size: 11.5px; }
+    .dv-box table.pk td.dv-qty { font-size: 10.5px; }
+    .dv-box table.pk td.dv-when { font-size: 10px; white-space: normal; line-height: 1.25; }
+    /* عرض الأعمدة لازم يفضل محدد على الموبايل — شيت .pk بيسيب الأعمدة auto هناك. */
+    .dv-box table.pk col.c-num { inline-size: 7% !important; }
+    .dv-box table.pk col.c-ton { inline-size: 15% !important; }
+    .dv-box table.pk col.c-code { inline-size: 11% !important; }
+    .dv-box table.pk col.c-qty { inline-size: 23% !important; }
+    .dv-box table.pk col.c-who { inline-size: 18% !important; }
+    .dv-box table.pk col.c-when { inline-size: 26% !important; }
+  }
+</style>
+
+<div class="dv-boxes">
+  <section class="dcp-card dv-box">
+    <div class="dcp-card__head">
+      <div><h2 class="dcp-card__title">{% translate "تسليمات الوردية" %}</h2></div>
+      <span class="dv-box__count">{{ shift_rows|length }} {% translate "تسليم" %}</span>
+    </div>
+    {% if shift_rows %}
+    <div class="dv-box__scroll">
+      <table class="pk">
+        <colgroup><col class="c-num"><col class="c-ton"><col class="c-code"><col class="c-qty"><col class="c-who"><col class="c-when"></colgroup>
+        <thead><tr>
+          <th>#</th>
+          <th>{% translate "الطن" %}</th>
+          <th>{% translate "رقم C" %}</th>
+          <th>{% translate "الكمية" %}</th>
+          <th>{% translate "سلّمه" %}</th>
+          <th>{% translate "وقت التسليم" %}</th>
+        </tr></thead>
+        <tbody>
+        {% for row in shift_rows %}
+          <tr class="pk-saved">
+            <td class="pk-rowno">{{ forloop.counter }}</td>
+            <td class="num">{{ row.number }}</td>
+            <td class="num">{{ row.code|default:"—" }}</td>
+            <td class="dv-qty"><span>{{ row.qty }}</span>{% if row.qty2 %}<span>{{ row.qty2 }}</span>{% endif %}</td>
+            <td class="dv-who">{{ row.who }}</td>
+            <td class="dv-when"><span>{{ row.date }}</span><span>{{ row.time }}{% if row.shift %} · {{ row.shift }}{% endif %}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="dcp-empty">{% translate "مفيش تسليم على الوردية دي لسه." %}</p>
+    {% endif %}
+  </section>
+
+  <section class="dcp-card dv-box">
+    <div class="dcp-card__head">
+      <div><h2 class="dcp-card__title">{% if list_kind == 'sack' %}{% translate "كل تسليمات الشكاير" %}{% else %}{% translate "كل تسليمات البجزات" %}{% endif %}</h2></div>
+      <span class="dv-box__count">{{ all_rows|length }} {% translate "تسليم" %}</span>
+    </div>
+    {% if all_rows %}
+    <div class="dv-box__scroll">
+      <table class="pk">
+        <colgroup><col class="c-num"><col class="c-ton"><col class="c-code"><col class="c-qty"><col class="c-who"><col class="c-when"></colgroup>
+        <thead><tr>
+          <th>#</th>
+          <th>{% translate "الطن" %}</th>
+          <th>{% translate "رقم C" %}</th>
+          <th>{% translate "الكمية" %}</th>
+          <th>{% translate "سلّمه" %}</th>
+          <th>{% translate "وقت التسليم" %}</th>
+        </tr></thead>
+        <tbody>
+        {% for row in all_rows %}
+          <tr class="pk-saved">
+            <td class="pk-rowno">{{ forloop.counter }}</td>
+            <td class="num">{{ row.number }}</td>
+            <td class="num">{{ row.code|default:"—" }}</td>
+            <td class="dv-qty"><span>{{ row.qty }}</span>{% if row.qty2 %}<span>{{ row.qty2 }}</span>{% endif %}</td>
+            <td class="dv-who">{{ row.who }}</td>
+            <td class="dv-when"><span>{{ row.date }}</span><span>{{ row.time }}{% if row.shift %} · {{ row.shift }}{% endif %}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="dcp-empty">{% translate "مفيش تسليمات مسجّلة لسه." %}</p>
+    {% endif %}
+  </section>
+</div>

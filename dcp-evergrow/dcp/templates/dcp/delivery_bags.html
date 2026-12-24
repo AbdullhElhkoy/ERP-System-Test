@@ -92,6 +92,8 @@
   <p class="pk-hint">{% translate "اكتب رقم الطن، ورقم الـ C بيتكتب لوحده من العينة. Enter بتنزّل على الصف اللي تحته، والصفوف بتزيد لوحدها." %}</p>
 </form>
 
+{% include "dcp/_delivery_lists.html" %}
+
 <script id="ton-data" type="application/json">{{ ton_json|safe }}</script>
 <script>
 (function () {

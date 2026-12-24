@@ -3903,6 +3903,51 @@ def _delivery_saved_sacks(report):
     )
 
 
+def _delivery_list_rows(kind, report=None, limit=200):
+    """سطور التسليم للقوايم اللي تحت الشيت: بجزات أو شكاير.
+
+    الصف بيوري الطن ورقمه C والكمية ومين سلّم وامتى — نفس اللي شاشات
+    «ما تم تسليمه» بتوريه، بس في قايمة تحت الشيت مباشرة.
+    """
+    if kind == "bag":
+        qs = DeliveryLine.objects.filter(bag__isnull=False).select_related(
+            "bag__cycle", "delivery__created_by", "delivery__report"
+        )
+    else:
+        qs = DeliveryLine.objects.filter(sack_group__isnull=False).select_related(
+            "sack_group__source_bag__cycle", "delivery__created_by", "delivery__report"
+        )
+    if report is not None:
+        qs = qs.filter(delivery__report=report)
+    qs = qs.order_by("-delivery__delivered_at", "pk")[:limit]
+    rows = []
+    for line in qs:
+        delivery = line.delivery
+        if kind == "bag":
+            bag = line.bag
+            tons = trim_decimal(Decimal(bag.weight_kg or 1000) / Decimal("1000"))
+            qty, qty2 = f"{tons} طن", ""
+        else:
+            group = line.sack_group
+            bag = group.source_bag
+            qty = f"{group.sacks_count} شيكارة"
+            qty2 = f"{sacks_tons(group.sacks_count, group.weight_per_sack_kg)} طن"
+        moment = timezone.localtime(delivery.delivered_at) if timezone.is_aware(
+            delivery.delivered_at
+        ) else delivery.delivered_at
+        rows.append({
+            "number": bag.number,
+            "code": bag.cycle.number if bag.cycle_id else "",
+            "qty": qty,
+            "qty2": qty2,
+            "who": _person_name(delivery.created_by) if delivery.created_by_id else "—",
+            "date": f"{moment:%d/%m/%Y}",
+            "time": _delivery_time(delivery),
+            "shift": delivery.report.code if delivery.report_id else "",
+        })
+    return rows
+
+
 def _delivery_ton_rows(bags):
     """بيانات الشيت: نفس بيانات شيت التعبئة، وبزيادة باتش التعبئة لكل طن متعبّى."""
     rows = _ton_rows(bags)
@@ -4112,6 +4157,9 @@ def delivery_bags_entry(request):
         "shift": current,
         "saved": saved,
         "saved_when": {line.pk: _delivery_time(line.delivery) for line in saved},
+        "list_kind": "bag",
+        "shift_rows": _delivery_list_rows("bag", report),
+        "all_rows": _delivery_list_rows("bag", None),
         # الشيت بيبدأ بقليل من الصفوف ويزيد لوحده مع كل طن بيتكتب — مفيش عدد ثابت.
         "blank_rows": list(range(len(saved), len(saved) + DELIVERY_START_ROWS)),
         "empty": not Bag.objects.exists(),
@@ -4182,6 +4230,9 @@ def delivery_sacks_entry(request):
         "shift": current,
         "saved": saved,
         "saved_when": {line.pk: _delivery_time(line.delivery) for line in saved},
+        "list_kind": "sack",
+        "shift_rows": _delivery_list_rows("sack", report),
+        "all_rows": _delivery_list_rows("sack", None),
         # الشيت بيبدأ بقليل من الصفوف ويزيد لوحده مع كل طن بيتكتب — مفيش عدد ثابت.
         "blank_rows": list(range(len(saved), len(saved) + DELIVERY_START_ROWS)),
         "empty": not Bag.objects.exists(),
