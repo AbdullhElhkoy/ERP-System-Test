@@ -86,6 +86,27 @@
   </div>
   <p class="eb-total" id="bags-total"></p>
 
+  <div class="eb-sect">{% translate "الأوزان" %}</div>
+  <div class="pk-wrap">
+    <table class="pk dv-sheet">
+      <colgroup><col class="c-rowno" style="inline-size:7%"><col></colgroup>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Gross WT</th>
+        </tr>
+      </thead>
+      <tbody id="cont-body">
+        {% for i in blank_rows %}
+        <tr class="eb-new">
+          <td class="pk-rowno">{{ i|add:1 }}</td>
+          <td><input name="row_gross" inputmode="decimal" autocomplete="off"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
   <div class="dcp-actions">
     <button class="dcp-btn dcp-btn--primary" type="submit">{% translate "احفظ القائمة" %}</button>
   </div>

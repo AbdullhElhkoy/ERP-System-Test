@@ -2846,6 +2846,17 @@ def loading_sacks_local(request):
         if customer is None:
             problems.append("اسم العميل مطلوب.")
 
+        # أرقام الطن في شكاير محلي بتيجي من الشكاير المتجهّزة محلي بس.
+        prepared_rows, _totals = _local_prepared("sacks_local")
+        prepared_numbers = {int(row["number"]) for row in prepared_rows}
+        numbers_text = request.POST.get("numbers") or ""
+        numbers = [int(n) for n in re.findall(r"\d+", numbers_text)]
+        if not numbers:
+            problems.append("أرقام الطن مطلوبة.")
+        outside = [n for n in numbers if n not in prepared_numbers]
+        if outside:
+            problems.append("أرقام مش من الشكاير المتجهّزة: " + "، ".join(str(n) for n in outside))
+
         rows = []
         kinds = request.POST.getlist("row_kind")
         gross_list = request.POST.getlist("row_gross")
@@ -2890,6 +2901,7 @@ def loading_sacks_local(request):
                 customer=customer,
                 customer_name=customer.name,
                 car_number=(request.POST.get("car_number") or "").strip()[:40],
+                note=(request.POST.get("numbers") or "").strip()[:160],
                 qc_specialist_name=_person_name(request.user),
                 qc_chemist=chemist,
                 qc_chemist_name=_person_name(chemist),
@@ -3098,6 +3110,18 @@ def loading_bulk(request):
             if notification is None:
                 problems.append(f"إخطار تصدير رقم {notice_no} مش موجود.")
 
+        gross_rows = []
+        for index, gross in enumerate(request.POST.getlist("row_gross")):
+            gross = (gross or "").strip()
+            if not gross:
+                continue
+            try:
+                gross_rows.append(Decimal(gross))
+            except InvalidOperation:
+                problems.append(f"سطر {index + 1}: الوزن أرقام بس.")
+        if not gross_rows:
+            problems.append("اكتب Gross واحد على الأقل.")
+
         numbers_text = request.POST.get("numbers") or ""
         numbers = [int(n) for n in re.findall(r"\d+", numbers_text)]
         eligible = {bag.pk: bag for bag in _loading_eligible_bags()}
@@ -3136,6 +3160,11 @@ def loading_bulk(request):
                 qc_specialist_name=_person_name(request.user),
                 created_by=request.user,
             )
+            for position, gross in enumerate(gross_rows):
+                LocalLoadingRow.objects.create(
+                    loading=loading, loading_type="", gross_wt=gross, net_wt=Decimal("0"),
+                    position=position,
+                )
             record = Loading.objects.create(
                 report=report, loading_type="EXPORT",
                 note=f"تحميل بالك — إخطار {notification.number}", created_by=request.user,
@@ -3164,6 +3193,7 @@ def loading_bulk(request):
         "notices": SalesNotification.objects.filter(kind="export").order_by("-number"),
         "eligible_json": json.dumps(eligible_rows, ensure_ascii=False),
         "eligible_count": len(eligible_rows),
+        "blank_rows": range(3),
         "recent": LocalLoading.objects.filter(section="bulk_export").select_related(
             "notification"
         )[:6],

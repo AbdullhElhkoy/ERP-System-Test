@@ -1756,7 +1756,9 @@ class LocalLoadingRow(models.Model):
     loading = models.ForeignKey(
         LocalLoading, on_delete=models.CASCADE, related_name="rows", verbose_name=_("القائمة"),
     )
-    loading_type = models.CharField(_("نوع التحميل"), max_length=10, choices=LOCAL_LOADING_KINDS)
+    loading_type = models.CharField(
+        _("نوع التحميل"), max_length=10, choices=LOCAL_LOADING_KINDS, blank=True, default="",
+    )
     gross_wt = models.DecimalField(_("Gross WT"), max_digits=12, decimal_places=2, default=Decimal("0"))
     net_wt = models.DecimalField(_("Net WT"), max_digits=12, decimal_places=2, default=Decimal("0"))
     position = models.PositiveIntegerField(default=0)
