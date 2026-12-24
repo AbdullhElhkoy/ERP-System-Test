@@ -570,6 +570,14 @@ def save_classification(report, post, allow_note=True, user=None):
         # الارتفاع بيتسجل بس لما التحليل يطلع أصفر أو أخضر. ساعتها الاختيار بين
         # G و Y، والافتراضي Y. أي لون تاني: مفيش ارتفاع خالص ومش بيمنع الحفظ.
         chemical = evaluate(values, None)[0] if values else ""
+        # أحمر بسبب الكيمياء: «الأبيض» في IM/OVER/COLOR مقفول على البجزة دي.
+        white_marks = [label for key, label in MARK_FIELDS if marks[key] == "W"]
+        if chemical == "R" and white_marks:
+            problems.append(
+                f"البجزة {bag.number}: أحمر بسبب الكيمياء — "
+                f"{'، '.join(white_marks)} مينفعش تتحط W"
+            )
+            continue
         pick = ""
         if chemical in ("Y", "G"):
             pick = (post.get(f"bag{bag.pk}_pick") or "Y").strip().upper()
@@ -646,6 +654,14 @@ def save_bags_marks(bags, post, allow_note=True, user=None):
 
         values = bag.values
         chemical = evaluate(values, None)[0] if values else ""
+        # نفس القاعدة على شاشة «كل البجزات»: أحمر كيميائي = مفيش W.
+        white_marks = [label for key, label in MARK_FIELDS if marks[key] == "W"]
+        if chemical == "R" and white_marks:
+            problems.append(
+                f"البجزة {bag.number}: أحمر بسبب الكيمياء — "
+                f"{'، '.join(white_marks)} مينفعش تتحط W"
+            )
+            continue
         pick = ""
         if chemical in ("Y", "G"):
             pick = (post.get(f"bag{bag.pk}_pick") or "Y").strip().upper()

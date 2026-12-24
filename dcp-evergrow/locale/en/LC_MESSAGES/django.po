@@ -2971,3 +2971,6 @@ msgstr "The page was out of date. Sign in again here."
 
 msgid "المتصفح مش بيحفظ كوكيز الموقع، فالدخول مش هيكمل. افتح الرابط في كروم أو سفاري، أو اسمح بالكوكيز للموقع."
 msgstr "The browser is not keeping the site's cookies, so sign-in cannot complete. Open the link in Chrome or Safari, or allow cookies for the site."
+
+msgid "أحمر بسبب الكيمياء — الأبيض مقفول"
+msgstr "Red for a chemistry reason - white is locked"

@@ -559,6 +559,7 @@ def all_bags(request):
             bag.im_mark, bag.over_mark, bag.color_mark,
         )
         bag.yg_branch = final_class in ("Y", "G")
+        bag.white_locked = bool(values) and evaluate(values, None)[0] == "R"
 
     rows = []
     orphans = []
@@ -732,6 +733,8 @@ def _classify_rows(report, can_edit, can_edit_note, latest_note=None, chem_edits
             bag.im_mark, bag.over_mark, bag.color_mark,
         )
         bag.yg_branch = final_class in ("Y", "G")
+        # أحمر بسبب الكيمياء (مش بسبب علامة): اختيار «أبيض» في IM/OVER/COLOR مقفول.
+        bag.white_locked = bool(values) and evaluate(values, None)[0] == "R"
 
     # صف العينة وفوقه بجزاتها: تحليل واحد للعينة، وكل بجزة صف لوحدها.
     rows = []
