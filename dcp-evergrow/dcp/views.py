@@ -28,7 +28,9 @@ from dcp.classification import (
     classify_bag, compose_codes, evaluate, final_classification, height_for_pick,
     missing_reasons,
 )
-from dcp.exports import analysis_workbook, classify_workbook, listing_workbook
+from dcp.exports import (
+    all_bags_workbook, analysis_workbook, classify_workbook, listing_workbook,
+)
 from dcp.templatetags.dcp_numbers import trimnum
 from dcp.models import (
     ChatMessage,
@@ -595,6 +597,20 @@ def all_bags(request):
         "total_tons": trim_decimal(Decimal(totals["kg"] or 0) / Decimal("1000")),
         "can_edit_any": any(row["can_edit"] for row in rows) or any(bag.can_edit_row for bag in orphans),
     })
+
+
+@login_required(login_url="dcp:login")
+def all_bags_export(request):
+    """تنزيل «كل البجزات» كملف إكسل — نفس صفوف الشيت ونفس أعمدةها."""
+    content = all_bags_workbook()
+    response = HttpResponse(
+        content,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = (
+        f'attachment; filename="dcp-all-bags-{timezone.localdate():%Y%m%d}.xlsx"'
+    )
+    return response
 
 
 @login_required(login_url="dcp:login")

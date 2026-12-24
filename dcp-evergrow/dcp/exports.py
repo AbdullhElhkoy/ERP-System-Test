@@ -31,6 +31,23 @@ def _widths(ws, widths):
         ws.column_dimensions[get_column_letter(index)].width = width
 
 
+def _print_setup(ws, last_row, title_rows="1:1"):
+    """صفحة واحدة بالعرض: كل الأعمدة على عرض صفحة واحدة مهما كان عددها."""
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+    ws.print_options.horizontalCentered = True
+    ws.print_title_rows = title_rows
+    ws.page_margins.left = 0.25
+    ws.page_margins.right = 0.25
+    ws.page_margins.top = 0.35
+    ws.page_margins.bottom = 0.35
+    ws.row_dimensions[1].height = 34
+    ws.print_area = f"A1:{get_column_letter(len(SHEET_HEADERS))}{last_row}"
+
+
 def _num(value, digits=2):
     if value is None:
         return "—"
@@ -83,11 +100,11 @@ def listing_workbook(data, filters):
 
 
 SHEET_HEADERS = [
-    "البجزة", "السايلو", "M.C", "P2O5", "F", "Cl", "B.D", "Ca",
+    "البجزة", "السايلو", "رقم C", "M.C", "P2O5", "F", "Cl", "B.D", "Ca",
     "الارتفاع", "التصنيف", "R-C", "W-C", "IM", "OVER", "COLOR",
     "ملاحظة كيميائية", "ملاحظات أخرى",
 ]
-SHEET_WIDTHS = [12, 7, 7, 8, 8, 7, 7, 7, 13, 8, 10, 10, 6, 7, 7, 22, 24]
+SHEET_WIDTHS = [20, 6, 5, 6, 7, 7, 6, 6, 6, 10, 9, 9, 9, 5, 6, 5, 13, 13]
 SHEET_FILL = PatternFill("solid", fgColor="EAF1DE")
 
 
@@ -109,38 +126,31 @@ def _pick_text(pick):
     return "—"
 
 
-def classify_workbook(report):
-    """تنزيل شيت التصنيف: نفس صفوف الشاشة ونفس أعمدةها.
+def _write_bag_rows(ws, bags):
+    """صفوف الشيت: صف الممثلة (أرقام بجزاتها وتحاليلها)، وبعده صف لكل بجزة.
 
-    صف العينة (كودها وتحاليلها ونتيجتها وملاحظتها الكيميائية)، وبعده صف لكل
-    بجزة بعلاماتها وحروفها المختارة والارتفاع كنص، وملاحظاتها الأخرى.
+    بيرجّع رقم الصف اللي بعده.
     """
     from collections import OrderedDict
 
-    from dcp.classification import compose_codes, evaluate
+    from dcp.classification import evaluate
     from dcp.models import CLASS_LABELS
-
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "تصنيف البجزات"
-    ws.sheet_view.rightToLeft = True
-    _header(ws, 1, SHEET_HEADERS)
-    _widths(ws, SHEET_WIDTHS)
 
     row = 2
     grouped = OrderedDict()
-    for bag in report.bags.select_related("group").order_by("number"):
+    for bag in bags:
         grouped.setdefault(bag.group_id, []).append(bag)
 
-    for group_id, group_bags in grouped.items():
+    for _group_id, group_bags in grouped.items():
         group = group_bags[0].group
         if group is None:
             for bag in group_bags:
                 values = bag.values
                 cells = (
-                    [bag.number, bag.silo]
+                    [bag.number, bag.silo, bag.cycle.number]
                     + [_sheet_num(values.get(code)) for code in ("MC", "P2O5", "F", "CL", "BD", "CA")]
-                    + [_pick_text(bag.height_pick), CLASS_LABELS.get(bag.classification, bag.classification) or "—",
+                    + [_pick_text(bag.height_pick),
+                       CLASS_LABELS.get(bag.classification, bag.classification) or "—",
                        bag.rc_codes or "—", bag.wc_codes or "—",
                        bag.im_mark or "—", bag.over_mark or "—", bag.color_mark or "—",
                        "", bag.open_note or ""]
@@ -150,14 +160,13 @@ def classify_workbook(report):
                 row += 1
             continue
 
-        chemical, _detail = evaluate(group.values, None)
-        rc_codes, wc_codes = compose_codes(group.values, None, "", "", "")
-        code = (group.code + " " + "+".join(str(b.number) for b in group_bags)).strip()
+        # صف الممثلة: أرقام بجزاتها وتحاليلها بس — التصنيف والأسباب والعلامات
+        # والملاحظات على صفوف البجزات، زي الشاشة بالظبط.
+        numbers = "+".join(str(bag.number) for bag in group_bags)
         cells = (
-            [code, group.default_silo]
-            + [_sheet_num(group.values.get(c)) for c in ("MC", "P2O5", "F", "CL", "BD", "CA")]
-            + ["—", CLASS_LABELS.get(chemical, chemical) or "—", rc_codes or "—", wc_codes or "—",
-               "—", "—", "—", group.note or "", ""]
+            [numbers, group.default_silo, group.cycle.number]
+            + [_sheet_num(group.values.get(code)) for code in ("MC", "P2O5", "F", "CL", "BD", "CA")]
+            + ["—"] * 9
         )
         for column, value in enumerate(cells, start=1):
             cell = ws.cell(row=row, column=column, value=value)
@@ -168,8 +177,8 @@ def classify_workbook(report):
         for bag in group_bags:
             values = bag.values
             cells = (
-                [bag.number, bag.silo]
-                + [_sheet_num(values.get(c)) for c in ("MC", "P2O5", "F", "CL", "BD", "CA")]
+                [bag.number, bag.silo, bag.cycle.number]
+                + [_sheet_num(values.get(code)) for code in ("MC", "P2O5", "F", "CL", "BD", "CA")]
                 + [_pick_text(bag.height_pick),
                    CLASS_LABELS.get(bag.classification, bag.classification) or "—",
                    bag.rc_codes or "—", bag.wc_codes or "—",
@@ -180,7 +189,47 @@ def classify_workbook(report):
                 ws.cell(row=row, column=column, value=value)
             row += 1
 
+    return row
+
+
+def _new_sheet(title):
+    wb = Workbook()
+    ws = wb.active
+    ws.title = title
+    ws.sheet_view.rightToLeft = True
+    _header(ws, 1, SHEET_HEADERS)
+    _widths(ws, SHEET_WIDTHS)
+    return wb, ws
+
+
+def classify_workbook(report):
+    """تنزيل شيت بجزات الوردية: نفس صفوف الشاشة ونفس أعمدةها."""
+    wb, ws = _new_sheet("بجزات الوردية")
+    bags = list(report.bags.select_related("group", "cycle").order_by("number"))
+    last_row = _write_bag_rows(ws, bags)
     ws.freeze_panes = "A2"
+    _print_setup(ws, last_row - 1)
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
+
+
+def all_bags_workbook():
+    """تنزيل «كل البجزات»: كل اللي اتسجل في المصنع من الأحدث للأقدم.
+
+    نفس أعمدة الشيت ونفس صفوفه — صف الممثلة وبعده بجزاتها.
+    """
+    from dcp.models import Bag
+
+    wb, ws = _new_sheet("كل البجزات")
+    bags = list(
+        Bag.objects.select_related("report", "group", "cycle").order_by("-created_at", "-number")
+    )
+    last_row = _write_bag_rows(ws, bags)
+    ws.freeze_panes = "A2"
+    _print_setup(ws, last_row - 1)
+
     buffer = io.BytesIO()
     wb.save(buffer)
     return buffer.getvalue()

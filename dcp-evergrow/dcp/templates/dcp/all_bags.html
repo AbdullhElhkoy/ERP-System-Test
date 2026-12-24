@@ -8,6 +8,7 @@
   .ab-sum { font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .ab-sum b { color: var(--ink); }
   .ab-top__acts { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+  .ab-topbar { display: flex; justify-content: flex-start; margin-block-start: 10px; }
   .ab-pager { display: flex; align-items: center; gap: 10px; justify-content: center; margin-block-start: 14px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .ab-empty { padding: 26px 14px; text-align: center; color: var(--ink-2); }
   @media (max-width: 720px) {
@@ -18,6 +19,10 @@
 </style>
 {% endblock %}
 {% block content %}
+
+<div class="ab-topbar">
+  <a class="dcp-btn dcp-btn--primary" href="{% url 'dcp:all_bags_export' %}">{% translate "تصدير إكسل" %}</a>
+</div>
 
 <div class="dcp-head">
   <div>
