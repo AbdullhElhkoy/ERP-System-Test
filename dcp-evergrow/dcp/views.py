@@ -5251,12 +5251,29 @@ if BATCH_EXPORT_BOX not in ("hidden", "soon", "open"):
     BATCH_EXPORT_BOX = "hidden"
 
 
+def _batch_rows(kind):
+    """صف لكل بادئة: كود الرقم الأول وكود الرقم التاني جنب بعض في نفس الصف."""
+    grouped = OrderedDict()
+    for batch in PackingBatch.objects.filter(kind=kind).order_by("created_at", "pk"):
+        grouped.setdefault(batch.name, []).append(batch)
+    rows = []
+    for name, batches in grouped.items():
+        codes = [batch.code for batch in batches]
+        rows.append({
+            "name": name,
+            "first": codes[0] if codes else "",
+            "second": codes[1] if len(codes) > 1 else "",
+            "extra": codes[2:],
+        })
+    return rows
+
+
 def _batch_boxes():
     """الخانات اللي بتتعرض في الصفحة، حسب حالة خانة التصدير."""
     boxes = [{
         "kind": PackingBatch.BATCH_KIND_LOCAL,
         "title": "محلي",
-        "items": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_LOCAL).order_by("name", "number"),
+        "rows": _batch_rows(PackingBatch.BATCH_KIND_LOCAL),
         "box": PackingBoxNumbers.load(PackingBatch.BATCH_KIND_LOCAL),
         "closed": False,
     }]
@@ -5265,7 +5282,7 @@ def _batch_boxes():
     boxes.append({
         "kind": PackingBatch.BATCH_KIND_EXPORT,
         "title": "تصدير",
-        "items": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_EXPORT).order_by("name", "number"),
+        "rows": _batch_rows(PackingBatch.BATCH_KIND_EXPORT),
         "box": PackingBoxNumbers.load(PackingBatch.BATCH_KIND_EXPORT),
         "closed": BATCH_EXPORT_BOX != "open",
     })
@@ -5294,7 +5311,7 @@ def packing_batches(request):
         if (
             kind == PackingBatch.BATCH_KIND_EXPORT
             and BATCH_EXPORT_BOX != "open"
-            and action in ("batch", "box_numbers", "batch_edit", "batch_delete")
+            and action in ("batch", "box_numbers", "stem_edit", "stem_delete")
         ):
             messages.error(request, "خانة التصدير لسه — الشغل دلوقتي على المحلي بس.")
             return redirect("dcp:packing_batches")
@@ -5338,55 +5355,56 @@ def packing_batches(request):
                     )
                 if skipped:
                     messages.error(request, f"موجود في اللستة أصلاً: {' · '.join(skipped)}")
-        elif action == "batch_delete":
-            batch = PackingBatch.objects.filter(pk=request.POST.get("batch_id") or 0).first()
-            if batch is None:
+        elif action == "stem_delete":
+            stem = (request.POST.get("stem") or "").strip()
+            batches = list(PackingBatch.objects.filter(kind=kind, name=stem)) if stem else []
+            if not batches:
                 messages.error(request, "الباتش مش موجود.")
             else:
-                code = batch.code
+                codes = [batch.code for batch in batches]
                 # الباتش مربوط بأطنان متعبّية بالنص — بنرفض الحذف بدل ما نسيب صفوف معلّقة.
                 used = list(
-                    SackGroup.objects.filter(packing_batch=code)
+                    SackGroup.objects.filter(packing_batch__in=codes)
                     .select_related("source_bag")
                     .values_list("source_bag__number", flat=True)[:8]
                 )
-                total = SackGroup.objects.filter(packing_batch=code).count()
+                total = SackGroup.objects.filter(packing_batch__in=codes).count()
                 if used:
                     numbers = " · ".join(str(n) for n in used)
                     more = f" وغيرهم ({total} طن)" if total > len(used) else ""
                     messages.error(
                         request,
-                        f"الباتش {code} مستخدم في {total} طن: {numbers}{more} — مش هينشال. "
+                        f"الباتش {stem} مستخدم في {total} طن: {numbers}{more} — مش هينشال. "
                         "غيّر باتش الأطنان دي الأول من بيانات الوردية أو بيانات الشكاير.",
                     )
                 else:
-                    batch.delete()
-                    messages.success(request, f"الباتش {code} اتشال من اللستة.")
-        elif action == "batch_edit":
-            batch = PackingBatch.objects.filter(pk=request.POST.get("batch_id") or 0).first()
-            if batch is None:
+                    for batch in batches:
+                        batch.delete()
+                    messages.success(request, f"الباتش {stem} اتشال من اللستة ({' · '.join(codes)}).")
+        elif action == "stem_edit":
+            old_stem = (request.POST.get("stem") or "").strip()
+            new_stem = (request.POST.get("new_stem") or "").strip()
+            batches = list(PackingBatch.objects.filter(kind=kind, name=old_stem)) if old_stem else []
+            if not batches:
                 messages.error(request, "الباتش مش موجود.")
-            elif not name or not number:
-                messages.error(request, "ناقص: بادئة الباتش ورقمه")
-            elif PackingBatch.code_taken(f"{name}{number}", exclude_pk=batch.pk):
-                messages.error(request, f"الباتش {name}{number} موجود في اللستة.")
+            elif not new_stem:
+                messages.error(request, "اكتب اسم الباتش.")
             else:
-                before = batch.code
-                fields = []
-                if batch.name != name:
-                    batch.name = name
-                    fields.append("name")
-                if batch.number != number:
-                    batch.number = number
-                    fields.append("number")
-                if kind and batch.kind != kind:
-                    batch.kind = kind
-                    fields.append("kind")
-                if fields:
-                    batch.save(update_fields=fields)
-                    messages.success(request, f"الباتش {before} اتحدّث.")
-                else:
+                taken = [
+                    batch.code for batch in batches
+                    if PackingBatch.code_taken(f"{new_stem}{batch.number}", exclude_pk=batch.pk)
+                ]
+                if taken:
+                    messages.error(request, f"موجود في اللستة أصلاً: {' · '.join(taken)}")
+                elif new_stem == old_stem:
                     messages.info(request, "مفيش تغيير.")
+                else:
+                    codes = []
+                    for batch in batches:
+                        batch.name = new_stem
+                        batch.save(update_fields=["name"])
+                        codes.append(batch.code)
+                    messages.success(request, f"الباتش {old_stem} بقى {new_stem}: {' · '.join(codes)}")
         return redirect("dcp:packing_batches")
 
     return render(request, "dcp/packing_batches.html", {

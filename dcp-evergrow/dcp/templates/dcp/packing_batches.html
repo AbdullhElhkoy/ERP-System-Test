@@ -22,6 +22,14 @@
   .dcp-row2 input:first-child { flex: 1 1 auto; }
   .dcp-row2 input:last-child { inline-size: 92px; flex: 0 0 auto; text-align: center; direction: ltr; }
   .dcp-code { display: block; font-size: 11.5px; color: var(--muted); margin-block-start: 4px; }
+  table.dcp-table { table-layout: fixed; inline-size: 100%; }
+  table.dcp-table col.c-stem { inline-size: 26%; }
+  table.dcp-table col.c-first, table.dcp-table col.c-second { inline-size: 22%; }
+  table.dcp-table col.c-act { inline-size: 15%; }
+  table.dcp-table th, table.dcp-table td { overflow: hidden; }
+  .dcp-code-cell { direction: ltr; text-align: center; font-weight: 700; font-size: 13.5px; white-space: nowrap; text-overflow: ellipsis; }
+  .dcp-dash { color: var(--muted); font-weight: 400; }
+  .dcp-stem input { inline-size: 100%; min-inline-size: 0; text-align: center; }
   @media (max-width: 720px) {
     .dcp-addrow { flex-wrap: wrap; }
     .dcp-addrow .dcp-field { flex: 1 1 100%; }
@@ -30,6 +38,11 @@
     .dcp-row2 { flex-direction: column; align-items: stretch; gap: 4px; }
     .dcp-row2 input:last-child { inline-size: auto; }
     .dcp-card table.dcp-table { table-layout: fixed; inline-size: 100%; }
+    table.dcp-table col.c-stem { inline-size: 22% !important; }
+    table.dcp-table col.c-first, table.dcp-table col.c-second { inline-size: 26% !important; }
+    table.dcp-table col.c-act { inline-size: 13% !important; }
+    table.dcp-table .dcp-code-cell { font-size: 11px; }
+    table.dcp-table .dcp-btn { font-size: 11px; padding-inline: 4px; }
     .dcp-card table.dcp-table th, .dcp-card table.dcp-table td { padding-inline: 4px; }
     .dcp-card table.dcp-table input { inline-size: 100%; min-inline-size: 0; }
     .dcp-card table.dcp-table .dcp-btn { padding-inline: 8px; }
@@ -44,7 +57,7 @@
     <h1 class="dcp-h1">{% translate "باتشات الشكائر" %}</h1>
     <p class="dcp-sub">
       {% if export_box == 'hidden' %}
-        {% translate "خانة المحلي: بادئة الباتش ورقمين، والاسم مرة واحدة بيعمل كود لكل رقم. وشيت تعبئة الشكاير بيختار من اللستة بس. الباتش المستخدم في أطنان مش بينشال." %}
+        {% translate "خانة المحلي: رقمين فوق، وبادئة الباتش تحتها. الاسم مرة واحدة بيعمل كود لكل رقم، والصف في اللستة بيوري البادئة وكوديها جنب بعض. وشيت تعبئة الشكاير بيختار من اللستة بس، والباتش المستخدم في أطنان مش بينشال." %}
       {% else %}
         {% translate "خانة المحلي وتصدير. كل خانة فيها بادئة ورقمين وليستها لوحدها — وشيت تعبئة الشكاير بيختار من اللستة بس. الباتش المستخدم في أطنان مش بينشال." %}
       {% endif %}
@@ -59,7 +72,7 @@
   <p class="dcp-preview" style="margin-block:0 10px;">{% translate "خانة التصدير لسه — الشغل دلوقتي على المحلي بس." %}</p>
   {% endif %}
 
-  <form method="post" class="dcp-form" style="margin-block-end:14px;">
+  <form method="post" class="dcp-form" style="margin-block-end:10px;">
     {% csrf_token %}
     <input type="hidden" name="kind" value="{{ box.kind }}">
     <div class="dcp-addrow">
@@ -69,48 +82,65 @@
       <div class="dcp-field dcp-field--num"><label for="number_2_{{ box.kind }}">{% translate "الرقم التاني" %}</label>
         <input class="dcp-num" id="number_2_{{ box.kind }}" name="number_2" value="{{ box.box.number_2 }}" placeholder="0127" inputmode="numeric" autocomplete="off" {% if box.closed %}disabled{% endif %}
                oninput="dcpBatchPreview('{{ box.kind }}')" onchange="dcpBatchPreview('{{ box.kind }}')"></div>
-      <div class="dcp-field"><label for="batch_name_{{ box.kind }}">{% translate "بادئة الباتش" %}</label>
+      <div class="dcp-addbtns">
+        <button class="dcp-btn dcp-btn--ghost dcp-addbtn" type="submit" name="action" value="box_numbers" {% if box.closed %}disabled{% endif %}>{% translate "حفظ الأرقام" %}</button>
+      </div>
+    </div>
+  </form>
+
+  <form method="post" class="dcp-form" style="margin-block-end:14px;">
+    {% csrf_token %}
+    <input type="hidden" name="kind" value="{{ box.kind }}">
+    <div class="dcp-addrow">
+      <div class="dcp-field"><label for="batch_name_{{ box.kind }}">{% translate "باتش جديد" %}</label>
         <input id="batch_name_{{ box.kind }}" name="batch_name" placeholder="{% if box.kind == 'export' %}OV R 1{% else %}OV W 1{% endif %}" autocomplete="off" autocapitalize="off" {% if box.closed %}disabled{% endif %}
                oninput="dcpBatchPreview('{{ box.kind }}')" onchange="dcpBatchPreview('{{ box.kind }}')"></div>
       <div class="dcp-addbtns">
-        <button class="dcp-btn dcp-btn--primary dcp-addbtn" type="submit" name="action" value="batch" {% if box.closed %}disabled{% endif %}>{% translate "أضف باتش" %} · {{ box.title }}</button>
-        <button class="dcp-btn dcp-btn--ghost dcp-addbtn" type="submit" name="action" value="box_numbers" {% if box.closed %}disabled{% endif %}>{% translate "حفظ الأرقام" %}</button>
+        <button class="dcp-btn dcp-btn--primary dcp-addbtn" type="submit" name="action" value="batch" {% if box.closed %}disabled{% endif %}>{% translate "أضف باتش" %}</button>
       </div>
       <span class="dcp-preview" id="batch_preview_{{ box.kind }}"></span>
     </div>
-    <p class="dcp-preview" style="flex:1 1 100%;">{% translate "الاسم مرة واحدة، وكل رقم في الخانة بيعمل كود لوحده. الأرقام بتفضل في الخانة، فكل اسم بعد كده بياخدها." %}</p>
   </form>
 
   <table class="dcp-table">
-    <thead><tr><th>{% translate "الباتش (بادئة + رقم)" %}</th><th>{% translate "تعديل" %}</th><th>{% translate "حذف" %}</th></tr></thead>
+    <colgroup>
+      <col class="c-stem"><col class="c-first"><col class="c-second"><col class="c-act"><col class="c-act">
+    </colgroup>
+    <thead><tr>
+      <th>{% translate "الباتش" %}</th>
+      <th>{% translate "الباتش الأول" %}</th>
+      <th>{% translate "الباتش الثاني" %}</th>
+      <th>{% translate "تعديل" %}</th>
+      <th>{% translate "حذف" %}</th>
+    </tr></thead>
     <tbody>
-    {% for b in box.items %}
+    {% for row in box.rows %}
       <tr>
-        <td>
-          <form method="post" class="dcp-form" id="batch-{{ b.pk }}">
+        <td class="dcp-stem">
+          <form method="post" class="dcp-form" id="stem-{{ box.kind }}-{{ forloop.counter }}">
             {% csrf_token %}
-            <input type="hidden" name="action" value="batch_edit">
-            <input type="hidden" name="batch_id" value="{{ b.pk }}">
+            <input type="hidden" name="action" value="stem_edit">
             <input type="hidden" name="kind" value="{{ box.kind }}">
-            <div class="dcp-row2">
-              <input name="batch_name" value="{{ b.name }}" autocomplete="off" autocapitalize="off" required {% if box.closed %}disabled{% endif %}>
-              <input class="dcp-num" name="batch_number" value="{{ b.number }}" inputmode="numeric" autocomplete="off" required {% if box.closed %}disabled{% endif %}>
-            </div>
-            <span class="dcp-code">{% translate "الكود" %}: <b>{{ b.code }}</b></span>
+            <input type="hidden" name="stem" value="{{ row.name }}">
+            <input name="new_stem" value="{{ row.name }}" autocomplete="off" autocapitalize="off" required {% if box.closed %}disabled{% endif %}>
           </form>
         </td>
-        <td><button class="dcp-btn dcp-btn--ghost" type="submit" form="batch-{{ b.pk }}" {% if box.closed %}disabled{% endif %}>{% translate "حفظ" %}</button></td>
+        <td class="dcp-code-cell">{{ row.first|default:"—" }}</td>
+        <td class="dcp-code-cell">{% if row.second %}{{ row.second }}{% else %}<span class="dcp-dash">—</span>{% endif %}
+          {% for extra in row.extra %}<span class="dcp-code">{{ extra }}</span>{% endfor %}</td>
+        <td><button class="dcp-btn dcp-btn--ghost" type="submit" form="stem-{{ box.kind }}-{{ forloop.counter }}" {% if box.closed %}disabled{% endif %}>{% translate "حفظ" %}</button></td>
         <td>
           <form method="post" onsubmit="return confirm('{% translate "تشيل الباتش ده من اللستة؟" %}');">
             {% csrf_token %}
-            <input type="hidden" name="action" value="batch_delete">
-            <input type="hidden" name="batch_id" value="{{ b.pk }}">
+            <input type="hidden" name="action" value="stem_delete">
+            <input type="hidden" name="kind" value="{{ box.kind }}">
+            <input type="hidden" name="stem" value="{{ row.name }}">
             <button class="dcp-btn dcp-btn--ghost" type="submit" {% if box.closed %}disabled{% endif %}>{% translate "حذف" %}</button>
           </form>
         </td>
       </tr>
     {% empty %}
-      <tr><td colspan="3" class="dcp-empty">{% translate "مفيش باتشات في القسم ده." %}</td></tr>
+      <tr><td colspan="5" class="dcp-empty">{% translate "مفيش باتشات في القسم ده." %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
