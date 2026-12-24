@@ -153,11 +153,18 @@ def window_text(user, report):
     return f"التعديل مفتوح لحد {_stamp(local)} (فاضل {hours} س {minutes} د)."
 
 
-def can_edit_chemical_note(user):
-    """الملاحظة الكيميائية بعد الحفظ: رئيس القسم بس."""
+def can_edit_chemical_note(user, report=None):
+    """الملاحظة الكيميائية بتتعدل بنفس نافذة تعديل الوردية.
+
+    رئيس القسم والمدير والأدمن في أي وقت، ورئيس الوردية والكميائي والمشرف
+    أربع ساعات بعد نهاية الوردية، والأخصائي نص ساعة على ورديته.
+    """
     if not getattr(user, "is_authenticated", False):
         return False
-    return getattr(user, "role", "") in CHEM_NOTE_ROLES
+    if report is None:
+        return bool(getattr(user, "can_manage", False) or getattr(user, "role", "") in CHEM_NOTE_ROLES)
+    allowed, _reason = can_edit(user, report)
+    return allowed
 
 
 def _stamp(moment):

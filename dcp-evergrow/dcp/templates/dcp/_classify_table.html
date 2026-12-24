@@ -38,7 +38,7 @@
           <td></td>
           <td></td>
           <td></td><td></td><td></td>
-          <td class="pc-note pc-sample-note">{{ row.group.note|default:'' }}</td>
+          <td class="pc-note pc-sample-note">{% if row.can_edit_note %}<textarea class="pc-note" data-note name="group{{ row.group.pk }}_note" rows="2" placeholder="{% translate 'ملاحظة كيميائية' %}">{{ row.group.note|default:'' }}</textarea>{% else %}{{ row.group.note|default:'' }}{% endif %}</td>
           <td></td>
         </tr>
         {% for bag in row.bags %}

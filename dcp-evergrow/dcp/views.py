@@ -254,7 +254,7 @@ def production_grid(request):
         report.save(update_fields=["cycle_day"])
 
     can_edit, cannot_reason = rotation.can_edit(request.user, report)
-    can_edit_note = rotation.can_edit_chemical_note(request.user)
+    can_edit_note = rotation.can_edit_chemical_note(request.user, report)
     window = rotation.window_text(request.user, report)
 
     # رقم C = العدّاد: بيتقرأ من الإعداد، مش من آخر دورة اتسجلت.
@@ -428,7 +428,6 @@ def _save_all_bags(request):
         if match:
             bag_ids.add(int(match.group(1)))
 
-    allow_note = rotation.can_edit_chemical_note(request.user)
     problems = []
     saved_samples = 0
     reclassified = 0
@@ -467,6 +466,7 @@ def _save_all_bags(request):
                 continue
             if stored is None or value != stored:
                 changed = True
+        allow_note = rotation.can_edit_chemical_note(request.user, group.report)
         note = request.POST.get(f"group{group.pk}_note")
         note_changed = note is not None and allow_note and group.note != note.strip()[:200]
         if not changed and not note_changed:
@@ -484,7 +484,9 @@ def _save_all_bags(request):
         if report is None:
             continue
         found = production.save_group_edits(
-            report, chem_post, allow_note=allow_note, user=request.user
+            report, chem_post,
+            allow_note=rotation.can_edit_chemical_note(request.user, report),
+            user=request.user,
         )
         if found:
             problems.extend(found)
@@ -508,7 +510,7 @@ def _save_all_bags(request):
         else:
             problems.append(f"البجزة {bag.silo} {bag.number}: {reason}")
     saved_bags, bag_problems = production.save_bags_marks(
-        allowed_bags, request.POST, allow_note=allow_note, user=request.user
+        allowed_bags, request.POST, allow_note=True, user=request.user
     )
     problems.extend(bag_problems)
 
@@ -592,7 +594,7 @@ def all_bags(request):
             # الكامل مكانه شيت الوردية.
             "trail_edits": chem_edits.get(group_id, [])[:2],
             "can_edit": allowed_for(group_bags[0].report),
-            "can_edit_note": can_edit_note,
+            "can_edit_note": rotation.can_edit_chemical_note(request.user, group_bags[0].report),
         })
 
     return render(request, "dcp/all_bags.html", {
@@ -635,7 +637,7 @@ def production_classify(request):
             defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
         )
     can_edit, cannot_reason = rotation.can_edit(request.user, report)
-    can_edit_note = rotation.can_edit_chemical_note(request.user)
+    can_edit_note = rotation.can_edit_chemical_note(request.user, report)
     window = rotation.window_text(request.user, report)
 
     if request.method == "POST":
