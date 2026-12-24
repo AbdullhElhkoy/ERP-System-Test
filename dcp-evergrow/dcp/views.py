@@ -4874,9 +4874,22 @@ def packing_shift(request):
 SACKS_DATA_EDIT_DAYS = 3
 
 SACKS_COLUMNS = [
-    "البجزة", "الباتش", "رقم C", "الأطنان",
-    "تاريخ الإنتاج", "التصنيف", "سبب اللون", "الوردية", "اليوم", "الوقت",
+    "البجزة", "الباتش", "رقم C", "تاريخ الإنتاج", "التصنيف", "سبب اللون", "حالة الطن",
+    "الوردية", "اليوم", "الوقت",
 ]
+
+
+def _sacks_status(group):
+    """حالة الطن في «بيانات الشكاير»: متعبّى، أو تم التسليم بوقته."""
+    line = (
+        DeliveryLine.objects.filter(sack_group=group)
+        .select_related("delivery__report")
+        .order_by("-delivery__delivered_at")
+        .first()
+    )
+    if line is None or line.delivery is None:
+        return "متعبّى"
+    return "تم التسليم " + _delivery_when(line.delivery)
 
 
 CLASSIFY_COLUMNS = [
@@ -4926,10 +4939,10 @@ def _sacks_rows_for_export():
             bag.number,
             group.packing_batch,
             f"{bag.c_number or (bag.cycle.number if bag.cycle_id else '')}C",
-            trim_decimal(Decimal(str(sacks_tons(group.sacks_count, group.weight_per_sack_kg)))),
             report.date.strftime("%d/%m/%y") if report else "—",
             CLASS_LABELS.get(group.classification, group.classification or "—"),
             _colour_reason(bag) or "—",
+            _sacks_status(group),
             report.shift_label if report else "—",
             report.date.strftime("%d/%m/%y") if report else "—",
             timezone.localtime(group.opened_at).strftime("%H:%M"),
@@ -5036,6 +5049,7 @@ def packing_sacks_data(request):
             "shift_label": report.shift_label if report else "",
             "day": report.date if report else None,
             "at": group.opened_at,
+            "status": _sacks_status(group),
             "can_edit": allowed,
         })
     total_sacks = sum(r["sacks"] for r in rows)
