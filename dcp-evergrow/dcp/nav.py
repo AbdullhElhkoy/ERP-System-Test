@@ -38,6 +38,7 @@ PAGES = {
     # تعبئة الشكاير
     "packing_classify": ("تعبئة الشكاير", "", "بجزات التعبئة"),
     "packing_shift": ("تعبئة الشكاير", "/packing/classify/", "بيانات الوردية"),
+    "packing_sacks_data": ("تعبئة الشكاير", "/packing/classify/", "بيانات الشكاير"),
     "packing_spec": ("تعبئة الشكاير", "/packing/classify/", "مواصفة التعبئة"),
     # المبيعات والقوائم
     "sales_home": ("المبيعات", "", "المبيعات"),

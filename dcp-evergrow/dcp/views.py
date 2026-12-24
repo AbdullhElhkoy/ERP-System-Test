@@ -4839,6 +4839,50 @@ def packing_shift(request):
 
 
 @login_required(login_url="dcp:login")
+def packing_sacks_data(request):
+    """بيانات الشكاير: كل الشكاير اللي اتعملت، صف لكل طن اتفتح شكاير.
+
+    نفس شكل «كل البجزات»: قراية بس، صف العناوين والعمود الأول مثبتين،
+    والوردية واليوم والوقت آخر الأعمدة.
+    """
+    groups = (
+        SackGroup.objects.select_related(
+            "source_bag__group", "source_bag__report", "report", "created_by",
+            "source_bag__rc_reason", "source_bag__wc_reason", "source_bag__physical_cause",
+            "source_bag__group__rc_reason", "source_bag__group__wc_reason",
+        )
+        .order_by("-opened_at", "-pk")
+    )
+    page = Paginator(groups, ALL_BAGS_PER_PAGE).get_page(request.GET.get("page"))
+    rows = []
+    for group in page.object_list:
+        bag = group.source_bag
+        rows.append({
+            "group": group,
+            "bag": bag,
+            "code": bag.group.code if bag.group_id else "",
+            "c_number": bag.c_number or (bag.cycle.number if bag.cycle_id else ""),
+            "batch": group.packing_batch,
+            "date": bag.report.date if bag.report_id else None,
+            "classification": group.classification,
+            "reason": _colour_reason(bag),
+            "sacks": group.sacks_count,
+            "tons": sacks_tons(group.sacks_count, group.weight_per_sack_kg),
+            "shift_label": bag.report.shift_label if bag.report_id else "",
+            "day": bag.report.date if bag.report_id else None,
+            "at": group.opened_at,
+        })
+    total_sacks = sum(r["sacks"] for r in rows)
+    return render(request, "dcp/packing_sacks_data.html", {
+        "rows": rows,
+        "page": page,
+        "total_sacks": total_sacks,
+        "total_tons": trim_decimal(sum((Decimal(str(r["tons"])) for r in rows), Decimal("0"))),
+        "total_rows": page.paginator.count,
+    })
+
+
+@login_required(login_url="dcp:login")
 def lists_view(request):
     """قوايم التحميل: العملاء والدول — رئيس القسم أو المدير."""
     if not can_manage(request.user):

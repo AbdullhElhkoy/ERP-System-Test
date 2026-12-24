@@ -1,0 +1,114 @@
+{% extends "dcp/base.html" %}
+{% load i18n dcp_numbers %}
+{% block title %}{% translate "بيانات الشكاير" %}{% endblock %}
+{% block content %}
+<div class="dcp-page">
+  <div class="dcp-page__head">
+    <div>
+      <div class="dcp-eyebrow">{% translate "تعبئة الشكاير" %} · DCP</div>
+      <h1 class="dcp-h1">{% translate "بيانات الشكاير" %}</h1>
+      <p class="dcp-sub">{% translate "كل الشكاير اللي اتعملت في المصنع، صف لكل طن اتفتح شكاير — قراية بس." %}</p>
+    </div>
+  </div>
+
+  {% include "dcp/_packing_nav.html" %}
+
+  <div class="pc-bar">
+    <div class="pc-acts">
+      <a class="btn btn--ghost pc-x" href="?page={{ page.number }}" title="{% translate 'تحديث' %}">↻</a>
+    </div>
+    <div class="pc-total">
+      {{ total_rows }} {% translate "صف" %} · {{ total_sacks }} {% translate "شيكارة" %} · {% translate "إجمالي" %} {{ total_tons }} {% translate "طن" %}
+    </div>
+  </div>
+
+  <style>{% include "dcp/_classify_style.html" %}</style>
+  <div class="pc-wrap">
+    <table class="pc">
+      <colgroup>
+        <col class="c-bag"><col class="c-silo"><col class="c-cycle"><col class="c-mc">
+        <col class="c-p2o5"><col class="c-f"><col class="c-cl"><col class="c-bd">
+        <col class="c-ca"><col class="c-height"><col class="c-class">
+        <col class="c-rc"><col class="c-wc"><col class="c-note"><col class="c-note2">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>{% translate "البجزة" %}</th>
+          <th>{% translate "الباتش" %}</th>
+          <th class="c-cycle">{% translate "رقم C" %}</th>
+          <th>{% translate "عدد الشكاير" %}</th>
+          <th>{% translate "الأطنان" %}</th>
+          <th>{% translate "تاريخ الإنتاج" %}</th>
+          <th>{% translate "التصنيف" %}</th>
+          <th>{% translate "سبب اللون" %}</th>
+          <th>{% translate "الوردية" %}</th>
+          <th>{% translate "اليوم" %}</th>
+          <th class="c-note2">{% translate "الوقت" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr class="pc-bag-row">
+          <td class="num"><b>{{ row.bag.number }}</b></td>
+          <td>{{ row.batch|default:"—" }}</td>
+          <td class="num pc-cycle">{{ row.c_number }}C</td>
+          <td class="num">{{ row.sacks }}</td>
+          <td class="num">{{ row.tons|trimnum }}</td>
+          <td class="num">{{ row.date|date:"d/m/y"|default:"—" }}</td>
+          <td class="pc-class">{{ row.classification|class_label }}</td>
+          <td class="pc-codes">{{ row.reason|default:"—" }}</td>
+          <td>{{ row.shift_label|default:"—" }}</td>
+          <td class="num">{{ row.day|date:"d/m/y"|default:"—" }}</td>
+          <td class="num">{{ row.at|date:"H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="11">{% translate "مفيش شكاير متسجلة لسه." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page.has_other_pages %}
+  <div class="dcp-pager">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% translate "السابق" %}</a>{% endif %}
+    <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% translate "التالي" %}</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+<script>
+// نفس تثبيت صف العناوين بتاع شاشات البجزات: الصفحة بتتزحلق، والعناوين بتفضل تحتها.
+(function () {
+  var wrap = document.querySelector(".pc-wrap");
+  if (!wrap) return;
+  var table = wrap.querySelector("table.pc");
+  var thead = table ? table.tHead : null;
+  if (!table || !thead) return;
+  var bar = document.querySelector(".dcp-top");
+  var pending = false;
+  function fit() {
+    pending = false;
+    var barHeight = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty("--pc-top", barHeight + "px");
+    var box = wrap.getBoundingClientRect();
+    var headHeight = thead.getBoundingClientRect().height || 0;
+    var room = Math.max(0, table.getBoundingClientRect().height - headHeight);
+    var shift = Math.min(Math.max(0, barHeight - box.top), room);
+    thead.style.transform = shift > 0.5 ? "translateY(" + Math.round(shift) + "px)" : "";
+  }
+  function queue() {
+    if (pending) return;
+    pending = true;
+    var done = false;
+    function run() { if (done) return; done = true; fit(); }
+    window.requestAnimationFrame(run);
+    window.setTimeout(run, 90);
+  }
+  fit();
+  window.addEventListener("load", fit);
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", fit);
+  window.addEventListener("scroll", queue, { passive: true });
+})();
+</script>
+{% endblock %}
