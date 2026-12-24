@@ -5241,6 +5241,37 @@ def lists_view(request):
     })
 
 
+# حالة خانة التصدير في صفحة باتشات الشكائر. الشغل دلوقتي على المحلي بس،
+# والتصدير لسه (كل مساره زي ما هو: الباتشات والأرقام بتتخزن وتتقرا عادي):
+#   "hidden" = الخانة مش ظاهرة خالص، والصفحة بتبان خانة واحدة (محلي).
+#   "soon"   = الخانة ظاهرة بس مقفولة، وعليها علامة «لسه».
+#   "open"   = زي الأول، الخانتين شغالين.
+BATCH_EXPORT_BOX = os.environ.get("DCP_BATCH_EXPORT", "hidden")
+if BATCH_EXPORT_BOX not in ("hidden", "soon", "open"):
+    BATCH_EXPORT_BOX = "hidden"
+
+
+def _batch_boxes():
+    """الخانات اللي بتتعرض في الصفحة، حسب حالة خانة التصدير."""
+    boxes = [{
+        "kind": PackingBatch.BATCH_KIND_LOCAL,
+        "title": "محلي",
+        "items": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_LOCAL).order_by("name", "number"),
+        "box": PackingBoxNumbers.load(PackingBatch.BATCH_KIND_LOCAL),
+        "closed": False,
+    }]
+    if BATCH_EXPORT_BOX == "hidden":
+        return boxes
+    boxes.append({
+        "kind": PackingBatch.BATCH_KIND_EXPORT,
+        "title": "تصدير",
+        "items": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_EXPORT).order_by("name", "number"),
+        "box": PackingBoxNumbers.load(PackingBatch.BATCH_KIND_EXPORT),
+        "closed": BATCH_EXPORT_BOX != "open",
+    })
+    return boxes
+
+
 @login_required(login_url="dcp:login")
 def packing_batches(request):
     """باتشات الشكائر: لستة الباتشات اللي شيت التعبئة بيختار منها — إضافة وتعديل.
@@ -5260,6 +5291,13 @@ def packing_batches(request):
             kind = ""
         number = (request.POST.get("batch_number") or "").strip()
         box = PackingBoxNumbers.load(kind) if kind else None
+        if (
+            kind == PackingBatch.BATCH_KIND_EXPORT
+            and BATCH_EXPORT_BOX != "open"
+            and action in ("batch", "box_numbers", "batch_edit", "batch_delete")
+        ):
+            messages.error(request, "خانة التصدير لسه — الشغل دلوقتي على المحلي بس.")
+            return redirect("dcp:packing_batches")
         posted = [
             (request.POST.get("number_1") or "").strip(),
             (request.POST.get("number_2") or "").strip(),
@@ -5356,14 +5394,8 @@ def packing_batches(request):
         "batches_export": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_EXPORT).order_by("name", "number"),
         "batches_none": PackingBatch.objects.filter(kind="").order_by("name"),
         "kind_choices": PackingBatch.BATCH_KIND_CHOICES,
-        "grouped": [
-            {"kind": PackingBatch.BATCH_KIND_LOCAL, "title": "محلي",
-             "items": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_LOCAL).order_by("name", "number"),
-             "box": PackingBoxNumbers.load(PackingBatch.BATCH_KIND_LOCAL)},
-            {"kind": PackingBatch.BATCH_KIND_EXPORT, "title": "تصدير",
-             "items": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_EXPORT).order_by("name", "number"),
-             "box": PackingBoxNumbers.load(PackingBatch.BATCH_KIND_EXPORT)},
-        ],
+        "export_box": BATCH_EXPORT_BOX,
+        "grouped": _batch_boxes(),
     })
 
 
