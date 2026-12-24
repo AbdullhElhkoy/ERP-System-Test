@@ -1714,6 +1714,11 @@ class LocalLoading(models.Model):
         related_name="local_loadings", verbose_name=_("اسم العميل"),
     )
     customer_name = models.CharField(_("اسم العميل"), max_length=120, blank=True)
+    car_number = models.CharField(_("عربية"), max_length=40, blank=True)
+    notification = models.ForeignKey(
+        "SalesNotification", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="local_loadings", verbose_name=_("إخطار التصدير"),
+    )
     note = models.CharField(_("ملاحظات"), max_length=160, blank=True)
     qc_specialist_name = models.CharField(_("أخصائي الجودة"), max_length=120, blank=True)
     qc_chemist = models.ForeignKey(

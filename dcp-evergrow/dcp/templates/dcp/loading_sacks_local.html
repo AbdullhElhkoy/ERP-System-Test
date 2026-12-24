@@ -60,6 +60,9 @@
         <div class="eb-cell"><span class="eb-cell__k">{% translate "المتجهّز في المخزن" %}</span><b>{{ totals.prepared_sacks }} {% translate "شيكارة" %}</b></div>
         <div class="eb-cell"><span class="eb-cell__k">{% translate "اتحمّل" %}</span><b>{{ totals.loaded_sacks }} {% translate "شيكارة" %}</b></div>
         <div class="eb-cell"><span class="eb-cell__k">{% translate "الباقي لسه ما اتحمّلش" %}</span><b class="is-rem">{{ totals.left_sacks }} {% translate "شيكارة" %}</b></div>
+        <label class="eb-cell"><span class="eb-cell__k">{% translate "عربية" %}</span>
+          <input id="car_number" name="car_number" autocomplete="off" maxlength="40"></label>
+
         <div class="eb-cell eb-cell--wide"><span class="eb-cell__k">QC Specialist</span><b id="specialist">{{ specialist_name }}</b></div>
         <label class="eb-cell eb-cell--wide"><span class="eb-cell__k">QC Chemist</span>
           <select id="qc_chemist" name="qc_chemist">

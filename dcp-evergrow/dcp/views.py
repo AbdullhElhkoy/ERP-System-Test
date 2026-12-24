@@ -2889,6 +2889,7 @@ def loading_sacks_local(request):
                 report=report,
                 customer=customer,
                 customer_name=customer.name,
+                car_number=(request.POST.get("car_number") or "").strip()[:40],
                 qc_specialist_name=_person_name(request.user),
                 qc_chemist=chemist,
                 qc_chemist_name=_person_name(chemist),
@@ -2928,6 +2929,247 @@ def loading_sacks_local(request):
     })
 
 
+def _loading_eligible_bags():
+    """الأطنان المتاحة لتحميل بجزات محلي وبالك.
+
+    الطن يبقى متاح لو: متسلّم كبجزات (له سطر تسليم بجزة)، ومش متحمّل قبل كده
+    (مالوش سطر تحميل)، ومش متجهّز قبل كده كبجزة (مالوش تجهيز خالص).
+    """
+    delivered = DeliveryLine.objects.filter(bag__isnull=False).values_list("bag_id", flat=True)
+    loaded = LoadingLine.objects.values_list("bag_id", flat=True)
+    prepared = Preparation.objects.values_list("bag_id", flat=True)
+    return (
+        Bag.objects.filter(pk__in=list(delivered))
+        .exclude(pk__in=list(loaded))
+        .exclude(pk__in=list(prepared))
+        .select_related("cycle", "report", "batch")
+        .order_by("-number")
+    )
+
+
+@login_required(login_url="dcp:login")
+def loading_bags_local(request):
+    """تحميل بجزات محلي: بالأرقام — والطن لازم يكون متسلّم بجزات ومش متحمّل ولا متجهّز."""
+    page = reverse("dcp:loading_bags_local")
+
+    if request.method == "POST":
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        problems = []
+        customer = None
+        customer_id = (request.POST.get("customer") or "").strip()
+        if customer_id:
+            customer = Customer.objects.filter(pk=customer_id, is_active=True).first()
+        if customer is None:
+            problems.append("اسم العميل مطلوب.")
+
+        numbers_text = request.POST.get("numbers") or ""
+        eligible = {bag.pk: bag for bag in _loading_eligible_bags()}
+        wanted, missing, not_eligible = [], [], []
+        for bag in Bag.objects.select_related("cycle").filter(
+            number__in=[int(n) for n in re.findall(r"\d+", numbers_text)]
+        ):
+            wanted.append(bag)
+        found_numbers = {bag.number for bag in wanted}
+        for number in [int(n) for n in re.findall(r"\d+", numbers_text)]:
+            if number not in found_numbers:
+                missing.append(number)
+        chosen = []
+        for bag in wanted:
+            if bag.pk not in eligible:
+                not_eligible.append(bag.number)
+            else:
+                chosen.append(bag)
+        if not numbers_text.strip():
+            problems.append("أرقام الطن مطلوبة.")
+        if missing:
+            problems.append("أرقام مش موجودة: " + "، ".join(str(n) for n in missing))
+        if not_eligible:
+            problems.append("أطنان مش متاحة للتحميل: " + "، ".join(str(n) for n in not_eligible))
+
+        rows = []
+        kinds = request.POST.getlist("row_kind")
+        gross_list = request.POST.getlist("row_gross")
+        net_list = request.POST.getlist("row_net")
+        for index, kind in enumerate(kinds):
+            kind = (kind or "").strip()
+            gross = (gross_list[index] if index < len(gross_list) else "").strip()
+            net = (net_list[index] if index < len(net_list) else "").strip()
+            if not (gross or net):
+                continue
+            if kind not in dict(LOCAL_LOADING_KINDS):
+                problems.append(f"سطر {index + 1}: اختار نوع التحميل (فرش أو بالتات).")
+                continue
+            try:
+                rows.append({"kind": kind, "gross": Decimal(gross or "0"), "net": Decimal(net or "0")})
+            except InvalidOperation:
+                problems.append(f"سطر {index + 1}: الأوزان أرقام بس.")
+        if not rows:
+            problems.append("اكتب وزن واحد على الأقل.")
+
+        if problems:
+            messages.error(request, "ما اتحفظش — " + " · ".join(problems))
+            return redirect(page)
+
+        report = _shift_report(timezone.now())[0]
+        with transaction.atomic():
+            loading = LocalLoading.objects.create(
+                section="bags_local",
+                report=report,
+                customer=customer,
+                customer_name=customer.name,
+                car_number=(request.POST.get("car_number") or "").strip()[:40],
+                qc_specialist_name=_person_name(request.user),
+                created_by=request.user,
+            )
+            for position, row in enumerate(rows):
+                LocalLoadingRow.objects.create(
+                    loading=loading, loading_type=row["kind"], gross_wt=row["gross"],
+                    net_wt=row["net"], position=position,
+                )
+            # الأطنان بتتعلّم محمّلة، فبتخرج من المتاح على طول.
+            record = Loading.objects.create(
+                report=report, customer=customer, loading_type="DOMESTIC",
+                note=f"تحميل بجزات محلي — {len(chosen)} طن", created_by=request.user,
+            )
+            for bag in chosen:
+                LoadingLine.objects.create(loading=record, bag=bag)
+        messages.success(
+            request,
+            f"اتسجل تحميل بجزات محلي — {customer.name} · {len(chosen)} طن.",
+        )
+        return redirect(page)
+
+    eligible_rows = [
+        {
+            "number": bag.number,
+            "cycle": bag.cycle.number if bag.cycle_id else "",
+            "date": bag.report.date.strftime("%d/%m/%y") if bag.report_id else "",
+            "cls": bag.classification or "",
+            "batch": bag.batch.code if bag.batch_id else "",
+            "weight": trim_decimal(Decimal(bag.weight_kg or 1000) / Decimal("1000")),
+        }
+        for bag in _loading_eligible_bags()
+    ]
+    return render(request, "dcp/loading_bags_local.html", {
+        "section_name": dict(LOADING_SECTION_LIST)["bags-local"],
+        "customers": Customer.objects.filter(is_active=True).order_by("name"),
+        "kinds": LOCAL_LOADING_KINDS,
+        "eligible_json": json.dumps(eligible_rows, ensure_ascii=False),
+        "eligible_count": len(eligible_rows),
+        "specialist_name": _person_name(request.user),
+        "chemists": [
+            {"id": person.pk, "label": f"{_person_name(person)} — {person.role_label}"}
+            for person in _shift_people()
+        ],
+        "blank_rows": range(3),
+        "recent": LocalLoading.objects.filter(section="bags_local").select_related(
+            "customer"
+        ).prefetch_related("rows")[:6],
+    })
+
+
+@login_required(login_url="dcp:login")
+def loading_bulk(request):
+    """تحميل بالك: إخطار تصدير + أرقام الطن.
+
+    الطن يبقى متاح بنفس القاعدة: متسلّم كبجزات، ومش متحمّل، ومش متجهّز قبل كده.
+    """
+    page = reverse("dcp:loading_bulk")
+
+    if request.method == "POST":
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        problems = []
+        notice_no = (request.POST.get("notice") or "").strip()
+        notification = None
+        if not notice_no.isdigit():
+            problems.append("رقم إخطار التصدير مطلوب.")
+        else:
+            notification = SalesNotification.objects.filter(
+                kind="export", number=int(notice_no)
+            ).first()
+            if notification is None:
+                problems.append(f"إخطار تصدير رقم {notice_no} مش موجود.")
+
+        numbers_text = request.POST.get("numbers") or ""
+        numbers = [int(n) for n in re.findall(r"\d+", numbers_text)]
+        eligible = {bag.pk: bag for bag in _loading_eligible_bags()}
+        chosen, missing, not_eligible = [], [], []
+        for bag in Bag.objects.select_related("cycle").filter(number__in=numbers):
+            if bag.pk in eligible:
+                chosen.append(bag)
+            else:
+                not_eligible.append(bag.number)
+        found = {bag.number for bag in Bag.objects.filter(number__in=numbers)}
+        missing = [n for n in numbers if n not in found]
+        if not numbers:
+            problems.append("أرقام الطن مطلوبة.")
+        if missing:
+            problems.append("أرقام مش موجودة: " + "، ".join(str(n) for n in missing))
+        if not_eligible:
+            problems.append("أطنان مش متاحة للتحميل: " + "، ".join(str(n) for n in not_eligible))
+        if notification is not None:
+            batch = (notification.batch_no or "").strip()
+            if batch:
+                wrong = [bag.number for bag in chosen if (bag.batch.code if bag.batch_id else "") and (bag.batch.code if bag.batch_id else "") != batch]
+                if wrong:
+                    problems.append("أطنان باتشها مش باتش الإخطار: " + "، ".join(str(n) for n in wrong))
+
+        if problems:
+            messages.error(request, "ما اتحفظش — " + " · ".join(problems))
+            return redirect(page)
+
+        report = _shift_report(timezone.now())[0]
+        with transaction.atomic():
+            loading = LocalLoading.objects.create(
+                section="bulk_export",
+                report=report,
+                notification=notification,
+                note=f"تحميل بالك — إخطار {notification.number} · {len(chosen)} طن",
+                qc_specialist_name=_person_name(request.user),
+                created_by=request.user,
+            )
+            record = Loading.objects.create(
+                report=report, loading_type="EXPORT",
+                note=f"تحميل بالك — إخطار {notification.number}", created_by=request.user,
+            )
+            for bag in chosen:
+                LoadingLine.objects.create(loading=record, bag=bag)
+        messages.success(
+            request,
+            f"اتسجل تحميل بالك — إخطار {notification.number} · {len(chosen)} طن.",
+        )
+        return redirect(page)
+
+    eligible_rows = [
+        {
+            "number": bag.number,
+            "cycle": bag.cycle.number if bag.cycle_id else "",
+            "date": bag.report.date.strftime("%d/%m/%y") if bag.report_id else "",
+            "cls": bag.classification or "",
+            "batch": bag.batch.code if bag.batch_id else "",
+            "weight": trim_decimal(Decimal(bag.weight_kg or 1000) / Decimal("1000")),
+        }
+        for bag in _loading_eligible_bags()
+    ]
+    return render(request, "dcp/loading_bulk.html", {
+        "section_name": dict(LOADING_SECTION_LIST)["bulk-export"],
+        "notices": SalesNotification.objects.filter(kind="export").order_by("-number"),
+        "eligible_json": json.dumps(eligible_rows, ensure_ascii=False),
+        "eligible_count": len(eligible_rows),
+        "recent": LocalLoading.objects.filter(section="bulk_export").select_related(
+            "notification"
+        )[:6],
+    })
+
+
 @login_required(login_url="dcp:login")
 def loading_section(request, section):
     """قسم تحميل: العنوان بس، لحد ما حقوله تتحدد."""
@@ -2939,6 +3181,10 @@ def loading_section(request, section):
         return redirect("dcp:loading_sacks_export")
     if section == "sacks-local":
         return redirect("dcp:loading_sacks_local")
+    if section == "bags-local":
+        return redirect("dcp:loading_bags_local")
+    if section == "bulk-export":
+        return redirect("dcp:loading_bulk")
     return render(request, "dcp/loading_section.html", {"section_name": name})
 
 
