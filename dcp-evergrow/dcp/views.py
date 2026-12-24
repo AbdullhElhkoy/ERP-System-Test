@@ -1553,6 +1553,208 @@ def reports_loading_section(request, section):
     return render(request, "dcp/reports_loading_section.html", context)
 
 
+# البيانات المسجلة: نفس سبعة أقسام الإدخال بالترتيب والاسم، وكل قسم بيعرض اللي اتسجل فيه.
+RECORD_SECTION_LIST = [
+    ("production", "إنتاج البجزات"),
+    ("sacks", "تعبئة الشكاير"),
+    ("delivery", "التسليم للمخزن"),
+    ("return-store", "مرتجع من المخزن"),
+    ("return-customers", "مرتجع من العملاء"),
+    ("preparation", "التجهيز"),
+    ("loading", "التحميل"),
+]
+
+
+def _clock(moment):
+    """وقت الحركة في جداول البيانات المسجلة — 24 ساعة عشان يبان كامل على الموبايل."""
+    return timezone.localtime(moment).strftime("%H:%M") if moment else "—"
+
+
+def _records_rows(section, report, day):
+    """صفوف القسم المسجلة في الوردية: (العناوين، الصفوف، ملاحظة الفاضي)."""
+    if section == "production":
+        columns = ["#", _t("الوقت"), _t("رقم البجزة"), _t("رقم C"), _t("السايلو"), _t("الوزن (طن)"), _t("التصنيف")]
+        rows = []
+        bags = Bag.objects.filter(report=report).select_related("cycle").order_by("number") if report else Bag.objects.none()
+        for index, bag in enumerate(bags, 1):
+            rows.append([
+                index,
+                _clock(bag.created_at),
+                bag.number,
+                bag.cycle.number if bag.cycle_id else "—",
+                bag.silo or "—",
+                trim_decimal(Decimal(bag.weight_kg or 0) / Decimal("1000")),
+                bag.classification or "—",
+            ])
+        return columns, rows, _t("مفيش بجزات مسجلة في الوردية دي.")
+
+    if section == "sacks":
+        columns = ["#", _t("الوقت"), _t("البجزة الكبيرة"), _t("عدد الشكاير"), _t("وزن الشيكارة كجم"), _t("باتش التعبئة"), _t("التصنيف")]
+        rows = []
+        groups = SackGroup.objects.filter(report=report).select_related("source_bag").order_by("opened_at") if report else SackGroup.objects.none()
+        for index, group in enumerate(groups, 1):
+            rows.append([
+                index,
+                _clock(group.opened_at),
+                group.source_bag.label,
+                group.sacks_count,
+                trim_decimal(group.weight_per_sack_kg),
+                group.packing_batch or "—",
+                group.classification or "—",
+            ])
+        return columns, rows, _t("مفيش تعبئة شكاير مسجلة في الوردية دي.")
+
+    if section == "delivery":
+        columns = ["#", _t("الوقت"), _t("جهة التسليم"), _t("اللي اتسلّم"), _t("العميل"), _t("الكنسة كجم")]
+        rows = []
+        deliveries = Delivery.objects.filter(report=report).prefetch_related("lines__bag", "lines__sack_group__source_bag").order_by("delivered_at") if report else Delivery.objects.none()
+        index = 0
+        for delivery in deliveries:
+            lines = list(delivery.lines.all())
+            if not lines:
+                index += 1
+                rows.append([index, _clock(delivery.delivered_at), delivery.destination_label, "—",
+                             delivery.customer.name if delivery.customer_id else "—",
+                             trim_decimal(delivery.broom_kg)])
+                continue
+            for line in lines:
+                index += 1
+                rows.append([
+                    index,
+                    _clock(delivery.delivered_at),
+                    delivery.destination_label,
+                    line.bag.label if line.bag_id else (
+                        _t("شكاير ") + line.sack_group.source_bag.label if line.sack_group_id else "—"
+                    ),
+                    delivery.customer.name if delivery.customer_id else "—",
+                    trim_decimal(delivery.broom_kg),
+                ])
+        return columns, rows, _t("مفيش تسليم مسجل في الوردية دي.")
+
+    if section == "return-store":
+        columns = ["#", _t("الوقت"), _t("النوع"), _t("رقم الطن"), _t("رقم C"), _t("الباتش"), _t("عدد الشكاير"), _t("الكمية (طن)")]
+        rows = []
+        returns = WarehouseReturn.objects.filter(report=report).order_by("returned_at") if report else WarehouseReturn.objects.none()
+        for index, item in enumerate(returns, 1):
+            rows.append([
+                index,
+                _clock(item.returned_at),
+                item.get_kind_display(),
+                item.ton_number,
+                item.c_number or "—",
+                item.batch or "—",
+                item.sacks_count or "—",
+                item.tons if item.kind == "sack" else "—",
+            ])
+        return columns, rows, _t("مفيش مرتجع من المخزن في الوردية دي.")
+
+    if section == "return-customers":
+        columns = ["#", _t("العميل"), _t("تاريخ المرتجع"), _t("الكمية (طن)"), _t("اتصرف"), _t("الباقي"), _t("ملاحظة")]
+        rows = []
+        returns = CustomerReturn.objects.filter(report=report).order_by("created_at") if report else CustomerReturn.objects.none()
+        for index, item in enumerate(returns, 1):
+            rows.append([
+                index,
+                item.customer_name,
+                item.returned_on.strftime("%d/%m/%Y") if item.returned_on else "—",
+                trim_decimal(item.tons),
+                trim_decimal(item.disposed_tons),
+                trim_decimal(item.remaining_tons),
+                item.note or "—",
+            ])
+        return columns, rows, _t("مفيش مرتجع من العملاء في الوردية دي.")
+
+    if section == "preparation":
+        columns = ["#", _t("الوقت"), _t("البجزة"), _t("القسم"), _t("الإخطار"), _t("PI"), _t("باتش التعبئة"), _t("عدد الشكاير")]
+        rows = []
+        preps = Preparation.objects.filter(report=report).select_related("bag", "notification", "instalment").order_by("prepared_at") if report else Preparation.objects.none()
+        for index, prep in enumerate(preps, 1):
+            rows.append([
+                index,
+                _clock(prep.prepared_at),
+                prep.bag.label,
+                dict(PREPARATION_SECTIONS).get(prep.section, prep.section or "—"),
+                prep.notification.number if prep.notification_id else "—",
+                prep.instalment.pi if prep.instalment_id else "—",
+                prep.packing_batch or "—",
+                prep.sacks_count or "—",
+            ])
+        return columns, rows, _t("مفيش تجهيز مسجل في الوردية دي.")
+
+    return [], [], _t("القسم ده لسه بيتحدد.")
+
+
+@login_required(login_url="dcp:login")
+def records_hub(request):
+    """البيانات المسجلة: نفس سبعة أقسام الإدخال، وكل قسم بيعرض اللي اتسجل فيه."""
+    return render(request, "dcp/records_hub.html", {
+        "sections": RECORD_SECTION_LIST,
+        "day": _day_shift(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def records_section(request, section):
+    """قسم من البيانات المسجلة: اللي اتسجل في اليوم والوردية، للقراءة بس."""
+    name = dict(RECORD_SECTION_LIST).get(section)
+    if name is None:
+        messages.error(request, "القسم ده مش موجود.")
+        return redirect("dcp:records")
+    if section == "loading":
+        return render(request, "dcp/records_loading_hub.html", {
+            "sections": LOADING_SECTION_LIST,
+            "day": _day_shift(),
+        })
+    day = _day_shift()
+    report, _shift = _shift_report(timezone.now())
+    columns, rows, empty = _records_rows(section, report, day)
+    return render(request, "dcp/records_section.html", {
+        "section_name": name,
+        "section": section,
+        "day": day,
+        "columns": columns,
+        "rows": rows,
+        "empty_note": empty,
+    })
+
+
+@login_required(login_url="dcp:login")
+def records_loading_section(request, section):
+    """قسم من أقسام قائمة التحميل في البيانات المسجلة."""
+    name = dict(LOADING_SECTION_LIST).get(section)
+    if name is None:
+        messages.error(request, "القسم ده مش موجود.")
+        return redirect("dcp:records_section", section="loading")
+    day = _day_shift()
+    report, _shift = _shift_report(timezone.now())
+    columns, rows = [], []
+    empty = _t("القسم ده لسه بيتحدد — بياناته هتيجي مع قسم الإدخال بتاعه.")
+    if section == "bags-export":
+        columns = ["#", _t("الوقت"), _t("الإخطار"), "PI", _t("الحاويات"), "QC Specialist", "QC Chemist"]
+        slips = ExportBagsLoading.objects.select_related("notification", "instalment").prefetch_related("containers")
+        slips = slips.filter(report=report) if report is not None else slips.filter(date=day["date"])
+        for index, slip in enumerate(slips.order_by("created_at"), 1):
+            rows.append([
+                index,
+                _clock(slip.created_at),
+                slip.notification.number,
+                slip.instalment.pi or "—",
+                slip.containers_total,
+                slip.qc_specialist_name or "—",
+                slip.qc_chemist_name or "—",
+            ])
+        empty = _t("مفيش تحميل بجزات تصدير مسجل في الوردية دي.")
+    return render(request, "dcp/records_section.html", {
+        "section_name": name,
+        "section": section,
+        "day": day,
+        "columns": columns,
+        "rows": rows,
+        "empty_note": empty,
+        "loading_section": section,
+    })
+
+
 @login_required(login_url="dcp:login")
 def loading_hub(request):
     """قائمة التحميل: الستة أقسام، كل واحد صفحة لوحده."""

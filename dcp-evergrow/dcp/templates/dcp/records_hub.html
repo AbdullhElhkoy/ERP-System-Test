@@ -1,0 +1,37 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "البيانات المسجلة" %}{% endblock %}
+{% block extrahead %}
+<style>
+  .rec-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-block-start: 6px; }
+  .rec-tile__when { display: block; margin-block-start: 8px; font-size: 12px; font-weight: 700; color: #64748b; }
+  @media (max-width: 720px) { .rec-tiles { grid-template-columns: 1fr 1fr; gap: 12px; } }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "البيانات المسجلة" %}</p>
+    <h1 class="dcp-h1">{% translate "البيانات المسجلة" %}</h1>
+    <p class="dcp-sub">{% translate "كل قسم واللي اتسجل فيه — للقراءة بس." %}</p>
+  </div>
+  <div class="dcp-actions">
+    <span class="dcp-chip">{{ day.date|date:"d/m/Y" }} · <b>{{ day.group }}</b> — {{ day.slot_label }}</span>
+  </div>
+</div>
+
+<div class="shift-topbar dcp-noprint">
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:listing' %}">{% translate "البيانات التفصيلية" %}</a>
+</div>
+
+<div class="rec-tiles">
+  {% for key, name in sections %}
+  <a class="dcp-tile" href="{% url 'dcp:records_section' key %}">
+    <h2 class="dcp-tile__title">{{ name }}</h2>
+    <span class="rec-tile__when">{{ day.date|date:"d/m/Y" }} · {% translate "وردية" %} {{ day.group }} — {{ day.slot_label }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+{% endblock %}

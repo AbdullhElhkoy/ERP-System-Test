@@ -1,0 +1,47 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{{ section_name }}{% endblock %}
+{% block extrahead %}
+{% include "dcp/_pk_style.html" %}
+<style>
+  .rec-sum { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-block: 4px 10px; }
+  .rec-sum b { color: var(--ink); font-size: 15px; }
+  .rec-empty { padding: 26px 14px; text-align: center; color: var(--ink-2); font-size: 14px; }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "البيانات المسجلة" %}{% if loading_section %} · {% translate "التحميل" %}{% endif %}</p>
+    <h1 class="dcp-h1">{{ section_name }}</h1>
+    <p class="dcp-sub">{{ day.date|date:"d/m/Y" }} · {% translate "وردية" %} <b>{{ day.group }}</b> — {{ day.slot_label }}</p>
+  </div>
+</div>
+
+<div class="shift-topbar dcp-noprint">
+  {% if loading_section %}
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:records_section' 'loading' %}">{% translate "قائمة التحميل" %}</a>
+  {% endif %}
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:records' %}">{% translate "البيانات المسجلة" %}</a>
+</div>
+
+{% if rows %}
+<p class="rec-sum">{% translate "المسجل في الوردية" %} <b>{{ rows|length }}</b></p>
+<div class="pk-wrap">
+  <table class="pk dv-sheet">
+    <thead>
+      <tr>{% for column in columns %}<th>{{ column }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>{% for cell in row %}<td class="pk-cell{% if forloop.counter > 1 %} num{% endif %}">{{ cell }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="dcp-card rec-empty">{{ empty_note }}</div>
+{% endif %}
+
+{% endblock %}

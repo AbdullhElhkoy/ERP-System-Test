@@ -2720,3 +2720,54 @@ msgstr "No export bags loading recorded in this shift."
 
 msgid "القسم ده لسه بيتحدد — حقوله هتيجي مع قسم الإدخال بتاعه، والتقرير هياخد منه على طول."
 msgstr "This section is not defined yet — its fields come with its entry section, and this report reads from it."
+
+msgid "كل قسم واللي اتسجل فيه — للقراءة بس."
+msgstr "Every section and what was recorded in it — read only."
+
+msgid "ستة أقسام، كل قسم واللي اتحمّل فيه — للقراءة بس."
+msgstr "Six sections, each with what was loaded — read only."
+
+msgid "البيانات التفصيلية"
+msgstr "Detailed data"
+
+msgid "المسجل في الوردية"
+msgstr "Recorded in this shift"
+
+msgid "كل قسم واللي اتسجل فيه، يوم بيوم ووردية بوردية."
+msgstr "Every section and what was recorded in it, day by day and shift by shift."
+
+msgid "مفيش بجزات مسجلة في الوردية دي."
+msgstr "No bags recorded in this shift."
+
+msgid "مفيش تعبئة شكاير مسجلة في الوردية دي."
+msgstr "No sack packing recorded in this shift."
+
+msgid "مفيش تسليم مسجل في الوردية دي."
+msgstr "No delivery recorded in this shift."
+
+msgid "مفيش مرتجع من المخزن في الوردية دي."
+msgstr "No warehouse return in this shift."
+
+msgid "مفيش مرتجع من العملاء في الوردية دي."
+msgstr "No customer return in this shift."
+
+msgid "مفيش تجهيز مسجل في الوردية دي."
+msgstr "No preparation recorded in this shift."
+
+msgid "القسم ده لسه بيتحدد."
+msgstr "This section is not defined yet."
+
+msgid "القسم ده لسه بيتحدد — بياناته هتيجي مع قسم الإدخال بتاعه."
+msgstr "This section is not defined yet — its data comes with its entry section."
+
+msgid "اللي اتسلّم"
+msgstr "Delivered"
+
+msgid "اتصرف"
+msgstr "Disposed"
+
+msgid "وزن الشيكارة كجم"
+msgstr "Sack weight (kg)"
+
+msgid "شكاير "
+msgstr "Sacks "
