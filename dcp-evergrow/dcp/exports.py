@@ -104,7 +104,7 @@ SHEET_HEADERS = [
     "الارتفاع", "التصنيف", "R-C", "W-C", "IM", "OVER", "COLOR",
     "ملاحظة كيميائية", "ملاحظات أخرى",
 ]
-SHEET_WIDTHS = [20, 6, 5, 6, 7, 7, 6, 6, 6, 10, 9, 9, 9, 5, 6, 7, 12, 12]
+SHEET_WIDTHS = [18, 9, 7, 6, 7, 7, 6, 6, 6, 10, 9, 9, 9, 5, 6, 8, 10, 11]
 SHEET_FILL = PatternFill("solid", fgColor="EAF1DE")
 
 
@@ -147,7 +147,7 @@ def _write_bag_rows(ws, bags):
             for bag in group_bags:
                 values = bag.values
                 cells = (
-                    [bag.number, bag.silo, bag.cycle.number]
+                    [bag.number, bag.silo, f"{bag.cycle.number}C"]
                     + [_sheet_num(values.get(code)) for code in ("MC", "P2O5", "F", "CL", "BD", "CA")]
                     + [_pick_text(bag.height_pick),
                        CLASS_LABELS.get(bag.classification, bag.classification) or "—",
@@ -156,7 +156,10 @@ def _write_bag_rows(ws, bags):
                        "", bag.open_note or ""]
                 )
                 for column, value in enumerate(cells, start=1):
-                    ws.cell(row=row, column=column, value=value)
+                    cell = ws.cell(row=row, column=column, value=value)
+                    if column == 3:
+                        cell.font = Font(bold=True)
+                        cell.alignment = Alignment(horizontal="center")
                 row += 1
             continue
 
@@ -164,7 +167,7 @@ def _write_bag_rows(ws, bags):
         # والملاحظات على صفوف البجزات، زي الشاشة بالظبط.
         numbers = "+".join(str(bag.number) for bag in group_bags)
         cells = (
-            [numbers, group.default_silo, group.cycle.number]
+            [numbers, group.default_silo, f"{group.cycle.number}C"]
             + [_sheet_num(group.values.get(code)) for code in ("MC", "P2O5", "F", "CL", "BD", "CA")]
             + ["—"] * 9
         )
@@ -172,12 +175,14 @@ def _write_bag_rows(ws, bags):
             cell = ws.cell(row=row, column=column, value=value)
             cell.font = Font(bold=True)
             cell.fill = SHEET_FILL
+            if column == 3:
+                cell.alignment = Alignment(horizontal="center")
         row += 1
 
         for bag in group_bags:
             values = bag.values
             cells = (
-                [bag.number, bag.silo, bag.cycle.number]
+                [bag.number, bag.silo, f"{bag.cycle.number}C"]
                 + [_sheet_num(values.get(code)) for code in ("MC", "P2O5", "F", "CL", "BD", "CA")]
                 + [_pick_text(bag.height_pick),
                    CLASS_LABELS.get(bag.classification, bag.classification) or "—",
@@ -186,7 +191,10 @@ def _write_bag_rows(ws, bags):
                    "", bag.open_note or ""]
             )
             for column, value in enumerate(cells, start=1):
-                ws.cell(row=row, column=column, value=value)
+                cell = ws.cell(row=row, column=column, value=value)
+                if column == 3:
+                    cell.font = Font(bold=True)
+                    cell.alignment = Alignment(horizontal="center")
             row += 1
 
     return row
