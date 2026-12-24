@@ -54,9 +54,11 @@
           <select id="notice" name="notice">
             <option value="">—</option>
             {% for notice in notices %}
-            <option value="{{ notice.number }}">{{ notice.number }}{% if notice.batch_no %} · {{ notice.batch_no }}{% endif %}</option>
+            <option value="{{ notice.number }}">{{ notice.number }}{% if notice.batch_no %} · {{ notice.batch_no }}{% endif %}{% if notice.pis %} · PI {{ notice.pis|join:"، " }}{% endif %}</option>
             {% endfor %}
           </select></label>
+        <label class="eb-cell"><span class="eb-cell__k">PI</span>
+          <input id="pi" name="pi" autocomplete="off" maxlength="20"></label>
         <label class="eb-cell eb-cell--wide"><span class="eb-cell__k">{% translate "أرقام الطن" %}</span>
           <input id="numbers" name="numbers" autocomplete="off" placeholder="9851، 9852، 9853"></label>
         <div class="eb-cell"><span class="eb-cell__k">{% translate "المتاح للتحميل" %}</span><b class="is-rem">{{ eligible_count }} {% translate "طن" %}</b></div>

@@ -2457,16 +2457,14 @@ def loading_bags_export(request):
                 problems.append(f"إخطار تصدير رقم {notice_no} مش موجود.")
         if notification is not None:
             lines = list(notification.instalments.all())
-            if pi:
+            if not pi:
+                problems.append("رقم الـ PI مطلوب.")
+            else:
                 instalment = next(
                     (line for line in lines if (line.pi or "").strip().lower() == pi.lower()), None
                 )
                 if instalment is None:
                     problems.append(f"PI {pi} مش في الإخطار {notice_no}.")
-            elif len(lines) == 1:
-                instalment = lines[0]
-            else:
-                problems.append("اكتب رقم الـ PI — الإخطار فيه أكتر من دفعة.")
 
         containers = []
         touched_rows = False
@@ -2636,16 +2634,14 @@ def loading_sacks_export(request):
                 problems.append(f"إخطار تصدير رقم {notice_no} مش موجود.")
         if notification is not None:
             lines = list(notification.instalments.all())
-            if pi:
+            if not pi:
+                problems.append("رقم الـ PI مطلوب.")
+            else:
                 instalment = next(
                     (line for line in lines if (line.pi or "").strip().lower() == pi.lower()), None
                 )
                 if instalment is None:
                     problems.append(f"PI {pi} مش في الإخطار {notice_no}.")
-            elif len(lines) == 1:
-                instalment = lines[0]
-            else:
-                problems.append("اكتب رقم الـ PI — الإخطار فيه أكتر من دفعة.")
 
         containers = []
         touched_rows = False
@@ -2941,6 +2937,23 @@ def loading_sacks_local(request):
     })
 
 
+def _export_notice_options():
+    """إخطارات التصدير لخانة الاختيار: الرقم والباتش والـ PIs اللي جواه."""
+    options = []
+    for notice in (
+        SalesNotification.objects.filter(kind="export")
+        .order_by("-number")
+        .prefetch_related("instalments")
+    ):
+        pis = [(line.pi or "").strip() for line in notice.instalments.all()]
+        options.append({
+            "number": notice.number,
+            "batch_no": (notice.batch_no or "").strip(),
+            "pis": [pi for pi in pis if pi],
+        })
+    return options
+
+
 def _loading_eligible_bags():
     """الأطنان المتاحة لتحميل بجزات محلي وبالك.
 
@@ -3110,6 +3123,19 @@ def loading_bulk(request):
             if notification is None:
                 problems.append(f"إخطار تصدير رقم {notice_no} مش موجود.")
 
+        pi = (request.POST.get("pi") or "").strip()
+        instalment = None
+        if notification is not None:
+            lines = list(notification.instalments.all())
+            if not pi:
+                problems.append("رقم الـ PI مطلوب.")
+            else:
+                instalment = next(
+                    (line for line in lines if (line.pi or "").strip().lower() == pi.lower()), None
+                )
+                if instalment is None:
+                    problems.append(f"PI {pi} مش في الإخطار {notice_no}.")
+
         gross_rows = []
         for index, gross in enumerate(request.POST.getlist("row_gross")):
             gross = (gross or "").strip()
@@ -3139,8 +3165,8 @@ def loading_bulk(request):
             problems.append("أرقام مش موجودة: " + "، ".join(str(n) for n in missing))
         if not_eligible:
             problems.append("أطنان مش متاحة للتحميل: " + "، ".join(str(n) for n in not_eligible))
-        if notification is not None:
-            batch = (notification.batch_no or "").strip()
+        if notification is not None and instalment is not None:
+            batch = (instalment.batch_no or notification.batch_no or "").strip()
             if batch:
                 wrong = [bag.number for bag in chosen if (bag.batch.code if bag.batch_id else "") and (bag.batch.code if bag.batch_id else "") != batch]
                 if wrong:
@@ -3156,7 +3182,11 @@ def loading_bulk(request):
                 section="bulk_export",
                 report=report,
                 notification=notification,
-                note=f"تحميل بالك — إخطار {notification.number} · {len(chosen)} طن",
+                instalment=instalment,
+                note=(
+                    f"تحميل بالك — إخطار {notification.number} · PI {instalment.pi}"
+                    f" · {len(chosen)} طن"
+                ),
                 qc_specialist_name=_person_name(request.user),
                 created_by=request.user,
             )
@@ -3173,7 +3203,8 @@ def loading_bulk(request):
                 LoadingLine.objects.create(loading=record, bag=bag)
         messages.success(
             request,
-            f"اتسجل تحميل بالك — إخطار {notification.number} · {len(chosen)} طن.",
+            f"اتسجل تحميل بالك — إخطار {notification.number} · PI {instalment.pi}"
+            f" · {len(chosen)} طن.",
         )
         return redirect(page)
 
@@ -3190,12 +3221,12 @@ def loading_bulk(request):
     ]
     return render(request, "dcp/loading_bulk.html", {
         "section_name": dict(LOADING_SECTION_LIST)["bulk-export"],
-        "notices": SalesNotification.objects.filter(kind="export").order_by("-number"),
+        "notices": _export_notice_options(),
         "eligible_json": json.dumps(eligible_rows, ensure_ascii=False),
         "eligible_count": len(eligible_rows),
         "blank_rows": range(3),
         "recent": LocalLoading.objects.filter(section="bulk_export").select_related(
-            "notification"
+            "notification", "instalment"
         )[:6],
     })
 
@@ -3486,17 +3517,15 @@ def preparation_section(request, section):
 
         if notification is not None:
             instalments = list(notification.instalments.all())
-            if pi:
+            if not pi:
+                problems.append("رقم الـ PI مطلوب.")
+            else:
                 instalment = next(
                     (line for line in instalments if (line.pi or "").strip().lower() == pi.lower()),
                     None,
                 )
                 if instalment is None:
                     problems.append(f"PI {pi} مش في الإخطار {notice_no}.")
-            elif len(instalments) == 1:
-                instalment = instalments[0]
-            else:
-                problems.append("اكتب رقم الـ PI — الإخطار فيه أكتر من دفعة.")
 
         rows = _prep_rows_from_post(request)
         if not rows:
