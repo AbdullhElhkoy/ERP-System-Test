@@ -4643,11 +4643,12 @@ def sacks_entry(request):
             if DeliveryLine.objects.filter(bag=bag).exists():
                 unavailable.append(f"{number_text} (متسلّم بجزات — يتفتح بعد الارتجاع أو تعديل التسليم)")
                 continue
-            if not batch:
+            if batch:
+                if batch not in batch_names:
+                    problems.append(f"الصف {index + 1}: الباتش {batch} مش في لستة باتشات الشكائر")
+                    continue
+            elif batch_names:
                 problems.append(f"الصف {index + 1}: الباتش ناقص")
-                continue
-            if batch_names and batch not in batch_names:
-                problems.append(f"الصف {index + 1}: الباتش {batch} مش في لستة الباتش")
                 continue
             if existing is not None:
                 to_update.append((existing, batch))
@@ -4856,6 +4857,7 @@ def packing_classify(request):
         "total_sack_tons": trim_decimal(sum((row["tons_value"] for row in rows), Decimal("0"))),
         "can_edit": can_edit,
         "edit_note": edit_note,
+        "batches": list(PackingBatch.objects.values_list("name", flat=True)),
     })
 
 
@@ -5067,6 +5069,7 @@ def packing_sacks_data(request):
         "total_rows": page.paginator.count,
         "window": rotation.window_text(request.user, page.object_list[0].report)
         if page.object_list and page.object_list[0].source_bag.report_id else "",
+        "batches": list(PackingBatch.objects.values_list("name", flat=True)),
         "edit_note": "التعديل في بيانات الشكاير لرئيس القسم أو المدير بس، ولمدة 3 أيام من تاريخ الإنتاج."
         if can_manage(request.user)
         else "التعديل في بيانات الشكاير لرئيس القسم أو المدير بس.",
@@ -5130,10 +5133,11 @@ def _save_sacks_rows(request, back="dcp:packing_sacks_data", rule="shift"):
                 continue
         if batch != (group.packing_batch or ""):
             if not batch:
-                problems.append(f"الطن {target.number}: الباتش ناقص")
-                continue
-            if batch_names and batch not in batch_names:
-                problems.append(f"الطن {target.number}: الباتش {batch} مش في لستة الباتش")
+                if batch_names:
+                    problems.append(f"الطن {target.number}: الباتش ناقص")
+                    continue
+            elif batch not in batch_names:
+                problems.append(f"الطن {target.number}: الباتش {batch} مش في لستة باتشات الشكائر")
                 continue
         if target.pk == current.pk and batch == (group.packing_batch or ""):
             continue
@@ -5242,6 +5246,30 @@ def packing_batches(request):
             else:
                 PackingBatch.objects.create(name=name, created_by=request.user)
                 messages.success(request, f"الباتش {name} اتضاف.")
+        elif action == "batch_delete":
+            batch = PackingBatch.objects.filter(pk=request.POST.get("batch_id") or 0).first()
+            if batch is None:
+                messages.error(request, "الباتش مش موجود.")
+            else:
+                name = batch.name
+                # الباتش مربوط بأطنان متعبّية بالنص — بنرفض الحذف بدل ما نسيب صفوف معلّقة.
+                used = list(
+                    SackGroup.objects.filter(packing_batch=name)
+                    .select_related("source_bag")
+                    .values_list("source_bag__number", flat=True)[:8]
+                )
+                total = SackGroup.objects.filter(packing_batch=name).count()
+                if used:
+                    numbers = " · ".join(str(n) for n in used)
+                    more = f" وغيرهم ({total} طن)" if total > len(used) else ""
+                    messages.error(
+                        request,
+                        f"الباتش {name} مستخدم في {total} طن: {numbers}{more} — مش هينشال. "
+                        "غيّر باتش الأطنان دي الأول من بيانات الوردية أو بيانات الشكاير.",
+                    )
+                else:
+                    batch.delete()
+                    messages.success(request, f"الباتش {name} اتشال من اللستة.")
         elif action == "batch_edit":
             batch = PackingBatch.objects.filter(pk=request.POST.get("batch_id") or 0).first()
             if batch is None:

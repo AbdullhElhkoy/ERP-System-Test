@@ -7,7 +7,7 @@
   <div>
     <p class="dcp-eyebrow">{% translate "تعبئة الشكاير" %} · {% translate "رئيس القسم أو المدير" %}</p>
     <h1 class="dcp-h1">{% translate "باتشات الشكائر" %}</h1>
-    <p class="dcp-sub">{% translate "لستة الباتشات اللي شيت تعبئة الشكاير بيختار منها. طول ما اللستة فاضية عمود الباتش في الشيت بيفضل كتابة حرة." %}</p>
+    <p class="dcp-sub">{% translate "اكتب كود الباتش مرة واحدة وهيتضاف كامل — وشيت تعبئة الشكاير بيختار من اللستة دي بس، مش كتابة حرة. الباتش المستخدم في أطنان مش بينشال." %}</p>
   </div>
   <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:packing_classify' %}">{% translate "بيانات الوردية" %}</a>
 </div>
@@ -22,7 +22,7 @@
   </form>
 
   <table class="dcp-table">
-    <thead><tr><th>{% translate "الباتش" %}</th><th>{% translate "تعديل" %}</th></tr></thead>
+    <thead><tr><th>{% translate "الباتش" %}</th><th>{% translate "تعديل" %}</th><th>{% translate "حذف" %}</th></tr></thead>
     <tbody>
     {% for b in batches %}
       <tr>
@@ -35,9 +35,17 @@
           </form>
         </td>
         <td><button class="dcp-btn dcp-btn--ghost" type="submit" form="batch-{{ b.pk }}">{% translate "حفظ" %}</button></td>
+        <td>
+          <form method="post" onsubmit="return confirm('{% translate "تشيل الباتش ده من اللستة؟" %}');">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="batch_delete">
+            <input type="hidden" name="batch_id" value="{{ b.pk }}">
+            <button class="dcp-btn dcp-btn--ghost" type="submit">{% translate "حذف" %}</button>
+          </form>
+        </td>
       </tr>
     {% empty %}
-      <tr><td colspan="2" class="dcp-empty">{% translate "اللستة فاضية." %}</td></tr>
+      <tr><td colspan="3" class="dcp-empty">{% translate "اللستة فاضية." %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
