@@ -104,7 +104,7 @@ SHEET_HEADERS = [
     "الارتفاع", "التصنيف", "R-C", "W-C", "IM", "OVER", "COLOR",
     "ملاحظة كيميائية", "ملاحظات أخرى",
 ]
-SHEET_WIDTHS = [18, 9, 7, 6, 7, 7, 6, 6, 6, 10, 9, 9, 9, 5, 6, 8, 10, 11]
+SHEET_WIDTHS = [18, 9, 7, 6, 7, 7, 6, 6, 6, 10, 9, 9, 9, 5, 6, 8, 16, 16]
 SHEET_FILL = PatternFill("solid", fgColor="EAF1DE")
 
 
@@ -124,6 +124,12 @@ def _pick_text(pick):
     if pick == "G":
         return "\u200e↓105"
     return "—"
+
+
+def _fit_note_row(ws, row, note):
+    """ارتفاع الصف يكفي الملاحظة الكيميائية بعد لفّها (سطرين)."""
+    if note and len(str(note)) > 12:
+        ws.row_dimensions[row].height = 30
 
 
 def _write_bag_rows(ws, bags):
@@ -160,6 +166,9 @@ def _write_bag_rows(ws, bags):
                     if column == 3:
                         cell.font = Font(bold=True)
                         cell.alignment = Alignment(horizontal="center")
+                    if column in (17, 18):
+                        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                _fit_note_row(ws, row, cells[16])
                 row += 1
             continue
 
@@ -178,6 +187,9 @@ def _write_bag_rows(ws, bags):
             cell.fill = SHEET_FILL
             if column == 3:
                 cell.alignment = Alignment(horizontal="center")
+            if column in (17, 18):
+                cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        _fit_note_row(ws, row, cells[16])
         row += 1
 
         for bag in group_bags:
@@ -196,6 +208,9 @@ def _write_bag_rows(ws, bags):
                 if column == 3:
                     cell.font = Font(bold=True)
                     cell.alignment = Alignment(horizontal="center")
+                if column in (17, 18):
+                    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            _fit_note_row(ws, row, cells[16])
             row += 1
 
     return row
