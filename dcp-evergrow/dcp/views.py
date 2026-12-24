@@ -563,7 +563,7 @@ def all_bags(request):
         # علامة R في IM/OVER/COLOR والكيمياء سليمة.
         bag.white_locked = white_locked(
             values, None, bag.im_mark, bag.over_mark, bag.color_mark,
-            bag.classification,
+            bag.classification, bag.classification_override or "",
         )
 
     rows = []
@@ -742,7 +742,7 @@ def _classify_rows(report, can_edit, can_edit_note, latest_note=None, chem_edits
         # علامة R في IM/OVER/COLOR والكيمياء سليمة.
         bag.white_locked = white_locked(
             values, None, bag.im_mark, bag.over_mark, bag.color_mark,
-            bag.classification,
+            bag.classification, bag.classification_override or "",
         )
 
     # صف العينة وفوقه بجزاتها: تحليل واحد للعينة، وكل بجزة صف لوحدها.

@@ -147,11 +147,7 @@ def height_for_pick(pick):
 
 
 def classify_bag(bag):
-    """تصنيف البجزة: من العينة الممثلة، إلا لو الشخص حكم بالطبيعة (IM/OVER/COLOR)."""
-    override = (bag.classification_override or "").strip()
-    if override in ("W", "R"):
-        return override
-
+    """تصنيف البجزة من العينة الممثلة، بنفس ترتيب القفزان (أحمر ← أبيض ← كيمياء)."""
     group = bag.group
     if group is None:
         return LEVEL_NONE
@@ -160,6 +156,7 @@ def classify_bag(bag):
     return final_classification(
         group.values, height,
         bag.im_mark, bag.over_mark, bag.color_mark,
+        bag.classification_override or "",
     )
 
 
@@ -212,14 +209,23 @@ def marks_choice(im="", over="", color=""):
     return ""
 
 
-def final_classification(values, height_cm=None, im="", over="", color=""):
-    """تصنيف البجزة النهائي: الكيمياء، إلا لو الطبيعة (IM/OVER/COLOR) حكمت."""
+def final_classification(values, height_cm=None, im="", over="", color="", override=""):
+    """ترتيب القفزان: أحمر، وبعده أبيض، وبعده اللون الكيميائي.
+
+    أي سبب للاحمر (كيمياء أو علامة R أو حكم طبيعة R) بيخلي البجزة R، ومفيش
+    حاجة تلغيه. لو مفيش أحمر خالص، أي سبب للأبيض بيخليها W. غير كده اللون
+    زي ما الكيمياء طلّعته.
+    """
     chemical, _detail = evaluate(values, height_cm)
-    marked = marks_choice(im, over, color)
-    return marked or chemical
+    override = (override or "").strip().upper()
+    if chemical == LEVEL_R or "R" in (im, over, color) or override == LEVEL_R:
+        return LEVEL_R
+    if chemical == LEVEL_W or "W" in (im, over, color) or override == LEVEL_W:
+        return LEVEL_W
+    return chemical
 
 
-def white_locked(values, height_cm=None, im="", over="", color="", stored=""):
+def white_locked(values, height_cm=None, im="", over="", color="", stored="", override=""):
     """«الأبيض» في IM و OVER و COLOR مقفول طول ما البجزة حمرا لأي سبب.
 
     الاستثناء الوحيد: الأحمر اللي جه من اختيار R في IM/OVER/COLOR والكيمياء
@@ -229,7 +235,7 @@ def white_locked(values, height_cm=None, im="", over="", color="", stored=""):
     مش كيميائي ومش علامة (حكم الطبيعة أو سبب فيزيائي) — دي برضه حمرا ومقفولة.
     """
     chemical, _detail = evaluate(values, height_cm)
-    if chemical == LEVEL_R:
+    if chemical == LEVEL_R or (override or "").strip().upper() == LEVEL_R:
         return True
     if "R" in (im, over, color):
         return False

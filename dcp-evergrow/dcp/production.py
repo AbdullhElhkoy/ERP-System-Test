@@ -575,7 +575,7 @@ def save_classification(report, post, allow_note=True, user=None):
         white_marks = [label for key, label in MARK_FIELDS if marks[key] == "W"]
         if white_marks and white_locked(
             values, None, marks["im"], marks["over"], marks["color"],
-            bag.classification,
+            bag.classification, bag.classification_override or "",
         ):
             problems.append(
                 f"البجزة {bag.number}: أحمر — "
@@ -663,7 +663,7 @@ def save_bags_marks(bags, post, allow_note=True, user=None):
         white_marks = [label for key, label in MARK_FIELDS if marks[key] == "W"]
         if white_marks and white_locked(
             values, None, marks["im"], marks["over"], marks["color"],
-            bag.classification,
+            bag.classification, bag.classification_override or "",
         ):
             problems.append(
                 f"البجزة {bag.number}: أحمر — "
@@ -736,13 +736,10 @@ def reclassify_bag(bag):
     values = bag.values
     height = height_for_pick(bag.height_pick) or bag.height_cm
     # نفس أرقام الصف (تحاليل البجزة، ولو فاضية تحاليل عينتها) للتصنيف وللأسباب.
-    override = (bag.classification_override or "").strip()
-    if override in ("W", "R"):
-        classification = override
-    else:
-        classification = final_classification(
-            values, height, bag.im_mark, bag.over_mark, bag.color_mark
-        )
+    classification = final_classification(
+        values, height, bag.im_mark, bag.over_mark, bag.color_mark,
+        bag.classification_override or "",
+    )
     rc_codes, wc_codes = compose_codes(
         values, height, bag.im_mark, bag.over_mark, bag.color_mark
     )

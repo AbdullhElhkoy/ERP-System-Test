@@ -49,8 +49,10 @@
       var inp = tr.querySelector('input[name$="_' + k + '"]');
       return inp ? inp.value : "";
     });
-    var marked = marks.indexOf("R") >= 0 ? "R" : (marks.indexOf("W") >= 0 ? "W" : "");
-    var finalCls = marked || chemical;
+    // ترتيب القفزان: أي سبب للاحمر يغلب، وبعده أي سبب للأبيض، وبعده الكيمياء.
+    var hasRed = chemical === "R" || marks.indexOf("R") >= 0;
+    var hasWhite = chemical === "W" || marks.indexOf("W") >= 0;
+    var finalCls = hasRed ? "R" : (hasWhite ? "W" : chemical);
     if (finalCls === "R") wc = [];
     else if (finalCls === "W") rc = [];
     ["IM", "OVER", "COLOR"].forEach(function (name, i) {
