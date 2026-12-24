@@ -381,12 +381,12 @@ def _report_or_current(request):
 
 
 ALL_BAGS_CHEM = (
-    ("mc", "M.C"),
-    ("p2o5", "P2O5"),
-    ("f_ppm", "F"),
-    ("cl", "Cl"),
-    ("bd", "B.D"),
-    ("ca", "Ca"),
+    ("mc", "MC", "M.C"),
+    ("p2o5", "P2O5", "P2O5"),
+    ("f_ppm", "F", "F"),
+    ("cl", "CL", "Cl"),
+    ("bd", "BD", "B.D"),
+    ("ca", "CA", "Ca"),
 )
 
 
@@ -440,10 +440,10 @@ def _save_all_bags(request):
             continue
         posted = {
             field: (request.POST.get(f"group{group.pk}_{field}") or "").strip()
-            for field, _label in ALL_BAGS_CHEM
+            for field, _code, _label in ALL_BAGS_CHEM
         }
         changed = False
-        for field, _label in ALL_BAGS_CHEM:
+        for field, _code, _label in ALL_BAGS_CHEM:
             raw = posted[field].replace(",", ".")
             stored = getattr(group, field)
             if raw == "":
@@ -458,7 +458,7 @@ def _save_all_bags(request):
                 changed = True
         if not changed:
             continue
-        for field, _label in ALL_BAGS_CHEM:
+        for field, _code, _label in ALL_BAGS_CHEM:
             chem_post[f"group{group.pk}_{field}"] = posted[field]
         edited_groups.append(group)
 
@@ -577,23 +577,37 @@ def all_bags(request):
         if bag.group_id and bag.group_id not in seen_groups:
             seen_groups.add(bag.group_id)
             group = bag.group
+            group_bags = list(group.bags.order_by("number"))
             sample = {
                 "pk": group.pk,
                 "code": group.code,
+                "silo": group.default_silo,
+                "cycle": group.cycle.number if group.cycle_id else "—",
+                "tons": trim_decimal(
+                    sum((Decimal(bag.weight_kg or 0) for bag in group_bags), Decimal("0"))
+                    / Decimal("1000")
+                ),
                 "classification": group.classification or "",
-                "bag_count": group.bags.count(),
+                "bag_count": len(group_bags),
                 "values": [
                     {"field": field, "label": label, "value": _chem_value(getattr(group, field))}
-                    for field, label in ALL_BAGS_CHEM
+                    for field, _code, label in ALL_BAGS_CHEM
                 ],
             }
 
+        values = bag.values
         rows.append({
             "pk": bag.pk,
             "date": report.date,
             "shift_code": report.code,
             "number": bag.number,
             "silo": bag.silo,
+            "chem": [
+                {"label": label, "value": _chem_value(values.get(code))}
+                for _field, code, label in ALL_BAGS_CHEM
+            ],
+            "rc_codes": bag.rc_codes,
+            "wc_codes": bag.wc_codes,
             "cycle": bag.cycle.number if bag.cycle_id else "—",
             "tons": trim_decimal(Decimal(bag.weight_kg or 0) / Decimal("1000")),
             "classification": bag.classification or "",
