@@ -4876,6 +4876,10 @@ def packing_shift(request):
         "report": report,
         "shift": current,
         "rows": rows,
+        "batch_kinds": json.dumps(
+            {batch.code: batch.kind for batch in PackingBatch.objects.all()},
+            ensure_ascii=False,
+        ),
         "total_tons": _shift_tons(report),
         "total_sacks": sum(row["sacks"] for row in rows),
         "total_sack_tons": trim_decimal(sum((row["tons_value"] for row in rows), Decimal("0"))),

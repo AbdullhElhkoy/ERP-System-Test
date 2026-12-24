@@ -16,7 +16,9 @@
 
 <div class="shift-topbar dcp-noprint">
   {% include "dcp/_packing_nav.html" %}
+  <div class="dcp-actions">{% include "dcp/_batch_kind_toggle.html" with batch_rows="tr.pk-saved" %}</div>
 </div>
+<script>window.DCP_BATCH_KINDS = {{ batch_kinds|safe }};</script>
 
 <p class="pk-hint">
   {% translate "أطنان الوردية" %}: <b>{{ total_tons }}</b> · {% translate "طن شكاير" %}: <b>{{ total_sack_tons }}</b> · {{ report.date|date:"d/m/Y" }} · {{ report.shift_label }}
@@ -46,7 +48,7 @@
         <td class="pk-rowno">{{ forloop.counter }}</td>
         <td class="num">{{ row.bag.number }}</td>
         <td class="num">{{ row.code|default:"—" }}</td>
-        <td class="num">{{ row.batch|default:"—" }}</td>
+        <td class="num" data-bk-batch>{{ row.batch|default:"—" }}</td>
         <td class="pk-cell">{% if row.date %}{{ row.date|date:"d/m/y" }}{% else %}—{% endif %}</td>
         <td class="pk-class is-{{ row.classification }}">{% if row.classification %}{{ row.classification|class_label }}{% else %}—{% endif %}</td>
         <td class="num">{{ row.tons }}</td>

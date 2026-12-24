@@ -38,6 +38,7 @@
   <div class="pk-default">
     <label for="default-code">{% translate "رقم C للصفوف" %}</label>
     <input id="default-code" name="default_code" inputmode="numeric" autocomplete="off" {% if not can_edit %}disabled{% endif %}>
+    {% include "dcp/_batch_kind_toggle.html" with batch_select="select.pk-batch" %}
   </div>
   <div class="pk-wrap">
     <table class="pk">

@@ -42,6 +42,7 @@
 
   <div class="ab-top">
     <p class="ab-sum">{% translate "الصفوف" %} <b>{{ total_rows }}</b> · {% translate "إجمالي" %} <b>{{ total_tons }}</b> {% translate "طن" %}</p>
+    {% include "dcp/_batch_kind_toggle.html" with batch_select="select.sd-in" %}
     <div class="ab-top__acts pc-acts">
       <a class="pc-x" href="{% url 'dcp:packing_sacks_xlsx' %}" title="{% translate 'تصدير إكسل' %}" aria-label="{% translate 'تصدير إكسل' %}">XLS</a>
       <a class="pc-x" href="{% url 'dcp:packing_sacks_pdf' %}" title="{% translate 'تصدير PDF' %}" aria-label="{% translate 'تصدير PDF' %}">PDF</a>

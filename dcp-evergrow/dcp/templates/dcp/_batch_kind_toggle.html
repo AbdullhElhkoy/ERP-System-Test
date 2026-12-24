@@ -1,0 +1,104 @@
+{% load i18n %}
+{# مفتاح نوع الباتش: Exp | Dom — بيفلتر اختيار الباتش على النوع المختار. #}
+<style>
+  .bk-toggle {
+    display: inline-flex; align-items: stretch; gap: 0;
+    border: 1px solid var(--line-strong, #cbd5e1); border-radius: 9px; overflow: hidden;
+    background: var(--surface); block-size: 32px; vertical-align: middle;
+  }
+  .bk-opt {
+    border: 0; background: transparent; color: var(--ink-2); cursor: pointer;
+    font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .3px;
+    padding: 0 10px; line-height: 1; direction: ltr;
+  }
+  .bk-opt + .bk-opt { border-inline-start: 1px solid var(--line-strong, #cbd5e1); }
+  .bk-opt.is-active { background: var(--primary); color: var(--primary-ink); }
+  .bk-label { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-inline-end: 6px; }
+  .bk-holder { display: inline-flex; align-items: center; gap: 4px; }
+  @media (max-width: 720px) {
+    .bk-toggle { block-size: 28px; }
+    .bk-opt { padding: 0 7px; font-size: 11px; }
+    .bk-label { display: none; }
+  }
+</style>
+<span class="bk-holder" data-bk-select="{{ batch_select|default:'' }}" data-bk-rows="{{ batch_rows|default:'' }}">
+  <span class="bk-label">{% translate "الباتش" %}</span>
+  <span class="bk-toggle" role="group" aria-label="{% translate 'نوع الباتش' %}">
+    <button type="button" class="bk-opt" data-kind="local" aria-pressed="true">Dom</button>
+    <button type="button" class="bk-opt" data-kind="export" aria-pressed="false">Exp</button>
+  </span>
+</span>
+<script>
+(function () {
+  var holder = document.currentScript.previousElementSibling;
+  if (!holder || !holder.classList.contains('bk-holder')) return;
+  var selectSel = holder.dataset.bkSelect || '';
+  var rowsSel = holder.dataset.bkRows || '';
+  var kinds = window.DCP_BATCH_KINDS || {};
+
+  function optKind(opt) {
+    var group = opt.parentElement;
+    if (!group || group.tagName !== 'OPTGROUP') return '';
+    var label = group.label || '';
+    if (label.indexOf('تصدير') >= 0) return 'export';
+    if (label.indexOf('محلي') >= 0) return 'local';
+    return '';
+  }
+
+  function apply(kind) {
+    if (selectSel) {
+      document.querySelectorAll(selectSel).forEach(function (sel) {
+        var current = sel.value;
+        var currentKind = '';
+        Array.prototype.forEach.call(sel.options, function (opt) {
+          var k = optKind(opt);
+          if (!k) return;
+          var show = k === kind;
+          opt.hidden = !show;
+          opt.disabled = !show;
+          if (opt.value === current) currentKind = k;
+        });
+        if (currentKind && currentKind !== kind) sel.value = '';
+      });
+    }
+    if (rowsSel) {
+      document.querySelectorAll(rowsSel).forEach(function (row) {
+        var cell = row.querySelector('[data-bk-batch]');
+        var code = cell ? cell.textContent.trim() : '';
+        var k = kinds[code] || '';
+        row.hidden = !!k && k !== kind;
+      });
+    }
+    document.querySelectorAll('.bk-opt').forEach(function (b) {
+      var on = b.dataset.kind === kind;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  var current = 'local';
+  function setKind(kind) { current = kind; apply(kind); }
+
+  holder.querySelectorAll('.bk-opt').forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      setKind(b.dataset.kind);
+    });
+  });
+
+  // الشيت بيتقري بعد السكربت، وصفوف جديدة بتتضاف بالجافاسكربت — بنعيد التطبيق.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { apply(current); });
+  }
+  apply(current);
+  if (selectSel) {
+    document.addEventListener('focusin', function (e) {
+      var t = e.target;
+      if (t && t.matches && t.matches(selectSel)) apply(current);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('[data-add-row], .pk-addrow')) apply(current);
+  });
+})();
+</script>
