@@ -11,6 +11,7 @@ PAGES = {
     "entries": ("إدخال البيانات", "/entry/", "الإدخال"),
     "all_bags": ("إدخال البيانات", "/entry/", "كل البجزات"),
     "production": ("إدخال البيانات", "/entry/", "إنتاج البجزات"),
+    "church_production": ("إدخال البيانات", "/entry/", "إنتاج بجزات الكنيسة"),
     "production_classify": ("إدخال البيانات", "/entry/production/", "بجزات الوردية"),
     "loading": ("إدخال البيانات", "/entry/", "التحميل"),
     "loading_direct": ("إدخال البيانات", "/entry/loading/", "تحميل مباشر"),

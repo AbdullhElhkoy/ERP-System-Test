@@ -43,6 +43,7 @@ urlpatterns = [
     path("entry/bags/export/", views.all_bags_export, name="all_bags_export"),
     path("entry/bags/export.pdf", views.all_bags_export_pdf, name="all_bags_export_pdf"),
     path("entry/production/", views.production_grid, name="production"),
+    path("entry/church-production/", views.church_production, name="church_production"),
     path("entry/production/classify/", views.production_classify, name="production_classify"),
     path("entry/production/classify.xlsx", views.classify_xlsx, name="classify_xlsx"),
     path("entry/production/classify.pdf", views.classify_pdf, name="classify_pdf"),

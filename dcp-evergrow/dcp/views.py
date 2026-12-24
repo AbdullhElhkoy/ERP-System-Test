@@ -36,6 +36,7 @@ from dcp import exports
 from dcp.templatetags.dcp_numbers import trimnum
 from dcp.models import (
     CNumberSettings,
+    ChurchBagProduction,
     ChatMessage,
     ChatRead,
     ChatRoom,
@@ -232,6 +233,57 @@ def _theme(request):
         return "light"
     theme = getattr(request.user, "theme", "") or "light"
     return theme if theme in ("light", "dark") else "light"
+
+
+@login_required(login_url="dcp:login")
+def church_production(request):
+    """إنتاج بجزات الكنيسة: كمية على وردية — من غير أرقام طن ولا C.
+
+    بياناته لوحدها، مش مربوطة ببجزات المصنع ولا بدورة الأرقام.
+    """
+    current = rotation.shift_at(timezone.now())
+    report = None
+    chosen = request.GET.get("report") or ""
+    if chosen:
+        report = DcpReport.objects.filter(pk=chosen).first() if str(chosen).isdigit() else None
+    if report is None:
+        report, _created = DcpReport.objects.get_or_create(
+            date=current["date"],
+            shift_no=current["slot"],
+            shift_group=current["group"],
+            defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
+        )
+
+    if request.method == "POST":
+        quantity_text = (request.POST.get("quantity") or "").strip()
+        if not quantity_text.isdigit() or int(quantity_text) <= 0:
+            messages.error(request, "الكمية أرقام بس، وأكبر من صفر.")
+            return redirect("dcp:church_production")
+        ChurchBagProduction.objects.create(
+            date=current["date"],
+            report=report,
+            shift_no=current["slot"],
+            shift_group=current["group"],
+            quantity=int(quantity_text),
+            note=(request.POST.get("note") or "").strip()[:160],
+            created_by=request.user,
+        )
+        messages.success(request, f"اتسجل إنتاج {int(quantity_text)} بجزة كنيسة على وردية {current['group']}-{current['slot']}.")
+        return redirect("dcp:church_production")
+
+    shift_rows = list(
+        ChurchBagProduction.objects.filter(report=report).select_related("created_by")
+        if report is not None else []
+    )
+    all_rows = list(ChurchBagProduction.objects.select_related("created_by")[:200])
+    return render(request, "dcp/church_production.html", {
+        "report": report,
+        "shift": current,
+        "shift_rows": shift_rows,
+        "all_rows": all_rows,
+        "shift_total": sum(row.quantity for row in shift_rows),
+        "all_total": sum(row.quantity for row in all_rows),
+    })
 
 
 @login_required(login_url="dcp:login")

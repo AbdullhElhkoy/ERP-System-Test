@@ -1646,3 +1646,39 @@ class ExportBagsContainer(models.Model):
 
     def __str__(self):
         return self.container_no or "—"
+
+
+class ChurchBagProduction(models.Model):
+    """إنتاج بجزات الكنيسة: بالكمية مش بأرقام الطن والـ C.
+
+    منفصل تمامًا عن بجزات المصنع — مالوش علاقة بـ Bag ولا بدورة الأرقام،
+    وبيتسجل بالكمية على وردية وتاريخ.
+    """
+
+    date = models.DateField(_("التاريخ"), default=timezone.localdate)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="church_bag_productions", verbose_name=_("الوردية"),
+    )
+    shift_no = models.PositiveSmallIntegerField(_("رقم الوردية"), default=1)
+    shift_group = models.CharField(_("مجموعة الوردية"), max_length=10, blank=True)
+    quantity = models.PositiveIntegerField(_("الكمية"))
+    note = models.CharField(_("ملاحظات"), max_length=160, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="dcp_church_bag_productions",
+    )
+    created_at = models.DateTimeField(_("وقت التسجيل"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("إنتاج بجزات الكنيسة")
+        verbose_name_plural = _("إنتاج بجزات الكنيسة")
+
+    def __str__(self):
+        return f"{self.quantity} — {self.date:%d/%m/%Y}"
+
+    @property
+    def shift_label(self):
+        """«C-3» من رقم الوردية ومجموعتها."""
+        return f"{self.shift_group or '—'}-{self.shift_no}"

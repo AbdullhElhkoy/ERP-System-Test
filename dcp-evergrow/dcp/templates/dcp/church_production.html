@@ -1,0 +1,132 @@
+{% extends "dcp/base.html" %}
+{% load i18n dcp_numbers %}
+{% block title %}{% translate "إنتاج بجزات الكنيسة" %}{% endblock %}
+{% block extrahead %}
+<style>
+  .cb-head { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-block: 4px 12px; }
+  .cb-head .dcp-field { margin: 0; }
+  .cb-qty { inline-size: 150px; }
+  .cb-qty input { inline-size: 100%; text-align: center; direction: ltr; font-size: 18px; font-weight: 800; }
+  .cb-note { flex: 1 1 220px; min-inline-size: 160px; }
+  .cb-note input { inline-size: 100%; }
+  .cb-boxes { display: grid; gap: 12px; margin-block-start: 16px; }
+  .cb-box { margin: 0; }
+  .cb-box__count { font-size: 11.5px; font-weight: 800; color: var(--ink-2); }
+  .cb-box table.dcp-table { table-layout: fixed; inline-size: 100%; }
+  .cb-box table.dcp-table th, .cb-box table.dcp-table td { overflow: hidden; }
+  .cb-box col.c-n { inline-size: 11%; }
+  .cb-box col.c-q { inline-size: 21%; }
+  .cb-box col.c-d { inline-size: 24%; }
+  .cb-box col.c-s { inline-size: 18%; }
+  .cb-box col.c-t { inline-size: 26%; }
+  .cb-cell { text-align: center; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+  .cb-cell.num { direction: ltr; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .cb-total { font-size: 13px; font-weight: 800; color: var(--ink); }
+  @media (max-width: 720px) {
+    .cb-head { gap: 8px; }
+    .cb-qty { inline-size: 100%; }
+    .cb-qty input { font-size: 17px; }
+    .cb-box .dcp-cell, .cb-box .cb-cell { font-size: 11.5px; }
+
+  }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
+    <h1 class="dcp-h1">{% translate "إنتاج بجزات الكنيسة" %}</h1>
+    <p class="dcp-sub">{% translate "بجزات الكنيسة بتتسجل بالكمية: كمية على الوردية والتاريخ — من غير أرقام طن ولا أرقام C، وبياناتها لوحدها مش مربوطة ببجزات المصنع." %}</p>
+  </div>
+</div>
+
+<form method="post">
+  {% csrf_token %}
+  <div class="cb-head">
+    <div class="dcp-field cb-qty">
+      <label for="cb-quantity">{% translate "الكمية" %}</label>
+      <input id="cb-quantity" name="quantity" inputmode="numeric" autocomplete="off" required>
+    </div>
+    <div class="dcp-field cb-note">
+      <label for="cb-note">{% translate "ملاحظات" %} <span style="font-weight:400;color:var(--muted);">({% translate "اختياري" %})</span></label>
+      <input id="cb-note" name="note" maxlength="160" autocomplete="off">
+    </div>
+    <button class="dcp-btn dcp-btn--primary" type="submit">{% translate "حفظ" %}</button>
+  </div>
+  <p class="pk-hint">
+    {% translate "التاريخ" %}: <b>{{ shift.date|date:"d/m/Y" }}</b> · {% translate "الوردية" %}: <b>{{ shift.group }}-{{ shift.slot }}</b>
+  </p>
+</form>
+
+<div class="cb-boxes">
+  <section class="dcp-card cb-box">
+    <div class="dcp-card__head">
+      <div><h2 class="dcp-card__title">{% translate "إنتاج الوردية" %}</h2></div>
+      <span class="cb-box__count">{{ shift_rows|length }} {% translate "تسجيل" %} · {{ shift_total }} {% translate "بجزة" %}</span>
+    </div>
+    {% if shift_rows %}
+    <div class="dcp-table-wrap">
+      <table class="dcp-table">
+        <colgroup><col class="c-n"><col class="c-q"><col class="c-d"><col class="c-s"><col class="c-t"></colgroup>
+        <thead><tr>
+          <th>#</th>
+          <th>{% translate "الكمية" %}</th>
+          <th>{% translate "التاريخ" %}</th>
+          <th>{% translate "الوردية" %}</th>
+          <th>{% translate "الوقت" %}</th>
+        </tr></thead>
+        <tbody>
+        {% for row in shift_rows %}
+          <tr>
+            <td class="cb-cell">{{ forloop.counter }}</td>
+            <td class="cb-cell num">{{ row.quantity }}</td>
+            <td class="cb-cell">{{ row.date|date:"d/m/y" }}</td>
+            <td class="cb-cell">{{ row.shift_label }}</td>
+            <td class="cb-cell">{{ row.created_at|date:"H:i" }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="dcp-empty">{% translate "مفيش إنتاج مسجّل على الوردية دي لسه." %}</p>
+    {% endif %}
+  </section>
+
+  <section class="dcp-card cb-box">
+    <div class="dcp-card__head">
+      <div><h2 class="dcp-card__title">{% translate "كل إنتاج بجزات الكنيسة" %}</h2></div>
+      <span class="cb-box__count">{{ all_rows|length }} {% translate "تسجيل" %} · {{ all_total }} {% translate "بجزة" %}</span>
+    </div>
+    {% if all_rows %}
+    <div class="dcp-table-wrap">
+      <table class="dcp-table">
+        <colgroup><col class="c-n"><col class="c-q"><col class="c-d"><col class="c-s"><col class="c-t"></colgroup>
+        <thead><tr>
+          <th>#</th>
+          <th>{% translate "الكمية" %}</th>
+          <th>{% translate "التاريخ" %}</th>
+          <th>{% translate "الوردية" %}</th>
+          <th>{% translate "الوقت" %}</th>
+        </tr></thead>
+        <tbody>
+        {% for row in all_rows %}
+          <tr>
+            <td class="cb-cell">{{ forloop.counter }}</td>
+            <td class="cb-cell num">{{ row.quantity }}</td>
+            <td class="cb-cell">{{ row.date|date:"d/m/y" }}</td>
+            <td class="cb-cell">{{ row.shift_label }}</td>
+            <td class="cb-cell">{{ row.created_at|date:"H:i" }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="dcp-empty">{% translate "مفيش إنتاج مسجّل لسه." %}</p>
+    {% endif %}
+  </section>
+</div>
+
+{% endblock %}
