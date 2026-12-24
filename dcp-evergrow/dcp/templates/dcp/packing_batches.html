@@ -86,11 +86,7 @@
         <button class="dcp-btn dcp-btn--ghost dcp-addbtn" type="submit" name="action" value="box_numbers" {% if box.closed %}disabled{% endif %}>{% translate "حفظ الأرقام" %}</button>
       </div>
     </div>
-  </form>
 
-  <form method="post" class="dcp-form" style="margin-block-end:14px;">
-    {% csrf_token %}
-    <input type="hidden" name="kind" value="{{ box.kind }}">
     <div class="dcp-addrow">
       <div class="dcp-field"><label for="batch_name_{{ box.kind }}">{% translate "باتش جديد" %}</label>
         <input id="batch_name_{{ box.kind }}" name="batch_name" placeholder="{% if box.kind == 'export' %}OV R 1{% else %}OV W 1{% endif %}" autocomplete="off" autocapitalize="off" {% if box.closed %}disabled{% endif %}
