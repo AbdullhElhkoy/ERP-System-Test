@@ -5213,8 +5213,28 @@ def lists_view(request):
             else:
                 Country.objects.get_or_create(name=name)
                 messages.success(request, f"الدولة {name} اتضافت.")
-        elif action == "batch":
-            name = (request.POST.get("batch_name") or "").strip()
+        return redirect("dcp:lists")
+
+    return render(request, "dcp/lists.html", {
+        "customers": Customer.objects.select_related("country"),
+        "countries": Country.objects.all(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def packing_batches(request):
+    """باتشات الشكائر: لستة الباتشات اللي شيت التعبئة بيختار منها — إضافة وتعديل.
+
+    مكانها بقى هنا بس (كانت متفرقة في قوايم التحميل)، والدخول من كارت في الرئيسية.
+    """
+    if not can_manage(request.user):
+        messages.error(request, "باتشات الشكائر لرئيس القسم أو المدير.")
+        return redirect("dcp:home")
+
+    if request.method == "POST":
+        action = request.POST.get("action") or ""
+        name = (request.POST.get("batch_name") or "").strip()
+        if action == "batch":
             if not name:
                 messages.error(request, "ناقص: اسم الباتش")
             elif PackingBatch.objects.filter(name=name).exists():
@@ -5224,7 +5244,6 @@ def lists_view(request):
                 messages.success(request, f"الباتش {name} اتضاف.")
         elif action == "batch_edit":
             batch = PackingBatch.objects.filter(pk=request.POST.get("batch_id") or 0).first()
-            name = (request.POST.get("batch_name") or "").strip()
             if batch is None:
                 messages.error(request, "الباتش مش موجود.")
             elif not name:
@@ -5236,12 +5255,10 @@ def lists_view(request):
                 batch.name = name
                 batch.save(update_fields=["name"])
                 messages.success(request, f"الباتش {before} اتغيّر لـ {name}.")
-        return redirect("dcp:lists")
+        return redirect("dcp:packing_batches")
 
-    return render(request, "dcp/lists.html", {
-        "customers": Customer.objects.select_related("country"),
-        "countries": Country.objects.all(),
-        "batches": PackingBatch.objects.all(),
+    return render(request, "dcp/packing_batches.html", {
+        "batches": PackingBatch.objects.order_by("name"),
     })
 
 

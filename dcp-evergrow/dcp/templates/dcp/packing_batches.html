@@ -1,0 +1,46 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "باتشات الشكائر" %}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "تعبئة الشكاير" %} · {% translate "رئيس القسم أو المدير" %}</p>
+    <h1 class="dcp-h1">{% translate "باتشات الشكائر" %}</h1>
+    <p class="dcp-sub">{% translate "لستة الباتشات اللي شيت تعبئة الشكاير بيختار منها. طول ما اللستة فاضية عمود الباتش في الشيت بيفضل كتابة حرة." %}</p>
+  </div>
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:packing_classify' %}">{% translate "بيانات الوردية" %}</a>
+</div>
+
+<section class="dcp-card">
+  <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "إضافة باتش" %}</h2></div></div>
+  <form method="post" class="dcp-form" style="margin-block-end:14px;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="batch">
+    <div class="dcp-field"><label for="batch_name">{% translate "اسم الباتش" %}</label><input id="batch_name" name="batch_name" autocomplete="off" autocapitalize="off" required></div>
+    <div class="dcp-actions"><button class="dcp-btn dcp-btn--primary" type="submit">{% translate "أضف الباتش" %}</button></div>
+  </form>
+
+  <table class="dcp-table">
+    <thead><tr><th>{% translate "الباتش" %}</th><th>{% translate "تعديل" %}</th></tr></thead>
+    <tbody>
+    {% for b in batches %}
+      <tr>
+        <td>
+          <form method="post" class="dcp-form" id="batch-{{ b.pk }}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="batch_edit">
+            <input type="hidden" name="batch_id" value="{{ b.pk }}">
+            <input name="batch_name" value="{{ b.name }}" autocomplete="off" autocapitalize="off" required>
+          </form>
+        </td>
+        <td><button class="dcp-btn dcp-btn--ghost" type="submit" form="batch-{{ b.pk }}">{% translate "حفظ" %}</button></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="2" class="dcp-empty">{% translate "اللستة فاضية." %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% endblock %}

@@ -62,35 +62,4 @@
   </section>
 </div>
 
-<section class="dcp-card" style="margin-block-start:14px;">
-  <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "لستة الباتش" %}</h2></div></div>
-  <p class="dcp-sub">{% translate "شيت تعبئة الشكاير بيختار الباتش من اللستة دي. طول ما اللستة فاضية عمود الباتش في الشيت بيفضل كتابة حرة." %}</p>
-  <form method="post" class="dcp-form" style="margin-block-end:14px;">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="batch">
-    <div class="dcp-field"><label for="batch_name">{% translate "اسم الباتش" %}</label><input id="batch_name" name="batch_name" required></div>
-    <div class="dcp-actions"><button class="dcp-btn dcp-btn--primary" type="submit">{% translate "أضف الباتش" %}</button></div>
-  </form>
-  <table class="dcp-table">
-    <thead><tr><th>{% translate "الباتش" %}</th><th>{% translate "تعديل" %}</th></tr></thead>
-    <tbody>
-    {% for b in batches %}
-      <tr>
-        <td>
-          <form method="post" class="dcp-form" id="batch-{{ b.pk }}">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="batch_edit">
-            <input type="hidden" name="batch_id" value="{{ b.pk }}">
-            <input name="batch_name" value="{{ b.name }}" required>
-          </form>
-        </td>
-        <td><button class="dcp-btn dcp-btn--ghost" type="submit" form="batch-{{ b.pk }}">{% translate "حفظ" %}</button></td>
-      </tr>
-    {% empty %}
-      <tr><td colspan="2" class="dcp-empty">{% translate "اللستة فاضية." %}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</section>
-
 {% endblock %}

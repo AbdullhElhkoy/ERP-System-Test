@@ -57,6 +57,7 @@ urlpatterns = [
     path("spec/packing/", views.packing_spec, name="packing_spec"),
     path("packing/classify/", views.packing_classify, name="packing_classify"),
     path("packing/shift/", views.packing_shift, name="packing_shift"),
+    path("packing/batches/", views.packing_batches, name="packing_batches"),
     path("packing/shift/export.xlsx", views.packing_shift_xlsx, name="packing_shift_xlsx"),
     path("packing/shift/export.pdf", views.packing_shift_pdf, name="packing_shift_pdf"),
     path("packing/sacks-data/", views.packing_sacks_data, name="packing_sacks_data"),
