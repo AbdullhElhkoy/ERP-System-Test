@@ -23,7 +23,7 @@
 
 <p class="pk-hint">
   {% translate "أطنان الوردية" %}: <b>{{ total_tons }}</b> · {% translate "طن شكاير" %}: <b>{{ total_sack_tons }}</b>
-  {% for key, bucket in counts.items %} · {{ bucket.label }}: {{ bucket.tons }}{% endfor %}
+  {% for key, bucket in counts.items %} · {{ bucket.label }}: <b>{{ bucket.bags }}</b> · {% translate "طن شكاير" %}: {{ bucket.tons }}{% endfor %}
 </p>
 
 <div class="pk-wrap">

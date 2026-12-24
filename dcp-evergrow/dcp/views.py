@@ -4442,13 +4442,18 @@ def sacks_per_bag(bag):
     return int((Decimal(weight) / SACK_KG).to_integral_value(rounding="ROUND_HALF_UP"))
 
 
+def sacks_tons_value(count, weight_per_sack_kg=None):
+    """طن الشكاير كرقم — للجمع والحساب، مش للعرض."""
+    weight = Decimal(str(weight_per_sack_kg or SACK_KG))
+    return Decimal(count or 0) * weight / Decimal("1000")
+
+
 def sacks_tons(count, weight_per_sack_kg=None):
     """طن شكاير: عدد الشكاير × وزن الشيكارة ÷ ١٠٠٠.
 
     التخزين فضل عدد شكاير زي ما هو — ده عرض بالطن بس.
     """
-    weight = Decimal(str(weight_per_sack_kg or SACK_KG))
-    return trim_decimal(Decimal(count or 0) * weight / Decimal("1000"))
+    return trim_decimal(sacks_tons_value(count, weight_per_sack_kg))
 
 
 def _delivery_when(delivery):
@@ -4725,6 +4730,12 @@ def _packing_report(request):
     return report, current
 
 
+def _shift_tons(report):
+    """أطنان الوردية: مجموع أوزان بجزاتها ÷ ١٠٠٠."""
+    kg = Bag.objects.filter(report=report).aggregate(total=Sum("weight_kg"))["total"] or 0
+    return trim_decimal(Decimal(kg) / Decimal("1000"))
+
+
 def _packing_rows(report):
     """سطور تعبئة الشكاير للوردية: الطن وكوده وتصنيفه وسببه وحالته."""
     rows = []
@@ -4748,6 +4759,7 @@ def _packing_rows(report):
             "reason": _colour_reason(bag),
             "sacks": group.sacks_count,
             "tons": sacks_tons(group.sacks_count, group.weight_per_sack_kg),
+            "tons_value": sacks_tons_value(group.sacks_count, group.weight_per_sack_kg),
         })
     return rows
 
@@ -4780,17 +4792,22 @@ def packing_classify(request):
     counts = OrderedDict()
     for row in rows:
         key = row["classification"] or "—"
-        bucket = counts.setdefault(key, {"label": CLASS_LABELS.get(key, key), "tons": 0, "sacks": 0})
-        bucket["tons"] += 1
+        bucket = counts.setdefault(
+            key, {"label": CLASS_LABELS.get(key, key), "bags": 0, "tons": Decimal("0"), "sacks": 0}
+        )
+        bucket["bags"] += 1
+        bucket["tons"] += row["tons_value"]
         bucket["sacks"] += row["sacks"]
+    for bucket in counts.values():
+        bucket["tons"] = trim_decimal(bucket["tons"])
     return render(request, "dcp/packing_classify.html", {
         "report": report,
         "shift": current,
         "rows": rows,
         "counts": counts,
-        "total_tons": len(rows),
+        "total_tons": _shift_tons(report),
         "total_sacks": sum(row["sacks"] for row in rows),
-        "total_sack_tons": trim_decimal(sum((row["tons"] for row in rows), Decimal("0"))),
+        "total_sack_tons": trim_decimal(sum((row["tons_value"] for row in rows), Decimal("0"))),
     })
 
 
@@ -4803,9 +4820,9 @@ def packing_shift(request):
         "report": report,
         "shift": current,
         "rows": rows,
-        "total_tons": len(rows),
+        "total_tons": _shift_tons(report),
         "total_sacks": sum(row["sacks"] for row in rows),
-        "total_sack_tons": trim_decimal(sum((row["tons"] for row in rows), Decimal("0"))),
+        "total_sack_tons": trim_decimal(sum((row["tons_value"] for row in rows), Decimal("0"))),
     })
 
 
