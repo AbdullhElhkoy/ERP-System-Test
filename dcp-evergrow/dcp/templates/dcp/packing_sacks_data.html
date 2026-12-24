@@ -12,12 +12,16 @@
   .sd-win { font-size: 12px; font-weight: 700; color: var(--muted); }
   .sd-foot { margin-block: 10px 4px; }
   table.pc td.pc-batch, table.pc th.pc-batch { white-space: nowrap; }
-  table.pc input.sd-in { inline-size: 100%; border: 1px solid transparent; background: transparent; font: inherit; font-size: 14px; padding: 3px 2px; text-align: center; color: var(--ink); }
+  table.pc td { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  table.pc td.pc-edit { box-shadow: inset 0 0 0 1px var(--line-strong, #cbd5e1); background: var(--surface); }
+  table.pc td.pc-edit:focus-within { box-shadow: inset 0 0 0 2px var(--navy-600); background: var(--navy-50, #eef2fb); }
+  table.pc input.sd-in { -webkit-user-select: text; user-select: text; inline-size: 100%; border: 1px solid transparent; background: transparent; font: inherit; font-size: 14px; padding: 3px 2px; text-align: center; color: var(--ink); }
   table.pc input.sd-in:hover:not([disabled]) { border-color: var(--line); }
   table.pc input.sd-in:focus { border-color: var(--line-strong, #cbd5e1); background: var(--surface-2); outline: none; }
   table.pc input.sd-in[disabled] { color: var(--ink-2); cursor: default; }
   @media (max-width: 720px) { .ab-top { gap: 8px; } .ab-sum { font-size: 12px; } }
 </style>
+{% include "dcp/_pk_style.html" %}
 {% endblock %}
 {% block content %}
 
@@ -36,7 +40,7 @@
   <input type="hidden" name="page" value="{{ page.number }}">
 
   <div class="ab-top">
-    <p class="ab-sum">{% translate "الصفوف" %} <b>{{ total_rows }}</b> · {% translate "الشكاير" %} <b>{{ total_sacks }}</b> · {% translate "إجمالي" %} <b>{{ total_tons }}</b> {% translate "طن" %}</p>
+    <p class="ab-sum">{% translate "الصفوف" %} <b>{{ total_rows }}</b> · {% translate "إجمالي" %} <b>{{ total_tons }}</b> {% translate "طن" %}</p>
     <div class="ab-top__acts pc-acts">
       <a class="pc-x" href="{% url 'dcp:packing_sacks_xlsx' %}" title="{% translate 'تصدير إكسل' %}" aria-label="{% translate 'تصدير إكسل' %}">XLS</a>
       <a class="pc-x" href="{% url 'dcp:packing_sacks_pdf' %}" title="{% translate 'تصدير PDF' %}" aria-label="{% translate 'تصدير PDF' %}">PDF</a>
@@ -47,8 +51,8 @@
   <div class="pc-wrap">
     <table class="pc">
       <colgroup>
-        <col style="width:88px"><col style="width:112px"><col style="width:66px">
-        <col style="width:96px"><col style="width:78px"><col style="width:112px">
+        <col style="width:96px"><col style="width:118px"><col style="width:66px">
+        <col style="width:78px"><col style="width:112px">
         <col style="width:74px"><col style="width:104px"><col style="width:88px">
         <col style="width:88px"><col style="width:74px">
       </colgroup>
@@ -57,7 +61,6 @@
           <th>{% translate "البجزة" %}</th>
           <th class="pc-batch">{% translate "الباتش" %}</th>
           <th>{% translate "رقم C" %}</th>
-          <th>{% translate "عدد الشكاير" %}</th>
           <th>{% translate "الأطنان" %}</th>
           <th>{% translate "تاريخ الإنتاج" %}</th>
           <th>{% translate "التصنيف" %}</th>
@@ -70,10 +73,9 @@
       <tbody>
         {% for row in rows %}
         <tr class="pc-bag-row">
-          <td class="num"><b>{{ row.bag.number }}</b></td>
-          <td class="pc-batch"><input class="sd-in" type="text" name="row{{ row.group.pk }}_batch" value="{{ row.batch }}" {% if not row.can_edit %}disabled{% endif %}></td>
+          <td class="num pc-edit"><input class="sd-in" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" name="row{{ row.group.pk }}_bag" value="{{ row.bag.number }}" {% if not row.can_edit %}disabled{% endif %}></td>
+          <td class="pc-batch pc-edit"><input class="sd-in" type="text" name="row{{ row.group.pk }}_batch" value="{{ row.batch }}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" {% if not row.can_edit %}disabled{% endif %}></td>
           <td class="num pc-cycle">{{ row.c_number }}C</td>
-          <td class="num"><input class="sd-in" type="text" inputmode="numeric" name="row{{ row.group.pk }}_sacks" value="{{ row.sacks }}" {% if not row.can_edit %}disabled{% endif %}></td>
           <td class="num">{{ row.tons|trimnum }}</td>
           <td class="num">{{ row.date|date:"d/m/y"|default:"—" }}</td>
           <td class="pc-class">{{ row.classification|class_label }}</td>
@@ -83,7 +85,7 @@
           <td class="num">{{ row.at|date:"H:i" }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="11">{% translate "مفيش شكاير متسجلة لسه." %}</td></tr>
+        <tr><td colspan="10">{% translate "مفيش شكاير متسجلة لسه." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

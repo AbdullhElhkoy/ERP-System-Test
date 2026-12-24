@@ -4874,7 +4874,7 @@ def packing_shift(request):
 SACKS_DATA_EDIT_DAYS = 3
 
 SACKS_COLUMNS = [
-    "البجزة", "الباتش", "رقم C", "عدد الشكاير", "الأطنان",
+    "البجزة", "الباتش", "رقم C", "الأطنان",
     "تاريخ الإنتاج", "التصنيف", "سبب اللون", "الوردية", "اليوم", "الوقت",
 ]
 
@@ -4896,7 +4896,6 @@ def _sacks_rows_for_export():
             bag.number,
             group.packing_batch,
             f"{bag.c_number or (bag.cycle.number if bag.cycle_id else '')}C",
-            group.sacks_count,
             trim_decimal(Decimal(str(sacks_tons(group.sacks_count, group.weight_per_sack_kg)))),
             report.date.strftime("%d/%m/%y") if report else "—",
             CLASS_LABELS.get(group.classification, group.classification or "—"),
@@ -5013,7 +5012,11 @@ def _sacks_data_permission(user, report):
 
 
 def _save_sacks_rows(request, back="dcp:packing_sacks_data", rule="shift"):
-    """حفظ تعديل الصفوف: الباتش وعدد الشكاير، والطن ده لوحده."""
+    """حفظ تعديل الصفوف: رقم الطن والباتش، والطن ده لوحده.
+
+    رقم الطن هو مفتاح الصف، فتغييره معناه إن التعبئة تتنقل للطن الجديد؛
+    وبيترفض لو الطن الجديد متعبّى قبل كده أو اتسلّم بجزات.
+    """
     indexes = sorted({
         int(key.split("_")[0][3:])
         for key in request.POST
@@ -5023,51 +5026,72 @@ def _save_sacks_rows(request, back="dcp:packing_sacks_data", rule="shift"):
     problems, changes = [], []
 
     for group_id in indexes:
-        group = SackGroup.objects.select_related("source_bag__report").filter(pk=group_id).first()
+        group = (
+            SackGroup.objects.select_related("source_bag__report", "source_bag__cycle")
+            .filter(pk=group_id)
+            .first()
+        )
         if group is None:
             continue
+        current = group.source_bag
+        bag_text = (request.POST.get(f"row{group_id}_bag") or "").strip()
         batch = (request.POST.get(f"row{group_id}_batch") or "").strip()
-        sacks_text = (request.POST.get(f"row{group_id}_sacks") or "").strip()
-        if batch == group.packing_batch and sacks_text == str(group.sacks_count):
-            continue
-        if batch != group.packing_batch:
+        target = current
+        if bag_text and bag_text != str(current.number):
+            target, problem = _bag_for_edit(
+                bag_text, current.cycle.number if current.cycle_id else ""
+            )
+            if problem:
+                problems.append(f"الطن {current.number}: {problem}")
+                continue
+            if SackGroup.objects.filter(source_bag=target).exclude(pk=group.pk).exists():
+                problems.append(f"الطن {target.number}: متعبّى شكاير قبل كده")
+                continue
+            if DeliveryLine.objects.filter(bag=target).exists():
+                problems.append(f"الطن {target.number}: اتسلّم بجزات قبل كده")
+                continue
+        if batch != (group.packing_batch or ""):
             if not batch:
-                problems.append(f"البجزة {group.source_bag.number}: الباتش ناقص")
+                problems.append(f"الطن {target.number}: الباتش ناقص")
                 continue
             if batch_names and batch not in batch_names:
-                problems.append(f"البجزة {group.source_bag.number}: الباتش {batch} مش في لستة الباتش")
+                problems.append(f"الطن {target.number}: الباتش {batch} مش في لستة الباتش")
                 continue
-        if not sacks_text.isdigit():
-            problems.append(f"البجزة {group.source_bag.number}: عدد الشكاير أرقام بس")
+        if target.pk == current.pk and batch == (group.packing_batch or ""):
             continue
-        sacks = int(sacks_text)
-        limit = sacks_per_bag(group.source_bag)
-        if sacks < 1 or sacks > limit:
-            problems.append(f"البجزة {group.source_bag.number}: عدد الشكاير لازم بين 1 و{limit}")
-            continue
-        changes.append((group, batch, sacks))
+        changes.append((group, target, batch))
 
     if rule == "sacks_data":
-        for group, _batch, _sacks in changes:
-            ok, why = _sacks_data_permission(request.user, group.source_bag.report)
-            if not ok:
-                problems.append(f"البجزة {group.source_bag.number}: {why}")
+        for group, target, _batch in changes:
+            for report in {group.source_bag.report_id: group.source_bag.report,
+                           target.report_id: target.report}.values():
+                ok, why = _sacks_data_permission(request.user, report)
+                if not ok:
+                    problems.append(f"الطن {target.number}: {why}")
 
     if problems:
         messages.error(request, "مفيش حاجة اتحفظت — " + " · ".join(problems[:6]))
         return redirect(f"{reverse(back)}?page={request.POST.get('page', 1)}")
 
-    blocked = _shift_guard(request, [g.source_bag for g, _b, _s in changes])
+    blocked = _shift_guard(request, [target for _group, target, _batch in changes])
     if blocked:
         messages.error(request, blocked)
         return redirect(f"{reverse(back)}?page={request.POST.get('page', 1)}")
 
     if changes:
         with transaction.atomic():
-            for group, batch, sacks in changes:
-                group.packing_batch = batch
-                group.sacks_count = sacks
-                group.save(update_fields=["packing_batch", "sacks_count"])
+            _lock_delivery_tons([target.pk for _group, target, _batch in changes])
+            for group, target, batch in changes:
+                fields = []
+                if (group.packing_batch or "") != batch:
+                    group.packing_batch = batch
+                    fields.append("packing_batch")
+                if target.pk != group.source_bag_id:
+                    group.source_bag = target
+                    group.classification = target.classification
+                    fields += ["source_bag", "classification"]
+                if fields:
+                    group.save(update_fields=fields)
         messages.success(request, f"اتحفظ: {len(changes)} صف.")
     else:
         messages.info(request, "مفيش تغييرات.")

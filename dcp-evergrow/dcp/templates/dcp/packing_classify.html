@@ -19,8 +19,8 @@
 </div>
 
 <p class="pk-hint">
-  {% translate "أطنان الوردية" %}: <b>{{ total_tons }}</b> · {% translate "طن شكاير" %}: <b>{{ total_sack_tons }}</b>
-  {% for key, bucket in counts.items %} · {{ bucket.label }}: <b>{{ bucket.bags }}</b> · {% translate "طن شكاير" %}: {{ bucket.tons }}{% endfor %}
+  {% translate "أطنان الوردية" %}: <b>{{ total_tons }}</b>
+  {% for key, bucket in counts.items %} · {{ bucket.label }}: <b>{{ bucket.bags }}</b> · {{ bucket.tons }} {{ "طن" }}{% endfor %}
 </p>
 
 <form method="post" class="pk-form">
@@ -31,7 +31,7 @@
 <div class="pk-wrap">
   <table class="pk">
     <colgroup>
-      <col class="c-rowno"><col class="c-ton"><col class="c-code"><col class="c-batch"><col class="c-batch"><col class="c-date">
+      <col class="c-rowno"><col class="c-ton"><col class="c-code"><col class="c-batch"><col class="c-date">
       <col class="c-class"><col class="c-reason"><col class="c-status">
     </colgroup>
     <thead>
@@ -40,7 +40,6 @@
         <th>{% translate "رقم الطن" %}</th>
         <th>{% translate "رقم C" %}</th>
         <th>{% translate "الباتش" %}</th>
-        <th>{% translate "عدد الشكاير" %}</th>
         <th>{% translate "تاريخ الإنتاج" %}</th>
         <th>{% translate "التصنيف" %}</th>
         <th>{% translate "سبب اللون" %}</th>
@@ -51,17 +50,16 @@
       {% for row in rows %}
       <tr class="pk-saved">
         <td class="pk-rowno">{{ forloop.counter }}</td>
-        <td class="num">{{ row.bag.number }}</td>
-        <td class="num">{{ row.code|default:"—" }}</td>
-        <td class="pc-batch"><input class="sd-in" type="text" name="row{{ row.group.pk }}_batch" value="{{ row.batch }}"{% if not row.can_edit %} disabled{% endif %}></td>
-        <td class="num"><input class="sd-in" type="text" inputmode="numeric" name="row{{ row.group.pk }}_sacks" value="{{ row.sacks }}"{% if not row.can_edit %} disabled{% endif %}></td>
-        <td class="pk-cell">{% if row.date %}{{ row.date|date:"d/m/y" }}{% else %}—{% endif %}</td>
+        <td class="num pk-edit"><input class="sd-in" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" name="row{{ row.group.pk }}_bag" value="{{ row.bag.number }}"{% if not row.can_edit %} disabled{% endif %}></td>
+        <td class="num pk-fixed">{{ row.code|default:"—" }}</td>
+        <td class="pc-batch pk-edit"><input class="sd-in" type="text" name="row{{ row.group.pk }}_batch" value="{{ row.batch }}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"{% if not row.can_edit %} disabled{% endif %}></td>
+        <td class="pk-cell pk-fixed">{% if row.date %}{{ row.date|date:"d/m/y" }}{% else %}—{% endif %}</td>
         <td class="pk-class is-{{ row.classification }}">{% if row.classification %}{{ row.classification|class_label }}{% else %}—{% endif %}</td>
         <td class="pk-cell">{{ row.reason|default:"—" }}</td>
         <td class="pk-cell pk-status">{% translate "متعبّى" %}</td>
       </tr>
       {% empty %}
-      <tr><td colspan="9" style="padding:16px; text-align:center; color:var(--muted);">{% translate "مفيش أطنان متعبة على الوردية دي لسه." %}</td></tr>
+      <tr><td colspan="8" style="padding:16px; text-align:center; color:var(--muted);">{% translate "مفيش أطنان متعبة على الوردية دي لسه." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

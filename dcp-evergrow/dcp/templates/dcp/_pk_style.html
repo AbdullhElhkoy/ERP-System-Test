@@ -4,7 +4,11 @@
   table.pk { border-collapse: collapse; font-size: 16px; inline-size: 100%; table-layout: fixed; }
   table.pk th, table.pk td { border: 1px solid var(--line); padding: 0; text-align: center; overflow: hidden; }
   table.pk thead th { background: var(--surface-2); color: var(--ink-2); font-size: 12px; font-weight: 700; white-space: normal; line-height: 1.2; padding: 5px 2px; }
-  table.pk td { block-size: 32px; }
+  table.pk td { block-size: 32px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  table.pk td.pk-fixed { color: var(--ink-2); }
+  table.pk input, table.pk select { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  table.pk td.pk-edit { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong, #cbd5e1); }
+  table.pk td.pk-edit:focus-within { box-shadow: inset 0 0 0 2px var(--navy-600); background: var(--navy-50, #eef2fb); }
   table.pk td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; font-size: 14.5px; padding: 3px 1px; }
   table.pk td.pk-rowno { background: var(--surface-2); color: var(--ink-3, #6b7280); font-size: 12.5px; font-weight: 700; direction: ltr; }
   table.pk td.pk-cell { font-size: 13px; padding: 3px 3px; white-space: nowrap; }
@@ -35,7 +39,13 @@
     table.pk thead th { font-size: 10px; padding: 4px 1px; }
     table.pk td { block-size: 30px; }
     table.pk td.num, table.pk input, table.pk select { font-size: 13px; }
-    table.pk input, table.pk select { block-size: 24px; line-height: 1; padding: 0 2px; }
+    table.pk input, table.pk select { block-size: 30px; line-height: 1.1; padding: 0 1px; font-size: 13px; }
+    table.pk td.num { white-space: normal; font-size: 12px; padding: 2px 0; }
+    table.pk td, table.pk thead th { padding-inline: 0; }
+    table.pk thead th { font-size: 9.5px; }
+    table.pk colgroup col { inline-size: auto !important; }
+    table.pk td.pc-batch, table.pk td.pk-cell { white-space: normal; word-break: break-all; font-size: 10.5px; }
+    table.pk td.pk-edit { box-shadow: inset 0 0 0 1px #9db1c7; }
     table.pk td.pk-cell { font-size: 11.5px; }
     table.pk td.pk-rowno { font-size: 11px; }
     table.pk col.c-rowno { inline-size: 5%; }
@@ -51,3 +61,17 @@
     table.pk thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
   }
 </style>
+<script>
+// أي خانة فيها إدخال بتتفعّل بالضغط على الخانة كلها (مش لازم تضرب على المربع الصغير).
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('table.pk td, table.pc td').forEach(function (td) {
+    var field = td.querySelector('input, select');
+    if (!field) return;
+    td.addEventListener('click', function (event) {
+      if (event.target === field) return;
+      field.focus();
+      if (field.select && field.tagName === 'INPUT' && field.type === 'text') field.select();
+    });
+  });
+});
+</script>

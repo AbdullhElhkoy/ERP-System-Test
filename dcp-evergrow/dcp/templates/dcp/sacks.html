@@ -74,7 +74,7 @@
         <tr class="pk-new">
           <td class="pk-rowno">{{ i|add:1 }}</td>
           <td><input class="pk-ton" name="row{{ i }}_bag" data-col="bag" inputmode="numeric" autocomplete="off" {% if not can_edit %}disabled{% endif %}></td>
-          <td><input class="pk-code" name="row{{ i }}_code" data-col="code" autocomplete="off" {% if not can_edit %}disabled{% endif %}></td>
+          <td><input class="pk-code" name="row{{ i }}_code" data-col="code" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" {% if not can_edit %}disabled{% endif %}></td>
           <td>
             {% if batches %}
             <select class="pk-batch" name="row{{ i }}_batch" data-col="batch" {% if not can_edit %}disabled{% endif %}>
