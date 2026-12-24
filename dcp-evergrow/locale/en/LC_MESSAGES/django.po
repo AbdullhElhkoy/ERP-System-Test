@@ -2903,3 +2903,16 @@ msgstr "Counter start number"
 
 msgid "الرقم"
 msgstr "Number"
+
+
+msgid "تعديل حساب"
+msgstr "Edit account"
+
+msgid "الاسم وزر التعديل بس. التعديل بيفتح صفحة الحساب لوحده."
+msgstr "Name and the edit button only. Edit opens the account's own page."
+
+msgid "الاسم واسم المستخدم والدور والوردية والصلاحيات وكلمة السر."
+msgstr "Name, username, role, shift group, permissions and password."
+
+msgid "اسم المستخدم والدور والوردية والصلاحيات وكلمة السر والحالة."
+msgstr "Username, role, shift group, permissions, password and status."

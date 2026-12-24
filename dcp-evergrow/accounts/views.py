@@ -8,7 +8,6 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.models import User
@@ -80,82 +79,117 @@ def users(request):
     if not request.user.can_manage_users:
         raise Http404("لا يوجد شيء هنا.")
 
+    rows = User.objects.order_by("-is_active", "first_name", "username")
+    return render(request, "accounts/users.html", {"rows": rows})
+
+
+@login_required(login_url="dcp:login")
+def user_new(request):
+    """صفحة مستقلة لحساب جديد."""
+    if not request.user.can_manage_users:
+        raise Http404("لا يوجد شيء هنا.")
+
+    form = {
+        "full_name": "", "username": "", "role": User.ROLE_SPECIALIST,
+        "shift_group": "", "can_enter_notices": False,
+    }
+
     if request.method == "POST":
-        full_name = (request.POST.get("full_name") or "").strip()
-        username = (request.POST.get("username") or "").strip()
-        role = (request.POST.get("role") or User.ROLE_SPECIALIST).strip()
-        shift_group = (request.POST.get("shift_group") or "").strip()
-        can_enter_notices = bool(request.POST.get("can_enter_notices"))
+        form = {
+            "full_name": (request.POST.get("full_name") or "").strip(),
+            "username": (request.POST.get("username") or "").strip(),
+            "role": (request.POST.get("role") or User.ROLE_SPECIALIST).strip(),
+            "shift_group": (request.POST.get("shift_group") or "").strip(),
+            "can_enter_notices": bool(request.POST.get("can_enter_notices")),
+        }
         password = request.POST.get("password") or ""
 
         missing = []
-        if not full_name:
+        if not form["full_name"]:
             missing.append("الاسم")
-        if not username:
+        if not form["username"]:
             missing.append("اسم المستخدم")
-        if role not in dict(User.ROLE_CHOICES):
+        if form["role"] not in dict(User.ROLE_CHOICES):
             missing.append("الدور")
         if not password:
             missing.append("كلمة السر")
 
+        problems = []
         if missing:
-            messages.error(request, "ناقص: " + "، ".join(missing))
-        elif User.objects.filter(username__iexact=username).exists():
-            messages.error(request, "اسم المستخدم ده موجود.")
-        else:
+            problems.append("ناقص: " + "، ".join(missing))
+        if form["username"] and User.objects.filter(username__iexact=form["username"]).exists():
+            problems.append("اسم المستخدم ده موجود.")
+        if password:
             problem = _check_password(password)
             if problem:
-                messages.error(request, problem)
-            else:
-                User.objects.create_user(
-                    username=username, password=password, first_name=full_name,
-                    role=role, shift_group=shift_group,
-                )
-                messages.success(request, f"الحساب {full_name} اتضاف.")
-        return redirect("accounts:users")
+                problems.append(problem)
 
-    rows = User.objects.order_by("-is_active", "first_name", "username")
-    open_id = request.GET.get("edit") or ""
-    return render(request, "accounts/users.html", {
-        "rows": rows,
+        if problems:
+            for item in problems:
+                messages.error(request, item)
+        else:
+            User.objects.create_user(
+                username=form["username"], password=password,
+                first_name=form["full_name"], role=form["role"],
+                shift_group=form["shift_group"],
+                can_enter_notices=form["can_enter_notices"],
+            )
+            messages.success(request, f"الحساب {form['full_name']} اتضاف.")
+            return redirect("accounts:users")
+
+    return render(request, "accounts/user_form.html", {
+        "mode": "new",
+        "form": form,
         "roles": User.ROLE_CHOICES,
         "shift_groups": User.SHIFT_GROUP_CHOICES,
-        "open_id": int(open_id) if str(open_id).isdigit() else None,
     })
 
 
 @login_required(login_url="dcp:login")
 def edit_user(request, user_id):
-    """كل حاجة عن الحساب في شاشة واحدة: الاسم واسم المستخدم والدور والوردية
-    والصلاحيات وكلمة السر والحالة."""
+    """صفحة مستقلة لكل حساب: الاسم واسم المستخدم والدور والوردية والصلاحيات
+    وكلمة السر والحالة."""
     if not request.user.can_manage_users:
         raise Http404("لا يوجد شيء هنا.")
 
     target = get_object_or_404(User, pk=user_id)
 
+    form = {
+        "full_name": target.first_name,
+        "username": target.username,
+        "role": target.role,
+        "shift_group": target.shift_group,
+        "can_enter_notices": target.can_enter_notices,
+        "is_active": target.is_active,
+    }
+
     if request.method == "POST":
-        full_name = (request.POST.get("full_name") or "").strip()
-        username = (request.POST.get("username") or "").strip()
-        role = (request.POST.get("role") or User.ROLE_SPECIALIST).strip()
-        shift_group = (request.POST.get("shift_group") or "").strip()
-        can_enter_notices = bool(request.POST.get("can_enter_notices"))
-        is_active = bool(request.POST.get("is_active"))
+        form = {
+            "full_name": (request.POST.get("full_name") or "").strip(),
+            "username": (request.POST.get("username") or "").strip(),
+            "role": (request.POST.get("role") or User.ROLE_SPECIALIST).strip(),
+            "shift_group": (request.POST.get("shift_group") or "").strip(),
+            "can_enter_notices": bool(request.POST.get("can_enter_notices")),
+            "is_active": bool(request.POST.get("is_active")),
+        }
         password = request.POST.get("password") or ""
 
         missing = []
-        if not full_name:
+        if not form["full_name"]:
             missing.append("الاسم")
-        if not username:
+        if not form["username"]:
             missing.append("اسم المستخدم")
-        if role not in dict(User.ROLE_CHOICES):
+        if form["role"] not in dict(User.ROLE_CHOICES):
             missing.append("الدور")
-        if target.pk == request.user.pk and not is_active:
+        if target.pk == request.user.pk and not form["is_active"]:
             missing.append("مش هتقدر توقف حسابك انت")
 
         problems = []
         if missing:
             problems.append("ناقص: " + "، ".join(missing))
-        if username and User.objects.filter(username__iexact=username).exclude(pk=target.pk).exists():
+        if form["username"] and User.objects.filter(
+            username__iexact=form["username"]
+        ).exclude(pk=target.pk).exists():
             problems.append("اسم المستخدم ده موجود.")
         if password:
             problem = _check_password(password, target)
@@ -165,26 +199,30 @@ def edit_user(request, user_id):
         if problems:
             for item in problems:
                 messages.error(request, item)
-            return redirect(f"{reverse('accounts:users')}?edit={target.pk}#user-{target.pk}")
+        else:
+            changed = ["first_name", "username", "role", "shift_group", "can_enter_notices", "is_active"]
+            target.first_name = form["full_name"]
+            target.username = form["username"]
+            target.role = form["role"]
+            target.shift_group = form["shift_group"]
+            target.can_enter_notices = form["can_enter_notices"]
+            target.is_active = form["is_active"]
+            if password:
+                target.set_password(password)
+                changed.append("password")
+            target.save(update_fields=changed)
+            if password and target.pk == request.user.pk:
+                update_session_auth_hash(request, target)
+            messages.success(request, f"بيانات {form['full_name']} اتحدثت.")
+            return redirect("accounts:users")
 
-        changed = ["first_name", "username", "role", "shift_group", "can_enter_notices", "is_active"]
-        target.first_name = full_name
-        target.username = username
-        target.role = role
-        target.shift_group = shift_group
-        target.can_enter_notices = can_enter_notices
-        target.is_active = is_active
-        if password:
-            target.set_password(password)
-            changed.append("password")
-        target.save(update_fields=changed)
-        if password and target.pk == request.user.pk:
-            update_session_auth_hash(request, target)
-        messages.success(request, f"بيانات {full_name} اتحدثت.")
-        return redirect("accounts:users")
-
-    # فتح الصفحة على طول بيفتح صف الحساب ده في نفس الشاشة
-    return redirect(f"{reverse('accounts:users')}?edit={target.pk}#user-{target.pk}")
+    return render(request, "accounts/user_form.html", {
+        "mode": "edit",
+        "target": target,
+        "form": form,
+        "roles": User.ROLE_CHOICES,
+        "shift_groups": User.SHIFT_GROUP_CHOICES,
+    })
 
 
 @login_required(login_url="dcp:login")
