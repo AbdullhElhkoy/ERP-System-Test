@@ -1686,3 +1686,80 @@ class ChurchBagProduction(models.Model):
     def shift_label(self):
         """«C-3» من رقم الوردية ومجموعتها."""
         return f"{self.shift_group or '—'}-{self.shift_no}"
+
+
+LOCAL_LOADING_KINDS = [
+    ("فرش", _("فرش")),
+    ("بالتات", _("بالتات")),
+]
+
+
+class LocalLoading(models.Model):
+    """قائمة تحميل محلي: العميل ونوع التحميل والأوزان — من غير إخطار ولا حاويات.
+
+    شكاير محلي بتاخد من الكميات المتجهّزة في المخزن، وده رأس القائمة اللي
+    بيتسجل عليها العميل ونوع التحميل (فرش أو بالتات).
+    """
+
+    section = models.CharField(
+        _("القسم"), max_length=14, choices=LOADING_SECTIONS, default="sacks_local",
+    )
+    date = models.DateField(_("التاريخ"), default=timezone.localdate)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="local_loadings", verbose_name=_("الوردية"),
+    )
+    customer = models.ForeignKey(
+        Customer, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="local_loadings", verbose_name=_("اسم العميل"),
+    )
+    customer_name = models.CharField(_("اسم العميل"), max_length=120, blank=True)
+    note = models.CharField(_("ملاحظات"), max_length=160, blank=True)
+    qc_specialist_name = models.CharField(_("أخصائي الجودة"), max_length=120, blank=True)
+    qc_chemist = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="dcp_local_loadings", verbose_name=_("كيميائي الوردية"),
+    )
+    qc_chemist_name = models.CharField(_("اسم كيميائي الوردية"), max_length=120, blank=True)
+    qc_chemist_role = models.CharField(_("دور كيميائي الوردية"), max_length=20, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="dcp_local_loadings_created",
+    )
+    created_at = models.DateTimeField(_("وقت التسجيل"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = _("تحميل محلي")
+        verbose_name_plural = _("تحميل محلي")
+
+    def __str__(self):
+        return f"{self.customer_name or '—'} — {self.date:%d/%m/%Y}"
+
+    @property
+    def gross_total(self):
+        return sum((row.gross_wt for row in self.rows.all()), Decimal("0"))
+
+    @property
+    def net_total(self):
+        return sum((row.net_wt for row in self.rows.all()), Decimal("0"))
+
+
+class LocalLoadingRow(models.Model):
+    """سطر في قائمة التحميل المحلي: نوع التحميل (فرش/بالتات) والوزن القائم والصافي."""
+
+    loading = models.ForeignKey(
+        LocalLoading, on_delete=models.CASCADE, related_name="rows", verbose_name=_("القائمة"),
+    )
+    loading_type = models.CharField(_("نوع التحميل"), max_length=10, choices=LOCAL_LOADING_KINDS)
+    gross_wt = models.DecimalField(_("Gross WT"), max_digits=12, decimal_places=2, default=Decimal("0"))
+    net_wt = models.DecimalField(_("Net WT"), max_digits=12, decimal_places=2, default=Decimal("0"))
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "pk"]
+        verbose_name = _("سطر تحميل محلي")
+        verbose_name_plural = _("سطور التحميل المحلي")
+
+    def __str__(self):
+        return f"{self.loading_type} — {self.net_wt}"

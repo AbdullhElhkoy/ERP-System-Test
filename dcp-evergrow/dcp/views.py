@@ -37,6 +37,9 @@ from dcp.templatetags.dcp_numbers import trimnum
 from dcp.models import (
     CNumberSettings,
     ChurchBagProduction,
+    LocalLoading,
+    LocalLoadingRow,
+    LOCAL_LOADING_KINDS,
     ChatMessage,
     ChatRead,
     ChatRoom,
@@ -2786,6 +2789,145 @@ def loading_sacks_export(request):
     })
 
 
+def _local_prepared(section):
+    """الشكاير المتجهّزة في المخزن: تجهيز القسم ده، واللي اتحمّل منها بيتخصم.
+
+    بيرجّع (صفوف، إجماليات): الصفوف للشيت، والإجماليات لرصيد المخزن —
+    المتجهّز، اللي اتحمّل، والباقي اللي لسه ما اتحمّلش.
+    """
+    loaded_ids = set(LoadingLine.objects.values_list("bag_id", flat=True))
+    rows, total_tons, total_sacks, loaded_tons, loaded_sacks = [], Decimal("0"), 0, Decimal("0"), 0
+    for prep in Preparation.objects.filter(section=section).select_related(
+        "bag__cycle", "instalment", "notification"
+    ).order_by("prepared_at"):
+        tons = Decimal(prep.bag.weight_kg or 1000) / Decimal("1000")
+        sacks = prep.sacks_count or 0
+        loaded = prep.bag_id in loaded_ids
+        total_tons += tons
+        total_sacks += sacks
+        if loaded:
+            loaded_tons += tons
+            loaded_sacks += sacks
+        rows.append({
+            "number": prep.bag.number,
+            "cycle": prep.bag.cycle.number if prep.bag.cycle_id else "",
+            "weight": trim_decimal(tons),
+            "sacks": sacks,
+            "batch": prep.packing_batch,
+            "loaded": loaded,
+        })
+    totals = {
+        "prepared_tons": trim_decimal(total_tons),
+        "prepared_sacks": total_sacks,
+        "loaded_tons": trim_decimal(loaded_tons),
+        "loaded_sacks": loaded_sacks,
+        "left_tons": trim_decimal(total_tons - loaded_tons),
+        "left_sacks": total_sacks - loaded_sacks,
+    }
+    return rows, totals
+
+
+@login_required(login_url="dcp:login")
+def loading_sacks_local(request):
+    """شكاير محلي: زي شكاير تصدير، بس بالعميل ونوع التحميل، والكميات من المتجهّز في المخزن."""
+    page = reverse("dcp:loading_sacks_local")
+
+    if request.method == "POST":
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        problems = []
+        customer = None
+        customer_id = (request.POST.get("customer") or "").strip()
+        if customer_id:
+            customer = Customer.objects.filter(pk=customer_id, is_active=True).first()
+        if customer is None:
+            problems.append("اسم العميل مطلوب.")
+
+        rows = []
+        kinds = request.POST.getlist("row_kind")
+        gross_list = request.POST.getlist("row_gross")
+        net_list = request.POST.getlist("row_net")
+        for index, kind in enumerate(kinds):
+            kind = (kind or "").strip()
+            gross = (gross_list[index] if index < len(gross_list) else "").strip()
+            net = (net_list[index] if index < len(net_list) else "").strip()
+            if not (gross or net):
+                continue
+            if kind not in dict(LOCAL_LOADING_KINDS):
+                problems.append(f"سطر {index + 1}: اختار نوع التحميل (فرش أو بالتات).")
+                continue
+            try:
+                gross_value = Decimal(gross or "0")
+                net_value = Decimal(net or "0")
+            except InvalidOperation:
+                problems.append(f"سطر {index + 1}: الأوزان أرقام بس.")
+                continue
+            rows.append({"kind": kind, "gross": gross_value, "net": net_value})
+        if not rows:
+            problems.append("اكتب وزن واحد على الأقل.")
+
+        chemist = None
+        chemist_id = (request.POST.get("qc_chemist") or "").strip()
+        if chemist_id:
+            chemist = next(
+                (person for person in _shift_people() if str(person.pk) == chemist_id), None
+            )
+            if chemist is None:
+                problems.append("كيميائي الوردية لازم يكون واحد من ناس الوردية.")
+
+        if problems:
+            messages.error(request, "ما اتحفظش — " + " · ".join(problems))
+            return redirect(page)
+
+        report = _shift_report(timezone.now())[0]
+        with transaction.atomic():
+            loading = LocalLoading.objects.create(
+                section="sacks_local",
+                report=report,
+                customer=customer,
+                customer_name=customer.name,
+                qc_specialist_name=_person_name(request.user),
+                qc_chemist=chemist,
+                qc_chemist_name=_person_name(chemist),
+                qc_chemist_role=chemist.role if chemist else "",
+                created_by=request.user,
+            )
+            for position, row in enumerate(rows):
+                LocalLoadingRow.objects.create(
+                    loading=loading,
+                    loading_type=row["kind"],
+                    gross_wt=row["gross"],
+                    net_wt=row["net"],
+                    position=position,
+                )
+        messages.success(
+            request,
+            f"اتسجلت قائمة شكاير محلي — {customer.name} · {len(rows)} سطر.",
+        )
+        return redirect(page)
+
+    prepared, totals = _local_prepared("sacks_local")
+    return render(request, "dcp/loading_sacks_local.html", {
+        "section_name": dict(LOADING_SECTION_LIST)["sacks-local"],
+        "customers": Customer.objects.filter(is_active=True).order_by("name"),
+        "kinds": LOCAL_LOADING_KINDS,
+        "prepared_json": json.dumps(prepared, ensure_ascii=False),
+        "totals": totals,
+        "specialist_name": _person_name(request.user),
+        "chemists": [
+            {"id": person.pk, "label": f"{_person_name(person)} — {person.role_label}"}
+            for person in _shift_people()
+        ],
+        "blank_rows": range(3),
+        "recent": LocalLoading.objects.filter(section="sacks_local").select_related(
+            "customer", "qc_chemist"
+        ).prefetch_related("rows")[:6],
+    })
+
+
 @login_required(login_url="dcp:login")
 def loading_section(request, section):
     """قسم تحميل: العنوان بس، لحد ما حقوله تتحدد."""
@@ -2795,6 +2937,8 @@ def loading_section(request, section):
         return redirect("dcp:loading")
     if section == "sacks-export":
         return redirect("dcp:loading_sacks_export")
+    if section == "sacks-local":
+        return redirect("dcp:loading_sacks_local")
     return render(request, "dcp/loading_section.html", {"section_name": name})
 
 
