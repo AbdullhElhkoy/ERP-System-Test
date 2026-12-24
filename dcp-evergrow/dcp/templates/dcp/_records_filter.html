@@ -5,6 +5,11 @@
   .rec-f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
   .rec-f select, .rec-f input[type="date"] { font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
   .rec-f__go { margin-inline-start: auto; }
+  /* مربعين بنفس ارتفاع «اعرض» جنبه على طول: إكسل و PDF */
+  .rec-f__x { display: flex; gap: 8px; align-items: stretch; }
+  .rec-f__x a { inline-size: 46px; block-size: 46px; display: inline-flex; align-items: center;
+                justify-content: center; padding: 0; font-size: 11px; font-weight: 800;
+                letter-spacing: .3px; text-decoration: none; }
   .rec-f--range { display: none; }
   .rec-filter.is-range .rec-f--range { display: flex; }
   .rec-filter.is-range .rec-f--view { opacity: .45; }
@@ -15,7 +20,10 @@
     .rec-f { flex: 1 1 44%; }
     .rec-f--view { flex: 1 1 100%; }
     .rec-f--toggle { flex: 1 1 100%; }
-    .rec-f__go { flex: 1 1 100%; inline-size: 100%; }
+    /* على الموبايل: اعرض + المربعين في نفس الصف */
+    .rec-f__go { flex: 1 1 auto; inline-size: auto; block-size: 46px; }
+    .rec-f__x { flex: 0 0 auto; }
+    .rec-f__x a { inline-size: 46px; block-size: 46px; }
   }
 </style>
 <div class="dcp-card rec-filter-card">
@@ -38,6 +46,12 @@
     </label>
     <label class="rec-f rec-f--toggle"><input type="checkbox" name="range" value="1" id="rec-range" {% if flt.range_on %}checked{% endif %}>{% translate "مدى تاريخي" %}</label>
     <button class="dcp-btn dcp-btn--primary rec-f__go" type="submit">{% translate "اعرض" %}</button>
+    {% if export_xlsx %}
+    <span class="rec-f__x">
+      <a class="dcp-btn" href="{{ export_xlsx }}?{{ request.GET.urlencode }}" title="{% translate 'تصدير إكسل' %}" aria-label="{% translate 'تصدير إكسل' %}">XLS</a>
+      <a class="dcp-btn" href="{{ export_pdf }}?{{ request.GET.urlencode }}" title="{% translate 'تصدير PDF' %}" aria-label="{% translate 'تصدير PDF' %}">PDF</a>
+    </span>
+    {% endif %}
   </form>
 </div>
 <script>

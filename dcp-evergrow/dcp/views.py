@@ -23,7 +23,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _t
 
-from dcp import charts, listing, production, rotation, stats, testdata
+from dcp import charts, listing, pdf, production, rotation, stats, testdata
 from dcp.classification import (
     classify_bag, compose_codes, evaluate, final_classification, height_for_pick,
     missing_reasons,
@@ -31,6 +31,7 @@ from dcp.classification import (
 from dcp.exports import (
     all_bags_workbook, analysis_workbook, classify_workbook, listing_workbook,
 )
+from dcp import exports
 from dcp.templatetags.dcp_numbers import trimnum
 from dcp.models import (
     CNumberSettings,
@@ -1973,48 +1974,53 @@ def _clock(moment):
     return timezone.localtime(moment).strftime("%H:%M") if moment else "—"
 
 
+RECORD_TAIL_COLUMNS = ["الوردية", "اليوم", "الوقت"]
+
+
+def _record_tail(when, report):
+    """آخر تلات خانات في كل صف: الوردية، اليوم، والوقت آخر حاجة خالص."""
+    shift = report.code if report is not None else "—"
+    if report is not None and report.date:
+        day = report.date.strftime("%d/%m/%Y")
+    elif when:
+        day = timezone.localtime(when).strftime("%d/%m/%Y")
+    else:
+        day = "—"
+    return [shift, day, _clock(when)]
+
+
 def _records_rows(section, flt):
-    """صفوف القسم المسجلة حسب الفلتر: (العناوين، الصفوف، ملاحظة الفاضي)."""
-    with_date = flt["mode"] != "shift"
+    """صفوف القسم المسجلة حسب الفلتر: (العناوين، الصفوف، ملاحظة الفاضي).
 
-    def _dated(row, when):
-        """عمود التاريخ بيظهر لما العرض يكون يوم أو فترة، مش وردية واحدة."""
-        if with_date:
-            row.insert(1, when.strftime("%d/%m/%Y") if when else "—")
-        return row
-
-    def _columns(base):
-        if with_date:
-            base.insert(1, _t("التاريخ"))
-        return base
+    كل صف: [#، بيانات القسم…] وبعده الوردية واليوم، والوقت آخر عمود خالص.
+    الوردية واليوم بيظهروا في كل العروض — حتى لو الفلتر يوم كامل أو فترة أيام.
+    """
 
     if section == "production":
-        columns = _columns(["#", _t("الوقت"), _t("رقم البجزة"), _t("رقم C"), _t("السايلو"), _t("الوزن (طن)"), _t("التصنيف")])
+        columns = ["#", _t("رقم البجزة"), _t("رقم C"), _t("السايلو"), _t("الوزن (طن)"), _t("التصنيف")]
         rows = []
-        bags = Bag.objects.filter(flt["matches"]).select_related("cycle").order_by("report__date", "number")
+        bags = Bag.objects.filter(flt["matches"]).select_related("cycle", "report").order_by("report__date", "number")
         for index, bag in enumerate(bags, 1):
-            rows.append(_dated([
+            rows.append([
                 index,
-                _clock(bag.created_at),
                 bag.number,
                 bag.cycle.number if bag.cycle_id else "—",
                 bag.silo or "—",
                 trim_decimal(Decimal(bag.weight_kg or 0) / Decimal("1000")),
                 bag.classification or "—",
-            ], bag.report.date))
-        return columns, rows, _t("مفيش بجزات مسجلة في الوردية دي.")
+            ] + _record_tail(bag.created_at, bag.report))
+        return columns + RECORD_TAIL_COLUMNS, rows, _t("مفيش بجزات مسجلة في الوردية دي.")
 
     if section == "sacks":
-        columns = _columns(["#", _t("الوقت"), _t("رقم البجزة"), _t("السايلو"), _t("رقم C"),
-                            _t("عدد الشكاير"), _t("وزن الشيكارة كجم"), _t("باتش التعبئة"), _t("التصنيف")])
+        columns = ["#", _t("رقم البجزة"), _t("السايلو"), _t("رقم C"),
+                   _t("عدد الشكاير"), _t("وزن الشيكارة كجم"), _t("باتش التعبئة"), _t("التصنيف")]
         rows = []
         groups = SackGroup.objects.filter(flt["matches"]).select_related(
-            "source_bag", "source_bag__cycle").order_by("opened_at")
+            "source_bag", "source_bag__cycle", "report").order_by("opened_at")
         for index, group in enumerate(groups, 1):
             source = group.source_bag
-            rows.append(_dated([
+            rows.append([
                 index,
-                _clock(group.opened_at),
                 source.number if source else "—",
                 source.silo if source else "—",
                 source.cycle.number if source and source.cycle_id else "—",
@@ -2022,25 +2028,26 @@ def _records_rows(section, flt):
                 trim_decimal(group.weight_per_sack_kg),
                 group.packing_batch or "—",
                 group.classification or "—",
-            ], group.report.date if group.report_id else None))
-        return columns, rows, _t("مفيش تعبئة شكاير مسجلة في الوردية دي.")
+            ] + _record_tail(group.opened_at, group.report if group.report_id else None))
+        return columns + RECORD_TAIL_COLUMNS, rows, _t("مفيش تعبئة شكاير مسجلة في الوردية دي.")
 
     if section == "delivery":
-        columns = _columns(["#", _t("الوقت"), _t("جهة التسليم"), _t("اللي اتسلّم"), _t("رقم البجزة"),
-                            _t("السايلو"), _t("رقم C"), _t("العميل"), _t("الكنسة كجم")])
+        columns = ["#", _t("جهة التسليم"), _t("اللي اتسلّم"), _t("رقم البجزة"),
+                   _t("السايلو"), _t("رقم C"), _t("العميل"), _t("الكنسة كجم")]
         rows = []
-        deliveries = Delivery.objects.filter(flt["matches"]).prefetch_related(
+        deliveries = Delivery.objects.filter(flt["matches"]).select_related("report").prefetch_related(
             "lines__bag__cycle", "lines__sack_group__source_bag__cycle").order_by("delivered_at")
         index = 0
         for delivery in deliveries:
+            report = delivery.report if delivery.report_id else None
             lines = list(delivery.lines.all())
             if not lines:
                 index += 1
-                rows.append(_dated([index, _clock(delivery.delivered_at), delivery.destination_label,
-                             "—", "—", "—", "—",
-                             delivery.customer.name if delivery.customer_id else "—",
-                             trim_decimal(delivery.broom_kg)],
-                            delivery.report.date if delivery.report_id else None))
+                rows.append([
+                    index, delivery.destination_label, "—", "—", "—", "—",
+                    delivery.customer.name if delivery.customer_id else "—",
+                    trim_decimal(delivery.broom_kg),
+                ] + _record_tail(delivery.delivered_at, report))
                 continue
             for line in lines:
                 index += 1
@@ -2053,9 +2060,8 @@ def _records_rows(section, flt):
                 else:
                     bag = None
                     kind = "—"
-                rows.append(_dated([
+                rows.append([
                     index,
-                    _clock(delivery.delivered_at),
                     delivery.destination_label,
                     kind,
                     bag.number if bag else "—",
@@ -2063,32 +2069,31 @@ def _records_rows(section, flt):
                     bag.cycle.number if bag and bag.cycle_id else "—",
                     delivery.customer.name if delivery.customer_id else "—",
                     trim_decimal(delivery.broom_kg),
-                ], delivery.report.date if delivery.report_id else None))
-        return columns, rows, _t("مفيش تسليم مسجل في الوردية دي.")
+                ] + _record_tail(delivery.delivered_at, report))
+        return columns + RECORD_TAIL_COLUMNS, rows, _t("مفيش تسليم مسجل في الوردية دي.")
 
     if section == "return-store":
-        columns = _columns(["#", _t("الوقت"), _t("النوع"), _t("رقم الطن"), _t("رقم C"), _t("الباتش"), _t("عدد الشكاير"), _t("الكمية (طن)")])
+        columns = ["#", _t("النوع"), _t("رقم الطن"), _t("رقم C"), _t("الباتش"), _t("عدد الشكاير"), _t("الكمية (طن)")]
         rows = []
-        returns = WarehouseReturn.objects.filter(flt["matches"]).order_by("returned_at")
+        returns = WarehouseReturn.objects.filter(flt["matches"]).select_related("report").order_by("returned_at")
         for index, item in enumerate(returns, 1):
-            rows.append(_dated([
+            rows.append([
                 index,
-                _clock(item.returned_at),
                 item.get_kind_display(),
                 item.ton_number,
                 item.c_number or "—",
                 item.batch or "—",
                 item.sacks_count or "—",
                 item.tons if item.kind == "sack" else "—",
-            ], item.report.date if item.report_id else None))
-        return columns, rows, _t("مفيش مرتجع من المخزن في الوردية دي.")
+            ] + _record_tail(item.returned_at, item.report if item.report_id else None))
+        return columns + RECORD_TAIL_COLUMNS, rows, _t("مفيش مرتجع من المخزن في الوردية دي.")
 
     if section == "return-customers":
-        columns = _columns(["#", _t("العميل"), _t("تاريخ المرتجع"), _t("الكمية (طن)"), _t("اتصرف"), _t("الباقي"), _t("ملاحظة")])
+        columns = ["#", _t("العميل"), _t("تاريخ المرتجع"), _t("الكمية (طن)"), _t("اتصرف"), _t("الباقي"), _t("ملاحظة")]
         rows = []
-        returns = CustomerReturn.objects.filter(flt["matches"]).order_by("created_at")
+        returns = CustomerReturn.objects.filter(flt["matches"]).select_related("report").order_by("created_at")
         for index, item in enumerate(returns, 1):
-            rows.append(_dated([
+            rows.append([
                 index,
                 item.customer_name,
                 item.returned_on.strftime("%d/%m/%Y") if item.returned_on else "—",
@@ -2096,19 +2101,18 @@ def _records_rows(section, flt):
                 trim_decimal(item.disposed_tons),
                 trim_decimal(item.remaining_tons),
                 item.note or "—",
-            ], item.report.date if item.report_id else None))
-        return columns, rows, _t("مفيش مرتجع من العملاء في الوردية دي.")
+            ] + _record_tail(item.created_at, item.report if item.report_id else None))
+        return columns + RECORD_TAIL_COLUMNS, rows, _t("مفيش مرتجع من العملاء في الوردية دي.")
 
     if section == "preparation":
-        columns = _columns(["#", _t("الوقت"), _t("رقم البجزة"), _t("السايلو"), _t("رقم C"),
-                            _t("القسم"), _t("الإخطار"), _t("PI"), _t("باتش التعبئة"), _t("عدد الشكاير")])
+        columns = ["#", _t("رقم البجزة"), _t("السايلو"), _t("رقم C"),
+                   _t("القسم"), _t("الإخطار"), _t("PI"), _t("باتش التعبئة"), _t("عدد الشكاير")]
         rows = []
         preps = Preparation.objects.filter(flt["matches"]).select_related(
-            "bag", "bag__cycle", "notification", "instalment").order_by("prepared_at")
+            "bag", "bag__cycle", "notification", "instalment", "report").order_by("prepared_at")
         for index, prep in enumerate(preps, 1):
-            rows.append(_dated([
+            rows.append([
                 index,
-                _clock(prep.prepared_at),
                 prep.bag.number if prep.bag_id else "—",
                 prep.bag.silo if prep.bag_id else "—",
                 prep.bag.cycle.number if prep.bag_id and prep.bag.cycle_id else "—",
@@ -2117,8 +2121,8 @@ def _records_rows(section, flt):
                 prep.instalment.pi if prep.instalment_id else "—",
                 prep.packing_batch or "—",
                 prep.sacks_count or "—",
-            ], prep.report.date if prep.report_id else None))
-        return columns, rows, _t("مفيش تجهيز مسجل في الوردية دي.")
+            ] + _record_tail(prep.prepared_at, prep.report if prep.report_id else None))
+        return columns + RECORD_TAIL_COLUMNS, rows, _t("مفيش تجهيز مسجل في الوردية دي.")
 
     return [], [], _t("القسم ده لسه بيتحدد.")
 
@@ -2134,6 +2138,63 @@ def records_hub(request):
         "filter_views": RECORD_FILTER_VIEWS,
         "shift_choices": SHIFT_CHOICES,
     })
+
+
+def _records_report_q(flt):
+    """فلتر الورديات من فلتر الأقسام: نفس الشروط من غير بادئة «report__»."""
+    report_q = Q()
+    for child in flt["matches"].children:
+        if isinstance(child, tuple):
+            report_q &= Q(**{child[0].replace("report__", "", 1): child[1]})
+    return report_q
+
+
+def _records_export(request, section, kind):
+    """تصدير قسم من البيانات المسجلة — إكسل أو PDF — بنفس الفلتر اللي على الشاشة."""
+    name = dict(RECORD_SECTION_LIST).get(section)
+    if name is None:
+        raise Http404("لا يوجد شيء هنا.")
+    flt = _records_filter(request)
+    stamp = timezone.localdate().strftime("%Y%m%d")
+    base = f"dcp-{section}-{stamp}"
+
+    if section == "production":
+        reports = list(
+            DcpReport.objects.filter(_records_report_q(flt)).order_by("date", "shift_group", "shift_no")
+        )
+        if kind == "pdf":
+            content = pdf.bags_pdf(reports, title=name)
+            content_type = "application/pdf"
+            filename = base + ".pdf"
+        else:
+            content = exports.bags_workbook(reports, title=name)
+            content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            filename = base + ".xlsx"
+    else:
+        columns, rows, _empty = _records_rows(section, flt)
+        subtitle = flt["label"].replace(" · ", " — ")
+        if kind == "pdf":
+            content = pdf.table_pdf(name, columns, rows, subtitle=subtitle)
+            content_type = "application/pdf"
+            filename = base + ".pdf"
+        else:
+            content = exports.records_workbook(name, columns, rows, subtitle=subtitle)
+            content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            filename = base + ".xlsx"
+
+    response = HttpResponse(content, content_type=content_type)
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+@login_required(login_url="dcp:login")
+def records_section_xlsx(request, section):
+    return _records_export(request, section, "xlsx")
+
+
+@login_required(login_url="dcp:login")
+def records_section_pdf(request, section):
+    return _records_export(request, section, "pdf")
 
 
 @login_required(login_url="dcp:login")
@@ -2179,6 +2240,8 @@ def records_section(request, section):
             "shift_choices": SHIFT_CHOICES,
             "blocks": blocks,
             "empty_note": _t("مفيش بجزات مسجلة في الوردية دي."),
+            "export_xlsx": reverse("dcp:records_section_xlsx", kwargs={"section": section}),
+            "export_pdf": reverse("dcp:records_section_pdf", kwargs={"section": section}),
         })
 
     columns, rows, empty = _records_rows(section, flt)
@@ -2194,6 +2257,8 @@ def records_section(request, section):
         "rows": rows,
         "empty_note": empty,
         "sheet_min": 74 * max(len(columns), 6),
+        "export_xlsx": reverse("dcp:records_section_xlsx", kwargs={"section": section}),
+        "export_pdf": reverse("dcp:records_section_pdf", kwargs={"section": section}),
     })
 
 
