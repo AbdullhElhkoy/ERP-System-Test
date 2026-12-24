@@ -8,6 +8,8 @@
   table.pk td.pk-fixed { color: var(--ink-2); }
   table.pk input, table.pk select { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   table.pk td.pk-edit { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong, #cbd5e1); }
+  /* خانة الباتش بتفتح حدودها وقت الفتح عشان اللستة تبان كاملة. */
+  table.pk td:focus-within { overflow: visible; }
   table.pk td.pk-edit:focus-within { box-shadow: inset 0 0 0 2px var(--navy-600); background: var(--navy-50, #eef2fb); }
   table.pk td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; font-size: 14.5px; padding: 3px 1px; }
   table.pk td.pk-rowno { background: var(--surface-2); color: var(--ink-3, #6b7280); font-size: 12.5px; font-weight: 700; direction: ltr; }
@@ -47,6 +49,7 @@
     table.pk input, table.pk select { block-size: 30px; line-height: 1.1; padding: 0 1px; font-size: 13px; }
     table.pk td.num { white-space: normal; font-size: 12px; padding: 2px 0; }
     table.pk td, table.pk thead th { padding-inline: 0; }
+    table.pk select.pk-batch, table.pk td.pk-batch, table.pk td.num.pk-batch { font-size: 12px; }
     table.pk thead th { font-size: 9.5px; }
     table.pk colgroup col { inline-size: auto !important; }
     table.pk col.c-status { inline-size: 28% !important; }
@@ -55,14 +58,15 @@
     table.pk td.pk-edit { box-shadow: inset 0 0 0 1px #9db1c7; }
     table.pk td.pk-cell { font-size: 11.5px; }
     table.pk td.pk-rowno { font-size: 11px; }
-    table.pk col.c-rowno { inline-size: 5%; }
-    table.pk col.c-ton { inline-size: 10%; }
-    table.pk col.c-code { inline-size: 9%; }
-    table.pk col.c-batch { inline-size: 14%; }
-    table.pk col.c-date { inline-size: 15%; }
-    table.pk col.c-class { inline-size: 12%; }
-    table.pk col.c-reason { inline-size: 12%; }
-    table.pk col.c-status { inline-size: 30%; }
+    table.pk col.c-rowno { inline-size: 5% !important; }
+    table.pk col.c-ton { inline-size: 10% !important; }
+    table.pk col.c-code { inline-size: 9% !important; }
+    /* عمود الباتش على الموبايل: الكود الكامل (OV W 11126) لازم يبان من غير قص. */
+    table.pk col.c-batch { inline-size: 22% !important; }
+    table.pk col.c-date { inline-size: 15% !important; }
+    table.pk col.c-class { inline-size: 12% !important; }
+    table.pk col.c-reason { inline-size: 11% !important; }
+    table.pk col.c-status { inline-size: 28% !important; }
     /* نفس قاعدة شيت التصنيف: الشيت نفسه هو اللي بيتزحلق، فرأس الجدول بيفضل ثابت. */
     .pk-wrap { max-block-size: calc(100vh - 130px); max-block-size: calc(100dvh - 130px); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     table.pk thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
