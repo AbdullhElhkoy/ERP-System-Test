@@ -23,7 +23,7 @@ class Command(BaseCommand):
             for g in SackGroup.objects.exclude(packing_batch="").only("packing_batch")
             if g.packing_batch and g.packing_batch.strip()
         })
-        have = set(PackingBatch.objects.values_list("name", flat=True))
+        have = {b.code for b in PackingBatch.objects.all()}
         missing = [c for c in codes if c not in have]
         self.stdout.write(f"أكواد مستخدمة على أطنان: {len(codes)}")
         for c in codes:
@@ -41,5 +41,6 @@ class Command(BaseCommand):
             self.stdout.write(self.style.ERROR("محتاج --kind local أو --kind export عشان نعرف الباتشات تتحط في أي قسم."))
             return
         for c in missing:
-            PackingBatch.objects.get_or_create(name=c, defaults={"kind": kind})
+            # الكود القديم كله بيتحفظ كاسم، والرقم بيتساب فاضي لحد ما يتحدد.
+            PackingBatch.objects.get_or_create(name=c, number="", defaults={"kind": kind})
         self.stdout.write(self.style.SUCCESS(f"اتضاف {len(missing)} باتش في {kind}."))

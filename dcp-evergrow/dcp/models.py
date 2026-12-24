@@ -613,7 +613,8 @@ class PackingBatch(models.Model):
         (BATCH_KIND_EXPORT, _("تصدير")),
     ]
 
-    name = models.CharField(_("الباتش"), max_length=40, unique=True)
+    name = models.CharField(_("الباتش"), max_length=40)
+    number = models.CharField(_("الرقم"), max_length=20, blank=True, default="")
     kind = models.CharField(
         _("النوع"), max_length=10, choices=BATCH_KIND_CHOICES, blank=True, default="",
         help_text=_("محلي ولا تصدير — بيتحدد وقت الإضافة."),
@@ -626,9 +627,21 @@ class PackingBatch(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["name"]
+        ordering = ["name", "number"]
         verbose_name = _("باتش")
         verbose_name_plural = _("لستة الباتش")
+        # الاسم ممكن يتكرر — الرقم هو اللي بيفرّق، والكود الكامل (اسم + رقم) هو اللي متكررش.
+        constraints = [
+            models.UniqueConstraint(fields=["name", "number"], name="dcp_packingbatch_code_unique"),
+        ]
+
+    @property
+    def code(self):
+        """الكود الكامل اللي بيتخزن على الطن وبيظهر في القوايم: اسم + رقم."""
+        return f"{self.name} {self.number}".strip()
+
+    def __str__(self):
+        return self.code
 
     def __str__(self):
         return self.name

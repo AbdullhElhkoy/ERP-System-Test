@@ -4,7 +4,13 @@
 {% block extrahead %}
 <style>
   /* على الموبايل الجدول بيملا الكارت بدل ما يطلع بره حدوده */
+  .dcp-row2 { display: flex; gap: 6px; align-items: center; }
+  .dcp-row2 input:first-child { flex: 1 1 auto; }
+  .dcp-row2 input:last-child { inline-size: 92px; flex: 0 0 auto; text-align: center; direction: ltr; }
+  .dcp-code { display: block; font-size: 11.5px; color: var(--muted); margin-block-start: 4px; }
   @media (max-width: 720px) {
+    .dcp-row2 { flex-direction: column; align-items: stretch; gap: 4px; }
+    .dcp-row2 input:last-child { inline-size: auto; }
     .dcp-card table.dcp-table { table-layout: fixed; inline-size: 100%; }
     .dcp-card table.dcp-table th, .dcp-card table.dcp-table td { padding-inline: 4px; }
     .dcp-card table.dcp-table input { inline-size: 100%; min-inline-size: 0; }
@@ -32,11 +38,13 @@
     <input type="hidden" name="kind" value="{{ kind }}">
     <div class="dcp-field"><label for="batch_name_{{ kind }}">{% translate "اسم الباتش" %}</label>
       <input id="batch_name_{{ kind }}" name="batch_name" autocomplete="off" autocapitalize="off" required></div>
+    <div class="dcp-field"><label for="batch_number_{{ kind }}">{% translate "الرقم" %}</label>
+      <input id="batch_number_{{ kind }}" name="batch_number" inputmode="numeric" autocomplete="off" required></div>
     <div class="dcp-actions"><button class="dcp-btn dcp-btn--primary" type="submit">{% translate "أضف باتش" %} · {{ title }}</button></div>
   </form>
 
   <table class="dcp-table">
-    <thead><tr><th>{% translate "الباتش" %}</th><th>{% translate "تعديل" %}</th><th>{% translate "حذف" %}</th></tr></thead>
+    <thead><tr><th>{% translate "الباتش (اسم + رقم)" %}</th><th>{% translate "تعديل" %}</th><th>{% translate "حذف" %}</th></tr></thead>
     <tbody>
     {% for b in items %}
       <tr>
@@ -46,7 +54,11 @@
             <input type="hidden" name="action" value="batch_edit">
             <input type="hidden" name="batch_id" value="{{ b.pk }}">
             <input type="hidden" name="kind" value="{{ kind }}">
-            <input name="batch_name" value="{{ b.name }}" autocomplete="off" autocapitalize="off" required>
+            <div class="dcp-row2">
+              <input name="batch_name" value="{{ b.name }}" autocomplete="off" autocapitalize="off" required>
+              <input name="batch_number" value="{{ b.number }}" inputmode="numeric" autocomplete="off" required>
+            </div>
+            <span class="dcp-code">{% translate "الكود" %}: <b>{{ b.code }}</b></span>
           </form>
         </td>
         <td><button class="dcp-btn dcp-btn--ghost" type="submit" form="batch-{{ b.pk }}">{% translate "حفظ" %}</button></td>
