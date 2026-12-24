@@ -1,7 +1,22 @@
-.pc-wrap { overflow: visible; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+/* الشيت بيتزحلق جوه نفسه في الاتجاهين، فالعمود الأول وصف العناوين بيفضلوا
+     مثبتين ومفيش عمود بيتزنق ولا حاجة بتغطي الشريط العلوي. */
+  /* الحاوية بتقف تحت الشريط العلوي وارتفاعها قد اللي فاضل من الشاشة، فالشيت
+     بيتزحلق جوه نفسه والعمود الأول وصف العناوين مثبتين، ومفيش حاجة بتغطي
+     الشريط العلوي. */
+  .pc-wrap {
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    position: sticky;
+    top: calc(var(--pc-top, 62px) + 8px);
+    max-block-size: calc(100dvh - var(--pc-top, 62px) - 24px);
+  }
   /* نفس شكل شاشة إدخال البجزات: خط 16، الجدول بعرض الصفحة، الأعمدة بنسب،
      وكل حاجة في النص. */
-  table.pc { border-collapse: collapse; font-size: 16px; inline-size: 100%; table-layout: fixed; }
+  table.pc { border-collapse: collapse; font-size: 16px; inline-size: 100%; min-inline-size: 1180px; table-layout: fixed; }
   table.pc th, table.pc td { border: 1px solid var(--line); padding: 0; text-align: center; overflow: hidden; }
   table.pc thead th { background: var(--surface-2); color: var(--ink-2); font-size: 12.5px; font-weight: 700; white-space: normal; line-height: 1.2; padding: 5px 2px; }
   table.pc td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; padding: 3px 1px; font-size: 15px; }
@@ -34,6 +49,8 @@
   table.pc td.pc-mark button + button { margin-inline-start: 3px; }
   table.pc td.pc-mark button.is-on.pg-w { background: #fdf6e3; border-color: #ecd9a3; color: #6b5312; }
   table.pc td.pc-mark button.is-on.pg-r { background: #fdecec; border-color: #e5b3b3; color: #a32222; }
+  /* الاختيار المقفول (أبيض على بجزة حمرا كيميائيًا) يبان مقفول فعلًا */
+  table.pc td.pc-mark button[disabled] { opacity: .32; cursor: not-allowed; background: transparent; color: var(--muted); border-style: dashed; }
   /* عمود الارتفاع: ↑105 / ↓105 — سهم رفيع وراه الرقم، والاتنين جنب بعض من غير إطار */
   table.pc td.pc-height { padding: 0 2px; white-space: nowrap; }
   table.pc .pc-hopt { border: 0; background: transparent; font: inherit; font-size: 11.5px; font-weight: 700; padding: 4px 1px; color: var(--ink-3, #9aa0ab); cursor: pointer; direction: ltr; unicode-bidi: isolate; }
@@ -71,7 +88,7 @@
   /* الموبايل: خط 14، عمود «العينة» بيتخفي بس — «الملاحظة» بيفضل ظاهر
      عشان الكتابة فيها، والجدول بيتزحلق بدل ما يتزنق */
   @media (max-width: 720px) {
-    table.pc { font-size: 14px; min-inline-size: 1180px; table-layout: auto; }
+    table.pc { font-size: 14px; table-layout: auto; }
     table.pc thead th { font-size: 12px; padding: 4px 2px; }
     table.pc td.num { font-size: 14px; }
     table.pc .pc-hopt { font-size: 13px; }
@@ -83,7 +100,7 @@
   /* ---------------- التثبيت والتصدير ----------------
      الشيت كله بيتحرك مع الصفحة عادي (يمين وشمال وتحت)، واللي بيفضل ثابت
      هو صف العناوين وعمود «البجزة» بس — مش الشيت نفسه. */
-  table.pc thead th { position: sticky; top: var(--pc-top, 0px); z-index: 5; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
+  table.pc thead th { position: sticky; top: 0; z-index: 5; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
   table.pc td:first-child, table.pc thead th:first-child { position: sticky; z-index: 4; }
   /* الاتجاه بالـ right/left مش بالـ inline: خانة «البجزة» نفسها direction: ltr
      فـ inset-inline-start بتقلبها على الشمال. */

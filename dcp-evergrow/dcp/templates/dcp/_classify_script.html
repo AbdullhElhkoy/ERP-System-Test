@@ -155,17 +155,34 @@
 })();
 </script>
 <script>
-// صف العناوين بيثبت تحت الشريط العلوي بالظبط: بنقيس ارتفاع الشريط (وهو
-// ثابت) ونحطه متغيّر CSS، فأول ما الشريط يكبر على الموبايل بيتظبط لوحده.
+// الشيت بيملا اللي فاضل من الشاشة تحت الشريط العلوي، وبيقف تحته بالظبط:
+// فما بيتغطاش بالشريط، وبيتزحلق جوه نفسه، والعمود الأول وصف العناوين مثبتين.
 (function () {
-  function syncTop() {
-    var top = document.querySelector(".dcp-top");
-    var height = top ? Math.round(top.getBoundingClientRect().height) : 0;
-    document.documentElement.style.setProperty("--pc-top", height + "px");
+  var wrap = document.querySelector(".pc-wrap");
+  if (!wrap) return;
+  var bar = document.querySelector(".dcp-top");
+  var pending = false;
+
+  function fit() {
+    pending = false;
+    var barHeight = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty("--pc-top", barHeight + "px");
+    var rect = wrap.getBoundingClientRect();
+    var top = Math.max(rect.top, barHeight);
+    var available = Math.round(window.innerHeight - top - 14);
+    wrap.style.maxBlockSize = Math.max(240, available) + "px";
   }
-  syncTop();
-  window.addEventListener("load", syncTop);
-  window.addEventListener("resize", syncTop);
-  window.addEventListener("orientationchange", syncTop);
+
+  function queue() {
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(fit);
+  }
+
+  fit();
+  window.addEventListener("load", fit);
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", fit);
+  window.addEventListener("scroll", queue, { passive: true });
 })();
 </script>
