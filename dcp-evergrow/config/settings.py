@@ -57,6 +57,7 @@ TEMPLATES = [
                 "dcp.context_processors.theme",
                 "dcp.context_processors.sales_notices",
                 "dcp.context_processors.chat_unread",
+                "dcp.context_processors.nav",
                 "dcp.context.ui_language",
             ],
         },

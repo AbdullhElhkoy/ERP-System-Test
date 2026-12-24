@@ -67,6 +67,7 @@
     </div>
     {% endif %}
   </div>
+  {% if user.is_authenticated and request.resolver_match.url_name != 'login' %}{% include "dcp/_nav_bar.html" %}{% endif %}
 </header>
 
 <main class="dcp-main">

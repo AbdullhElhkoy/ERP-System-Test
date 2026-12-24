@@ -46,3 +46,14 @@ def chat_unread(request):
     except Exception:
         total = 0
     return {"chat_unread": total}
+
+
+def nav(request):
+    """شريط التنقل: المسار والأسماء اللي بتتعرض في كل الصفحات."""
+    from dcp import nav as navmod
+
+    return {
+        "nav_crumbs": navmod.crumbs(request),
+        "nav_title": navmod.title(request),
+        "nav_up": navmod.up_url(request),
+    }

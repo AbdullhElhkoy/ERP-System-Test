@@ -2977,3 +2977,15 @@ msgstr "Red for a chemistry reason - white is locked"
 
 msgid "أحمر — الأبيض مقفول"
 msgstr "Red - white is locked"
+
+msgid "شريط التنقل"
+msgstr "Navigation bar"
+
+msgid "تقدم"
+msgstr "Forward"
+
+msgid "لأعلى مستوى"
+msgstr "Up one level"
+
+msgid "تحديث"
+msgstr "Refresh"

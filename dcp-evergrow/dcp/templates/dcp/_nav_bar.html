@@ -1,0 +1,149 @@
+{% load i18n %}
+<style>
+/* شريط التنقل: تابات زي الكمبيوتر + مسار الصفحة + أزرار رجوع/تقدم/لأعلى/تحديث */
+.dcp-nav { display: flex; flex-direction: column; gap: 6px; padding: 6px 10px 8px; border-top: 1px solid var(--line); background: var(--surface); }
+.dcp-nav__tabs { display: flex; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 2px; }
+.dcp-nav__tabs::-webkit-scrollbar { height: 4px; }
+.dcp-nav__tabs::-webkit-scrollbar-thumb { background: var(--line-strong, #cbd5e1); border-radius: 4px; }
+.dcp-tab { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; max-inline-size: 210px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); color: var(--ink-2); font-size: 12.5px; text-decoration: none; white-space: nowrap; }
+.dcp-tab:hover { color: var(--ink); text-decoration: none; }
+.dcp-tab.is-on { background: var(--surface); border-color: var(--line-strong, #cbd5e1); color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--brand, #4b8f2f); }
+.dcp-tab__t { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
+.dcp-tab__x { flex: 0 0 auto; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; line-height: 1; padding: 0 1px; cursor: pointer; }
+.dcp-tab__x:hover { color: var(--ink); }
+.dcp-tab__add { flex: 0 0 auto; inline-size: 30px; block-size: 30px; border: 1px dashed var(--line-strong, #cbd5e1); border-radius: 9px; background: transparent; color: var(--ink-2); font-size: 16px; line-height: 1; cursor: pointer; }
+.dcp-tab__add:hover { background: var(--surface-2); color: var(--ink); }
+.dcp-nav__path { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
+.dcp-nav__btns { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.dcp-nav__btns button { inline-size: 28px; block-size: 28px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--ink-2); cursor: pointer; }
+.dcp-nav__btns button:hover:not([disabled]) { background: var(--surface); color: var(--ink); }
+.dcp-nav__btns button[disabled] { opacity: .4; cursor: default; }
+.dcp-nav__btns svg { inline-size: 15px; block-size: 15px; }
+.dcp-crumbs { display: flex; align-items: center; gap: 3px; min-inline-size: 0; flex: 1 1 auto; overflow: hidden; font-size: 12.5px; }
+.dcp-crumb { color: var(--ink-3, #6b7280); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-inline-size: 190px; padding: 2px 3px; border-radius: 6px; }
+.dcp-crumb:hover { color: var(--ink); background: var(--surface-2); text-decoration: none; }
+.dcp-crumb.is-here { color: var(--ink); font-weight: 700; flex: 0 0 auto; max-inline-size: none; }
+.dcp-crumb__sep { color: var(--muted); flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .dcp-nav { padding: 5px 8px 7px; gap: 5px; }
+  .dcp-tab { max-inline-size: 150px; font-size: 12px; }
+  .dcp-crumb { max-inline-size: 84px; }
+  .dcp-crumb.is-here { max-inline-size: none; }
+  .dcp-nav__btns button { inline-size: 26px; block-size: 26px; }
+}
+</style>
+<nav class="dcp-nav" id="dcp-nav"
+     data-home="{% url 'dcp:home' %}"
+     data-up="{{ nav_up|default:'' }}"
+     data-title="{{ nav_title|default:'' }}"
+     aria-label="{% translate 'شريط التنقل' %}">
+  <div class="dcp-nav__tabs" data-tabs role="tablist"></div>
+  <div class="dcp-nav__path">
+    <div class="dcp-nav__btns">
+      <button type="button" data-back title="{% translate 'رجوع' %}" aria-label="{% translate 'رجوع' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" data-fwd title="{% translate 'تقدم' %}" aria-label="{% translate 'تقدم' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" data-up-btn title="{% translate 'لأعلى مستوى' %}" aria-label="{% translate 'لأعلى مستوى' %}"{% if not nav_up %} disabled{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" data-refresh title="{% translate 'تحديث' %}" aria-label="{% translate 'تحديث' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4.5V10h-5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="dcp-crumbs">
+      {% for label, url in nav_crumbs %}
+        {% if not forloop.first %}<span class="dcp-crumb__sep">›</span>{% endif %}
+        {% if url %}<a class="dcp-crumb" href="{{ url }}">{{ label }}</a>{% else %}<span class="dcp-crumb is-here">{{ label }}</span>{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</nav>
+<script>
+// التابات: كل صفحة بتفتح بتتحفظ في تاب، والتابات بتفضل موجودة وانت بتتنقل
+// وبعد الريلود كمان (sessionStorage). الإكس بيقفل التاب، والـ+ بيفتح الرئيسية.
+(function () {
+  var bar = document.getElementById('dcp-nav');
+  if (!bar) return;
+  var KEY = 'dcp.nav.tabs';
+  var MAX = 8;
+  var here = location.pathname + location.search;
+  var title = bar.getAttribute('data-title') || document.title;
+  var list = bar.querySelector('[data-tabs]');
+  var home = bar.getAttribute('data-home') || '/';
+
+  function load() {
+    try { return JSON.parse(sessionStorage.getItem(KEY)) || []; } catch (e) { return []; }
+  }
+  function save(tabs) {
+    try { sessionStorage.setItem(KEY, JSON.stringify(tabs)); } catch (e) {}
+  }
+
+  var tabs = load();
+  var at = -1;
+  for (var i = 0; i < tabs.length; i++) if (tabs[i].url === here) at = i;
+  if (at < 0) tabs.push({ url: here, title: title });
+  else tabs[at].title = title;
+  if (tabs.length > MAX) tabs = tabs.slice(tabs.length - MAX);
+  save(tabs);
+
+  function render() {
+    list.textContent = '';
+    tabs.forEach(function (tab, idx) {
+      var el = document.createElement('a');
+      el.className = 'dcp-tab' + (tab.url === here ? ' is-on' : '');
+      el.href = tab.url;
+      el.setAttribute('role', 'tab');
+      var label = document.createElement('span');
+      label.className = 'dcp-tab__t';
+      label.textContent = tab.title;
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'dcp-tab__x';
+      x.setAttribute('aria-label', 'إغلاق');
+      x.textContent = '×';
+      x.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        close(idx);
+      });
+      el.appendChild(label);
+      el.appendChild(x);
+      list.appendChild(el);
+    });
+    var add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'dcp-tab__add';
+    add.title = 'تاب جديد';
+    add.setAttribute('aria-label', 'تاب جديد');
+    add.textContent = '+';
+    add.addEventListener('click', function () { location.href = home; });
+    list.appendChild(add);
+    var on = list.querySelector('.dcp-tab.is-on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function close(idx) {
+    var gone = tabs[idx];
+    tabs.splice(idx, 1);
+    save(tabs);
+    if (gone && gone.url === here) {
+      var next = tabs[Math.min(idx, tabs.length - 1)];
+      location.href = next ? next.url : home;
+      return;
+    }
+    render();
+  }
+
+  render();
+
+  bar.querySelector('[data-back]').addEventListener('click', function () { history.back(); });
+  bar.querySelector('[data-fwd]').addEventListener('click', function () { history.forward(); });
+  bar.querySelector('[data-refresh]').addEventListener('click', function () { location.reload(); });
+  var upBtn = bar.querySelector('[data-up-btn]');
+  var up = bar.getAttribute('data-up');
+  if (upBtn && up) upBtn.addEventListener('click', function () { location.href = up; });
+})();
+</script>
