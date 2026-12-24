@@ -1,0 +1,27 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{{ section_name }}{% endblock %}
+{% block extrahead %}
+<style>
+{% include "dcp/_classify_style.html" %}
+</style>
+{% endblock %}
+{% block content %}
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow"><a href="{% url 'dcp:records' %}">{% translate "البيانات المسجلة" %}</a></p>
+    <h1 class="dcp-h1">{{ section_name }}</h1>
+    <p class="dcp-sub">{% translate "نفس جدول إنتاج البجزات في إدخال البيانات — للعرض بس." %}</p>
+  </div>
+  <div class="dcp-actions"><span class="dcp-chip">{{ flt.label }}</span></div>
+</div>
+
+{% include "dcp/_records_filter.html" %}
+
+{% for block in blocks %}
+<div class="pc-step">{{ block.report.code }} · {{ block.report.date|date:"d/m/Y" }} · {{ block.report.shift_label }}</div>
+{% include "dcp/_classify_table.html" with rows=block.rows orphans=block.orphans %}
+{% empty %}
+<div class="pc-warn">{{ empty_note }}</div>
+{% endfor %}
+{% endblock %}

@@ -658,8 +658,6 @@ def production_classify(request):
         messages.success(request, f"اتحفظ: اتصنّفت {count} بجزة على الوردية {report.code}.")
         return redirect(f"{reverse('dcp:production_classify')}?report={report.pk}")
 
-    bags = list(report.bags.select_related("group").order_by("number"))
-
     from dcp.models import ChemistryEdit, NoteEdit
     latest_note = {}
     for edit in NoteEdit.objects.filter(
@@ -671,6 +669,42 @@ def production_classify(request):
         group__report=report
     ).select_related("edited_by").order_by("-edited_at", "-id"):
         chem_edits.setdefault(edit.group_id, []).append(edit)
+
+    bags, rows, orphans = _classify_rows(
+        report, can_edit, can_edit_note,
+        latest_note=latest_note, chem_edits=chem_edits,
+    )
+
+    return render(request, "dcp/production_classify.html", {
+        "shift": current,
+        "report_shift": {
+            "group": report.shift_group,
+            "slot_label": report.shift_label,
+            "date": report.date,
+        },
+        "report": report,
+        "bags": bags,
+        "rows": rows,
+        "orphans": orphans,
+        "can_edit": can_edit,
+        "edit_reason": cannot_reason,
+        "window": window,
+        "properties": PROPERTIES,
+        "chem_fields": production.CHEM_FIELDS,
+        "can_edit_note": can_edit_note,
+        "empty": not bags,
+    })
+
+
+def _classify_rows(report, can_edit, can_edit_note, latest_note=None, chem_edits=None):
+    """صفوف جدول التصنيف: صف العينة الممثلة وفوقه بجزاتها.
+
+    نفس الدالة بتستخدمها شاشة الإدخال وشاشة العرض في البيانات المسجلة، عشان
+    الشكل والأرقام يبقوا واحد بالظبط.
+    """
+    latest_note = latest_note or {}
+    chem_edits = chem_edits or {}
+    bags = list(report.bags.select_related("group").order_by("number"))
 
     for bag in bags:
         # الارتفاع بيظهر بس لما التصنيف النهائي (التحليل + علامات IM/OVER/COLOR)
@@ -715,25 +749,7 @@ def production_classify(request):
     for bag in orphans:
         bag.can_edit_row = can_edit
 
-    return render(request, "dcp/production_classify.html", {
-        "shift": current,
-        "report_shift": {
-            "group": report.shift_group,
-            "slot_label": report.shift_label,
-            "date": report.date,
-        },
-        "report": report,
-        "bags": bags,
-        "rows": rows,
-        "orphans": orphans,
-        "can_edit": can_edit,
-        "edit_reason": cannot_reason,
-        "window": window,
-        "properties": PROPERTIES,
-        "chem_fields": production.CHEM_FIELDS,
-        "can_edit_note": can_edit_note,
-        "empty": not bags,
-    })
+    return bags, rows, orphans
 
 
 # ---------------------------------------------------------------------------
@@ -2137,6 +2153,34 @@ def records_section(request, section):
             "filter_views": RECORD_FILTER_VIEWS,
             "shift_choices": SHIFT_CHOICES,
         })
+    if section == "production":
+        # إنتاج البجزات: نفس جدول شاشة الإدخال بالظبط (نفس الصفوف والأعمدة
+        # والشكل)، بس للعرض من غير تعديل.
+        blocks = []
+        # فلتر الأقسام مبني على «report__…» (البجزات والشكاير)، وهنا الفلتر
+        # على الورديات نفسها، فبنشيل البادئة.
+        report_q = Q()
+        for child in flt["matches"].children:
+            if isinstance(child, tuple):
+                report_q &= Q(**{child[0].replace("report__", "", 1): child[1]})
+        reports = DcpReport.objects.filter(report_q).order_by("date", "shift_group", "shift_no")
+        for report in reports:
+            _bags, grid_rows, orphans = _classify_rows(report, False, False)
+            if not grid_rows and not orphans:
+                continue
+            blocks.append({"report": report, "rows": grid_rows, "orphans": orphans})
+        return render(request, "dcp/records_production.html", {
+            "section_name": name,
+            "section": section,
+            "day": _day_shift(),
+            "flt": flt,
+            "filter_action": reverse("dcp:records_section", kwargs={"section": section}),
+            "filter_views": RECORD_FILTER_VIEWS,
+            "shift_choices": SHIFT_CHOICES,
+            "blocks": blocks,
+            "empty_note": _t("مفيش بجزات مسجلة في الوردية دي."),
+        })
+
     columns, rows, empty = _records_rows(section, flt)
     return render(request, "dcp/records_section.html", {
         "section_name": name,
