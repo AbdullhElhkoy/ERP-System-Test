@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -75,9 +76,8 @@ def setup(request):
 
 @login_required(login_url="dcp:login")
 def users(request):
-    if not request.user.can_manage:
-        messages.error(request, "شاشة المستخدمين لرئيس القسم أو المدير.")
-        return redirect("dcp:home")
+    if not request.user.can_manage_users:
+        raise Http404("لا يوجد شيء هنا.")
 
     if request.method == "POST":
         full_name = (request.POST.get("full_name") or "").strip()
@@ -124,9 +124,8 @@ def users(request):
 @login_required(login_url="dcp:login")
 def edit_user(request, user_id):
     """تعديل الاسم والدور ومجموعة الوردية."""
-    if not request.user.can_manage:
-        messages.error(request, "تعديل الحسابات لرئيس القسم أو المدير.")
-        return redirect("dcp:home")
+    if not request.user.can_manage_users:
+        raise Http404("لا يوجد شيء هنا.")
 
     target = get_object_or_404(User, pk=user_id)
 
@@ -161,9 +160,8 @@ def edit_user(request, user_id):
 @login_required(login_url="dcp:login")
 @require_POST
 def set_password(request, user_id):
-    if not request.user.can_manage:
-        messages.error(request, "تغيير كلمة سر حد تاني لرئيس القسم أو المدير.")
-        return redirect("dcp:home")
+    if not request.user.can_manage_users:
+        raise Http404("لا يوجد شيء هنا.")
 
     target = get_object_or_404(User, pk=user_id)
     password = request.POST.get("password") or ""
@@ -183,9 +181,8 @@ def set_password(request, user_id):
 @login_required(login_url="dcp:login")
 @require_POST
 def toggle_user(request, user_id):
-    if not request.user.can_manage:
-        messages.error(request, "إيقاف حساب لرئيس القسم أو المدير.")
-        return redirect("dcp:home")
+    if not request.user.can_manage_users:
+        raise Http404("لا يوجد شيء هنا.")
 
     target = get_object_or_404(User, pk=user_id)
     if target.pk == request.user.pk:

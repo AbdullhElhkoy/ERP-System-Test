@@ -61,3 +61,8 @@ class User(AbstractUser):
         return bool(
             self.is_superuser or self.is_active and self.role in self.MANAGING_ROLES
         )
+
+    @property
+    def can_manage_users(self):
+        """إدارة المستخدمين للأدمن بس — مش للمدير ولا رئيس القسم."""
+        return bool(self.is_superuser or self.is_active and self.role == self.ROLE_ADMIN)
