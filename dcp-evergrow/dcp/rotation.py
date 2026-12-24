@@ -139,7 +139,13 @@ def can_edit(user, report, moment=None):
 
 
 def window_text(user, report):
-    """نص قصير يوضّح حالة نافذة التعديل."""
+    """نص قصير يوضّح حالة نافذة التعديل.
+
+    المدير ورئيس القسم والأدمن مش مربوطين بنافذة، فالنص بيقول كده بدل ما
+    يقول «اتقفلت» وهو لسه بيعدّل عادي.
+    """
+    if getattr(user, "can_manage", False):
+        return "التعديل متاح لحسابك في أي وقت."
     deadline = deadline_for(user, report)
     if deadline is None:
         return "الوقت مش معروف."
