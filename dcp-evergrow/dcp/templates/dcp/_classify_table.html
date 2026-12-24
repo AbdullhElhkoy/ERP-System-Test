@@ -78,7 +78,7 @@
             <button type="button" class="pg-w" data-v="W" {% if not row.can_edit %}disabled{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not row.can_edit %}disabled{% endif %}>R</button>
             <input type="hidden" name="bag{{ bag.pk }}_color" value="{{ bag.color_mark }}" {% if not row.can_edit %}disabled{% endif %}>
           </td>
-          <td class="pc-note"></td>
+          <td class="pc-note pc-bag-note">{{ row.group.note|default:'' }}</td>
           <td class="pc-note2"><textarea class="pc-note" data-note name="bag{{ bag.pk }}_open_note" rows="2" {% if not row.can_edit %}disabled{% endif %}>{{ bag.open_note|default:'' }}</textarea></td>
         </tr>
         {% endfor %}

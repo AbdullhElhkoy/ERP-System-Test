@@ -189,7 +189,7 @@ def _write_bag_rows(ws, bags):
                    CLASS_LABELS.get(bag.classification, bag.classification) or "—",
                    bag.rc_codes or "—", bag.wc_codes or "—",
                    bag.im_mark or "—", bag.over_mark or "—", bag.color_mark or "—",
-                   "", bag.open_note or ""]
+                   group.note or "", bag.open_note or ""]
             )
             for column, value in enumerate(cells, start=1):
                 cell = ws.cell(row=row, column=column, value=value)
