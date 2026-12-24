@@ -1,0 +1,145 @@
+<script>
+(function () {
+  var table = document.querySelector("table.pc");
+  if (!table) return;
+
+  function num(v) { if (v === null || v === undefined || v === "") return null; var n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? null : n; }
+
+  function chemOf(tr) {
+    var out = {};
+    tr.querySelectorAll("[data-chem]").forEach(function (inp) { out[inp.getAttribute("data-chem")] = num(inp.value); });
+    if (!Object.keys(out).length) {
+      var d = tr.dataset;
+      out = { MC: num(d.mc), P2O5: num(d.p2o5), F: num(d.f), CL: num(d.cl), CA: num(d.ca), BD: num(d.bd) };
+    }
+    return out;
+  }
+
+  function recompute(tr) {
+    var chem = chemOf(tr);
+    var pickSelect = tr.querySelector("[data-pick]");
+    var pick = pickSelect ? pickSelect.value : "";
+    var mc = chem.MC, p = chem.P2O5, f = chem.F, cl = chem.CL, ca = chem.CA;
+    var rc = [], wc = [];
+    function add(level, name) { if (level === "R") rc.push(name); else if (level === "W") wc.push(name); }
+    var levels = [];
+    if (mc !== null) { var l = mc > 4 ? "R" : (mc > 3 ? "W" : ""); levels.push(l); add(l, "MC"); }
+    if (p !== null) {
+      var lp = p < 39 ? "R" : (p <= 40.5 ? "W" : (pick === "G" ? "G" : "Y"));
+      levels.push(lp); add(lp, "P2O5");
+    }
+    if (ca !== null) levels.push(ca > 27 ? "B" : (ca < 26 ? "GY" : ""));
+    if (cl !== null) { var lc = cl > 1 ? "R" : ""; levels.push(lc); add(lc, "Cl"); }
+    if (f !== null) { var lf = f > 1800 ? "R" : (f >= 1600 ? "W" : ""); levels.push(lf); add(lf, "F"); }
+    var combo = (ca !== null && ca > 27) && (f !== null && f >= 1600 && f <= 1800);
+    var chemical = "";
+    if (combo || levels.indexOf("R") >= 0) chemical = "R";
+    else if (levels.indexOf("W") >= 0) chemical = "W";
+    else if (levels.indexOf("GY") >= 0) chemical = "GY";
+    else if (levels.indexOf("B") >= 0) chemical = "B";
+    else if (levels.indexOf("Y") >= 0) chemical = "Y";
+    else if (levels.indexOf("G") >= 0) chemical = "G";
+    if (combo) {
+      if (rc.indexOf("Ca") < 0) rc.push("Ca");
+      if (rc.indexOf("F") < 0) rc.push("F");
+      wc = wc.filter(function (x) { return x !== "F"; });
+    }
+
+    var marks = ["im", "over", "color"].map(function (k) {
+      var inp = tr.querySelector('input[name$="_' + k + '"]');
+      return inp ? inp.value : "";
+    });
+    var marked = marks.indexOf("R") >= 0 ? "R" : (marks.indexOf("W") >= 0 ? "W" : "");
+    var finalCls = marked || chemical;
+    if (finalCls === "R") wc = [];
+    else if (finalCls === "W") rc = [];
+    ["IM", "OVER", "COLOR"].forEach(function (name, i) {
+      if (marks[i] === "R") rc.push(name); else if (marks[i] === "W") wc.push(name);
+    });
+    if (finalCls === "R") wc = [];
+    else if (finalCls === "W") rc = [];
+
+    // الارتفاع لصفوف Y و G بس. أي لون تاني الخانة بتفرغ لـ«—» والاختيار
+    // بيتقفل كمان، فمش بيتحفظ ارتفاع على صف أحمر أو أبيض.
+    var yg = (finalCls === "Y" || finalCls === "G");
+    var pickWrap = tr.querySelector("[data-pick-wrap]");
+    var pickDash = tr.querySelector("[data-pick-dash]");
+    if (pickWrap && pickDash && pickSelect) {
+      pickWrap.hidden = !yg;
+      pickDash.hidden = yg;
+      pickSelect.disabled = !yg || pickSelect.getAttribute("data-ro") === "1";
+      Array.prototype.forEach.call(tr.querySelectorAll("[data-opt]"), function (b) {
+        b.disabled = !yg || b.getAttribute("data-ro") === "1";
+      });
+    }
+
+    var clsCell = tr.querySelector("[data-class]");
+    clsCell.textContent = finalCls ? (finalCls === "GY" ? "G+Y" : finalCls) : "—";
+    clsCell.className = "pc-class" + (finalCls ? " is-" + finalCls : "");
+    tr.querySelector("[data-rc]").textContent = rc.join("+") || "—";
+    tr.querySelector("[data-wc]").textContent = wc.join("+") || "—";
+  }
+
+  table.addEventListener("click", function (e) {
+    var btn = e.target.closest(".pc-mark button");
+    if (!btn) return;
+    var cell = btn.closest("td.pc-mark");
+    var input = cell.querySelector("input");
+    var value = btn.getAttribute("data-v");
+    input.value = (input.value === value) ? "" : value;
+    cell.querySelectorAll("button").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-v") === input.value);
+    });
+    recompute(btn.closest("tr"));
+  });
+
+  // تحليل واحد لكل عينة: أي كتابة في خانة تحليل بتتنسخ على صف العينة وكل
+  // بجزاتها، والنتيجة بتتحسب من جديد على كل صفوف العينة.
+  table.addEventListener("input", function (e) {
+    var inp = e.target.closest("[data-chem]");
+    if (!inp) return;
+    var gid = inp.getAttribute("data-group");
+    var code = inp.getAttribute("data-chem");
+    if (!gid) { recompute(inp.closest("tr")); return; }
+    Array.prototype.forEach.call(table.querySelectorAll('[data-chem="' + code + '"]'), function (other) {
+      if (other !== inp && other.getAttribute("data-group") === gid) other.value = inp.value;
+    });
+    Array.prototype.forEach.call(
+      table.querySelectorAll('tr[data-group="' + gid + '"], tr[data-group-row="' + gid + '"]'),
+      recompute
+    );
+  });
+
+  // الارتفاع: ↑105 و ↓105 جنب بعض، واللي مختاره هو اللي غامق والتاني باهت
+  function paintHeight(tr) {
+    var inp = tr.querySelector("[data-pick]");
+    if (!inp) return;
+    Array.prototype.forEach.call(tr.querySelectorAll("[data-opt]"), function (b) {
+      b.classList.toggle("on", b.getAttribute("data-opt") === inp.value);
+    });
+  }
+
+  table.addEventListener("click", function (e) {
+    var opt = e.target.closest("[data-opt]");
+    if (!opt) return;
+    var tr = opt.closest("tr");
+    var inp = tr.querySelector("[data-pick]");
+    if (!inp || inp.disabled || opt.disabled) return;
+    inp.value = opt.getAttribute("data-opt");
+    paintHeight(tr);
+    recompute(tr);
+  });
+
+  table.addEventListener("change", function (e) {
+    if (e.target.matches("[data-pick]")) recompute(e.target.closest("tr"));
+  });
+
+  Array.prototype.forEach.call(table.querySelectorAll("tr[data-bag]"), function (tr) {
+    paintHeight(tr);
+    tr.querySelectorAll(".pc-mark button").forEach(function (b) {
+      var inp = b.closest("td.pc-mark").querySelector("input");
+      b.classList.toggle("is-on", b.getAttribute("data-v") === inp.value);
+    });
+  });
+})();
+</script>

@@ -1,0 +1,84 @@
+.pc-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  /* نفس شكل شاشة إدخال البجزات: خط 16، الجدول بعرض الصفحة، الأعمدة بنسب،
+     وكل حاجة في النص. */
+  table.pc { border-collapse: collapse; font-size: 16px; inline-size: 100%; table-layout: fixed; }
+  table.pc th, table.pc td { border: 1px solid var(--line); padding: 0; text-align: center; overflow: hidden; }
+  table.pc thead th { background: var(--surface-2); color: var(--ink-2); font-size: 12.5px; font-weight: 700; white-space: normal; line-height: 1.2; padding: 5px 2px; }
+  table.pc td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; padding: 3px 1px; font-size: 15px; }
+  table.pc td.pc-sample { font-size: 14px; color: var(--ink-3, #6b7280); white-space: nowrap; padding: 6px 3px; }
+  /* الملاحظة: خانة كتابة حقيقية بتتحفظ على العينة نفسها */
+  table.pc td.pc-note, table.pc td.pc-note2 { padding: 0; }
+  table.pc th.c-note, table.pc td.c-note { min-inline-size: 118px; }
+  table.pc th.c-note2, table.pc td.c-note2 { min-inline-size: 108px; }
+  table.pc th.c-height { min-inline-size: 106px; }
+  table.pc th.c-silo { min-inline-size: 56px; }
+  table.pc th.c-sample { min-inline-size: 52px; }
+  table.pc textarea.pc-note { inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; font: inherit; font-size: 13px; padding: 4px 4px; color: var(--ink); text-align: start; resize: vertical; min-block-size: 34px; line-height: 1.25; }
+  table.pc textarea.pc-note:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
+  table.pc td.pc-class { font-weight: 800; font-size: 16px; }
+  td.pc-class.is-G { background: #d9f2d0; color: #1f6b1f; }
+  td.pc-class.is-Y { background: #fdf0b5; color: #7a5b06; }
+  td.pc-class.is-GY { background: linear-gradient(90deg, #d9f2d0 0 50%, #fdf0b5 50% 100%); color: #4a5a1c; }
+  td.pc-class.is-B { background: #d7e6fb; color: #1e448d; }
+  td.pc-class.is-W { background: #ffffff; color: #334155; box-shadow: inset 0 0 0 1px #cbd5e1; }
+  td.pc-class.is-R { background: #f9c9c9; color: #a30000; }
+  table.pc td.pc-codes { direction: ltr; font-size: 12px; padding: 6px 2px; white-space: normal; word-break: break-word; line-height: 1.2; }
+  table.pc td.pc-mark { white-space: nowrap; padding: 4px 2px; }
+  table.pc td.pc-mark button { border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 13px; font-weight: 700; padding: 3px 6px; border-radius: 5px; cursor: pointer; color: var(--ink-2); }
+  table.pc td.pc-mark button + button { margin-inline-start: 3px; }
+  table.pc td.pc-mark button.is-on.pg-w { background: #fdf6e3; border-color: #ecd9a3; color: #6b5312; }
+  table.pc td.pc-mark button.is-on.pg-r { background: #fdecec; border-color: #e5b3b3; color: #a32222; }
+  /* عمود الارتفاع: ↑105 / ↓105 — سهم رفيع وراه الرقم، والاتنين جنب بعض من غير إطار */
+  table.pc td.pc-height { padding: 0 2px; white-space: nowrap; }
+  table.pc .pc-hopt { border: 0; background: transparent; font: inherit; font-size: 11.5px; font-weight: 700; padding: 4px 1px; color: var(--ink-3, #9aa0ab); cursor: pointer; direction: ltr; unicode-bidi: isolate; }
+  table.pc .pc-hopt + .pc-hopt { margin-inline-start: 3px; }
+  table.pc .pc-hopt.on { color: var(--ink); }
+  table.pc .pc-hopt:hover { color: var(--navy-600); }
+  table.pc .pc-hopt:focus-visible { outline: 2px solid var(--navy-600); outline-offset: 1px; border-radius: 4px; }
+  table.pc .pc-hopt[disabled] { cursor: default; }
+  /* عرض كل عمود من محتواه: رأس العمود على سطر واحد ومايتقصّش، والجدول بيملا
+     الصفحة. لو المجموع أكبر من الصفحة الشريط بيزحلق بدل قص الكلام. */
+  /* عرض الأعمدة بنسب من صفحة واحدة: الشيت بيملا الشاشة من غير أي شريط أفقي */
+  table.pc col.c-bag { inline-size: 11%; }
+  table.pc col.c-silo { inline-size: 4%; }
+  table.pc col.c-mc, table.pc col.c-p2o5, table.pc col.c-f,
+  table.pc col.c-cl, table.pc col.c-bd, table.pc col.c-ca { inline-size: 4.4%; }
+  table.pc col.c-height { inline-size: 8%; }
+  table.pc col.c-class { inline-size: 4.6%; }
+  table.pc col.c-rc, table.pc col.c-wc { inline-size: 5.6%; }
+  table.pc col.c-im, table.pc col.c-over, table.pc col.c-color { inline-size: 5.2%; }
+  table.pc col.c-note, table.pc col.c-note2 { inline-size: 9.6%; }
+  /* صف العينة: كود العينة كامل، وتحاليلها، ونتيجتها، وملاحظتها الكيميائية */
+  table.pc tr.pc-sample-row td { background: var(--surface-2); }
+  table.pc td.pc-sample-code { text-align: center; padding: 5px 2px; font-size: 11px; font-weight: 800; color: var(--navy-700, #1e448d); direction: ltr; white-space: nowrap; line-height: 1.25; }
+  table.pc td.pc-sample-silo { font-weight: 700; }
+  table.pc tr.pc-sample-row input.pc-chem__input { font-weight: 700; }
+  table.pc tr.pc-bag-row td { background: var(--surface); }
+  table.pc input.pc-chem__input { inline-size: 100%; min-inline-size: 44px; border: 0; background: transparent; font: inherit; font-size: 15px; padding: 3px 1px; text-align: center; color: var(--ink); direction: ltr; }
+  table.pc input.pc-chem__input:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
+  table.pc .pc-editline { display: block; font-size: 10.5px; line-height: 1.35; color: var(--muted); padding: 0 4px 3px; text-align: start; }
+  table.pc .pc-was { color: var(--ink-3, #6b7280); }
+  .pc-warn { background: #fdf6e3; border: 1px solid #ecd9a3; color: #6b5312; padding: 10px 12px; border-radius: 10px; margin-block-end: 12px; font-size: 13px; }
+  .pc-step { font-size: 12.5px; color: var(--ink-3, #6b7280); margin-block-end: 10px; }
+  /* الموبايل: خط 14، عمود «العينة» بيتخفي بس — «الملاحظة» بيفضل ظاهر
+     عشان الكتابة فيها، والجدول بيتزحلق بدل ما يتزنق */
+  @media (max-width: 720px) {
+    table.pc { font-size: 14px; min-inline-size: 1180px; table-layout: auto; }
+    table.pc thead th { font-size: 12px; padding: 4px 2px; }
+    table.pc td.num { font-size: 14px; }
+    table.pc .pc-hopt { font-size: 13px; }
+    table.pc textarea.pc-note { font-size: 14px; }
+    /* الموبايل: الشيت نفسه هو اللي بيتزحلق (مش الصفحة)، فرأس الجدول
+       وعمود «البجزة» بيفضلوا ثابتين طول ما فيه حاجة تتزحلق، ويرجعوا
+       مكانهم الطبيعي أول ما مفيش زحلقة. */
+    .pc-wrap { max-block-size: calc(100vh - 130px); max-block-size: calc(100dvh - 130px); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    table.pc thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
+    table.pc td:first-child, table.pc thead th:first-child { position: sticky; z-index: 2; background: var(--surface); }
+    html[dir="rtl"] table.pc td:first-child, html[dir="rtl"] table.pc thead th:first-child { right: 0; }
+    html[dir="ltr"] table.pc td:first-child, html[dir="ltr"] table.pc thead th:first-child { left: 0; }
+    table.pc thead th:first-child { z-index: 4; background: var(--surface-2); }
+    table.pc tr.pc-sample-row td:first-child { background: var(--surface-2); }
+    table.pc td:first-child { border-inline-end: 1px solid var(--line-strong, #cbd5e1); }
+  }
+  table.pc textarea.pc-note[readonly] { color: var(--muted); background: var(--surface-3, #f1f2f6); cursor: not-allowed; }
+  table.pc .pc-editline { display: block; font-size: 11px; line-height: 1.4; color: var(--muted); padding: 0 6px 5px; text-align: start; }

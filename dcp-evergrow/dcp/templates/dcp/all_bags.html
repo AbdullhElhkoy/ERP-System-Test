@@ -3,65 +3,17 @@
 {% block title %}{% translate "كل البجزات" %}{% endblock %}
 {% block extrahead %}
 <style>
+{% include "dcp/_classify_style.html" %}
   .ab-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-block: 12px 8px; }
   .ab-sum { font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .ab-sum b { color: var(--ink); }
   .ab-top__acts { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
-  .ab-wrap { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow-x: auto; }
-  table.ab { border-collapse: collapse; inline-size: 100%; font-size: 13px; }
-  table.ab th, table.ab td { border: 1px solid var(--line); padding: 2px 5px; text-align: center; white-space: nowrap; }
-  table.ab thead th { background: var(--surface-2); color: var(--ink-2); font-size: 11.5px; font-weight: 700; padding: 4px 4px; }
-  table.ab td.num { direction: ltr; font-variant-numeric: tabular-nums; }
-  table.ab select, table.ab input { font: inherit; font-size: 13px; border: 1px solid transparent; background: transparent; color: var(--ink); padding: 1px 2px; border-radius: 5px; max-inline-size: 100%; }
-  table.ab select:focus, table.ab input:focus { border-color: var(--navy-600); background: var(--navy-50, #eef2fb); outline: none; }
-  table.ab input.ab-tons { inline-size: 46px; text-align: center; direction: ltr; }
-  table.ab select.ab-siloin { inline-size: 46px; padding-inline: 0; text-align: center; text-align-last: center; font-weight: 800; }
-  table.ab select.ab-sel { text-align: center; text-align-last: center; }
-  table.ab td.ab-label { text-align: start; font-weight: 700; white-space: nowrap; }
-  table.ab td.ab-label .ab-num { color: var(--navy-700, #1e448d); text-decoration: none; border-block-end: 1px dotted currentColor; }
-  table.ab tr.ab-sample-row td { background: var(--surface-2); }
-  table.ab tr.ab-sample-row td.ab-label { font-weight: 800; color: var(--navy-700, #1e448d); font-size: 12.5px; }
-  table.ab tr.ab-sample-row input { border-color: var(--line); background: var(--surface); font-weight: 800; }
-  table.ab input.ab-chem { inline-size: 58px; text-align: center; direction: ltr; font-weight: 800; }
-  table.ab .ab-cls { font-weight: 800; }
-  table.ab .ab-cls.is-G { color: #1f6b1f; }
-  table.ab .ab-cls.is-Y { color: #7a5b06; }
-  table.ab .ab-cls.is-GY { color: #4a5a1c; }
-  table.ab .ab-cls.is-B { color: #1e448d; }
-  table.ab .ab-cls.is-W { color: #334155; }
-  table.ab .ab-cls.is-R { color: #a30000; }
-  table.ab td.ab-why { direction: ltr; font-size: 11.5px; font-weight: 700; color: var(--ink-2); white-space: normal; line-height: 1.25; min-inline-size: 74px; }
-  table.ab td.ab-why .ab-rc { color: #a30000; }
-  table.ab td.ab-why .ab-wc { color: #334155; }
   .ab-pager { display: flex; align-items: center; gap: 10px; justify-content: center; margin-block-start: 14px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .ab-empty { padding: 26px 14px; text-align: center; color: var(--ink-2); }
   @media (max-width: 720px) {
     .ab-top { gap: 8px; }
     .ab-top__acts { inline-size: 100%; margin-inline-start: 0; }
     .ab-top__acts .dcp-btn { flex: 1; }
-    table.ab { font-size: 10.5px; }
-    table.ab th, table.ab td { padding: 1px 1px; }
-    table.ab thead th { font-size: 9px; padding: 3px 0; }
-    table.ab select, table.ab input { font-size: 10.5px; padding: 0; }
-    table.ab input.ab-tons { inline-size: 34px; }
-    table.ab select.ab-siloin { inline-size: 26px; font-size: 10.5px; }
-    table.ab .ab-cls { font-size: 10.5px; }
-    /* الموبايل: أعمدة بنسب من عرض الشاشة — الشيت بيدخل كله من غير سحب */
-    table.ab { table-layout: fixed; inline-size: 100%; }
-    table.ab input.ab-chem { inline-size: 100%; min-inline-size: 0; font-size: 10px; }
-    table.ab select.ab-siloin { inline-size: 100%; min-inline-size: 0; padding: 0; }
-    table.ab th:nth-child(1), table.ab td:nth-child(1) { inline-size: 12%; }
-    table.ab th:nth-child(2), table.ab td:nth-child(2) { inline-size: 9%; }
-    table.ab th:nth-child(3), table.ab td:nth-child(3) { inline-size: 6%; }
-    table.ab th:nth-child(n+5):nth-child(-n+10), table.ab td:nth-child(n+5):nth-child(-n+10) { inline-size: 10.2%; }
-    table.ab th:nth-child(11), table.ab td:nth-child(11) { inline-size: 11.8%; }
-    table.ab tr.ab-sample-row td.ab-label { font-size: 11px; }
-    table.ab td.ab-why { font-size: 10px; min-inline-size: 40px; }
-    /* الموبايل: نفس الشيت بالتفاصيل الأساسية — الأسباب والطن والطبيعة على الكمبيوتر */
-    .ab-col-nature, .ab-col-tons, .ab-col-why, .ab-hide-ph { display: none; }
-    table.ab td.ab-label { font-size: 11px; }
-    table.ab select.ab-siloin { inline-size: 30px; }
-    table.ab input.ab-chem { inline-size: 40px; }
   }
 </style>
 {% endblock %}
@@ -71,13 +23,13 @@
   <div>
     <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "بجزات كل الورديات" %}</p>
     <h1 class="dcp-h1">{% translate "كل البجزات" %}</h1>
-    <p class="dcp-sub">{% translate "بنفس شكل الشيت: صف الممثلة (السايلو ورقم C وأرقام بجزاتها)، وتحتها بجزة بجزة، والنتايج قصادهم. تعديل تحاليل الممثلة بينزل على بجزاتها، وتعديل البجزة ما بيغيّرش حاجة في ممثلتها." %}</p>
+    <p class="dcp-sub">{% translate "نفس شيت «بجزات الوردية»، بس بكل بجزات المصنع من الأحدث للأقدم. صف العينة فوق بجزاتها بتحاليلها ونتيجتها وملاحظتها، وكل بجزة صف لوحدها بعلاماتها وارتفاعها وملاحظاتها — والتعديل هنا نفسه. تعديل الممثلة بينزل على بجزاتها، وتعديل البجزة ما بيلمسش الممثلة." %}</p>
   </div>
 </div>
 
 {% include "dcp/_shift_nav.html" %}
 
-{% if rows %}
+{% if rows or orphans %}
 <form method="post">
   {% csrf_token %}
   <input type="hidden" name="page" value="{{ page.number }}">
@@ -85,82 +37,16 @@
   <div class="ab-top">
     <p class="ab-sum">{% translate "البجزات" %} <b>{{ total_bags }}</b> · {% translate "إجمالي" %} <b>{{ total_tons }}</b> {% translate "طن" %}</p>
     <div class="ab-top__acts">
-      <button class="dcp-btn dcp-btn--primary" type="submit" {% if not can_edit_any %}disabled{% endif %}>{% translate "حفظ التعديلات" %}</button>
+      <button class="dcp-btn dcp-btn--primary" type="submit" {% if not can_edit_any %}disabled{% endif %}>{% translate "حفظ" %}</button>
     </div>
   </div>
 
-  <div class="ab-wrap">
-    <table class="ab">
-      <thead>
-        <tr>
-          <th>{% translate "الممثلة / البجزة" %}</th>
-          <th>{% translate "السايلو" %}</th>
-          <th title="{% translate "رقم C" %}">C</th>
-          <th class="ab-col-tons">{% translate "طن" %}</th>
-          <th>M.C</th>
-          <th>P2O5</th>
-          <th>F</th>
-          <th>Cl</th>
-          <th>B.D</th>
-          <th>Ca</th>
-          <th>{% translate "التصنيف" %}</th>
-          <th class="ab-col-why">{% translate "الأسباب" %}</th>
-          <th class="ab-col-nature" title="{% translate "حكم الطبيعة: W أو R بيتغلب على الكيمياء" %}">{% translate "طبيعة" %}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in rows %}
-        {% if row.sample %}
-        <tr class="ab-sample-row">
-          <td class="ab-label"><span class="ab-hide-ph">{% translate "الممثلة" %}</span> <span class="num">{{ row.sample.code }}</span></td>
-          <td class="num">{{ row.sample.silo }}</td>
-          <td class="num">{{ row.sample.cycle }}</td>
-          <td class="num ab-col-tons" title="{% translate "إجمالي أطنان الممثلة" %}">{{ row.sample.tons }}</td>
-          {% for field in row.sample.values %}
-          <td><input class="ab-chem" type="text" name="group{{ row.sample.pk }}_{{ field.field }}" value="{{ field.value }}"
-                     inputmode="decimal" {% if not row.can_edit %}readonly{% endif %}></td>
-          {% endfor %}
-          <td class="ab-cls ab-col-cls {% if row.sample.classification %}is-{{ row.sample.classification }}{% endif %}">{{ row.sample.classification|default:"—" }}</td>
-          <td class="ab-why ab-col-why"></td>
-          <td class="ab-col-nature"></td>
-        </tr>
-        {% endif %}
-        <tr>
-          <td class="ab-label num">
-            <a class="ab-num" href="{% url 'dcp:production_classify' %}?report={{ row.report_id }}">{{ row.number }}</a>
-          </td>
-          <td>
-            <select class="ab-siloin" name="bag{{ row.pk }}_silo" {% if not row.can_edit %}disabled{% endif %}>
-              {% for value, label in silos %}
-              <option value="{{ value }}" {% if row.silo == value %}selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-            </select>
-          </td>
-          <td class="num">{{ row.cycle }}</td>
-          <td class="ab-col-tons"><input class="ab-tons" type="text" name="bag{{ row.pk }}_tons" value="{{ row.tons }}"
-                     inputmode="decimal" {% if not row.can_edit %}readonly{% endif %}></td>
-          {% for cell in row.chem %}
-          <td class="num">{{ cell.value|default:"—" }}</td>
-          {% endfor %}
-          <td class="ab-cls ab-col-cls {% if row.classification %}is-{{ row.classification }}{% endif %}">{{ row.classification|default:"—" }}</td>
-          <td class="ab-why ab-col-why">{% if row.rc_codes %}<span class="ab-rc">{{ row.rc_codes }}</span>{% endif %}{% if row.rc_codes and row.wc_codes %} · {% endif %}{% if row.wc_codes %}<span class="ab-wc">{{ row.wc_codes }}</span>{% endif %}</td>
-          <td class="ab-col-nature">
-            <select class="ab-sel" name="bag{{ row.pk }}_override" {% if not row.can_edit %}disabled{% endif %}>
-              <option value="" {% if not row.override %}selected{% endif %}>—</option>
-              <option value="W" {% if row.override == "W" %}selected{% endif %}>W</option>
-              <option value="R" {% if row.override == "R" %}selected{% endif %}>R</option>
-            </select>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  {% include "dcp/_classify_table.html" %}
 
   <div class="ab-top">
     <p class="ab-sum">{% translate "صفحة" %} {{ page.number }} / {{ page.paginator.num_pages }}</p>
     <div class="ab-top__acts">
-      <button class="dcp-btn dcp-btn--primary" type="submit" {% if not can_edit_any %}disabled{% endif %}>{% translate "حفظ التعديلات" %}</button>
+      <button class="dcp-btn dcp-btn--primary" type="submit" {% if not can_edit_any %}disabled{% endif %}>{% translate "حفظ" %}</button>
     </div>
   </div>
 </form>
@@ -178,4 +64,8 @@
 <div class="dcp-card ab-empty">{% translate "مفيش بجزات مسجلة لسه." %}</div>
 {% endif %}
 
+{% endblock %}
+
+{% block scripts %}
+{% include "dcp/_classify_script.html" %}
 {% endblock %}

@@ -529,17 +529,93 @@ def save_classification(report, post, allow_note=True, user=None):
     return len(ready), []
 
 
+def save_bags_marks(bags, post, allow_note=True, user=None):
+    """علامات IM/OVER/COLOR والارتفاع والملاحظات على بجزات محددة.
+
+    نفس منطق شاشة التصنيف، بس على الصفوف اللي اتبعتت بس — شاشة «كل البجزات»
+    بتعرض بجزات كل الورديات في صفحة واحدة، فمينفعش نعيد حفظ وردية كاملة.
+    """
+    from dcp.classification import (
+        compose_codes, evaluate, final_classification, height_for_pick,
+    )
+
+    problems = []
+    ready = []
+    for bag in bags:
+        marks = read_marks(post, bag)
+        bad = [label for key, label in MARK_FIELDS if marks[key] not in ("", "W", "R")]
+        if bad:
+            problems.append(f"البجزة {bag.number}: علامة {'، '.join(bad)} لازم W أو R")
+            continue
+
+        values = bag.values
+        chemical = evaluate(values, None)[0] if values else ""
+        pick = ""
+        if chemical in ("Y", "G"):
+            pick = (post.get(f"bag{bag.pk}_pick") or "Y").strip().upper()
+            if pick not in ("Y", "G"):
+                pick = "Y"
+        height = height_for_pick(pick)
+        classification = final_classification(
+            values, height, marks["im"], marks["over"], marks["color"]
+        )
+        if classification not in ("Y", "G"):
+            pick = ""
+        rc_codes, wc_codes = compose_codes(
+            values, height, marks["im"], marks["over"], marks["color"]
+        )
+        if classification == "R" and not rc_codes:
+            problems.append(f"البجزة {bag.number}: التصنيف R ومفيش سبب")
+            continue
+        if classification == "W" and not wc_codes:
+            problems.append(f"البجزة {bag.number}: التصنيف W ومفيش سبب")
+            continue
+        ready.append((bag, marks, classification, rc_codes, wc_codes, pick,
+                      post.get(f"bag{bag.pk}_open_note")))
+
+    if problems:
+        return 0, problems
+
+    with transaction.atomic():
+        for bag, marks, classification, rc_codes, wc_codes, pick, note in ready:
+            bag.height_pick = pick
+            bag.height_cm = None
+            bag.im_mark = marks["im"]
+            bag.over_mark = marks["over"]
+            bag.color_mark = marks["color"]
+            bag.classification = classification
+            bag.rc_codes = rc_codes
+            bag.wc_codes = wc_codes
+            fields = [
+                "height_cm", "height_pick", "im_mark", "over_mark", "color_mark",
+                "classification", "rc_codes", "wc_codes", "updated_at",
+            ]
+            # «ملاحظات أخرى» على البجزة نفسها — مش الملاحظة الكيميائية، فمش مربوطة بدور.
+            if note is not None:
+                bag.open_note = note.strip()
+                fields.append("open_note")
+            bag.save(update_fields=fields)
+    return len(ready), []
+
+
 def reclassify_bag(bag):
     """يعيد حساب تصنيف البجزة من تحاليل عينتها الممثلة.
 
     الاتجاه واحد: العينة ← البجزة. تحاليل العينة بتغيّر نتيجة بجزاتها،
     وتعديل البجزة نفسها (سايلو، وزن، علامة) ما بيغيّرش حاجة على العينة.
     """
-    from dcp.classification import classify_bag, compose_codes, height_for_pick
+    from dcp.classification import compose_codes, final_classification, height_for_pick
 
     values = bag.values
     height = height_for_pick(bag.height_pick) or bag.height_cm
-    classification = classify_bag(bag)
+    # نفس أرقام الصف (تحاليل البجزة، ولو فاضية تحاليل عينتها) للتصنيف وللأسباب.
+    override = (bag.classification_override or "").strip()
+    if override in ("W", "R"):
+        classification = override
+    else:
+        classification = final_classification(
+            values, height, bag.im_mark, bag.over_mark, bag.color_mark
+        )
     rc_codes, wc_codes = compose_codes(
         values, height, bag.im_mark, bag.over_mark, bag.color_mark
     )

@@ -250,6 +250,7 @@ def production_grid(request):
         report.save(update_fields=["cycle_day"])
 
     can_edit, cannot_reason = rotation.can_edit(request.user, report)
+    can_edit_note = rotation.can_edit_chemical_note(request.user)
     window = rotation.window_text(request.user, report)
 
     last_cycle = Cycle.objects.order_by("-number").first() or Cycle.default()
@@ -380,6 +381,7 @@ def _report_or_current(request):
     return report
 
 
+
 ALL_BAGS_CHEM = (
     ("mc", "MC", "M.C"),
     ("p2o5", "P2O5", "P2O5"),
@@ -388,6 +390,7 @@ ALL_BAGS_CHEM = (
     ("bd", "BD", "B.D"),
     ("ca", "CA", "Ca"),
 )
+ALL_BAGS_PER_PAGE = 120
 
 
 def _chem_value(value):
@@ -398,10 +401,10 @@ def _chem_value(value):
 
 
 def _save_all_bags(request):
-    """حفظ شاشة «كل البجزات»: تحاليل الممثلة وتعديلات البجزات — كله في نفس الصفحة.
+    """حفظ شاشة «كل البجزات»: تحاليل الممثلة وملاحظاتها، وعلامات بجزاتها.
 
     الاتجاه واحد: تعديل الممثلة بينزل على بجزاتها ويعيد تصنيفهم، وتعديل
-    البجزة (سايلو، وزن، ممثلة، حكم طبيعة) ما بيلمسش تحاليل العينة.
+    البجزة (علامات، ارتفاع، ملاحظة) ما بيلمسش تحاليل العينة.
     """
     page_no = request.POST.get("page") or "1"
     if not page_no.isdigit():
@@ -410,19 +413,18 @@ def _save_all_bags(request):
     group_ids = set()
     bag_ids = set()
     for key in request.POST:
-        match = re.match(r"^group(\d+)_(mc|p2o5|f_ppm|cl|bd|ca)$", key)
+        match = re.match(r"^group(\d+)_(mc|p2o5|f_ppm|cl|bd|ca|note)$", key)
         if match:
             group_ids.add(int(match.group(1)))
-        match = re.match(r"^bag(\d+)_(silo|group|tons|override)$", key)
+        match = re.match(r"^bag(\d+)_(im|over|color|pick|open_note|mc|p2o5|f_ppm|cl|bd|ca)$", key)
         if match:
             bag_ids.add(int(match.group(1)))
 
+    allow_note = rotation.can_edit_chemical_note(request.user)
     problems = []
     saved_samples = 0
-    saved_bags = 0
     reclassified = 0
 
-    # ١) تحاليل الممثلة: بتتكتب على العينة، وبجزاتها بتاخد نفس الأرقام ونتيجتها بتتحسب من جديد.
     groups = list(SampleGroup.objects.filter(pk__in=group_ids).select_related("report"))
     report_allowed = {}
     for group in groups:
@@ -431,6 +433,7 @@ def _save_all_bags(request):
         allowed, reason = report_allowed[group.report_id]
         if not allowed:
             problems.append(f"العينة {group.code}: {reason}")
+
     # الممثلة اللي تحاليلها اتغيّرت بس: الصفوف اللي زي ما هي ما بتبعتش حاجة،
     # فممثلة ناقصة تحاليل ما بتوقفش الحفظ كل مرة.
     chem_post = {}
@@ -456,10 +459,15 @@ def _save_all_bags(request):
                 continue
             if stored is None or value != stored:
                 changed = True
-        if not changed:
+        note = request.POST.get(f"group{group.pk}_note")
+        note_changed = note is not None and allow_note and group.note != note.strip()[:200]
+        if not changed and not note_changed:
             continue
-        for field, _code, _label in ALL_BAGS_CHEM:
-            chem_post[f"group{group.pk}_{field}"] = posted[field]
+        if changed:
+            for field, _code, _label in ALL_BAGS_CHEM:
+                chem_post[f"group{group.pk}_{field}"] = posted[field]
+        if note is not None and allow_note:
+            chem_post[f"group{group.pk}_note"] = note
         edited_groups.append(group)
 
     saved_reports = set()
@@ -468,7 +476,7 @@ def _save_all_bags(request):
         if report is None:
             continue
         found = production.save_group_edits(
-            report, chem_post, allow_note=False, user=request.user
+            report, chem_post, allow_note=allow_note, user=request.user
         )
         if found:
             problems.extend(found)
@@ -480,60 +488,21 @@ def _save_all_bags(request):
         if group.report_id in saved_reports:
             reclassified += production.reclassify_bags(group)
 
-    # ٢) صفوف البجزات: السايلو، الوزن، الممثلة، وحكم الطبيعة.
+    # علامات وارتفاع وملاحظات البجزات — للصفوف اللي اتبعتت بس.
     bags = list(
-        Bag.objects.filter(pk__in=bag_ids).select_related("report", "cycle", "group")
+        Bag.objects.filter(pk__in=bag_ids).select_related("report", "group", "cycle")
     )
+    allowed_bags = []
     for bag in bags:
         allowed, reason = rotation.can_edit(request.user, bag.report)
-        if not allowed:
+        if allowed:
+            allowed_bags.append(bag)
+        else:
             problems.append(f"البجزة {bag.silo} {bag.number}: {reason}")
-            continue
-
-        fields = []
-        silo = (request.POST.get(f"bag{bag.pk}_silo") or "").strip()
-        if silo and silo != bag.silo and silo in dict(SILO_CHOICES):
-            bag.silo = silo
-            fields.append("silo")
-
-        raw_group = (request.POST.get(f"bag{bag.pk}_group") or "").strip()
-        group_pk = int(raw_group) if raw_group.isdigit() else None
-        if group_pk != bag.group_id:
-            new_group = None
-            if group_pk:
-                new_group = SampleGroup.objects.filter(pk=group_pk, report=bag.report).first()
-                if new_group is None:
-                    problems.append(f"البجزة {bag.number}: الممثلة مش من وردية البجزة")
-                    new_group = bag.group
-            bag.group = new_group
-            fields.append("group")
-
-        raw_tons = (request.POST.get(f"bag{bag.pk}_tons") or "").strip().replace(",", ".")
-        if raw_tons:
-            try:
-                tons = Decimal(raw_tons)
-            except (InvalidOperation, ValueError):
-                problems.append(f"البجزة {bag.number}: الوزن مش رقم")
-                tons = None
-            if tons is not None:
-                if tons <= 0 or tons > 100:
-                    problems.append(f"البجزة {bag.number}: الوزن لازم يكون بين 0 و100 طن")
-                else:
-                    kg = (tons * Decimal("1000")).quantize(Decimal("0.01"))
-                    if kg != bag.weight_kg:
-                        bag.weight_kg = kg
-                        fields.append("weight_kg")
-
-        override = (request.POST.get(f"bag{bag.pk}_override") or "").strip().upper()
-        if override in ("", "W", "R") and override != (bag.classification_override or ""):
-            bag.classification_override = override
-            fields.append("classification_override")
-
-        if fields:
-            bag.save(update_fields=fields + ["updated_at"])
-            saved_bags += 1
-            if "group" in fields or "classification_override" in fields:
-                production.reclassify_bag(bag)
+    saved_bags, bag_problems = production.save_bags_marks(
+        allowed_bags, request.POST, allow_note=allow_note, user=request.user
+    )
+    problems.extend(bag_problems)
 
     if saved_bags or saved_samples:
         messages.success(request, f"اتحفظ: {saved_samples} ممثلة، {saved_bags} بجزة.")
@@ -546,87 +515,85 @@ def _save_all_bags(request):
 
 @login_required(login_url="dcp:login")
 def all_bags(request):
-    """كل البجزات: شيت واحد بكل بجزات المصنع، والتعديل فيه نفسه.
+    """كل البجزات: شيت واحد بكل بجزات المصنع، بنفس شكل «بجزات الوردية».
 
-    من غير فلتر: كل اللي اتسجل من الأحدث للأقدم. فوق أول بجزة لكل ممثلة صف
-    الممثلة بتحاليلها، وكل صف بجزة بيتعدّل في مكانه: السايلو، الوزن،
-    الممثلة، وحكم الطبيعة. الاتجاه واحد: العينة ← البجزات.
+    من غير فلتر: كل اللي اتسجل من الأحدث للأقدم. صف العينة الممثلة فوق
+    بجزاتها بتحاليلها ونتيجتها وملاحظتها الكيميائية، وكل بجزة صف لوحدها
+    بعلاماتها وارتفاعها وملاحظاتها. الاتجاه واحد: العينة ← البجزات.
     """
     if request.method == "POST":
         return _save_all_bags(request)
 
     qs = Bag.objects.select_related("report", "cycle", "group").order_by("-created_at", "-number")
     totals = qs.aggregate(count=Count("id"), kg=Sum("weight_kg"))
-    page = Paginator(qs, 150).get_page(request.GET.get("page"))
+    page = Paginator(qs, ALL_BAGS_PER_PAGE).get_page(request.GET.get("page"))
+    page_bags = list(page.object_list)
 
-    allowed_cache = {}
-    group_choices = {}
-    rows = []
-    seen_groups = set()
-    for bag in page.object_list:
-        report = bag.report
-        if report.pk not in allowed_cache:
-            allowed_cache[report.pk] = rotation.can_edit(request.user, report)
-        allowed, reason = allowed_cache[report.pk]
-        if report.pk not in group_choices:
-            group_choices[report.pk] = [
-                (group.pk, group.code) for group in report.groups.order_by("id")
-            ]
+    can_edit_note = rotation.can_edit_chemical_note(request.user)
+    report_allowed = {}
 
-        sample = None
-        if bag.group_id and bag.group_id not in seen_groups:
-            seen_groups.add(bag.group_id)
-            group = bag.group
-            group_bags = list(group.bags.order_by("number"))
-            sample = {
-                "pk": group.pk,
-                "code": group.code,
-                "silo": group.default_silo,
-                "cycle": group.cycle.number if group.cycle_id else "—",
-                "tons": trim_decimal(
-                    sum((Decimal(bag.weight_kg or 0) for bag in group_bags), Decimal("0"))
-                    / Decimal("1000")
-                ),
-                "classification": group.classification or "",
-                "bag_count": len(group_bags),
-                "values": [
-                    {"field": field, "label": label, "value": _chem_value(getattr(group, field))}
-                    for field, _code, label in ALL_BAGS_CHEM
-                ],
-            }
+    def allowed_for(report):
+        if report.pk not in report_allowed:
+            report_allowed[report.pk] = rotation.can_edit(request.user, report)
+        return report_allowed[report.pk][0]
 
+    # الارتفاع بيظهر بس لما التصنيف النهائي يطلع أصفر أو أخضر — زي شاشة الوردية.
+    for bag in page_bags:
         values = bag.values
+        final_class = final_classification(
+            values, height_for_pick(bag.height_pick),
+            bag.im_mark, bag.over_mark, bag.color_mark,
+        )
+        bag.yg_branch = final_class in ("Y", "G")
+
+    rows = []
+    orphans = []
+    by_group = OrderedDict()
+    for bag in page_bags:
+        if bag.group_id is None:
+            bag.can_edit_row = allowed_for(bag.report)
+            orphans.append(bag)
+        else:
+            by_group.setdefault(bag.group_id, []).append(bag)
+
+    group_ids = list(by_group.keys())
+    from dcp.models import ChemistryEdit, NoteEdit
+    latest_note = {}
+    for edit in NoteEdit.objects.filter(group_id__in=group_ids).select_related("edited_by").order_by("-edited_at", "-id"):
+        latest_note.setdefault(edit.group_id, edit)
+    chem_edits = {}
+    for edit in ChemistryEdit.objects.filter(group_id__in=group_ids).select_related("edited_by").order_by("-edited_at", "-id"):
+        chem_edits.setdefault(edit.group_id, []).append(edit)
+
+    for group_id, group_bags in by_group.items():
+        group = group_bags[0].group
+        chemical, _detail = evaluate(group.values, None)
+        rc_codes, wc_codes = compose_codes(group.values, None, "", "", "")
         rows.append({
-            "pk": bag.pk,
-            "date": report.date,
-            "shift_code": report.code,
-            "number": bag.number,
-            "silo": bag.silo,
-            "chem": [
-                {"label": label, "value": _chem_value(values.get(code))}
-                for _field, code, label in ALL_BAGS_CHEM
+            "group": group,
+            "bags": group_bags,
+            "cells": [
+                (field, code, group.values.get(code))
+                for field, code, _label, _trail in production.CHEM_FIELDS
             ],
-            "rc_codes": bag.rc_codes,
-            "wc_codes": bag.wc_codes,
-            "cycle": bag.cycle.number if bag.cycle_id else "—",
-            "tons": trim_decimal(Decimal(bag.weight_kg or 0) / Decimal("1000")),
-            "classification": bag.classification or "",
-            "override": bag.classification_override or "",
-            "report_id": report.pk,
-            "group_pk": bag.group_id,
-            "groups": group_choices[report.pk],
-            "can_edit": allowed,
-            "edit_reason": reason,
-            "sample": sample,
+            "classification": chemical,
+            "rc_codes": rc_codes or "—",
+            "wc_codes": wc_codes or "—",
+            "note_edit": latest_note.get(group_id),
+            # آخر تعديلين بس: الشاشة دي بتعرض المصنع كله، وتاريخ التعديلات
+            # الكامل مكانه شيت الوردية.
+            "trail_edits": chem_edits.get(group_id, [])[:2],
+            "can_edit": allowed_for(group_bags[0].report),
+            "can_edit_note": can_edit_note,
         })
 
     return render(request, "dcp/all_bags.html", {
         "rows": rows,
+        "orphans": orphans,
         "page": page,
         "total_bags": totals["count"] or 0,
         "total_tons": trim_decimal(Decimal(totals["kg"] or 0) / Decimal("1000")),
-        "silos": SILO_CHOICES,
-        "can_edit_any": any(row["can_edit"] for row in rows),
+        "can_edit_any": any(row["can_edit"] for row in rows) or any(bag.can_edit_row for bag in orphans),
     })
 
 
@@ -646,6 +613,7 @@ def production_classify(request):
             defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
         )
     can_edit, cannot_reason = rotation.can_edit(request.user, report)
+    can_edit_note = rotation.can_edit_chemical_note(request.user)
     window = rotation.window_text(request.user, report)
 
     if request.method == "POST":
@@ -713,7 +681,12 @@ def production_classify(request):
             "wc_codes": wc_codes or "—",
             "note_edit": latest_note.get(group_id),
             "trail_edits": chem_edits.get(group_id, []),
+            "can_edit": can_edit,
+            "can_edit_note": can_edit_note,
         })
+
+    for bag in orphans:
+        bag.can_edit_row = can_edit
 
     return render(request, "dcp/production_classify.html", {
         "shift": current,
@@ -731,7 +704,7 @@ def production_classify(request):
         "window": window,
         "properties": PROPERTIES,
         "chem_fields": production.CHEM_FIELDS,
-        "can_edit_note": rotation.can_edit_chemical_note(request.user),
+        "can_edit_note": can_edit_note,
         "empty": not bags,
     })
 
