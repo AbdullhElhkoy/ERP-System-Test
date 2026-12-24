@@ -3,6 +3,7 @@
 {% block title %}{% translate "بيانات الوردية" %}{% endblock %}
 {% block extrahead %}
 {% include "dcp/_pk_style.html" %}
+{% include "dcp/_classify_style.html" %}
 {% endblock %}
 {% block content %}
 
@@ -26,6 +27,8 @@
 <form method="post" class="pk-form">
   {% csrf_token %}
   <div class="shift-topbar dcp-noprint" style="justify-content:flex-end;">
+    <a class="pc-x" href="{% url 'dcp:packing_shift_xlsx' %}" title="{% translate 'تصدير إكسل' %}" aria-label="{% translate 'تصدير إكسل' %}">XLS</a>
+    <a class="pc-x" href="{% url 'dcp:packing_shift_pdf' %}" title="{% translate 'تصدير PDF' %}" aria-label="{% translate 'تصدير PDF' %}">PDF</a>
     <button class="dcp-btn dcp-btn--primary pc-save" type="submit"{% if not can_edit %} disabled{% endif %}>{% translate "حفظ" %}</button>
   </div>
 <div class="pk-wrap">

@@ -4879,6 +4879,36 @@ SACKS_COLUMNS = [
 ]
 
 
+CLASSIFY_COLUMNS = [
+    "رقم الطن", "رقم C", "الباتش", "تاريخ الإنتاج", "التصنيف", "سبب اللون", "حالة الطن",
+]
+
+
+def _classify_rows_for_export():
+    """أطنان الوردية بنفس أعمدة «بيانات الوردية» — للإكسل والـ PDF."""
+    rows = []
+    groups = (
+        SackGroup.objects.select_related(
+            "source_bag__group", "source_bag__report", "source_bag__cycle",
+            "source_bag__rc_reason", "source_bag__wc_reason", "source_bag__physical_cause",
+        )
+        .order_by("-opened_at", "-pk")
+    )
+    for group in groups:
+        bag = group.source_bag
+        report = bag.report
+        rows.append([
+            bag.number,
+            f"{bag.c_number or (bag.cycle.number if bag.cycle_id else '')}C",
+            group.packing_batch,
+            report.date.strftime("%d/%m/%y") if report else "—",
+            CLASS_LABELS.get(group.classification, group.classification or "—"),
+            _colour_reason(bag) or "—",
+            "متعبّى",
+        ])
+    return rows
+
+
 def _sacks_rows_for_export():
     """كل الشكاير بنفس أعمدة الشاشة — للإكسل والـ PDF."""
     rows = []
@@ -4933,6 +4963,35 @@ def packing_sacks_pdf(request):
     )
     response = HttpResponse(content, content_type="application/pdf")
     response["Content-Disposition"] = 'attachment; filename="sacks-data.pdf"'
+    return response
+
+
+@login_required(login_url="dcp:login")
+def packing_shift_xlsx(request):
+    """تصدير «بيانات الوردية» إكسل — نفس أعمدة الشاشة."""
+    rows = _classify_rows_for_export()
+    content = exports.records_workbook(
+        "بيانات الوردية", CLASSIFY_COLUMNS, rows,
+        subtitle=f"{len(rows)} صف · تصدير {timezone.localtime().strftime('%d/%m/%Y %H:%M')}",
+    )
+    response = HttpResponse(
+        content,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = 'attachment; filename="shift-data.xlsx"'
+    return response
+
+
+@login_required(login_url="dcp:login")
+def packing_shift_pdf(request):
+    """تصدير «بيانات الوردية» PDF — نفس أعمدة الشاشة."""
+    rows = _classify_rows_for_export()
+    content = pdf.table_pdf(
+        "بيانات الوردية", CLASSIFY_COLUMNS, rows,
+        subtitle=f"{len(rows)} صف · {timezone.localtime().strftime('%d/%m/%Y %H:%M')}",
+    )
+    response = HttpResponse(content, content_type="application/pdf")
+    response["Content-Disposition"] = 'attachment; filename="shift-data.pdf"'
     return response
 
 
