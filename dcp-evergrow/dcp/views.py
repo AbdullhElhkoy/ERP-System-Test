@@ -16,7 +16,7 @@ from accounts.models import User
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.core.paginator import Paginator
-from django.db.models import Max, Q, Sum
+from django.db.models import Count, Max, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -381,6 +381,70 @@ def _report_or_current(request):
 
 
 @login_required(login_url="dcp:login")
+def all_bags(request):
+    """كل البجزات: كل بجزة في المصنع بورديتها، وزر بيفتح شيت بجزات الوردية بتاعتها.
+
+    التعديل نفسه مش هنا — بيفتح على شاشة «بجزات الوردية» بنفس قاعدة الأدوار
+    ونافذة التعديل (رئيس القسم والمدير والأدمن في أي وقت).
+    """
+    q = request.GET
+    filters = {
+        "from": (q.get("from") or "").strip(),
+        "to": (q.get("to") or "").strip(),
+        "number": (q.get("number") or "").strip(),
+        "silo": (q.get("silo") or "").strip(),
+        "cycle": (q.get("cycle") or "").strip(),
+    }
+    # الأحدث تسجيلًا الأول — الوردية الحالية جوّه نفس القايمة، مفيش أي حصر بوردية.
+    bags = Bag.objects.select_related("report", "cycle").order_by("-created_at", "-number")
+    if filters["from"]:
+        bags = bags.filter(report__date__gte=filters["from"])
+    if filters["to"]:
+        bags = bags.filter(report__date__lte=filters["to"])
+    if filters["number"].isdigit():
+        bags = bags.filter(number=int(filters["number"]))
+    if filters["silo"] in dict(SILO_CHOICES):
+        bags = bags.filter(silo=filters["silo"])
+    if filters["cycle"].isdigit():
+        bags = bags.filter(cycle__number=int(filters["cycle"]))
+
+    totals = bags.aggregate(count=Count("id"), kg=Sum("weight_kg"))
+    page = Paginator(bags, 150).get_page(q.get("page"))
+
+    allowed_cache = {}
+    rows = []
+    for index, bag in enumerate(page.object_list, page.start_index()):
+        report = bag.report
+        if report.pk not in allowed_cache:
+            allowed_cache[report.pk] = rotation.can_edit(request.user, report)
+        allowed, reason = allowed_cache[report.pk]
+        rows.append({
+            "index": index,
+            "date": report.date,
+            "report_id": report.pk,
+            "shift_code": report.code,
+            "number": bag.number,
+            "silo": bag.silo,
+            "cycle": bag.cycle.number if bag.cycle_id else "—",
+            "tons": trim_decimal(Decimal(bag.weight_kg or 0) / Decimal("1000")),
+            "classification": bag.classification or "—",
+            "can_edit": allowed,
+            "edit_reason": reason,
+        })
+
+    carried = {k: v for k, v in filters.items() if v}
+    return render(request, "dcp/all_bags.html", {
+        "rows": rows,
+        "page": page,
+        "filters": filters,
+        "qs": urlencode(carried),
+        "total_bags": totals["count"] or 0,
+        "total_tons": trim_decimal(Decimal(totals["kg"] or 0) / Decimal("1000")),
+        "silos": SILO_CHOICES,
+    })
+
+
+@login_required(login_url="dcp:login")
 def production_classify(request):
     """الخطوة التانية: تصنيف كل بجزة على حدة، وتحاليل عينتها قدامها."""
     current = rotation.shift_at(timezone.now())
@@ -401,7 +465,7 @@ def production_classify(request):
     if request.method == "POST":
         if not can_edit:
             messages.error(request, cannot_reason)
-            return redirect("dcp:production_classify")
+            return redirect(f"{reverse('dcp:production_classify')}?report={report.pk}")
         count, problems = production.save_classification(
             report, request.POST,
             allow_note=rotation.can_edit_chemical_note(request.user),
@@ -467,6 +531,11 @@ def production_classify(request):
 
     return render(request, "dcp/production_classify.html", {
         "shift": current,
+        "report_shift": {
+            "group": report.shift_group,
+            "slot_label": report.shift_label,
+            "date": report.date,
+        },
         "report": report,
         "bags": bags,
         "rows": rows,

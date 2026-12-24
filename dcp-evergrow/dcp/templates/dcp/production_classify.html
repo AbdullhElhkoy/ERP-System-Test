@@ -1,6 +1,6 @@
 {% extends "dcp/base.html" %}
 {% load i18n dcp_numbers %}
-{% block title %}{% translate "تصنيف البجزات" %}{% endblock %}
+{% block title %}{% translate "بجزات الوردية" %}{% endblock %}
 {% block extrahead %}
 <style>
   .pc-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
@@ -93,8 +93,8 @@
 
 <div class="dcp-head">
   <div>
-    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
-    <h1 class="dcp-h1">{% translate "تصنيف البجزات" %}</h1>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية" %}: <b>{{ report_shift.group }}</b> — {{ report_shift.slot_label }} · {{ report_shift.date|date:"d/m/Y" }}</p>
+    <h1 class="dcp-h1">{% translate "بجزات الوردية" %}</h1>
     <p class="dcp-sub">Bag classification · {% translate "صف العينة فوق بجزاتها: كودها وتحاليلها ونتيجتها وملاحظتها الكيميائية. وكل بجزة صف لوحدها بعلاماتها وارتفاعها وملاحظاتها." %}</p>
   </div>
 </div>

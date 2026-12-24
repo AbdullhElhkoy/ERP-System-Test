@@ -1,0 +1,116 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "كل البجزات" %}{% endblock %}
+{% block extrahead %}
+{% include "dcp/_pk_style.html" %}
+<style>
+  .ab-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+  .ab-f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .ab-f input, .ab-f select { font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); inline-size: 130px; }
+  .ab-f--num input { inline-size: 110px; }
+  .ab-go { margin-inline-start: auto; }
+  .ab-sum { margin: 12px 2px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .ab-sum b { color: var(--ink); }
+  .ab-open { color: var(--navy-700, #1e448d); font-weight: 800; text-decoration: none; border-block-end: 1px dotted currentColor; }
+  .ab-pager { display: flex; align-items: center; gap: 10px; justify-content: center; margin-block-start: 14px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  @media (max-width: 720px) {
+    .ab-f { flex: 1 1 44%; }
+    .ab-f input, .ab-f select { inline-size: 100%; }
+    .ab-go { flex: 1 1 100%; inline-size: 100%; }
+    .ab-sheet { min-inline-size: 720px; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "بجزات كل الورديات" %}</p>
+    <h1 class="dcp-h1">{% translate "كل البجزات" %}</h1>
+    <p class="dcp-sub">{% translate "كل بجزة اتسجلت في المصنع، بأنهي وردية وبأنهي دورة. زر «تعديل» بيفتح شيت بجزات الوردية بتاعتها — والتعديل بيمشي على نفس قاعدة الأدوار ونافذة التعديل." %}</p>
+  </div>
+</div>
+
+{% include "dcp/_shift_nav.html" %}
+
+<div class="dcp-card" style="padding:10px 12px; margin-block:14px;">
+  <form class="ab-filter" method="get" action="{% url 'dcp:all_bags' %}">
+    <label class="ab-f"><span>{% translate "من" %}</span>
+      <input type="date" name="from" value="{{ filters.from }}">
+    </label>
+    <label class="ab-f"><span>{% translate "إلى" %}</span>
+      <input type="date" name="to" value="{{ filters.to }}">
+    </label>
+    <label class="ab-f ab-f--num"><span>{% translate "رقم البجزة" %}</span>
+      <input type="text" name="number" inputmode="numeric" value="{{ filters.number }}">
+    </label>
+    <label class="ab-f"><span>{% translate "السايلو" %}</span>
+      <select name="silo">
+        <option value="">—</option>
+        {% for value, label in silos %}
+        <option value="{{ value }}" {% if filters.silo == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="ab-f ab-f--num"><span>{% translate "رقم C" %}</span>
+      <input type="text" name="cycle" inputmode="numeric" value="{{ filters.cycle }}">
+    </label>
+    <button class="dcp-btn dcp-btn--primary ab-go" type="submit">{% translate "اعرض" %}</button>
+  </form>
+</div>
+
+{% if rows %}
+<p class="ab-sum">{% translate "البجزات" %} <b>{{ total_bags }}</b> · {% translate "إجمالي" %} <b>{{ total_tons }}</b> {% translate "طن" %}</p>
+<div class="pk-wrap">
+  <table class="pk dv-sheet ab-sheet">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{% translate "التاريخ" %}</th>
+        <th>{% translate "الوردية" %}</th>
+        <th>{% translate "رقم البجزة" %}</th>
+        <th>{% translate "السايلو" %}</th>
+        <th>{% translate "رقم C" %}</th>
+        <th>{% translate "الوزن (طن)" %}</th>
+        <th>{% translate "التصنيف" %}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="pk-cell">{{ row.index }}</td>
+        <td class="pk-cell num">{{ row.date|date:"d/m/Y" }}</td>
+        <td class="pk-cell num">{{ row.shift_code }}</td>
+        <td class="pk-cell num"><a class="ab-open" href="{% url 'dcp:production_classify' %}?report={{ row.report_id }}">{{ row.number }}</a></td>
+        <td class="pk-cell num">{{ row.silo }}</td>
+        <td class="pk-cell num">{{ row.cycle }}</td>
+        <td class="pk-cell num">{{ row.tons }}</td>
+        <td class="pk-cell num">{{ row.classification }}</td>
+        <td class="pk-cell">
+          <a class="dcp-btn dcp-btn--sm {% if not row.can_edit %}dcp-btn--ghost{% endif %}"
+             href="{% url 'dcp:production_classify' %}?report={{ row.report_id }}"
+             {% if not row.can_edit %}title="{{ row.edit_reason }}"{% endif %}>
+            {% if row.can_edit %}{% translate "تعديل" %}{% else %}{% translate "عرض" %}{% endif %}
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="ab-pager">
+  {% if page.has_previous %}
+  <a class="dcp-btn dcp-btn--sm dcp-btn--ghost" href="?{{ qs }}{% if qs %}&{% endif %}page={{ page.previous_page_number }}">{% translate "السابق" %}</a>
+  {% endif %}
+  <span>{% translate "صفحة" %} {{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}
+  <a class="dcp-btn dcp-btn--sm dcp-btn--ghost" href="?{{ qs }}{% if qs %}&{% endif %}page={{ page.next_page_number }}">{% translate "التالي" %}</a>
+  {% endif %}
+</div>
+{% else %}
+<div class="dcp-card" style="padding:26px 14px; text-align:center; color:var(--ink-2);">{% translate "مفيش بجزات بالفلتر ده." %}</div>
+{% endif %}
+
+{% endblock %}

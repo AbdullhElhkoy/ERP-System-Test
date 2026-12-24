@@ -1,10 +1,10 @@
 {% load i18n %}
-{# شريط التنقل بين الشاشات التلاتة — نفس الشريط في الإدخال والتصنيف وبيانات الوردية. #}
+{# شريط التنقل بين شاشات الوردية — نفس الشريط في الإدخال وبجزات الوردية وكل البجزات. #}
 <nav class="shift-nav dcp-noprint" aria-label="{% translate 'التنقل بين شاشات الوردية' %}">
   <a class="shift-nav__btn{% if request.resolver_match.url_name == 'production' %} is-active{% endif %}"
      href="{% url 'dcp:production' %}"{% if request.resolver_match.url_name == 'production' %} aria-current="page"{% endif %}>{% translate "إدخال البيانات" %}</a>
   <a class="shift-nav__btn{% if request.resolver_match.url_name == 'production_classify' %} is-active{% endif %}"
-     href="{% url 'dcp:production_classify' %}"{% if request.resolver_match.url_name == 'production_classify' %} aria-current="page"{% endif %}>{% translate "تصنيف البجزات" %}</a>
-  <a class="shift-nav__btn"
-     href="{% url 'dcp:reports' %}">{% translate "التقارير" %}</a>
+     href="{% url 'dcp:production_classify' %}"{% if request.resolver_match.url_name == 'production_classify' %} aria-current="page"{% endif %}>{% translate "بجزات الوردية" %}</a>
+  <a class="shift-nav__btn{% if request.resolver_match.url_name == 'all_bags' %} is-active{% endif %}"
+     href="{% url 'dcp:all_bags' %}"{% if request.resolver_match.url_name == 'all_bags' %} aria-current="page"{% endif %}>{% translate "كل البجزات" %}</a>
 </nav>

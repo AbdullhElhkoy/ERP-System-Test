@@ -54,7 +54,7 @@
   <div>
     <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"g:i A" }}–{{ shift.end|time:"g:i A" }}</p>
     <h1 class="dcp-h1">{% translate "إنتاج البجزات" %}</h1>
-    <p class="dcp-sub">{% if ui_lang != "en" %}B.B Production · {% endif %}{% translate "صف لكل عينة ممثلة: عدد بجزاتها وتحاليلها. بعدها زر التصنيف بينقلك لتصنيف كل بجزة." %}</p>
+    <p class="dcp-sub">{% if ui_lang != "en" %}B.B Production · {% endif %}{% translate "صف لكل عينة ممثلة: عدد بجزاتها وتحاليلها. بعدها زر «بجزات الوردية» بينقلك لتصنيف كل بجزة." %}</p>
   </div>
 </div>
 
@@ -142,7 +142,7 @@
   <div class="dcp-actions" style="margin-block-start:14px;">
     <button class="dcp-btn dcp-btn--primary" type="submit" name="next" value="stay" {% if not can_edit %}disabled{% endif %}>{% translate "حفظ" %}</button>
     <span class="pg-btnstack">
-      <button class="dcp-btn dcp-btn--ghost" type="submit" name="next" value="classify" {% if not can_edit %}disabled{% endif %}>{% translate "تصنيف البجزات" %}</button>
+      <button class="dcp-btn dcp-btn--ghost" type="submit" name="next" value="classify" {% if not can_edit %}disabled{% endif %}>{% translate "بجزات الوردية" %}</button>
       {# سطر الوصف تحت الزر — النص لسه مستني من صاحب المصنع. #}
       <span class="pg-btnstack__cap"></span>
     </span>
