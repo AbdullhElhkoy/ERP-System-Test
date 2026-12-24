@@ -10,6 +10,7 @@
   .ab-top__acts { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
   .ab-pager { display: flex; align-items: center; gap: 10px; justify-content: center; margin-block-start: 14px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .sd-win { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .sd-foot { margin-block: 10px 4px; }
   table.pc td.pc-batch, table.pc th.pc-batch { white-space: nowrap; }
   table.pc input.sd-in { inline-size: 100%; border: 1px solid transparent; background: transparent; font: inherit; font-size: 14px; padding: 3px 2px; text-align: center; color: var(--ink); }
   table.pc input.sd-in:hover:not([disabled]) { border-color: var(--line); }
@@ -88,12 +89,7 @@
     </table>
   </div>
 
-  <div class="ab-top">
-    <p class="ab-sum">{% translate "صفحة" %} {{ page.number }} / {{ page.paginator.num_pages }}{% if window %} · <span class="sd-win">{{ window }}</span>{% endif %}</p>
-    <div class="ab-top__acts">
-      <button class="dcp-btn dcp-btn--primary pc-save" type="submit" {% if not can_edit_any %}disabled{% endif %}>{% translate "حفظ" %}</button>
-    </div>
-  </div>
+  <p class="ab-sum sd-foot">{% translate "صفحة" %} {{ page.number }} / {{ page.paginator.num_pages }}{% if window %} · <span class="sd-win">{{ window }}</span>{% endif %}</p>
 </form>
 
 {% if page.has_other_pages %}

@@ -146,11 +146,11 @@ def window_text(user, report):
     local = timezone.localtime(deadline)
     now = timezone.now()
     if now > deadline:
-        return f"التعديل مقفول — كان مفتوح لحد {_stamp(local)}."
+        return f"نافذة تعديل الوردية اتقفلت — آخر ميعاد للتعديل كان {_stamp(local)}."
     left = deadline - now
     hours = int(left.total_seconds() // 3600)
     minutes = int((left.total_seconds() % 3600) // 60)
-    return f"التعديل مفتوح لحد {_stamp(local)} (فاضل {hours} س {minutes} د)."
+    return f"نافذة تعديل الوردية مفتوحة لحد {_stamp(local)} (فاضل {hours} س {minutes} د)."
 
 
 def can_edit_chemical_note(user, report=None):
