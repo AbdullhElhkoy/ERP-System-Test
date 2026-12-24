@@ -12,7 +12,7 @@
   <div>
     <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية" %}: <b>{{ report_shift.group }}</b> — {{ report_shift.slot_label }} · {{ report_shift.date|date:"d/m/Y" }}</p>
     <h1 class="dcp-h1">{% translate "بجزات الوردية" %}</h1>
-    <p class="dcp-sub">Bag classification · {% translate "صف العينة فوق بجزاتها: كودها وتحاليلها ونتيجتها وملاحظتها الكيميائية. وكل بجزة صف لوحدها بعلاماتها وارتفاعها وملاحظاتها." %}</p>
+    <p class="dcp-sub">Bag classification · {% translate "صف العينة فوق بجزاتها: كودها وتحاليلها بس. وكل بجزة صف لوحدها بنتيجتها وأسبابها وعلاماتها وارتفاعها وملاحظاتها." %}</p>
   </div>
 </div>
 
@@ -20,9 +20,6 @@
 <div class="pc-warn">{% translate "مش مسموح بالإدخال دلوقتي" %}: {{ edit_reason }} — {{ window }}</div>
 {% endif %}
 
-{% if not can_edit_note %}
-<div class="dcp-note" style="margin-block-end:14px;">{% translate "الملاحظة الكيميائية مقفولة بعد الحفظ — بتتعدّل من رئيس القسم بس، وكل تعديل بيتسجل باسم صاحبه ووقته." %}</div>
-{% endif %}
 
 {% if empty %}
 <div class="pc-warn">{% translate "مفيش بجزات على الوردية دي لسه. سجّل التحاليل في الخطوة الأولى الأول." %}</div>

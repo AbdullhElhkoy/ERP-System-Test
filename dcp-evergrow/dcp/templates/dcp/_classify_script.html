@@ -73,11 +73,16 @@
       });
     }
 
+    // صف الممثلة مالوش تصنيف ولا أسباب — التحاليل بس. الخانات دي على صفوف البجزات.
     var clsCell = tr.querySelector("[data-class]");
-    clsCell.textContent = finalCls ? (finalCls === "GY" ? "G+Y" : finalCls) : "—";
-    clsCell.className = "pc-class" + (finalCls ? " is-" + finalCls : "");
-    tr.querySelector("[data-rc]").textContent = rc.join("+") || "—";
-    tr.querySelector("[data-wc]").textContent = wc.join("+") || "—";
+    if (clsCell) {
+      clsCell.textContent = finalCls ? (finalCls === "GY" ? "G+Y" : finalCls) : "—";
+      clsCell.className = "pc-class" + (finalCls ? " is-" + finalCls : "");
+    }
+    var rcCell = tr.querySelector("[data-rc]");
+    if (rcCell) rcCell.textContent = rc.join("+") || "—";
+    var wcCell = tr.querySelector("[data-wc]");
+    if (wcCell) wcCell.textContent = wc.join("+") || "—";
   }
 
   table.addEventListener("click", function (e) {

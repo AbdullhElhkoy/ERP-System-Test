@@ -31,13 +31,13 @@
           {% for field, code, value in row.cells %}
           <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="{{ code }}" data-group="{{ row.group.pk }}" name="group{{ row.group.pk }}_{{ field }}" value="{% if value is not None %}{{ value|trimnum }}{% endif %}" {% if not row.can_edit %}disabled{% endif %}></td>
           {% endfor %}
-          <td>—</td>
-          <td class="pc-class" data-class>{{ row.classification|class_label }}</td>
-          <td class="pc-codes" data-rc>{{ row.rc_codes }}</td>
-          <td class="pc-codes" data-wc>{{ row.wc_codes }}</td>
-          <td>—</td><td>—</td><td>—</td>
-          <td class="pc-note"><textarea class="pc-note" data-note name="group{{ row.group.pk }}_note" rows="2" {% if not row.can_edit %}disabled{% elif not row.can_edit_note %}readonly{% endif %} title="{% translate 'الملاحظة الكيميائية بعد الحفظ بتتعدّل من رئيس القسم بس.' %}">{{ row.group.note|default:'' }}</textarea>{% if row.note_edit %}<span class="pc-editline">{{ row.note_edit.line }}</span>{% endif %}{% for e in row.trail_edits %}<span class="pc-editline">{{ e.line }} <span class="pc-was">({{ e.was }})</span></span>{% endfor %}</td>
-          <td class="pc-note2"></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td><td></td><td></td>
+          <td></td>
+          <td></td>
         </tr>
         {% for bag in row.bags %}
         <tr class="pc-bag-row" data-bag="{{ bag.pk }}" data-group="{{ row.group.pk }}"
