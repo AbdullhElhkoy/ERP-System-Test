@@ -2,7 +2,7 @@
 <div class="pc-wrap">
     <table class="pc">
       <colgroup>
-        <col class="c-group"><col class="c-bag"><col class="c-silo"><col class="c-cycle">
+        <col class="c-bag"><col class="c-silo"><col class="c-cycle">
         <col class="c-mc"><col class="c-p2o5"><col class="c-f">
         <col class="c-cl"><col class="c-bd"><col class="c-ca">
         <col class="c-height"><col class="c-class">
@@ -12,7 +12,6 @@
       </colgroup>
       <thead>
         <tr>
-          <th class="c-group">{% translate "الممثلة" %}</th>
           <th>{% translate "البجزة" %}</th>
           <th>{% translate "السايلو" %}</th>
           <th class="c-cycle">{% translate "رقم C" %}</th>
@@ -28,7 +27,6 @@
       <tbody>
         {% for row in rows %}
         <tr class="pc-sample-row" data-group-row="{{ row.group.pk }}">
-          <td class="pc-sample-code">{{ row.group.code }}</td>
           <td class="pc-sample-code">{% for bag in row.bags %}{{ bag.number }}{% if not forloop.last %}+{% endif %}{% endfor %}</td>
           <td class="pc-sample-silo">{{ row.group.default_silo }}</td>
           <td class="num">{{ row.group.cycle.number }}</td>
@@ -49,7 +47,6 @@
             data-f="{{ bag.values.F|trimnum }}" data-cl="{{ bag.values.CL|trimnum }}"
             data-ca="{{ bag.values.CA|trimnum }}" data-bd="{{ bag.values.BD|trimnum }}"
             data-height="{{ bag.height_cm|fixed:"1" }}">
-          <td></td>
           <td class="num"><b>{{ bag.number }}</b></td>
           <td>{{ bag.silo }}</td>
           <td class="num">{{ bag.cycle.number }}</td>
@@ -88,7 +85,6 @@
         {% endfor %}
         {% for bag in orphans %}
         <tr class="pc-bag-row" data-bag="{{ bag.pk }}" data-group="">
-          <td></td>
           <td class="num"><b>{{ bag.number }}</b></td>
           <td>{{ bag.silo }}</td>
           <td class="num">{{ bag.cycle.number }}</td>
