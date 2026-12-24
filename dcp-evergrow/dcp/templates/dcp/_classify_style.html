@@ -1,4 +1,4 @@
-.pc-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.pc-wrap { overflow: visible; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   /* نفس شكل شاشة إدخال البجزات: خط 16، الجدول بعرض الصفحة، الأعمدة بنسب،
      وكل حاجة في النص. */
   table.pc { border-collapse: collapse; font-size: 16px; inline-size: 100%; table-layout: fixed; }
@@ -76,17 +76,24 @@
     table.pc td.num { font-size: 14px; }
     table.pc .pc-hopt { font-size: 13px; }
     table.pc textarea.pc-note { font-size: 14px; }
-    /* الموبايل: الشيت نفسه هو اللي بيتزحلق (مش الصفحة)، فرأس الجدول
-       وعمود «البجزة» بيفضلوا ثابتين طول ما فيه حاجة تتزحلق، ويرجعوا
-       مكانهم الطبيعي أول ما مفيش زحلقة. */
-    .pc-wrap { max-block-size: calc(100vh - 130px); max-block-size: calc(100dvh - 130px); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-    table.pc thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
-    table.pc td:first-child, table.pc thead th:first-child { position: sticky; z-index: 2; background: var(--surface); }
-    html[dir="rtl"] table.pc td:first-child, html[dir="rtl"] table.pc thead th:first-child { right: 0; }
-    html[dir="ltr"] table.pc td:first-child, html[dir="ltr"] table.pc thead th:first-child { left: 0; }
-    table.pc thead th:first-child { z-index: 4; background: var(--surface-2); }
-    table.pc tr.pc-sample-row td:first-child { background: var(--surface-2); }
-    table.pc td:first-child { border-inline-end: 1px solid var(--line-strong, #cbd5e1); }
   }
   table.pc textarea.pc-note[readonly] { color: var(--muted); background: var(--surface-3, #f1f2f6); cursor: not-allowed; }
   table.pc .pc-editline { display: block; font-size: 11px; line-height: 1.4; color: var(--muted); padding: 0 6px 5px; text-align: start; }
+
+  /* ---------------- التثبيت والتصدير ----------------
+     الشيت كله بيتحرك مع الصفحة عادي (يمين وشمال وتحت)، واللي بيفضل ثابت
+     هو صف العناوين وعمود «البجزة» بس — مش الشيت نفسه. */
+  table.pc thead th { position: sticky; top: var(--pc-top, 0px); z-index: 5; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
+  table.pc td:first-child, table.pc thead th:first-child { position: sticky; z-index: 4; }
+  /* الاتجاه بالـ right/left مش بالـ inline: خانة «البجزة» نفسها direction: ltr
+     فـ inset-inline-start بتقلبها على الشمال. */
+  html[dir="rtl"] table.pc td:first-child, html[dir="rtl"] table.pc thead th:first-child { right: 0; }
+  html[dir="ltr"] table.pc td:first-child, html[dir="ltr"] table.pc thead th:first-child { left: 0; }
+  table.pc thead th:first-child { z-index: 6; background: var(--surface-2); }
+  table.pc td:first-child { background: var(--surface); border-inline-end: 1px solid var(--line-strong, #cbd5e1); }
+  table.pc tr.pc-sample-row td:first-child { background: var(--surface-2); }
+  /* زرارين التصدير مربعين بنفس ارتفاع «حفظ» وجنبها في نفس الصف */
+  .pc-x { display: inline-flex; align-items: center; justify-content: center; inline-size: 46px; block-size: 46px; padding: 0; border: 1px solid var(--line-strong, #cbd5e1); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 800; text-decoration: none; flex: 0 0 auto; }
+  .pc-x:hover { background: var(--surface-2); color: var(--ink); text-decoration: none; }
+  .pc-save { block-size: 46px; padding-inline: 22px; flex: 0 0 auto; }
+  .pc-acts { display: flex; align-items: center; gap: 8px; }

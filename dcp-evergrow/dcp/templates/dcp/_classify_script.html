@@ -154,3 +154,18 @@
   });
 })();
 </script>
+<script>
+// صف العناوين بيثبت تحت الشريط العلوي بالظبط: بنقيس ارتفاع الشريط (وهو
+// ثابت) ونحطه متغيّر CSS، فأول ما الشريط يكبر على الموبايل بيتظبط لوحده.
+(function () {
+  function syncTop() {
+    var top = document.querySelector(".dcp-top");
+    var height = top ? Math.round(top.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty("--pc-top", height + "px");
+  }
+  syncTop();
+  window.addEventListener("load", syncTop);
+  window.addEventListener("resize", syncTop);
+  window.addEventListener("orientationchange", syncTop);
+})();
+</script>

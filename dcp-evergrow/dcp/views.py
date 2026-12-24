@@ -626,6 +626,22 @@ def all_bags_export(request):
 
 
 @login_required(login_url="dcp:login")
+def all_bags_export_pdf(request):
+    """تنزيل «كل البجزات» PDF — صفحة لكل وردية بنفس أعمدة الشيت."""
+    reports = (
+        DcpReport.objects.filter(bags__isnull=False)
+        .distinct()
+        .order_by("-date", "-shift_no")
+    )
+    content = pdf.bags_pdf(list(reports), title="كل البجزات")
+    response = HttpResponse(content, content_type="application/pdf")
+    response["Content-Disposition"] = (
+        f'attachment; filename="dcp-all-bags-{timezone.localdate():%Y%m%d}.pdf"'
+    )
+    return response
+
+
+@login_required(login_url="dcp:login")
 def production_classify(request):
     """الخطوة التانية: تصنيف كل بجزة على حدة، وتحاليل عينتها قدامها."""
     current = rotation.shift_at(timezone.now())
@@ -767,6 +783,16 @@ def classify_xlsx(request):
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
     response["Content-Disposition"] = f'attachment; filename="dcp-sheet-{report.code}.xlsx"'
+    return response
+
+
+@login_required(login_url="dcp:login")
+def classify_pdf(request):
+    """تنزيل شيت التصنيف PDF — نفس صفوف الشاشة ونفس أعمدةها."""
+    report = _report_or_current(request)
+    content = pdf.bags_pdf([report])
+    response = HttpResponse(content, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="dcp-sheet-{report.code}.pdf"'
     return response
 
 

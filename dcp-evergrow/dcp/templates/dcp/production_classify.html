@@ -30,8 +30,10 @@
 {# الهيدر: نفس شريط التنقل التلاتة، وجنبه على الطرف التاني «حفظ» و«تنزيل الشيت» #}
 <div class="shift-topbar dcp-noprint">
   {% include "dcp/_shift_nav.html" %}
-  <div class="dcp-actions shift-topbar__acts">
-    <button class="dcp-btn dcp-btn--primary" type="submit" form="pc-form" {% if not can_edit %}disabled{% endif %}>{% translate "حفظ" %}</button>
+  <div class="dcp-actions shift-topbar__acts pc-acts">
+    <a class="pc-x" href="{% url 'dcp:classify_xlsx' %}?report={{ report.pk }}" title="{% translate 'تصدير إكسل' %}" aria-label="{% translate 'تصدير إكسل' %}">XLS</a>
+    <a class="pc-x" href="{% url 'dcp:classify_pdf' %}?report={{ report.pk }}" title="{% translate 'تصدير PDF' %}" aria-label="{% translate 'تصدير PDF' %}">PDF</a>
+    <button class="dcp-btn dcp-btn--primary pc-save" type="submit" form="pc-form" {% if not can_edit %}disabled{% endif %}>{% translate "حفظ" %}</button>
   </div>
 </div>
 <form id="pc-form" method="post">

@@ -168,8 +168,7 @@ def _write_bag_rows(ws, bags):
                         cell.alignment = Alignment(horizontal="center")
                     if column in (17, 18):
                         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-                _fit_note_row(ws, row, cells[16])
-                row += 1
+                        row += 1
             continue
 
         # صف الممثلة: أرقام بجزاتها وتحاليلها بس — التصنيف والأسباب والعلامات
@@ -188,8 +187,7 @@ def _write_bag_rows(ws, bags):
             if column == 3:
                 cell.alignment = Alignment(horizontal="center")
             if column in (17, 18):
-                cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-        _fit_note_row(ws, row, cells[16])
+                cell.alignment = Alignment(horizontal="center", vertical="center")
         row += 1
 
         for bag in group_bags:
@@ -209,11 +207,24 @@ def _write_bag_rows(ws, bags):
                     cell.font = Font(bold=True)
                     cell.alignment = Alignment(horizontal="center")
                 if column in (17, 18):
-                    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-            _fit_note_row(ws, row, cells[16])
-            row += 1
+                    cell.alignment = Alignment(horizontal="center", vertical="center")
+                row += 1
 
     return row
+
+
+def _content_widths(ws, minimum=6, cap=70, start_row=1):
+    """عرض كل عمود من محتواه — مفيش لفّ ولا سطرين تحت بعض في الإكسل."""
+    widths = {}
+    for row in ws.iter_rows(min_row=start_row):
+        for cell in row:
+            if cell.value is None:
+                continue
+            text = str(cell.value)
+            longest = max((len(part) for part in text.split("\n")), default=0)
+            widths[cell.column] = max(widths.get(cell.column, minimum), min(cap, longest + 3))
+    for column, width in widths.items():
+        ws.column_dimensions[get_column_letter(column)].width = width
 
 
 def _new_sheet(title):
@@ -231,6 +242,7 @@ def classify_workbook(report):
     wb, ws = _new_sheet("بجزات الوردية")
     bags = list(report.bags.select_related("group", "cycle").order_by("number"))
     last_row = _write_bag_rows(ws, bags)
+    _content_widths(ws)
     ws.freeze_panes = "A2"
     _print_setup(ws, last_row - 1)
 
@@ -251,6 +263,7 @@ def all_bags_workbook():
         Bag.objects.select_related("report", "group", "cycle").order_by("-created_at", "-number")
     )
     last_row = _write_bag_rows(ws, bags)
+    _content_widths(ws)
     ws.freeze_panes = "A2"
     _print_setup(ws, last_row - 1)
 
@@ -287,14 +300,7 @@ def records_workbook(title, columns, rows, subtitle=""):
             ws.cell(row=row_no, column=column, value=value)
         row_no += 1
 
-    widths = []
-    for index, name in enumerate(columns):
-        longest = len(str(name))
-        for item in rows[:200]:
-            if index < len(item):
-                longest = max(longest, len(str(item[index])))
-        widths.append(max(8, min(26, longest + 4)))
-    _widths(ws, widths)
+    _content_widths(ws, minimum=8, start_row=3)
 
     ws.freeze_panes = "A4"
     ws.page_setup.orientation = "landscape"
@@ -326,6 +332,7 @@ def bags_workbook(reports, title="بجزات الوردية"):
         _widths(ws, SHEET_WIDTHS)
         bags = list(report.bags.select_related("group", "cycle").order_by("number"))
         last_row = _write_bag_rows(ws, bags)
+        _content_widths(ws)
         ws.freeze_panes = "A2"
         _print_setup(ws, last_row - 1)
     if not wb.sheetnames:
