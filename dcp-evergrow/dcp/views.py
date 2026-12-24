@@ -4838,13 +4838,82 @@ def packing_shift(request):
     })
 
 
+SACKS_COLUMNS = [
+    "البجزة", "الباتش", "رقم C", "عدد الشكاير", "الأطنان",
+    "تاريخ الإنتاج", "التصنيف", "سبب اللون", "الوردية", "اليوم", "الوقت",
+]
+
+
+def _sacks_rows_for_export():
+    """كل الشكاير بنفس أعمدة الشاشة — للإكسل والـ PDF."""
+    rows = []
+    groups = (
+        SackGroup.objects.select_related(
+            "source_bag__group", "source_bag__report", "source_bag__cycle",
+            "source_bag__rc_reason", "source_bag__wc_reason", "source_bag__physical_cause",
+        )
+        .order_by("-opened_at", "-pk")
+    )
+    for group in groups:
+        bag = group.source_bag
+        report = bag.report
+        rows.append([
+            bag.number,
+            group.packing_batch,
+            f"{bag.c_number or (bag.cycle.number if bag.cycle_id else '')}C",
+            group.sacks_count,
+            trim_decimal(Decimal(str(sacks_tons(group.sacks_count, group.weight_per_sack_kg)))),
+            report.date.strftime("%d/%m/%y") if report else "—",
+            CLASS_LABELS.get(group.classification, group.classification or "—"),
+            _colour_reason(bag) or "—",
+            report.shift_label if report else "—",
+            report.date.strftime("%d/%m/%y") if report else "—",
+            timezone.localtime(group.opened_at).strftime("%H:%M"),
+        ])
+    return rows
+
+
+@login_required(login_url="dcp:login")
+def packing_sacks_xlsx(request):
+    """تصدير «بيانات الشكاير» إكسل — نفس أعمدة الشاشة."""
+    rows = _sacks_rows_for_export()
+    content = exports.records_workbook(
+        "بيانات الشكاير", SACKS_COLUMNS, rows,
+        subtitle=f"{len(rows)} صف · تصدير {timezone.localtime().strftime('%d/%m/%Y %H:%M')}",
+    )
+    response = HttpResponse(
+        content,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = 'attachment; filename="sacks-data.xlsx"'
+    return response
+
+
+@login_required(login_url="dcp:login")
+def packing_sacks_pdf(request):
+    """تصدير «بيانات الشكاير» PDF — نفس أعمدة الشاشة."""
+    rows = _sacks_rows_for_export()
+    content = pdf.table_pdf(
+        "بيانات الشكاير", SACKS_COLUMNS, rows,
+        subtitle=f"{len(rows)} صف · {timezone.localtime().strftime('%d/%m/%Y %H:%M')}",
+    )
+    response = HttpResponse(content, content_type="application/pdf")
+    response["Content-Disposition"] = 'attachment; filename="sacks-data.pdf"'
+    return response
+
+
 @login_required(login_url="dcp:login")
 def packing_sacks_data(request):
     """بيانات الشكاير: كل الشكاير اللي اتعملت، صف لكل طن اتفتح شكاير.
 
-    نفس شكل «كل البجزات»: قراية بس، صف العناوين والعمود الأول مثبتين،
-    والوردية واليوم والوقت آخر الأعمدة.
+    نفس شكل «كل البجزات»: صف العناوين والعمود الأول مثبتين، والوردية واليوم
+    والوقت آخر الأعمدة. التعديل جوه الصف بيمس الطن ده لوحده، وبنفس قواعد
+    شاشة تعديل تعبئة الشكاير (نافذة الوردية + الباتش من اللستة + عدد الشكاير
+    في حدود وزن الطن).
     """
+    if request.method == "POST":
+        return _save_sacks_rows(request)
+
     groups = (
         SackGroup.objects.select_related(
             "source_bag__group", "source_bag__report", "report", "created_by",
@@ -4857,29 +4926,94 @@ def packing_sacks_data(request):
     rows = []
     for group in page.object_list:
         bag = group.source_bag
+        report = bag.report
+        allowed = False
+        if report is not None:
+            allowed, _why = rotation.can_edit(request.user, report)
         rows.append({
             "group": group,
             "bag": bag,
             "code": bag.group.code if bag.group_id else "",
             "c_number": bag.c_number or (bag.cycle.number if bag.cycle_id else ""),
             "batch": group.packing_batch,
-            "date": bag.report.date if bag.report_id else None,
+            "date": report.date if report else None,
             "classification": group.classification,
             "reason": _colour_reason(bag),
             "sacks": group.sacks_count,
+            "max_sacks": sacks_per_bag(bag),
             "tons": sacks_tons(group.sacks_count, group.weight_per_sack_kg),
-            "shift_label": bag.report.shift_label if bag.report_id else "",
-            "day": bag.report.date if bag.report_id else None,
+            "shift_label": report.shift_label if report else "",
+            "day": report.date if report else None,
             "at": group.opened_at,
+            "can_edit": allowed,
         })
     total_sacks = sum(r["sacks"] for r in rows)
     return render(request, "dcp/packing_sacks_data.html", {
         "rows": rows,
         "page": page,
+        "can_edit_any": any(r["can_edit"] for r in rows),
         "total_sacks": total_sacks,
         "total_tons": trim_decimal(sum((Decimal(str(r["tons"])) for r in rows), Decimal("0"))),
         "total_rows": page.paginator.count,
+        "window": rotation.window_text(request.user, page.object_list[0].report)
+        if page.object_list and page.object_list[0].source_bag.report_id else "",
     })
+
+
+def _save_sacks_rows(request):
+    """حفظ تعديل الصفوف: الباتش وعدد الشكاير، والطن ده لوحده."""
+    indexes = sorted({
+        int(key.split("_")[0][3:])
+        for key in request.POST
+        if key.startswith("row") and key.split("_")[0][3:].isdigit()
+    })
+    batch_names = list(PackingBatch.objects.values_list("name", flat=True))
+    problems, changes = [], []
+
+    for group_id in indexes:
+        group = SackGroup.objects.select_related("source_bag__report").filter(pk=group_id).first()
+        if group is None:
+            continue
+        batch = (request.POST.get(f"row{group_id}_batch") or "").strip()
+        sacks_text = (request.POST.get(f"row{group_id}_sacks") or "").strip()
+        if batch == group.packing_batch and sacks_text == str(group.sacks_count):
+            continue
+        if batch != group.packing_batch:
+            if not batch:
+                problems.append(f"البجزة {group.source_bag.number}: الباتش ناقص")
+                continue
+            if batch_names and batch not in batch_names:
+                problems.append(f"البجزة {group.source_bag.number}: الباتش {batch} مش في لستة الباتش")
+                continue
+        if not sacks_text.isdigit():
+            problems.append(f"البجزة {group.source_bag.number}: عدد الشكاير أرقام بس")
+            continue
+        sacks = int(sacks_text)
+        limit = sacks_per_bag(group.source_bag)
+        if sacks < 1 or sacks > limit:
+            problems.append(f"البجزة {group.source_bag.number}: عدد الشكاير لازم بين 1 و{limit}")
+            continue
+        changes.append((group, batch, sacks))
+
+    if problems:
+        messages.error(request, "مفيش حاجة اتحفظت — " + " · ".join(problems[:6]))
+        return redirect(f"{reverse('dcp:packing_sacks_data')}?page={request.POST.get('page', 1)}")
+
+    blocked = _shift_guard(request, [g.source_bag for g, _b, _s in changes])
+    if blocked:
+        messages.error(request, blocked)
+        return redirect(f"{reverse('dcp:packing_sacks_data')}?page={request.POST.get('page', 1)}")
+
+    if changes:
+        with transaction.atomic():
+            for group, batch, sacks in changes:
+                group.packing_batch = batch
+                group.sacks_count = sacks
+                group.save(update_fields=["packing_batch", "sacks_count"])
+        messages.success(request, f"اتحفظ: {len(changes)} صف.")
+    else:
+        messages.info(request, "مفيش تغييرات.")
+    return redirect(f"{reverse('dcp:packing_sacks_data')}?page={request.POST.get('page', 1)}")
 
 
 @login_required(login_url="dcp:login")

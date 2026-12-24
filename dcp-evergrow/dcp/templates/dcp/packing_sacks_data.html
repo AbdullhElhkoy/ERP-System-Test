@@ -1,40 +1,61 @@
 {% extends "dcp/base.html" %}
 {% load i18n dcp_numbers %}
 {% block title %}{% translate "بيانات الشكاير" %}{% endblock %}
+{% block extrahead %}
+<style>
+{% include "dcp/_classify_style.html" %}
+  .ab-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-block: 12px 8px; }
+  .ab-sum { font-size: 13px; font-weight: 700; color: var(--ink-2); margin: 0; }
+  .ab-sum b { color: var(--ink); }
+  .ab-top__acts { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+  .ab-pager { display: flex; align-items: center; gap: 10px; justify-content: center; margin-block-start: 14px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .sd-win { font-size: 12px; font-weight: 700; color: var(--muted); }
+  table.pc td.pc-batch, table.pc th.pc-batch { white-space: nowrap; }
+  table.pc input.sd-in { inline-size: 100%; border: 1px solid transparent; background: transparent; font: inherit; font-size: 14px; padding: 3px 2px; text-align: center; color: var(--ink); }
+  table.pc input.sd-in:hover:not([disabled]) { border-color: var(--line); }
+  table.pc input.sd-in:focus { border-color: var(--line-strong, #cbd5e1); background: var(--surface-2); outline: none; }
+  table.pc input.sd-in[disabled] { color: var(--ink-2); cursor: default; }
+  @media (max-width: 720px) { .ab-top { gap: 8px; } .ab-sum { font-size: 12px; } }
+</style>
+{% endblock %}
 {% block content %}
-<div class="dcp-page">
-  <div class="dcp-page__head">
-    <div>
-      <div class="dcp-eyebrow">{% translate "تعبئة الشكاير" %} · DCP</div>
-      <h1 class="dcp-h1">{% translate "بيانات الشكاير" %}</h1>
-      <p class="dcp-sub">{% translate "كل الشكاير اللي اتعملت في المصنع، صف لكل طن اتفتح شكاير — قراية بس." %}</p>
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "تعبئة الشكاير" %}</p>
+    <h1 class="dcp-h1">{% translate "بيانات الشكاير" %}</h1>
+    <p class="dcp-sub">{% translate "كل الشكاير اللي اتعملت في المصنع من الأحدث للأقدم — صف لكل طن اتفتح شكاير، بعدد شكايره وباتشه وتصنيفه. التعديل جوه الصف بيمس الطن ده لوحده." %}</p>
+  </div>
+</div>
+
+{% include "dcp/_packing_nav.html" %}
+
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="page" value="{{ page.number }}">
+
+  <div class="ab-top">
+    <p class="ab-sum">{% translate "الصفوف" %} <b>{{ total_rows }}</b> · {% translate "الشكاير" %} <b>{{ total_sacks }}</b> · {% translate "إجمالي" %} <b>{{ total_tons }}</b> {% translate "طن" %}</p>
+    <div class="ab-top__acts pc-acts">
+      <a class="pc-x" href="{% url 'dcp:packing_sacks_xlsx' %}" title="{% translate 'تصدير إكسل' %}" aria-label="{% translate 'تصدير إكسل' %}">XLS</a>
+      <a class="pc-x" href="{% url 'dcp:packing_sacks_pdf' %}" title="{% translate 'تصدير PDF' %}" aria-label="{% translate 'تصدير PDF' %}">PDF</a>
+      <button class="dcp-btn dcp-btn--primary pc-save" type="submit" {% if not can_edit_any %}disabled{% endif %}>{% translate "حفظ" %}</button>
     </div>
   </div>
 
-  {% include "dcp/_packing_nav.html" %}
-
-  <div class="pc-bar">
-    <div class="pc-acts">
-      <a class="btn btn--ghost pc-x" href="?page={{ page.number }}" title="{% translate 'تحديث' %}">↻</a>
-    </div>
-    <div class="pc-total">
-      {{ total_rows }} {% translate "صف" %} · {{ total_sacks }} {% translate "شيكارة" %} · {% translate "إجمالي" %} {{ total_tons }} {% translate "طن" %}
-    </div>
-  </div>
-
-  <style>{% include "dcp/_classify_style.html" %}</style>
   <div class="pc-wrap">
     <table class="pc">
       <colgroup>
-        <col class="c-bag"><col class="c-note"><col class="c-cycle"><col class="c-cl">
-        <col class="c-bd"><col class="c-ca"><col class="c-class"><col class="c-wc">
-        <col class="c-note"><col class="c-note"><col class="c-note2">
+        <col style="width:88px"><col style="width:112px"><col style="width:66px">
+        <col style="width:96px"><col style="width:78px"><col style="width:112px">
+        <col style="width:74px"><col style="width:104px"><col style="width:88px">
+        <col style="width:88px"><col style="width:74px">
       </colgroup>
       <thead>
         <tr>
           <th>{% translate "البجزة" %}</th>
-          <th>{% translate "الباتش" %}</th>
-          <th class="c-cycle">{% translate "رقم C" %}</th>
+          <th class="pc-batch">{% translate "الباتش" %}</th>
+          <th>{% translate "رقم C" %}</th>
           <th>{% translate "عدد الشكاير" %}</th>
           <th>{% translate "الأطنان" %}</th>
           <th>{% translate "تاريخ الإنتاج" %}</th>
@@ -42,16 +63,16 @@
           <th>{% translate "سبب اللون" %}</th>
           <th>{% translate "الوردية" %}</th>
           <th>{% translate "اليوم" %}</th>
-          <th class="c-note2">{% translate "الوقت" %}</th>
+          <th>{% translate "الوقت" %}</th>
         </tr>
       </thead>
       <tbody>
         {% for row in rows %}
         <tr class="pc-bag-row">
           <td class="num"><b>{{ row.bag.number }}</b></td>
-          <td>{{ row.batch|default:"—" }}</td>
+          <td class="pc-batch"><input class="sd-in" type="text" name="row{{ row.group.pk }}_batch" value="{{ row.batch }}" {% if not row.can_edit %}disabled{% endif %}></td>
           <td class="num pc-cycle">{{ row.c_number }}C</td>
-          <td class="num">{{ row.sacks }}</td>
+          <td class="num"><input class="sd-in" type="text" inputmode="numeric" name="row{{ row.group.pk }}_sacks" value="{{ row.sacks }}" {% if not row.can_edit %}disabled{% endif %}></td>
           <td class="num">{{ row.tons|trimnum }}</td>
           <td class="num">{{ row.date|date:"d/m/y"|default:"—" }}</td>
           <td class="pc-class">{{ row.classification|class_label }}</td>
@@ -67,16 +88,25 @@
     </table>
   </div>
 
-  {% if page.has_other_pages %}
-  <div class="dcp-pager">
-    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">{% translate "السابق" %}</a>{% endif %}
-    <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">{% translate "التالي" %}</a>{% endif %}
+  <div class="ab-top">
+    <p class="ab-sum">{% translate "صفحة" %} {{ page.number }} / {{ page.paginator.num_pages }}{% if window %} · <span class="sd-win">{{ window }}</span>{% endif %}</p>
+    <div class="ab-top__acts">
+      <button class="dcp-btn dcp-btn--primary pc-save" type="submit" {% if not can_edit_any %}disabled{% endif %}>{% translate "حفظ" %}</button>
+    </div>
   </div>
-  {% endif %}
+</form>
+
+{% if page.has_other_pages %}
+<div class="ab-pager">
+  {% if page.has_previous %}<a class="dcp-btn dcp-btn--sm dcp-btn--ghost" href="?page={{ page.previous_page_number }}">{% translate "السابق" %}</a>{% endif %}
+  <span>{% translate "صفحة" %} {{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="dcp-btn dcp-btn--sm dcp-btn--ghost" href="?page={{ page.next_page_number }}">{% translate "التالي" %}</a>{% endif %}
 </div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
 <script>
-// نفس تثبيت صف العناوين بتاع شاشات البجزات: الصفحة بتتزحلق، والعناوين بتفضل تحتها.
+// تثبيت صف العناوين زي شاشات البجزات: الصفحة بتتزحلق والعناوين بتفضل تحتها.
 (function () {
   var wrap = document.querySelector(".pc-wrap");
   if (!wrap) return;
