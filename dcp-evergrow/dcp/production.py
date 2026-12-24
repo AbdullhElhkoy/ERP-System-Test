@@ -284,6 +284,7 @@ def save_rows(report, prepared, cycle, user):
                     group=group,
                     cycle=cycle,
                     number=number,
+                    c_number=cycle.number,
                     silo=row["silo"],
                     height_cm=None,
                     height_pick="Y" if starts_yg else "",
@@ -295,6 +296,20 @@ def save_rows(report, prepared, cycle, user):
                 )
                 bag.save()
             saved.append(group)
+
+        # ترقيم رقم C: كل طن بيتسجل بيزيد العدّاد، ولما يعدّي 10 آلاف طن
+        # الرقم بيزيد واحد لوحده. الرقم اللي اتسجل على البجزة بيفضل عليها.
+        tons = sum(float(bag.weight_kg or 0) for group in saved for bag in group.bags.all()) / 1000.0
+        try:
+            from dcp.models import CNumberSettings
+
+            settings_row = CNumberSettings.load()
+            if settings_row.current_number != cycle.number:
+                settings_row.current_number = cycle.number
+                settings_row.save(update_fields=["current_number", "updated_at"])
+            settings_row.add_tons(tons)
+        except Exception:  # الإعداد مش موجود؟ الترقيم يكمل زي ما هو
+            pass
     return saved
 
 

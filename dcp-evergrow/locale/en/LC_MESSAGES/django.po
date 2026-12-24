@@ -2840,3 +2840,51 @@ msgstr "صف العينة فوق بجزاتها: كودها وتحاليلها �
 
 msgid "تصدير إكسل"
 msgstr "تصدير إكسل"
+
+msgid "ترقيم رقم C"
+msgstr "C numbering"
+
+msgid "رقم C · كل ١٠ آلاف طن"
+msgstr "C number · every 10,000 tons"
+
+msgid "رقم واحد للمصنع كله، بيثبت لكل ١٠ آلاف طن ويزيد واحد لوحده. البجزة بتتحفظ برقمها وقت التسجيل، فالبجزات القديمة ما بتتغيرش."
+msgstr "One number for the whole plant, fixed for every 10,000 tons and it goes up by one on its own. A bag keeps the number it was recorded with, so old bags never change."
+
+msgid "الرقم الحالي"
+msgstr "Current number"
+
+msgid "اللي بيتكتب في عمود رقم C على الشاشات وفي الإكسل."
+msgstr "What shows in the C number column on the screens and in Excel."
+
+msgid "اتعدّى في الخطوة الحالية:"
+msgstr "Counted in the current step:"
+
+msgid "فاضل للرقم اللي بعده:"
+msgstr "Left until the next number:"
+
+msgid "إجمالي الإنتاج المسجّل:"
+msgstr "Total recorded production:"
+
+msgid "ظبط الترقيم"
+msgstr "Set the numbering"
+
+msgid "رقم البداية بيتحدد وقت التشغيل، والرقم الحالي هو اللي الترقيم بيكمل منه."
+msgstr "The start number is set when the program goes live, and the current number is where the numbering carries on from."
+
+msgid "رقم البداية"
+msgstr "Start number"
+
+msgid "كل كام طن يزيد"
+msgstr "Every how many tons it goes up"
+
+msgid "احفظ الترقيم"
+msgstr "Save the numbering"
+
+msgid "آخر الأرقام المستخدمة"
+msgstr "Latest numbers used"
+
+msgid "مفيش بجزات متسجلة."
+msgstr "No bags recorded."
+
+msgid "الرقم الحالي، ورقم البداية، وكل كام طن يزيد"
+msgstr "The current number, the start number, and the ton step"

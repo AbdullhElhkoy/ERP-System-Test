@@ -33,6 +33,7 @@ from dcp.exports import (
 )
 from dcp.templatetags.dcp_numbers import trimnum
 from dcp.models import (
+    CNumberSettings,
     ChatMessage,
     ChatRead,
     ChatRoom,
@@ -198,6 +199,7 @@ def home(request):
         "listing_bags": Bag.objects.count(),
         "user_count": User.objects.filter(is_active=True).count(),
         "reasons_count": Reason.objects.filter(is_active=True).count(),
+        "c_number_code": CNumberSettings.load().code,
         "theme": _theme(request),
     }
     return render(request, "dcp/home.html", context)
@@ -255,7 +257,8 @@ def production_grid(request):
     can_edit_note = rotation.can_edit_chemical_note(request.user)
     window = rotation.window_text(request.user, report)
 
-    last_cycle = Cycle.objects.order_by("-number").first() or Cycle.default()
+    # رقم C = العدّاد: بيتقرأ من الإعداد، مش من آخر دورة اتسجلت.
+    last_cycle = Cycle.get_or_create_number(CNumberSettings.load().current_number)
 
     if request.method == "POST":
         if not can_edit:
@@ -1137,6 +1140,51 @@ def reasons(request):
         ],
         "kind_choices": Reason.KIND_CHOICES,
         "can_manage": can_manage(request.user),
+    })
+
+
+@login_required(login_url="dcp:login")
+def cnumber_settings(request):
+    """إعداد ترقيم رقم C: رقم البداية، الرقم الحالي، وكل كام طن يزيد."""
+    counter = CNumberSettings.load()
+    if request.method == "POST":
+        if not can_manage(request.user):
+            messages.error(request, "إعداد الترقيم بيظبطه رئيس القسم.")
+            return redirect("dcp:cnumber_settings")
+        try:
+            start_number = int((request.POST.get("start_number") or "").strip())
+            current_number = int((request.POST.get("current_number") or "").strip())
+            tons_per_step = int((request.POST.get("tons_per_step") or "").strip())
+        except ValueError:
+            messages.error(request, "الأرقام لازم تكون أرقام صحيحة.")
+            return redirect("dcp:cnumber_settings")
+        if min(start_number, current_number, tons_per_step) < 1:
+            messages.error(request, "مفيش أرقام أقل من 1.")
+            return redirect("dcp:cnumber_settings")
+        if current_number < start_number:
+            messages.error(request, "الرقم الحالي مش أقل من رقم البداية.")
+            return redirect("dcp:cnumber_settings")
+        counter.start_number = start_number
+        counter.current_number = current_number
+        counter.tons_per_step = tons_per_step
+        counter.save()
+        Cycle.get_or_create_number(current_number)
+        messages.success(request, f"الترقيم اتظبط على {counter.code}.")
+        return redirect("dcp:cnumber_settings")
+
+    total_tons = Bag.objects.aggregate(total=Sum("weight_kg"))["total"] or 0
+    remaining = float(counter.tons_per_step) - float(counter.tons_counted or 0)
+    return render(request, "dcp/cnumber.html", {
+        "counter": counter,
+        "remaining": f"{remaining:g}",
+        "counted": f"{float(counter.tons_counted or 0):g}",
+        "total_tons": f"{float(total_tons) / 1000.0:g}",
+        "can_manage": can_manage(request.user),
+        "by_number": (
+            Bag.objects.values("c_number")
+            .annotate(total=Count("id"))
+            .order_by("-c_number")[:10]
+        ),
     })
 
 
@@ -2869,7 +2917,7 @@ def _save_warehouse_return(request, line, kind, report=None, batch_key=""):
                 report=report if report is not None else delivery.report,
                 delivery_at=delivery.delivered_at,
                 ton_number=bag.number,
-                c_number=bag.cycle.number if bag.cycle_id else "",
+                c_number=(bag.c_number or bag.cycle.number) if bag.cycle_id else "",
                 bag=bag,
                 created_by=user,
             )
@@ -2883,7 +2931,7 @@ def _save_warehouse_return(request, line, kind, report=None, batch_key=""):
                 report=report if report is not None else delivery.report,
                 delivery_at=delivery.delivered_at,
                 ton_number=bag.number,
-                c_number=bag.cycle.number if bag.cycle_id else "",
+                c_number=(bag.c_number or bag.cycle.number) if bag.cycle_id else "",
                 batch=group.packing_batch,
                 sacks_count=group.sacks_count,
                 weight_per_sack_kg=group.weight_per_sack_kg,

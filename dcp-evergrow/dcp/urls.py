@@ -21,6 +21,7 @@ urlpatterns = [
     path("spec/bags/", views.spec_bags, name="spec_bags"),
     path("spec/sheet.png", views.spec_sheet, name="spec_sheet"),
     path("reasons/", views.reasons, name="reasons"),
+    path("cnumber/", views.cnumber_settings, name="cnumber_settings"),
     path("records/", views.records_hub, name="records"),
     path("records/loading/", views.records_section, {"section": "loading"}, name="records_loading"),
     path(

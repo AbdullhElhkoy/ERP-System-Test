@@ -113,6 +113,60 @@ class Cycle(models.Model):
         return cls.objects.order_by("number").first() or cls.get_or_create_number(1)
 
 
+class CNumberSettings(models.Model):
+    """إعداد ترقيم رقم C: رقم واحد لكل المصنع، ثابت لكل 10 آلاف طن، ويزيد واحد لوحده.
+
+    الرقم بيتحفظ على البجزة وقت التسجيل (Bag.c_number)، فالبجزات القديمة
+    بتفضل برقمها اللي اتسجلت بيه.
+    """
+
+    start_number = models.PositiveIntegerField(
+        default=1, help_text="الرقم اللي الترقيم بدأ منه — بيتظبط وقت التشغيل"
+    )
+    current_number = models.PositiveIntegerField(default=12, help_text="الرقم الحالي")
+    tons_per_step = models.PositiveIntegerField(
+        default=10000, help_text="كل كام طن يزيد الرقم واحد"
+    )
+    tons_counted = models.DecimalField(
+        max_digits=14, decimal_places=2, default=Decimal("0"),
+        help_text="الطنانة المتراكمة جوه الخطوة الحالية",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "إعداد ترقيم رقم C"
+
+    def __str__(self):
+        return f"{self.current_number}C"
+
+    @property
+    def code(self):
+        return f"{self.current_number}C"
+
+    @classmethod
+    def load(cls):
+        obj = cls.objects.order_by("pk").first()
+        if obj is None:
+            obj = cls.objects.create()
+        return obj
+
+    def add_tons(self, tons):
+        """يضيف طنانة الإنتاج الجديد، ويقدّم الرقم لكل خطوة 10 آلاف طن.
+
+        لو الرقم اتغيّر يدوي على شاشة الإدخال، بنمشي عليه هو وبنكمل منه.
+        """
+        from decimal import Decimal as _D
+
+        tons = _D(str(tons or 0))
+        step = self.tons_per_step or 10000
+        self.tons_counted = (self.tons_counted or _D("0")) + tons
+        while self.tons_counted >= step:
+            self.tons_counted -= step
+            self.current_number += 1
+        self.save(update_fields=["tons_counted", "current_number", "updated_at"])
+        return self.current_number
+
+
 class SpecLimit(models.Model):
     """حدود المواصفة، بتاريخ سريان. القديم مايتكتبش فوقه.
 
@@ -442,6 +496,10 @@ class Bag(models.Model):
     )
     cycle = models.ForeignKey(Cycle, on_delete=models.PROTECT, related_name="bags")
     number = models.PositiveIntegerField()
+    c_number = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text="رقم C وقت تسجيل البجزة — بيتحفظ عليها ومش بيتغيّر بعد كده",
+    )
     silo = models.CharField(max_length=1, choices=SILO_CHOICES)
     weight_kg = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("1000"))
     batch = models.ForeignKey(

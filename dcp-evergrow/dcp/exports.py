@@ -147,7 +147,7 @@ def _write_bag_rows(ws, bags):
             for bag in group_bags:
                 values = bag.values
                 cells = (
-                    [bag.number, bag.silo, f"{bag.cycle.number}C"]
+                    [bag.number, bag.silo, f"{bag.c_number or bag.cycle.number}C"]
                     + [_sheet_num(values.get(code)) for code in ("MC", "P2O5", "F", "CL", "BD", "CA")]
                     + [_pick_text(bag.height_pick),
                        CLASS_LABELS.get(bag.classification, bag.classification) or "—",
@@ -167,7 +167,7 @@ def _write_bag_rows(ws, bags):
         # والملاحظات على صفوف البجزات، زي الشاشة بالظبط.
         numbers = "+".join(str(bag.number) for bag in group_bags)
         cells = (
-            [numbers, group.default_silo, f"{group.cycle.number}C"]
+            [numbers, group.default_silo, f"{(group_bags[0].c_number or group.cycle.number) if group_bags else group.cycle.number}C"]
             + [_sheet_num(group.values.get(code)) for code in ("MC", "P2O5", "F", "CL", "BD", "CA")]
             + ["—"] * 9
         )
@@ -182,7 +182,7 @@ def _write_bag_rows(ws, bags):
         for bag in group_bags:
             values = bag.values
             cells = (
-                [bag.number, bag.silo, f"{bag.cycle.number}C"]
+                [bag.number, bag.silo, f"{bag.c_number or bag.cycle.number}C"]
                 + [_sheet_num(values.get(code)) for code in ("MC", "P2O5", "F", "CL", "BD", "CA")]
                 + [_pick_text(bag.height_pick),
                    CLASS_LABELS.get(bag.classification, bag.classification) or "—",

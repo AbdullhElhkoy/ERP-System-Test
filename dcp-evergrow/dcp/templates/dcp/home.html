@@ -79,6 +79,17 @@
     <svg class="dcp-card-tile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
 
+  <a class="dcp-card-tile" href="{% url 'dcp:cnumber_settings' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 0 1 12.3-4.6M19 12a7 7 0 0 1-12.3 4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17.6 3.6v4h-4M6.4 20.4v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    <span class="dcp-card-tile__body">
+      <span class="dcp-card-tile__title">{% translate "ترقيم رقم C" %} <span class="dcp-card-tile__pill">{{ c_number_code }}</span></span>
+      <span class="dcp-card-tile__hint">{% translate "الرقم الحالي، ورقم البداية، وكل كام طن يزيد" %}</span>
+    </span>
+    <svg class="dcp-card-tile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </a>
+
   <a class="dcp-card-tile" href="{% url 'accounts:users' %}">
     <span class="dcp-card-tile__icon" aria-hidden="true">
       <svg viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16.5 5.4a3.4 3.4 0 0 1 0 6.2M18 14.9c2 .8 3.2 2.6 3.2 5.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>

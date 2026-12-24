@@ -29,7 +29,7 @@
         <tr class="pc-sample-row" data-group-row="{{ row.group.pk }}">
           <td class="pc-sample-code">{% for bag in row.bags %}{{ bag.number }}{% if not forloop.last %}+{% endif %}{% endfor %}</td>
           <td class="pc-sample-silo">{{ row.group.default_silo }}</td>
-          <td class="num pc-cycle">{{ row.group.cycle.number }}C</td>
+          <td class="num pc-cycle">{{ row.bags.0.c_number|default:row.group.cycle.number }}C</td>
           {% for field, code, value in row.cells %}
           <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="{{ code }}" data-group="{{ row.group.pk }}" name="group{{ row.group.pk }}_{{ field }}" value="{% if value is not None %}{{ value|trimnum }}{% endif %}" {% if not row.can_edit %}disabled{% endif %}></td>
           {% endfor %}
@@ -49,7 +49,7 @@
             data-height="{{ bag.height_cm|fixed:"1" }}">
           <td class="num"><b>{{ bag.number }}</b></td>
           <td>{{ bag.silo }}</td>
-          <td class="num pc-cycle">{{ bag.cycle.number }}C</td>
+          <td class="num pc-cycle">{{ bag.c_number|default:bag.cycle.number }}C</td>
           <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="MC" data-group="{{ row.group.pk }}" name="bag{{ bag.pk }}_mc" value="{% if bag.values.MC is not None %}{{ bag.values.MC|trimnum }}{% endif %}" {% if not row.can_edit %}disabled{% endif %}></td>
           <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="P2O5" data-group="{{ row.group.pk }}" name="bag{{ bag.pk }}_p2o5" value="{% if bag.values.P2O5 is not None %}{{ bag.values.P2O5|trimnum }}{% endif %}" {% if not row.can_edit %}disabled{% endif %}></td>
           <td class="num pc-chem-cell"><input class="pc-chem__input" type="text" inputmode="decimal" data-chem="F" data-group="{{ row.group.pk }}" name="bag{{ bag.pk }}_f_ppm" value="{% if bag.values.F is not None %}{{ bag.values.F|trimnum }}{% endif %}" {% if not row.can_edit %}disabled{% endif %}></td>
@@ -87,7 +87,7 @@
         <tr class="pc-bag-row" data-bag="{{ bag.pk }}" data-group="">
           <td class="num"><b>{{ bag.number }}</b></td>
           <td>{{ bag.silo }}</td>
-          <td class="num pc-cycle">{{ bag.cycle.number }}C</td>
+          <td class="num pc-cycle">{{ bag.c_number|default:bag.cycle.number }}C</td>
           <td class="num" colspan="6">{{ bag.values.MC|trimnum }} · {{ bag.values.P2O5|trimnum }} · {{ bag.values.F|trimnum }} · {{ bag.values.CL|trimnum }} · {{ bag.values.BD|trimnum }} · {{ bag.values.CA|trimnum }}</td>
           <td>—</td><td class="pc-class" data-class>{{ bag.classification|class_label }}</td>
           <td class="pc-codes">{{ bag.rc_codes|default:"—" }}</td>
