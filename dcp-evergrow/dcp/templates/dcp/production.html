@@ -92,7 +92,7 @@
 <form method="post" id="pg-form">
   {% csrf_token %}
   <div class="pg-wrap">
-    <table class="pg" id="pg-table" data-cycle="{{ cycle_number }}C" data-first="{{ next_number }}">
+    <table class="pg" id="pg-table" data-cycle="{{ cycle_number }}C" data-cycle-number="{{ cycle_number }}" data-step="{{ tons_per_step }}" data-first="{{ next_number }}">
       <colgroup>
         <col class="c-sample"><col class="c-count"><col class="c-silo">
         <col class="c-mc"><col class="c-p2o5"><col class="c-f">
@@ -208,20 +208,28 @@
     }
   });
 
+  // الترقيم بيمشي على عدّاد رقم C: الصف اللي بيخلص على آخر رقم في الخطوة (10000)
+  // هو آخر صف في الدورة، والصف اللي بعده بيبدأ الدورة الجديدة من 1.
   function updateLabels() {
-    var cycle = table.getAttribute("data-cycle") || "";
+    var baseCycle = parseInt(table.getAttribute("data-cycle-number"), 10) || 0;
+    var step = parseInt(table.getAttribute("data-step"), 10) || 10000;
     var cursor = parseInt(table.getAttribute("data-first"), 10) || 1;
     rows.forEach(function (tr) {
       var cell = tr.querySelector("[data-sample]");
       if (!cell) return;
       var countEl = tr.querySelector('[data-col="count"]');
-      var siloEl = tr.querySelector('[data-col="silo"]');
       var count = countEl ? parseInt(countEl.value, 10) : 0;
-      var silo = siloEl ? siloEl.value : "";
       if (!count || count < 1) { cell.textContent = ""; return; }
+      var roll = Math.floor((cursor - 1) / step);
+      var room = step - ((cursor - 1) % step);
+      if (count > room) {
+        count = room;
+        if (countEl) countEl.value = String(count);
+      }
+      var startNo = ((cursor - 1) % step) + 1;
       var nums = [];
-      for (var i = 0; i < count; i++) nums.push(cursor + i);
-      cell.textContent = cycle + " " + nums.join("+");
+      for (var i = 0; i < count; i++) nums.push(startNo + i);
+      cell.textContent = (baseCycle + roll) + "C " + nums.join("+");
       cursor += count;
     });
   }
