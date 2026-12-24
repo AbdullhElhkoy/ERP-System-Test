@@ -4638,10 +4638,10 @@ def sacks_entry(request):
                 bag = matches[0]
             existing = SackGroup.objects.filter(source_bag=bag).first()
             if existing is not None and DeliveryLine.objects.filter(sack_group=existing).exists():
-                unavailable.append(f"{number_text} (شكاير الطن اتسلّمت — التعديل مقفول)")
+                unavailable.append(f"{number_text} (متسلّم — يتفتح بعد الارتجاع أو تعديل التسليم)")
                 continue
             if DeliveryLine.objects.filter(bag=bag).exists():
-                unavailable.append(f"{number_text} (اتسلّم للمخزن بجزات)")
+                unavailable.append(f"{number_text} (متسلّم بجزات — يتفتح بعد الارتجاع أو تعديل التسليم)")
                 continue
             if not batch:
                 problems.append(f"الصف {index + 1}: الباتش ناقص")
@@ -4831,7 +4831,10 @@ def packing_classify(request):
     rows = _packing_rows(report)
     can_edit, edit_note = rotation.can_edit(request.user, report)
     for row in rows:
-        row["can_edit"] = can_edit
+        # الطن المتسلّم بيتقفل في بيانات الوردية كمان — بيتفتح بالارتجاع أو تعديل التسليم.
+        row["status"] = _sacks_status(row["group"])
+        row["delivered"] = DeliveryLine.objects.filter(sack_group=row["group"]).exists()
+        row["can_edit"] = can_edit and not row["delivered"]
     counts = OrderedDict()
     for row in rows:
         key = row["classification"] or "—"
@@ -5131,6 +5134,14 @@ def _save_sacks_rows(request, back="dcp:packing_sacks_data", rule="shift"):
                 problems.append(f"الطن {target.number}: الباتش {batch} مش في لستة الباتش")
                 continue
         if target.pk == current.pk and batch == (group.packing_batch or ""):
+            continue
+        if rule == "shift" and (
+            DeliveryLine.objects.filter(sack_group=group).exists()
+            or DeliveryLine.objects.filter(bag=target).exists()
+        ):
+            problems.append(
+                f"الطن {current.number}: متسلّم — يتفتح بعد الارتجاع أو تعديل التسليم"
+            )
             continue
         changes.append((group, target, batch))
 

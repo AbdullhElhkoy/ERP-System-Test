@@ -59,7 +59,7 @@
         <td class="pk-cell pk-fixed">{% if row.date %}{{ row.date|date:"d/m/y" }}{% else %}—{% endif %}</td>
         <td class="pk-class is-{{ row.classification }}">{% if row.classification %}{{ row.classification|class_label }}{% else %}—{% endif %}</td>
         <td class="pk-cell">{{ row.reason|default:"—" }}</td>
-        <td class="pk-cell pk-status">{% translate "متعبّى" %}</td>
+        <td class="pk-cell pk-status{% if row.delivered %} is-taken{% endif %}">{{ row.status }}</td>
       </tr>
       {% empty %}
       <tr><td colspan="8" style="padding:16px; text-align:center; color:var(--muted);">{% translate "مفيش أطنان متعبة على الوردية دي لسه." %}</td></tr>
