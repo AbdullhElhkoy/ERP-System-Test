@@ -12,6 +12,11 @@
   table.pk td.num { direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; font-size: 14.5px; padding: 3px 1px; }
   table.pk td.pk-rowno { background: var(--surface-2); color: var(--ink-3, #6b7280); font-size: 12.5px; font-weight: 700; direction: ltr; }
   table.pk td.pk-cell { font-size: 13px; padding: 3px 3px; white-space: nowrap; }
+  /* عمود حالة الطن: النص بيطول (تم التسليم + التاريخ + الوردية) فبيلف بدل ما يتقص */
+  table.pk td.pk-status { white-space: normal; line-height: 1.3; font-size: 12px; padding: 2px 4px; }
+  table.pk col.c-status { inline-size: 24%; }
+  table.pk col.c-batch { inline-size: 16%; }
+  table.pk col.c-reason { inline-size: 13%; }
   table.pk tr.pk-saved td { background: var(--surface-2); }
   table.pk tr.pk-saved td.pk-rowno { background: var(--surface-3, #eef0f5); }
   table.pk input { inline-size: 100%; min-inline-size: 0; block-size: 100%; border: 0; background: transparent; font: inherit; font-size: 14.5px; padding: 4px 2px; color: var(--ink); text-align: center; }
@@ -44,6 +49,8 @@
     table.pk td, table.pk thead th { padding-inline: 0; }
     table.pk thead th { font-size: 9.5px; }
     table.pk colgroup col { inline-size: auto !important; }
+    table.pk col.c-status { inline-size: 28% !important; }
+    table.pk col.c-ton { inline-size: 12% !important; }
     table.pk td.pc-batch, table.pk td.pk-cell { white-space: normal; word-break: break-all; font-size: 10.5px; }
     table.pk td.pk-edit { box-shadow: inset 0 0 0 1px #9db1c7; }
     table.pk td.pk-cell { font-size: 11.5px; }
@@ -54,8 +61,8 @@
     table.pk col.c-batch { inline-size: 14%; }
     table.pk col.c-date { inline-size: 15%; }
     table.pk col.c-class { inline-size: 12%; }
-    table.pk col.c-reason { inline-size: 16%; }
-    table.pk col.c-status { inline-size: 19%; }
+    table.pk col.c-reason { inline-size: 12%; }
+    table.pk col.c-status { inline-size: 30%; }
     /* نفس قاعدة شيت التصنيف: الشيت نفسه هو اللي بيتزحلق، فرأس الجدول بيفضل ثابت. */
     .pk-wrap { max-block-size: calc(100vh - 130px); max-block-size: calc(100dvh - 130px); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     table.pk thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
