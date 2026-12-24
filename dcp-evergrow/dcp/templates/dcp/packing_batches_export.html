@@ -1,0 +1,63 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "باتشات الشكائر · تصدير" %}{% endblock %}
+{% block extrahead %}
+<style>
+  .dcp-num { direction: ltr; text-align: center; }
+  table.dcp-table { table-layout: fixed; inline-size: 100%; }
+  table.dcp-table col.c-code { inline-size: 26%; }
+  table.dcp-table col.c-notice { inline-size: 20%; }
+  table.dcp-table col.c-pi { inline-size: 26%; }
+  table.dcp-table col.c-left { inline-size: 28%; }
+  table.dcp-table th, table.dcp-table td { overflow: hidden; }
+  .dcp-code-cell { direction: ltr; text-align: center; font-weight: 700; font-size: 13.5px; white-space: nowrap; text-overflow: ellipsis; }
+  .dcp-dash { color: var(--muted); font-weight: 400; }
+  @media (max-width: 720px) {
+    table.dcp-table .dcp-code-cell { font-size: 11.5px; }
+    .dcp-card table.dcp-table th, .dcp-card table.dcp-table td { padding-inline: 4px; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "تعبئة الشكاير" %} · {% translate "رئيس القسم أو المدير" %}</p>
+    <h1 class="dcp-h1">{% translate "باتشات التصدير" %}</h1>
+    <p class="dcp-sub">{% translate "باتشات بتتقرا من إخطارات التصدير — عرض بس، مفيش إضافة ولا تعديل هنا. الكود زي ما هو مكتوب في الإخطار، وأي إخطار خلص تحميله بيخرج من اللستة." %}</p>
+  </div>
+  <div class="dcp-actions">
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:packing_batches' %}">{% translate "رجوع" %}</a>
+  </div>
+</div>
+
+<section class="dcp-card">
+  <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "باتشات التصدير" %}</h2></div>
+    <span class="dcp-code">{{ rows|length }} {% translate "باتش" %}</span>
+  </div>
+  <table class="dcp-table">
+    <colgroup>
+      <col class="c-code"><col class="c-notice"><col class="c-pi"><col class="c-left">
+    </colgroup>
+    <thead><tr>
+      <th>{% translate "الباتش" %}</th>
+      <th>{% translate "الإخطار" %}</th>
+      <th>PI</th>
+      <th>{% translate "الباقي" %}</th>
+    </tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td class="dcp-code-cell">{{ row.code }}</td>
+        <td class="dcp-code-cell">{{ row.notice }}</td>
+        <td class="dcp-code-cell">{% if row.pi %}{{ row.pi }}{% else %}<span class="dcp-dash">—</span>{% endif %}</td>
+        <td class="dcp-code-cell">{{ row.remaining }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="dcp-empty">{% translate "مفيش باتشات تصدير دلوقتي — مفيش إخطار تصدير شايل باتش ولسه تحميله ما خلصش." %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% endblock %}

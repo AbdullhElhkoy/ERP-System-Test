@@ -5367,10 +5367,33 @@ def _batch_boxes():
 
 @login_required(login_url="dcp:login")
 def packing_batches(request):
-    """باتشات الشكائر: لستة الباتشات اللي شيت التعبئة بيختار منها — إضافة وتعديل.
+    """باتشات الشكائر: صفحة فيها خانتين — محلي وتصدير — وكل واحدة بتفتح صفحتها."""
+    if not can_manage(request.user):
+        messages.error(request, "باتشات الشكائر لرئيس القسم أو المدير.")
+        return redirect("dcp:home")
+    local_rows = _batch_rows(PackingBatch.BATCH_KIND_LOCAL)
+    return render(request, "dcp/packing_batches_home.html", {
+        "local_stems": len(local_rows),
+        "local_codes": len(_batch_codes(PackingBatch.BATCH_KIND_LOCAL)),
+        "export_rows": len(_export_batch_rows()),
+    })
 
-    مكانها بقى هنا بس (كانت متفرقة في قوايم التحميل)، والدخول من كارت في الرئيسية.
-    """
+
+@login_required(login_url="dcp:login")
+def packing_batches_export(request):
+    """خانة التصدير: باتشات بتتقرا من إخطارات التصدير — عرض بس، مفيش كتابة."""
+    if not can_manage(request.user):
+        messages.error(request, "باتشات الشكائر لرئيس القسم أو المدير.")
+        return redirect("dcp:home")
+    return render(request, "dcp/packing_batches_export.html", {
+        "rows": _export_batch_rows(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def packing_batches_local(request):
+    """خانة المحلي: لستة الباتشات اللي شيت التعبئة بيختار منها — إضافة وتعديل."""
+
     if not can_manage(request.user):
         messages.error(request, "باتشات الشكائر لرئيس القسم أو المدير.")
         return redirect("dcp:home")
@@ -5391,7 +5414,7 @@ def packing_batches(request):
             messages.error(
                 request, "خانة التصدير بتتقرا من الإخطارات — مفيش إضافة ولا تعديل فيها."
             )
-            return redirect("dcp:packing_batches")
+            return redirect("dcp:packing_batches_local")
         posted = [
             (request.POST.get("number_1") or "").strip(),
             (request.POST.get("number_2") or "").strip(),
@@ -5482,15 +5505,15 @@ def packing_batches(request):
                         batch.save(update_fields=["name"])
                         codes.append(batch.code)
                     messages.success(request, f"الباتش {old_stem} بقى {new_stem}: {' · '.join(codes)}")
-        return redirect("dcp:packing_batches")
+        return redirect("dcp:packing_batches_local")
 
-    return render(request, "dcp/packing_batches.html", {
+    return render(request, "dcp/packing_batches_local.html", {
         "batches_local": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_LOCAL).order_by("name", "number"),
         "batches_export": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_EXPORT).order_by("name", "number"),
         "batches_none": PackingBatch.objects.filter(kind="").order_by("name"),
         "kind_choices": PackingBatch.BATCH_KIND_CHOICES,
         "export_box": BATCH_EXPORT_BOX,
-        "grouped": _batch_boxes(),
+        "grouped": [_batch_boxes()[0]],
     })
 
 

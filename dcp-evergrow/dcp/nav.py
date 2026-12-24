@@ -41,6 +41,8 @@ PAGES = {
     "packing_sacks_data": ("تعبئة الشكاير", "/packing/classify/", "بيانات الشكاير"),
     "packing_spec": ("تعبئة الشكاير", "/packing/classify/", "مواصفة التعبئة"),
     "packing_batches": ("تعبئة الشكاير", "/packing/classify/", "باتشات الشكائر"),
+    "packing_batches_local": ("تعبئة الشكاير", "/packing/classify/", "باتشات الشكائر · محلي"),
+    "packing_batches_export": ("تعبئة الشكاير", "/packing/classify/", "باتشات الشكائر · تصدير"),
     # المبيعات والقوائم
     "sales_home": ("المبيعات", "", "المبيعات"),
     "sales_orders": ("المبيعات", "", "المبيعات"),

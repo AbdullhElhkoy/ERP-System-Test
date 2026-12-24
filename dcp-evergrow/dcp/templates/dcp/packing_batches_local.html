@@ -1,6 +1,6 @@
 {% extends "dcp/base.html" %}
 {% load i18n %}
-{% block title %}{% translate "باتشات الشكائر" %}{% endblock %}
+{% block title %}{% translate "باتشات الشكائر · محلي" %}{% endblock %}
 {% block extrahead %}
 <style>
   /* على الموبايل الجدول بيملا الكارت بدل ما يطلع بره حدوده */
@@ -53,12 +53,14 @@
 
 <div class="dcp-head">
   <div>
-    <p class="dcp-eyebrow">{% translate "تعبئة الشكاير" %} · {% translate "رئيس القسم أو المدير" %}</p>
-    <h1 class="dcp-h1">{% translate "باتشات الشكائر" %}</h1>
+    <p class="dcp-eyebrow">{% translate "تعبئة الشكاير" %} · {% translate "باتشات الشكائر" %}</p>
+    <h1 class="dcp-h1">{% translate "باتشات الشكائر · محلي" %}</h1>
     <p class="dcp-sub">
       {% translate "خانة المحلي: رقمين فوق، وبادئة الباتش تحتها. الاسم مرة واحدة بيعمل كود لكل رقم، والصف في اللستة بيوري البادئة وكوديها جنب بعض. وشيت تعبئة الشكاير بيختار من اللستة بس، والباتش المستخدم في أطنان مش بينشال." %}
-      {% translate "خانة التصدير بتتقرا من إخطارات التصدير — مفيش إضافة ولا تعديل فيها." %}
     </p>
+  </div>
+  <div class="dcp-actions">
+    <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:packing_batches' %}">{% translate "رجوع" %}</a>
   </div>
 </div>
 

@@ -1,0 +1,48 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "باتشات الشكائر" %}{% endblock %}
+{% block extrahead %}
+<style>
+  .bk-pick-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .bk-pick-box {
+    display: flex; flex-direction: column; gap: 6px; text-decoration: none;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+    padding: 16px 16px 14px; color: var(--ink);
+  }
+  .bk-pick-box:hover { border-color: var(--line-strong, #cbd5e1); text-decoration: none; }
+  .bk-pick-box__title { font-size: 20px; font-weight: 800; }
+  .bk-pick-box__count { font-size: 13px; font-weight: 700; color: var(--ink-2); direction: ltr; }
+  .bk-pick-box__hint { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .bk-pick-box__go { margin-block-start: 6px; font-size: 13px; font-weight: 800; color: var(--primary); }
+  @media (max-width: 720px) {
+    .bk-pick-boxes { grid-template-columns: 1fr; gap: 10px; }
+    .bk-pick-box__title { font-size: 18px; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "تعبئة الشكاير" %} · {% translate "رئيس القسم أو المدير" %}</p>
+    <h1 class="dcp-h1">{% translate "باتشات الشكائر" %}</h1>
+    <p class="dcp-sub">{% translate "خانتين: محلي وتصدير. المحلي بيتكتب هنا، والتصدير بيتقرا من إخطارات التصدير — كل خانة بتفتح صفحتها." %}</p>
+  </div>
+</div>
+
+<div class="bk-pick-boxes">
+  <a class="bk-pick-box" href="{% url 'dcp:packing_batches_local' %}">
+    <span class="bk-pick-box__title">{% translate "محلي" %}</span>
+    <span class="bk-pick-box__count">{{ local_stems }} {% translate "بادئة" %} · {{ local_codes }} {% translate "كود" %}</span>
+    <span class="bk-pick-box__hint">{% translate "رقمين فوق، وبادئة الباتش تحتها. الاسم مرة واحدة بيعمل كود لكل رقم، والصف في اللستة بيوري البادئة وكوديها جنب بعض." %}</span>
+    <span class="bk-pick-box__go">{% translate "افتح المحلي" %} ›</span>
+  </a>
+  <a class="bk-pick-box" href="{% url 'dcp:packing_batches_export' %}">
+    <span class="bk-pick-box__title">{% translate "تصدير" %}</span>
+    <span class="bk-pick-box__count">{{ export_rows }} {% translate "باتش" %}</span>
+    <span class="bk-pick-box__hint">{% translate "الباتشات دي جاية من إخطارات التصدير: الكود زي ما هو مكتوب في الإخطار، وأي إخطار خلص تحميله بيخرج من اللستة." %}</span>
+    <span class="bk-pick-box__go">{% translate "افتح التصدير" %} ›</span>
+  </a>
+</div>
+
+{% endblock %}
