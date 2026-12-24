@@ -59,6 +59,17 @@
     if (finalCls === "R") wc = [];
     else if (finalCls === "W") rc = [];
 
+    // «الأبيض» في IM/OVER/COLOR مقفول طول ما البجزة حمرا لأي سبب، إلا لو الأحمر
+    // جه من علامة R والكيمياء سليمة — نفس قاعدة السيرفر.
+    var wrapEl = table.closest(".pc-wrap");
+    var lockText = wrapEl ? (wrapEl.getAttribute("data-wlock") || "") : "";
+    var whiteLock = chemical === "R";
+    Array.prototype.forEach.call(tr.querySelectorAll(".pc-mark .pg-w"), function (b) {
+      var ro = b.getAttribute("data-ro") === "1";
+      b.disabled = ro || whiteLock;
+      b.title = (!ro && whiteLock) ? lockText : "";
+    });
+
     // الارتفاع لصفوف Y و G بس. أي لون تاني الخانة بتفرغ لـ«—» والاختيار
     // بيتقفل كمان، فمش بيتحفظ ارتفاع على صف أحمر أو أبيض.
     var yg = (finalCls === "Y" || finalCls === "G");
@@ -155,11 +166,16 @@
 })();
 </script>
 <script>
-// الشيت بيملا اللي فاضل من الشاشة تحت الشريط العلوي، وبيقف تحته بالظبط:
-// فما بيتغطاش بالشريط، وبيتزحلق جوه نفسه، والعمود الأول وصف العناوين مثبتين.
+// الشيت بيتزحلق مع الصفحة عادي، وصف العناوين بيفضل مثبت تحت الشريط العلوي
+// وانت نازل. الصندوق مالوش سكرول رأسي (ارتفاعه على قد الجدول)، فالتثبيت
+// بيتعمل بإزاحة صف العناوين بمقدار اللي الصفحة اتزحلقته — والعمود الأول
+// مثبته CSS لأن الصندوق بيسكرول أفقي.
 (function () {
   var wrap = document.querySelector(".pc-wrap");
   if (!wrap) return;
+  var table = wrap.querySelector("table.pc");
+  var thead = table ? table.tHead : null;
+  if (!table || !thead) return;
   var bar = document.querySelector(".dcp-top");
   var pending = false;
 
@@ -167,10 +183,11 @@
     pending = false;
     var barHeight = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
     document.documentElement.style.setProperty("--pc-top", barHeight + "px");
-    var rect = wrap.getBoundingClientRect();
-    var top = Math.max(rect.top, barHeight);
-    var available = Math.round(window.innerHeight - top - 14);
-    wrap.style.maxBlockSize = Math.max(240, available) + "px";
+    var box = wrap.getBoundingClientRect();
+    var headHeight = thead.getBoundingClientRect().height || 0;
+    var room = Math.max(0, table.getBoundingClientRect().height - headHeight);
+    var shift = Math.min(Math.max(0, barHeight - box.top), room);
+    thead.style.transform = shift > 0.5 ? "translateY(" + Math.round(shift) + "px)" : "";
   }
 
   function queue() {

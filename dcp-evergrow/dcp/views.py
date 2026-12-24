@@ -26,7 +26,7 @@ from django.utils.translation import gettext as _t
 from dcp import charts, listing, pdf, production, rotation, stats, testdata
 from dcp.classification import (
     classify_bag, compose_codes, evaluate, final_classification, height_for_pick,
-    missing_reasons,
+    missing_reasons, white_locked,
 )
 from dcp.exports import (
     all_bags_workbook, analysis_workbook, classify_workbook, listing_workbook,
@@ -559,7 +559,12 @@ def all_bags(request):
             bag.im_mark, bag.over_mark, bag.color_mark,
         )
         bag.yg_branch = final_class in ("Y", "G")
-        bag.white_locked = bool(values) and evaluate(values, None)[0] == "R"
+        # «الأبيض» مقفول طول ما البجزة حمرا لأي سبب، إلا لو الأحمر جه من
+        # علامة R في IM/OVER/COLOR والكيمياء سليمة.
+        bag.white_locked = white_locked(
+            values, None, bag.im_mark, bag.over_mark, bag.color_mark,
+            bag.classification,
+        )
 
     rows = []
     orphans = []
@@ -733,8 +738,12 @@ def _classify_rows(report, can_edit, can_edit_note, latest_note=None, chem_edits
             bag.im_mark, bag.over_mark, bag.color_mark,
         )
         bag.yg_branch = final_class in ("Y", "G")
-        # أحمر بسبب الكيمياء (مش بسبب علامة): اختيار «أبيض» في IM/OVER/COLOR مقفول.
-        bag.white_locked = bool(values) and evaluate(values, None)[0] == "R"
+        # «الأبيض» مقفول طول ما البجزة حمرا لأي سبب، إلا لو الأحمر جه من
+        # علامة R في IM/OVER/COLOR والكيمياء سليمة.
+        bag.white_locked = white_locked(
+            values, None, bag.im_mark, bag.over_mark, bag.color_mark,
+            bag.classification,
+        )
 
     # صف العينة وفوقه بجزاتها: تحليل واحد للعينة، وكل بجزة صف لوحدها.
     rows = []

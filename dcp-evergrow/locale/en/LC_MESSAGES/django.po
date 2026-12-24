@@ -2974,3 +2974,6 @@ msgstr "The browser is not keeping the site's cookies, so sign-in cannot complet
 
 msgid "أحمر بسبب الكيمياء — الأبيض مقفول"
 msgstr "Red for a chemistry reason - white is locked"
+
+msgid "أحمر — الأبيض مقفول"
+msgstr "Red - white is locked"

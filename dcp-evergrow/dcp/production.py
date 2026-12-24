@@ -548,7 +548,7 @@ def save_classification(report, post, allow_note=True, user=None):
     بيرجّع (عدد البجزات اللي اتحفظت, مشاكل).
     """
     from dcp.classification import (
-        compose_codes, evaluate, final_classification, height_for_pick,
+        compose_codes, evaluate, final_classification, height_for_pick, white_locked,
     )
 
     problems = save_group_edits(report, post, allow_note=allow_note, user=user)
@@ -570,11 +570,15 @@ def save_classification(report, post, allow_note=True, user=None):
         # الارتفاع بيتسجل بس لما التحليل يطلع أصفر أو أخضر. ساعتها الاختيار بين
         # G و Y، والافتراضي Y. أي لون تاني: مفيش ارتفاع خالص ومش بيمنع الحفظ.
         chemical = evaluate(values, None)[0] if values else ""
-        # أحمر بسبب الكيمياء: «الأبيض» في IM/OVER/COLOR مقفول على البجزة دي.
+        # «الأبيض» في IM/OVER/COLOR مقفول طول ما البجزة حمرا لأي سبب، إلا لو
+        # الأحمر جه من علامة R في IM/OVER/COLOR والكيمياء سليمة.
         white_marks = [label for key, label in MARK_FIELDS if marks[key] == "W"]
-        if chemical == "R" and white_marks:
+        if white_marks and white_locked(
+            values, None, marks["im"], marks["over"], marks["color"],
+            bag.classification,
+        ):
             problems.append(
-                f"البجزة {bag.number}: أحمر بسبب الكيمياء — "
+                f"البجزة {bag.number}: أحمر — "
                 f"{'، '.join(white_marks)} مينفعش تتحط W"
             )
             continue
@@ -630,7 +634,7 @@ def save_bags_marks(bags, post, allow_note=True, user=None):
     بتعرض بجزات كل الورديات في صفحة واحدة، فمينفعش نعيد حفظ وردية كاملة.
     """
     from dcp.classification import (
-        compose_codes, evaluate, final_classification, height_for_pick,
+        compose_codes, evaluate, final_classification, height_for_pick, white_locked,
     )
 
     from dcp.models import ChemistryEdit
@@ -654,11 +658,15 @@ def save_bags_marks(bags, post, allow_note=True, user=None):
 
         values = bag.values
         chemical = evaluate(values, None)[0] if values else ""
-        # نفس القاعدة على شاشة «كل البجزات»: أحمر كيميائي = مفيش W.
+        # نفس القاعدة على شاشة «كل البجزات»: أحمر لأي سبب = مفيش W، إلا الأحمر
+        # اللي جاي من علامة R والكيمياء سليمة.
         white_marks = [label for key, label in MARK_FIELDS if marks[key] == "W"]
-        if chemical == "R" and white_marks:
+        if white_marks and white_locked(
+            values, None, marks["im"], marks["over"], marks["color"],
+            bag.classification,
+        ):
             problems.append(
-                f"البجزة {bag.number}: أحمر بسبب الكيمياء — "
+                f"البجزة {bag.number}: أحمر — "
                 f"{'، '.join(white_marks)} مينفعش تتحط W"
             )
             continue

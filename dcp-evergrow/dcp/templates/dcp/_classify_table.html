@@ -1,5 +1,5 @@
 {% load i18n dcp_numbers %}
-<div class="pc-wrap">
+<div class="pc-wrap" data-wlock="{% translate 'أحمر — الأبيض مقفول' %}">
     <table class="pc">
       <colgroup>
         <col class="c-bag"><col class="c-silo"><col class="c-cycle">
@@ -67,15 +67,15 @@
           <td class="pc-codes" data-rc>{{ bag.rc_codes|default:"—" }}</td>
           <td class="pc-codes" data-wc>{{ bag.wc_codes|default:"—" }}</td>
           <td class="pc-mark">
-            <button type="button" class="pg-w" data-v="W" {% if not row.can_edit %}disabled{% endif %}{% if bag.white_locked %} disabled title="{% translate 'أحمر بسبب الكيمياء — الأبيض مقفول' %}"{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not row.can_edit %}disabled{% endif %}>R</button>
+            <button type="button" class="pg-w" data-v="W" data-ro="{% if row.can_edit %}0{% else %}1{% endif %}" {% if not row.can_edit %}disabled{% endif %}{% if bag.white_locked %} disabled title="{% translate 'أحمر — الأبيض مقفول' %}"{% endif %}>W</button><button type="button" class="pg-r" data-v="R" data-ro="{% if row.can_edit %}0{% else %}1{% endif %}" {% if not row.can_edit %}disabled{% endif %}>R</button>
             <input type="hidden" name="bag{{ bag.pk }}_im" value="{{ bag.im_mark }}" {% if not row.can_edit %}disabled{% endif %}>
           </td>
           <td class="pc-mark">
-            <button type="button" class="pg-w" data-v="W" {% if not row.can_edit %}disabled{% endif %}{% if bag.white_locked %} disabled title="{% translate 'أحمر بسبب الكيمياء — الأبيض مقفول' %}"{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not row.can_edit %}disabled{% endif %}>R</button>
+            <button type="button" class="pg-w" data-v="W" data-ro="{% if row.can_edit %}0{% else %}1{% endif %}" {% if not row.can_edit %}disabled{% endif %}{% if bag.white_locked %} disabled title="{% translate 'أحمر — الأبيض مقفول' %}"{% endif %}>W</button><button type="button" class="pg-r" data-v="R" data-ro="{% if row.can_edit %}0{% else %}1{% endif %}" {% if not row.can_edit %}disabled{% endif %}>R</button>
             <input type="hidden" name="bag{{ bag.pk }}_over" value="{{ bag.over_mark }}" {% if not row.can_edit %}disabled{% endif %}>
           </td>
           <td class="pc-mark">
-            <button type="button" class="pg-w" data-v="W" {% if not row.can_edit %}disabled{% endif %}{% if bag.white_locked %} disabled title="{% translate 'أحمر بسبب الكيمياء — الأبيض مقفول' %}"{% endif %}>W</button><button type="button" class="pg-r" data-v="R" {% if not row.can_edit %}disabled{% endif %}>R</button>
+            <button type="button" class="pg-w" data-v="W" data-ro="{% if row.can_edit %}0{% else %}1{% endif %}" {% if not row.can_edit %}disabled{% endif %}{% if bag.white_locked %} disabled title="{% translate 'أحمر — الأبيض مقفول' %}"{% endif %}>W</button><button type="button" class="pg-r" data-v="R" data-ro="{% if row.can_edit %}0{% else %}1{% endif %}" {% if not row.can_edit %}disabled{% endif %}>R</button>
             <input type="hidden" name="bag{{ bag.pk }}_color" value="{{ bag.color_mark }}" {% if not row.can_edit %}disabled{% endif %}>
           </td>
           <td class="pc-note pc-bag-note">{{ row.group.note|default:'' }}</td>

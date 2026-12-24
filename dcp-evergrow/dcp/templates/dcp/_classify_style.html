@@ -1,18 +1,17 @@
 /* الشيت بيتزحلق جوه نفسه في الاتجاهين، فالعمود الأول وصف العناوين بيفضلوا
      مثبتين ومفيش عمود بيتزنق ولا حاجة بتغطي الشريط العلوي. */
-  /* الحاوية بتقف تحت الشريط العلوي وارتفاعها قد اللي فاضل من الشاشة، فالشيت
-     بيتزحلق جوه نفسه والعمود الأول وصف العناوين مثبتين، ومفيش حاجة بتغطي
-     الشريط العلوي. */
+  /* الشيت بيتزحلق مع الصفحة عادي — لفوق لآخر الصفحة ولتحت. مفيش ارتفاع
+     ثابت للصندوق ولا سكرول رأسي جواه: الصندوق بيعرض الأعمدة اللي أوسع من
+     الشاشة (سكرول أفقي واحد) وارتفاعه على قد الجدول، فالسحب بيمشي طبيعي.
+     صف العناوين بيفضل مثبت تحت الشريط العلوي، وعمود «البجزة» بيفضل مثبت
+     وانت بتتزحلق يمين وشمال. */
   .pc-wrap {
     overflow: auto;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--surface);
-    overscroll-behavior: contain;
+    overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
-    position: sticky;
-    top: calc(var(--pc-top, 62px) + 8px);
-    max-block-size: calc(100dvh - var(--pc-top, 62px) - 24px);
   }
   /* نفس شكل شاشة إدخال البجزات: خط 16، الجدول بعرض الصفحة، الأعمدة بنسب،
      وكل حاجة في النص. */
@@ -100,13 +99,17 @@
   /* ---------------- التثبيت والتصدير ----------------
      الشيت كله بيتحرك مع الصفحة عادي (يمين وشمال وتحت)، واللي بيفضل ثابت
      هو صف العناوين وعمود «البجزة» بس — مش الشيت نفسه. */
-  table.pc thead th { position: sticky; top: 0; z-index: 5; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); }
+  /* صف العناوين بيتثبت بإزاحة من السكربت (الصفحة هي اللي بتتزحلق، مفيش سكرول
+     رأسي جوه الصندوق)، فخلاياه مش sticky — بس الصف نفسه فوق صفوف البجزات. */
+  table.pc thead { position: relative; z-index: 5; }
+  table.pc thead th { position: static; box-shadow: 0 1px 0 var(--line-strong, #cbd5e1); background: var(--surface-2); }
   table.pc td:first-child, table.pc thead th:first-child { position: sticky; z-index: 4; }
   /* الاتجاه بالـ right/left مش بالـ inline: خانة «البجزة» نفسها direction: ltr
      فـ inset-inline-start بتقلبها على الشمال. */
   html[dir="rtl"] table.pc td:first-child, html[dir="rtl"] table.pc thead th:first-child { right: 0; }
   html[dir="ltr"] table.pc td:first-child, html[dir="ltr"] table.pc thead th:first-child { left: 0; }
   table.pc thead th:first-child { z-index: 6; background: var(--surface-2); }
+  table.pc thead th { background: var(--surface-2); }
   table.pc td:first-child { background: var(--surface); border-inline-end: 1px solid var(--line-strong, #cbd5e1); }
   table.pc tr.pc-sample-row td:first-child { background: var(--surface-2); }
   /* زرارين التصدير مربعين بنفس ارتفاع «حفظ» وجنبها في نفس الصف */

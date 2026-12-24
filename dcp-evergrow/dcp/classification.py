@@ -219,6 +219,23 @@ def final_classification(values, height_cm=None, im="", over="", color=""):
     return marked or chemical
 
 
+def white_locked(values, height_cm=None, im="", over="", color="", stored=""):
+    """«الأبيض» في IM و OVER و COLOR مقفول طول ما البجزة حمرا لأي سبب.
+
+    الاستثناء الوحيد: الأحمر اللي جه من اختيار R في IM/OVER/COLOR والكيمياء
+    مش حمرا — ساعتها الأبيض بيفضل مفتوح.
+
+    stored: التصنيف المحفوظ على البجزة. بيفرق لما البجزة تكون محفوظة R بسبب
+    مش كيميائي ومش علامة (حكم الطبيعة أو سبب فيزيائي) — دي برضه حمرا ومقفولة.
+    """
+    chemical, _detail = evaluate(values, height_cm)
+    if chemical == LEVEL_R:
+        return True
+    if "R" in (im, over, color):
+        return False
+    return (stored or "").strip().upper() == LEVEL_R
+
+
 def compose_codes(values, height_cm=None, im="", over="", color=""):
     """R-C و W-C النهائيين: أسباب الكيمياء + علامات IM و OVER و COLOR.
 
