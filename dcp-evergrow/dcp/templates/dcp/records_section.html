@@ -7,7 +7,6 @@
   .rec-sum { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-block: 4px 10px; }
   .rec-sum b { color: var(--ink); font-size: 15px; }
   .rec-empty { padding: 26px 14px; text-align: center; color: var(--ink-2); font-size: 14px; }
-  @media (max-width: 640px) { .rec-sheet { min-inline-size: 660px; } }
 </style>
 <style>
 </style>
@@ -34,7 +33,7 @@
 {% if rows %}
 <p class="rec-sum">{% translate "المسجل في الوردية" %} <b>{{ rows|length }}</b></p>
 <div class="pk-wrap">
-  <table class="pk dv-sheet rec-sheet">
+  <table class="pk dv-sheet rec-sheet" style="min-inline-size: {{ sheet_min }}px">
     <thead>
       <tr>{% for column in columns %}<th>{{ column }}</th>{% endfor %}</tr>
     </thead>

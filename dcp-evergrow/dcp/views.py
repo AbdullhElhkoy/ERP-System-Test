@@ -1679,14 +1679,19 @@ def _records_rows(section, flt):
         return columns, rows, _t("مفيش بجزات مسجلة في الوردية دي.")
 
     if section == "sacks":
-        columns = _columns(["#", _t("الوقت"), _t("البجزة الكبيرة"), _t("عدد الشكاير"), _t("وزن الشيكارة كجم"), _t("باتش التعبئة"), _t("التصنيف")])
+        columns = _columns(["#", _t("الوقت"), _t("رقم البجزة"), _t("السايلو"), _t("رقم C"),
+                            _t("عدد الشكاير"), _t("وزن الشيكارة كجم"), _t("باتش التعبئة"), _t("التصنيف")])
         rows = []
-        groups = SackGroup.objects.filter(flt["matches"]).select_related("source_bag").order_by("opened_at")
+        groups = SackGroup.objects.filter(flt["matches"]).select_related(
+            "source_bag", "source_bag__cycle").order_by("opened_at")
         for index, group in enumerate(groups, 1):
+            source = group.source_bag
             rows.append(_dated([
                 index,
                 _clock(group.opened_at),
-                group.source_bag.label,
+                source.number if source else "—",
+                source.silo if source else "—",
+                source.cycle.number if source and source.cycle_id else "—",
                 group.sacks_count,
                 trim_decimal(group.weight_per_sack_kg),
                 group.packing_batch or "—",
@@ -1695,28 +1700,41 @@ def _records_rows(section, flt):
         return columns, rows, _t("مفيش تعبئة شكاير مسجلة في الوردية دي.")
 
     if section == "delivery":
-        columns = _columns(["#", _t("الوقت"), _t("جهة التسليم"), _t("اللي اتسلّم"), _t("العميل"), _t("الكنسة كجم")])
+        columns = _columns(["#", _t("الوقت"), _t("جهة التسليم"), _t("اللي اتسلّم"), _t("رقم البجزة"),
+                            _t("السايلو"), _t("رقم C"), _t("العميل"), _t("الكنسة كجم")])
         rows = []
-        deliveries = Delivery.objects.filter(flt["matches"]).prefetch_related("lines__bag", "lines__sack_group__source_bag").order_by("delivered_at")
+        deliveries = Delivery.objects.filter(flt["matches"]).prefetch_related(
+            "lines__bag__cycle", "lines__sack_group__source_bag__cycle").order_by("delivered_at")
         index = 0
         for delivery in deliveries:
             lines = list(delivery.lines.all())
             if not lines:
                 index += 1
-                rows.append(_dated([index, _clock(delivery.delivered_at), delivery.destination_label, "—",
+                rows.append(_dated([index, _clock(delivery.delivered_at), delivery.destination_label,
+                             "—", "—", "—", "—",
                              delivery.customer.name if delivery.customer_id else "—",
                              trim_decimal(delivery.broom_kg)],
                             delivery.report.date if delivery.report_id else None))
                 continue
             for line in lines:
                 index += 1
+                if line.bag_id:
+                    bag = line.bag
+                    kind = _t("بجزة")
+                elif line.sack_group_id:
+                    bag = line.sack_group.source_bag
+                    kind = _t("شكاير")
+                else:
+                    bag = None
+                    kind = "—"
                 rows.append(_dated([
                     index,
                     _clock(delivery.delivered_at),
                     delivery.destination_label,
-                    line.bag.label if line.bag_id else (
-                        _t("شكاير ") + line.sack_group.source_bag.label if line.sack_group_id else "—"
-                    ),
+                    kind,
+                    bag.number if bag else "—",
+                    bag.silo if bag else "—",
+                    bag.cycle.number if bag and bag.cycle_id else "—",
                     delivery.customer.name if delivery.customer_id else "—",
                     trim_decimal(delivery.broom_kg),
                 ], delivery.report.date if delivery.report_id else None))
@@ -1756,14 +1774,18 @@ def _records_rows(section, flt):
         return columns, rows, _t("مفيش مرتجع من العملاء في الوردية دي.")
 
     if section == "preparation":
-        columns = _columns(["#", _t("الوقت"), _t("البجزة"), _t("القسم"), _t("الإخطار"), _t("PI"), _t("باتش التعبئة"), _t("عدد الشكاير")])
+        columns = _columns(["#", _t("الوقت"), _t("رقم البجزة"), _t("السايلو"), _t("رقم C"),
+                            _t("القسم"), _t("الإخطار"), _t("PI"), _t("باتش التعبئة"), _t("عدد الشكاير")])
         rows = []
-        preps = Preparation.objects.filter(flt["matches"]).select_related("bag", "notification", "instalment").order_by("prepared_at")
+        preps = Preparation.objects.filter(flt["matches"]).select_related(
+            "bag", "bag__cycle", "notification", "instalment").order_by("prepared_at")
         for index, prep in enumerate(preps, 1):
             rows.append(_dated([
                 index,
                 _clock(prep.prepared_at),
-                prep.bag.label,
+                prep.bag.number if prep.bag_id else "—",
+                prep.bag.silo if prep.bag_id else "—",
+                prep.bag.cycle.number if prep.bag_id and prep.bag.cycle_id else "—",
                 dict(PREPARATION_SECTIONS).get(prep.section, prep.section or "—"),
                 prep.notification.number if prep.notification_id else "—",
                 prep.instalment.pi if prep.instalment_id else "—",
@@ -1817,6 +1839,7 @@ def records_section(request, section):
         "columns": columns,
         "rows": rows,
         "empty_note": empty,
+        "sheet_min": 74 * max(len(columns), 6),
     })
 
 
@@ -1863,6 +1886,7 @@ def records_loading_section(request, section):
         "columns": columns,
         "rows": rows,
         "empty_note": empty,
+        "sheet_min": 74 * max(len(columns), 6),
         "loading_section": section,
     })
 
