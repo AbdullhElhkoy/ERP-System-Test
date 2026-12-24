@@ -4990,8 +4990,9 @@ def packing_sacks_data(request):
         "total_rows": page.paginator.count,
         "window": rotation.window_text(request.user, page.object_list[0].report)
         if page.object_list and page.object_list[0].source_bag.report_id else "",
-        "edit_note": "" if can_manage(request.user)
-        else "التعديل في بيانات الشكاير لرئيس القسم أو المدير بس، ولمدة 3 أيام من تاريخ الإنتاج.",
+        "edit_note": "التعديل في بيانات الشكاير لرئيس القسم أو المدير بس، ولمدة 3 أيام من تاريخ الإنتاج."
+        if can_manage(request.user)
+        else "التعديل في بيانات الشكاير لرئيس القسم أو المدير بس.",
         "edit_days": SACKS_DATA_EDIT_DAYS,
     })
 
