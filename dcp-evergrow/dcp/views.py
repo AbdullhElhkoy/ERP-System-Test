@@ -380,68 +380,239 @@ def _report_or_current(request):
     return report
 
 
+ALL_BAGS_CHEM = (
+    ("mc", "M.C"),
+    ("p2o5", "P2O5"),
+    ("f_ppm", "F"),
+    ("cl", "Cl"),
+    ("bd", "B.D"),
+    ("ca", "Ca"),
+)
+
+
+def _chem_value(value):
+    """رقم التحليل زي ما بيتكتب في الخانة — فاضي لو مفيش قيمة."""
+    if value is None:
+        return ""
+    return f"{value.normalize():f}"
+
+
+def _save_all_bags(request):
+    """حفظ شاشة «كل البجزات»: تحاليل الممثلة وتعديلات البجزات — كله في نفس الصفحة.
+
+    الاتجاه واحد: تعديل الممثلة بينزل على بجزاتها ويعيد تصنيفهم، وتعديل
+    البجزة (سايلو، وزن، ممثلة، حكم طبيعة) ما بيلمسش تحاليل العينة.
+    """
+    page_no = request.POST.get("page") or "1"
+    if not page_no.isdigit():
+        page_no = "1"
+
+    group_ids = set()
+    bag_ids = set()
+    for key in request.POST:
+        match = re.match(r"^group(\d+)_(mc|p2o5|f_ppm|cl|bd|ca)$", key)
+        if match:
+            group_ids.add(int(match.group(1)))
+        match = re.match(r"^bag(\d+)_(silo|group|tons|override)$", key)
+        if match:
+            bag_ids.add(int(match.group(1)))
+
+    problems = []
+    saved_samples = 0
+    saved_bags = 0
+    reclassified = 0
+
+    # ١) تحاليل الممثلة: بتتكتب على العينة، وبجزاتها بتاخد نفس الأرقام ونتيجتها بتتحسب من جديد.
+    groups = list(SampleGroup.objects.filter(pk__in=group_ids).select_related("report"))
+    report_allowed = {}
+    for group in groups:
+        if group.report_id not in report_allowed:
+            report_allowed[group.report_id] = rotation.can_edit(request.user, group.report)
+        allowed, reason = report_allowed[group.report_id]
+        if not allowed:
+            problems.append(f"العينة {group.code}: {reason}")
+    # الممثلة اللي تحاليلها اتغيّرت بس: الصفوف اللي زي ما هي ما بتبعتش حاجة،
+    # فممثلة ناقصة تحاليل ما بتوقفش الحفظ كل مرة.
+    chem_post = {}
+    edited_groups = []
+    for group in groups:
+        if not report_allowed.get(group.report_id, (False, ""))[0]:
+            continue
+        posted = {
+            field: (request.POST.get(f"group{group.pk}_{field}") or "").strip()
+            for field, _label in ALL_BAGS_CHEM
+        }
+        changed = False
+        for field, _label in ALL_BAGS_CHEM:
+            raw = posted[field].replace(",", ".")
+            stored = getattr(group, field)
+            if raw == "":
+                changed = changed or stored is not None
+                continue
+            try:
+                value = Decimal(raw)
+            except (InvalidOperation, ValueError):
+                changed = True
+                continue
+            if stored is None or value != stored:
+                changed = True
+        if not changed:
+            continue
+        for field, _label in ALL_BAGS_CHEM:
+            chem_post[f"group{group.pk}_{field}"] = posted[field]
+        edited_groups.append(group)
+
+    saved_reports = set()
+    for report_id in {group.report_id for group in edited_groups}:
+        report = DcpReport.objects.filter(pk=report_id).first()
+        if report is None:
+            continue
+        found = production.save_group_edits(
+            report, chem_post, allow_note=False, user=request.user
+        )
+        if found:
+            problems.extend(found)
+        else:
+            saved_reports.add(report_id)
+            saved_samples += sum(1 for group in edited_groups if group.report_id == report_id)
+    # النتيجة بتتحسب من جديد بس للممثلة اللي تحاليلها اتحفظت فعلًا.
+    for group in edited_groups:
+        if group.report_id in saved_reports:
+            reclassified += production.reclassify_bags(group)
+
+    # ٢) صفوف البجزات: السايلو، الوزن، الممثلة، وحكم الطبيعة.
+    bags = list(
+        Bag.objects.filter(pk__in=bag_ids).select_related("report", "cycle", "group")
+    )
+    for bag in bags:
+        allowed, reason = rotation.can_edit(request.user, bag.report)
+        if not allowed:
+            problems.append(f"البجزة {bag.silo} {bag.number}: {reason}")
+            continue
+
+        fields = []
+        silo = (request.POST.get(f"bag{bag.pk}_silo") or "").strip()
+        if silo and silo != bag.silo and silo in dict(SILO_CHOICES):
+            bag.silo = silo
+            fields.append("silo")
+
+        raw_group = (request.POST.get(f"bag{bag.pk}_group") or "").strip()
+        group_pk = int(raw_group) if raw_group.isdigit() else None
+        if group_pk != bag.group_id:
+            new_group = None
+            if group_pk:
+                new_group = SampleGroup.objects.filter(pk=group_pk, report=bag.report).first()
+                if new_group is None:
+                    problems.append(f"البجزة {bag.number}: الممثلة مش من وردية البجزة")
+                    new_group = bag.group
+            bag.group = new_group
+            fields.append("group")
+
+        raw_tons = (request.POST.get(f"bag{bag.pk}_tons") or "").strip().replace(",", ".")
+        if raw_tons:
+            try:
+                tons = Decimal(raw_tons)
+            except (InvalidOperation, ValueError):
+                problems.append(f"البجزة {bag.number}: الوزن مش رقم")
+                tons = None
+            if tons is not None:
+                if tons <= 0 or tons > 100:
+                    problems.append(f"البجزة {bag.number}: الوزن لازم يكون بين 0 و100 طن")
+                else:
+                    kg = (tons * Decimal("1000")).quantize(Decimal("0.01"))
+                    if kg != bag.weight_kg:
+                        bag.weight_kg = kg
+                        fields.append("weight_kg")
+
+        override = (request.POST.get(f"bag{bag.pk}_override") or "").strip().upper()
+        if override in ("", "W", "R") and override != (bag.classification_override or ""):
+            bag.classification_override = override
+            fields.append("classification_override")
+
+        if fields:
+            bag.save(update_fields=fields + ["updated_at"])
+            saved_bags += 1
+            if "group" in fields or "classification_override" in fields:
+                production.reclassify_bag(bag)
+
+    if saved_bags or saved_samples:
+        messages.success(request, f"اتحفظ: {saved_samples} ممثلة، {saved_bags} بجزة.")
+    if reclassified:
+        messages.info(request, f"{reclassified} بجزة اتغيّر تصنيفها مع تحاليل ممثلتها.")
+    for problem in problems[:6]:
+        messages.error(request, problem)
+    return redirect(f"{reverse('dcp:all_bags')}?page={page_no}")
+
+
 @login_required(login_url="dcp:login")
 def all_bags(request):
-    """كل البجزات: كل بجزة في المصنع بورديتها، وزر بيفتح شيت بجزات الوردية بتاعتها.
+    """كل البجزات: شيت واحد بكل بجزات المصنع، والتعديل فيه نفسه.
 
-    التعديل نفسه مش هنا — بيفتح على شاشة «بجزات الوردية» بنفس قاعدة الأدوار
-    ونافذة التعديل (رئيس القسم والمدير والأدمن في أي وقت).
+    من غير فلتر: كل اللي اتسجل من الأحدث للأقدم. فوق أول بجزة لكل ممثلة صف
+    الممثلة بتحاليلها، وكل صف بجزة بيتعدّل في مكانه: السايلو، الوزن،
+    الممثلة، وحكم الطبيعة. الاتجاه واحد: العينة ← البجزات.
     """
-    q = request.GET
-    filters = {
-        "from": (q.get("from") or "").strip(),
-        "to": (q.get("to") or "").strip(),
-        "number": (q.get("number") or "").strip(),
-        "silo": (q.get("silo") or "").strip(),
-        "cycle": (q.get("cycle") or "").strip(),
-    }
-    # الأحدث تسجيلًا الأول — الوردية الحالية جوّه نفس القايمة، مفيش أي حصر بوردية.
-    bags = Bag.objects.select_related("report", "cycle", "group").order_by("-created_at", "-number")
-    if filters["from"]:
-        bags = bags.filter(report__date__gte=filters["from"])
-    if filters["to"]:
-        bags = bags.filter(report__date__lte=filters["to"])
-    if filters["number"].isdigit():
-        bags = bags.filter(number=int(filters["number"]))
-    if filters["silo"] in dict(SILO_CHOICES):
-        bags = bags.filter(silo=filters["silo"])
-    if filters["cycle"].isdigit():
-        bags = bags.filter(cycle__number=int(filters["cycle"]))
+    if request.method == "POST":
+        return _save_all_bags(request)
 
-    totals = bags.aggregate(count=Count("id"), kg=Sum("weight_kg"))
-    page = Paginator(bags, 150).get_page(q.get("page"))
+    qs = Bag.objects.select_related("report", "cycle", "group").order_by("-created_at", "-number")
+    totals = qs.aggregate(count=Count("id"), kg=Sum("weight_kg"))
+    page = Paginator(qs, 150).get_page(request.GET.get("page"))
 
     allowed_cache = {}
+    group_choices = {}
     rows = []
-    for index, bag in enumerate(page.object_list, page.start_index()):
+    seen_groups = set()
+    for bag in page.object_list:
         report = bag.report
         if report.pk not in allowed_cache:
             allowed_cache[report.pk] = rotation.can_edit(request.user, report)
         allowed, reason = allowed_cache[report.pk]
+        if report.pk not in group_choices:
+            group_choices[report.pk] = [
+                (group.pk, group.code) for group in report.groups.order_by("id")
+            ]
+
+        sample = None
+        if bag.group_id and bag.group_id not in seen_groups:
+            seen_groups.add(bag.group_id)
+            group = bag.group
+            sample = {
+                "pk": group.pk,
+                "code": group.code,
+                "classification": group.classification or "",
+                "bag_count": group.bags.count(),
+                "values": [
+                    {"field": field, "label": label, "value": _chem_value(getattr(group, field))}
+                    for field, label in ALL_BAGS_CHEM
+                ],
+            }
+
         rows.append({
-            "index": index,
+            "pk": bag.pk,
             "date": report.date,
-            "report_id": report.pk,
             "shift_code": report.code,
-            "sample": bag.group.code if bag.group_id else "—",
             "number": bag.number,
             "silo": bag.silo,
             "cycle": bag.cycle.number if bag.cycle_id else "—",
             "tons": trim_decimal(Decimal(bag.weight_kg or 0) / Decimal("1000")),
-            "classification": bag.classification or "—",
+            "classification": bag.classification or "",
+            "override": bag.classification_override or "",
+            "report_id": report.pk,
+            "group_pk": bag.group_id,
+            "groups": group_choices[report.pk],
             "can_edit": allowed,
             "edit_reason": reason,
+            "sample": sample,
         })
 
-    carried = {k: v for k, v in filters.items() if v}
     return render(request, "dcp/all_bags.html", {
         "rows": rows,
         "page": page,
-        "filters": filters,
-        "qs": urlencode(carried),
         "total_bags": totals["count"] or 0,
         "total_tons": trim_decimal(Decimal(totals["kg"] or 0) / Decimal("1000")),
         "silos": SILO_CHOICES,
+        "can_edit_any": any(row["can_edit"] for row in rows),
     })
 
 

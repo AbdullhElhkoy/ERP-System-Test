@@ -529,6 +529,45 @@ def save_classification(report, post, allow_note=True, user=None):
     return len(ready), []
 
 
+def reclassify_bag(bag):
+    """يعيد حساب تصنيف البجزة من تحاليل عينتها الممثلة.
+
+    الاتجاه واحد: العينة ← البجزة. تحاليل العينة بتغيّر نتيجة بجزاتها،
+    وتعديل البجزة نفسها (سايلو، وزن، علامة) ما بيغيّرش حاجة على العينة.
+    """
+    from dcp.classification import classify_bag, compose_codes, height_for_pick
+
+    values = bag.values
+    height = height_for_pick(bag.height_pick) or bag.height_cm
+    classification = classify_bag(bag)
+    rc_codes, wc_codes = compose_codes(
+        values, height, bag.im_mark, bag.over_mark, bag.color_mark
+    )
+    # حكم الطبيعة مش سبب كيميائي: لو التصنيف R أو W من العلامات، سطر الأسباب
+    # القديم بيفضل زي ما هو بدل ما يتفضّى.
+    if classification == "R" and not rc_codes:
+        rc_codes = bag.rc_codes
+    if classification == "W" and not wc_codes:
+        wc_codes = bag.wc_codes
+    changed = (bag.classification, bag.rc_codes, bag.wc_codes) != (classification, rc_codes, wc_codes)
+    if changed:
+        bag.classification = classification
+        bag.rc_codes = rc_codes
+        bag.wc_codes = wc_codes
+        bag.save(update_fields=["classification", "rc_codes", "wc_codes", "updated_at"])
+    return changed
+
+
+def reclassify_bags(group):
+    """كل بجزات العينة بعد تعديل تحاليلها. بيرجّع عدد اللي اتغيّر.
+
+    بنقرا العينة من جديد الأول: الأرقام اللي اتكتبت للتو هي اللي بتحكم،
+    مش النسخة اللي في الذاكرة قبل الحفظ.
+    """
+    group.refresh_from_db()
+    return sum(1 for bag in group.bags.all() if reclassify_bag(bag))
+
+
 def problems_text(problems):
     """رسالة واحدة بتسمّي كل صف واللي ناقص فيه."""
     lines = []
