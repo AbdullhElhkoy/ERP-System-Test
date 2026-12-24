@@ -190,10 +190,19 @@
     thead.style.transform = shift > 0.5 ? "translateY(" + Math.round(shift) + "px)" : "";
   }
 
+  // rAF بيتأخر أو بيقف في التابات اللي مش ظاهرة وأثناء السحب السريع، فبنعمل
+  // احتياطي بـ setTimeout كمان — نفس الحساب، مرة واحدة.
   function queue() {
     if (pending) return;
     pending = true;
-    window.requestAnimationFrame(fit);
+    var done = false;
+    function run() {
+      if (done) return;
+      done = true;
+      fit();
+    }
+    window.requestAnimationFrame(run);
+    window.setTimeout(run, 90);
   }
 
   fit();
