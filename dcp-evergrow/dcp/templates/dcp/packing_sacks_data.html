@@ -10,7 +10,7 @@
   .ab-top__acts { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
   .ab-pager { display: flex; align-items: center; gap: 10px; justify-content: center; margin-block-start: 14px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .sd-win { font-size: 12px; font-weight: 700; color: var(--muted); }
-<p class="ab-sum sd-foot">{% translate "صفحة" %} {{ page.number }} / {{ page.paginator.num_pages }}{% if edit_note %} · <span class="sd-win">{{ edit_note }}</span>{% endif %}</p>
+  .sd-foot { margin-block: 10px 4px; }
   table.pc td.pc-batch, table.pc th.pc-batch { white-space: nowrap; }
   table.pc input.sd-in { inline-size: 100%; border: 1px solid transparent; background: transparent; font: inherit; font-size: 14px; padding: 3px 2px; text-align: center; color: var(--ink); }
   table.pc input.sd-in:hover:not([disabled]) { border-color: var(--line); }
@@ -89,7 +89,7 @@
     </table>
   </div>
 
-  <p class="ab-sum sd-foot">{% translate "صفحة" %} {{ page.number }} / {{ page.paginator.num_pages }}{% if edit_note %} · <span class="sd-win">{{ edit_note }}</span>{% endif %}{% if edit_note %} · <span class="sd-win">{{ edit_note }}</span>{% endif %}</p>
+  <p class="ab-sum sd-foot">{% translate "صفحة" %} {{ page.number }} / {{ page.paginator.num_pages }}{% if edit_note %} · <span class="sd-win">{{ edit_note }}</span>{% endif %}</p>
 </form>
 
 {% if page.has_other_pages %}
