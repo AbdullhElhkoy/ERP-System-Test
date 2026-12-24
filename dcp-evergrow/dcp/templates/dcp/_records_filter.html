@@ -1,0 +1,44 @@
+{% load i18n %}
+<div class="dcp-card rec-filter-card">
+  <form class="rec-filter" method="get" action="{{ filter_action }}">
+    <label class="rec-f rec-f--mode"><span>{% translate "العرض" %}</span>
+      <select name="mode" id="rec-mode">
+        {% for key, label in filter_modes %}
+        <option value="{{ key }}" {% if flt.mode == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="rec-f rec-f--shift"><span>{% translate "الوردية" %}</span>
+      <select name="shift">
+        {% for no, label in shift_choices %}
+        <option value="{{ no }}" {% if flt.shift_no == no %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="rec-f rec-f--date"><span>{% translate "التاريخ" %}</span>
+      <input type="date" name="date" value="{{ flt.date|date:'Y-m-d' }}">
+    </label>
+    <label class="rec-f rec-f--range"><span>{% translate "من" %}</span>
+      <input type="date" name="from" value="{{ flt.from|date:'Y-m-d' }}">
+    </label>
+    <label class="rec-f rec-f--range"><span>{% translate "إلى" %}</span>
+      <input type="date" name="to" value="{{ flt.to|date:'Y-m-d' }}">
+    </label>
+    <button class="dcp-btn dcp-btn--primary rec-f__go" type="submit">{% translate "اعرض" %}</button>
+  </form>
+</div>
+<script>
+(function () {
+  var mode = document.getElementById('rec-mode');
+  if (!mode) return;
+  function paint() {
+    var form = mode.closest('form');
+    var m = mode.value;
+    form.querySelectorAll('.rec-f--shift').forEach(function (el) { el.style.display = (m === 'shift') ? '' : 'none'; });
+    form.querySelectorAll('.rec-f--date').forEach(function (el) { el.style.display = (m === 'range') ? 'none' : ''; });
+    form.querySelectorAll('.rec-f--range').forEach(function (el) { el.style.display = (m === 'range') ? '' : 'none'; });
+  }
+  mode.addEventListener('change', paint);
+  paint();
+})();
+</script>

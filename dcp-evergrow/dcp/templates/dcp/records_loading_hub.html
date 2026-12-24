@@ -7,6 +7,18 @@
   .rec-tile__when { display: block; margin-block-start: 8px; font-size: 12px; font-weight: 700; color: #64748b; }
   @media (max-width: 720px) { .rec-tiles { grid-template-columns: 1fr 1fr; gap: 12px; } }
 </style>
+<style>
+  .rec-filter-card { padding: 10px 12px; margin-block-end: 14px; }
+  .rec-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+  .rec-f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .rec-f select, .rec-f input { font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .rec-f__go { margin-inline-start: auto; }
+  @media (max-width: 640px) {
+    .rec-f { flex: 1 1 44%; }
+    .rec-f--mode { flex: 1 1 100%; }
+    .rec-f__go { flex: 1 1 100%; inline-size: 100%; }
+  }
+</style>
 {% endblock %}
 {% block content %}
 
@@ -17,19 +29,21 @@
     <p class="dcp-sub">{% translate "ستة أقسام، كل قسم واللي اتحمّل فيه — للقراءة بس." %}</p>
   </div>
   <div class="dcp-actions">
-    <span class="dcp-chip">{{ day.date|date:"d/m/Y" }} · <b>{{ day.group }}</b> — {{ day.slot_label }}</span>
+    <span class="dcp-chip">{{ flt.label }}</span>
   </div>
 </div>
 
+{% include "dcp/_records_filter.html" %}
+
 <div class="shift-topbar dcp-noprint">
-  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:records' %}">{% translate "البيانات المسجلة" %}</a>
+  <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:records' %}?{{ flt.qs }}">{% translate "البيانات المسجلة" %}</a>
 </div>
 
 <div class="rec-tiles">
   {% for key, name in sections %}
-  <a class="dcp-tile" href="{% url 'dcp:records_loading_section' key %}">
+  <a class="dcp-tile" href="{% url 'dcp:records_loading_section' key %}?{{ flt.qs }}">
     <h2 class="dcp-tile__title">{{ name }}</h2>
-    <span class="rec-tile__when">{{ day.date|date:"d/m/Y" }} · {% translate "وردية" %} {{ day.group }} — {{ day.slot_label }}</span>
+    <span class="rec-tile__when">{{ flt.label }}</span>
   </a>
   {% endfor %}
 </div>

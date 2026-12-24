@@ -2771,3 +2771,15 @@ msgstr "Sack weight (kg)"
 
 msgid "شكاير "
 msgstr "Sacks "
+
+msgid "يوم كامل"
+msgstr "Whole day"
+
+msgid "فترة"
+msgstr "Range"
+
+msgid "العرض"
+msgstr "Show"
+
+msgid "اعرض"
+msgstr "Show"

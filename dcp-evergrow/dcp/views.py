@@ -6,6 +6,7 @@ import re
 from uuid import uuid4
 from collections import OrderedDict, defaultdict
 from datetime import date, timedelta
+from urllib.parse import urlencode
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
@@ -1553,6 +1554,70 @@ def reports_loading_section(request, section):
     return render(request, "dcp/reports_loading_section.html", context)
 
 
+# فلاتر البيانات المسجلة: وردية معينة في يوم، أو اليوم كله، أو فترة من يوم ليوم.
+RECORD_FILTER_MODES = [
+    ("shift", _t("وردية")),
+    ("day", _t("يوم كامل")),
+    ("range", _t("فترة")),
+]
+
+
+def _records_filter(request):
+    """اختيار العرض اللي جاي من الفلتر: وردية/يوم/فترة، والافتراضي وردية النهاردة."""
+    today = timezone.localdate()
+    slot_now = rotation.shift_at(timezone.now()).get("slot") or 1
+
+    mode = (request.GET.get("mode") or "shift").strip()
+    if mode not in dict(RECORD_FILTER_MODES):
+        mode = "shift"
+
+    def _as_date(name, default):
+        raw = (request.GET.get(name) or "").strip()
+        try:
+            return date.fromisoformat(raw)
+        except ValueError:
+            return default
+
+    day_value = _as_date("date", today)
+    date_from = _as_date("from", today)
+    date_to = _as_date("to", today)
+    if date_to < date_from:
+        date_from, date_to = date_to, date_from
+
+    try:
+        shift_no = int((request.GET.get("shift") or "").strip())
+    except ValueError:
+        shift_no = slot_now
+    if shift_no not in (1, 2, 3):
+        shift_no = slot_now
+
+    params = {"mode": mode}
+    if mode == "shift":
+        params.update({"date": day_value.isoformat(), "shift": str(shift_no)})
+        matches = Q(report__date=day_value, report__shift_no=shift_no)
+        label = f"{day_value:%d/%m/%Y} · " + _t("وردية") + " " + dict(SHIFT_CHOICES).get(shift_no, "")
+    elif mode == "day":
+        params.update({"date": day_value.isoformat()})
+        matches = Q(report__date=day_value)
+        label = f"{day_value:%d/%m/%Y} · " + _t("كل الورديات")
+    else:
+        params.update({"from": date_from.isoformat(), "to": date_to.isoformat()})
+        matches = Q(report__date__gte=date_from, report__date__lte=date_to)
+        label = _t("من") + f" {date_from:%d/%m/%Y} " + _t("إلى") + f" {date_to:%d/%m/%Y}"
+
+    return {
+        "mode": mode,
+        "date": day_value,
+        "shift_no": shift_no,
+        "from": date_from,
+        "to": date_to,
+        "matches": matches,
+        "qs": urlencode(params),
+        "label": label,
+        "today": today,
+    }
+
+
 # البيانات المسجلة: نفس سبعة أقسام الإدخال بالترتيب والاسم، وكل قسم بيعرض اللي اتسجل فيه.
 RECORD_SECTION_LIST = [
     ("production", "إنتاج البجزات"),
@@ -1570,14 +1635,27 @@ def _clock(moment):
     return timezone.localtime(moment).strftime("%H:%M") if moment else "—"
 
 
-def _records_rows(section, report, day):
-    """صفوف القسم المسجلة في الوردية: (العناوين، الصفوف، ملاحظة الفاضي)."""
+def _records_rows(section, flt):
+    """صفوف القسم المسجلة حسب الفلتر: (العناوين، الصفوف، ملاحظة الفاضي)."""
+    with_date = flt["mode"] != "shift"
+
+    def _dated(row, when):
+        """عمود التاريخ بيظهر لما العرض يكون يوم أو فترة، مش وردية واحدة."""
+        if with_date:
+            row.insert(1, when.strftime("%d/%m/%Y") if when else "—")
+        return row
+
+    def _columns(base):
+        if with_date:
+            base.insert(1, _t("التاريخ"))
+        return base
+
     if section == "production":
-        columns = ["#", _t("الوقت"), _t("رقم البجزة"), _t("رقم C"), _t("السايلو"), _t("الوزن (طن)"), _t("التصنيف")]
+        columns = _columns(["#", _t("الوقت"), _t("رقم البجزة"), _t("رقم C"), _t("السايلو"), _t("الوزن (طن)"), _t("التصنيف")])
         rows = []
-        bags = Bag.objects.filter(report=report).select_related("cycle").order_by("number") if report else Bag.objects.none()
+        bags = Bag.objects.filter(flt["matches"]).select_related("cycle").order_by("report__date", "number")
         for index, bag in enumerate(bags, 1):
-            rows.append([
+            rows.append(_dated([
                 index,
                 _clock(bag.created_at),
                 bag.number,
@@ -1585,15 +1663,15 @@ def _records_rows(section, report, day):
                 bag.silo or "—",
                 trim_decimal(Decimal(bag.weight_kg or 0) / Decimal("1000")),
                 bag.classification or "—",
-            ])
+            ], bag.report.date))
         return columns, rows, _t("مفيش بجزات مسجلة في الوردية دي.")
 
     if section == "sacks":
-        columns = ["#", _t("الوقت"), _t("البجزة الكبيرة"), _t("عدد الشكاير"), _t("وزن الشيكارة كجم"), _t("باتش التعبئة"), _t("التصنيف")]
+        columns = _columns(["#", _t("الوقت"), _t("البجزة الكبيرة"), _t("عدد الشكاير"), _t("وزن الشيكارة كجم"), _t("باتش التعبئة"), _t("التصنيف")])
         rows = []
-        groups = SackGroup.objects.filter(report=report).select_related("source_bag").order_by("opened_at") if report else SackGroup.objects.none()
+        groups = SackGroup.objects.filter(flt["matches"]).select_related("source_bag").order_by("opened_at")
         for index, group in enumerate(groups, 1):
-            rows.append([
+            rows.append(_dated([
                 index,
                 _clock(group.opened_at),
                 group.source_bag.label,
@@ -1601,25 +1679,26 @@ def _records_rows(section, report, day):
                 trim_decimal(group.weight_per_sack_kg),
                 group.packing_batch or "—",
                 group.classification or "—",
-            ])
+            ], group.report.date if group.report_id else None))
         return columns, rows, _t("مفيش تعبئة شكاير مسجلة في الوردية دي.")
 
     if section == "delivery":
-        columns = ["#", _t("الوقت"), _t("جهة التسليم"), _t("اللي اتسلّم"), _t("العميل"), _t("الكنسة كجم")]
+        columns = _columns(["#", _t("الوقت"), _t("جهة التسليم"), _t("اللي اتسلّم"), _t("العميل"), _t("الكنسة كجم")])
         rows = []
-        deliveries = Delivery.objects.filter(report=report).prefetch_related("lines__bag", "lines__sack_group__source_bag").order_by("delivered_at") if report else Delivery.objects.none()
+        deliveries = Delivery.objects.filter(flt["matches"]).prefetch_related("lines__bag", "lines__sack_group__source_bag").order_by("delivered_at")
         index = 0
         for delivery in deliveries:
             lines = list(delivery.lines.all())
             if not lines:
                 index += 1
-                rows.append([index, _clock(delivery.delivered_at), delivery.destination_label, "—",
+                rows.append(_dated([index, _clock(delivery.delivered_at), delivery.destination_label, "—",
                              delivery.customer.name if delivery.customer_id else "—",
-                             trim_decimal(delivery.broom_kg)])
+                             trim_decimal(delivery.broom_kg)],
+                            delivery.report.date if delivery.report_id else None))
                 continue
             for line in lines:
                 index += 1
-                rows.append([
+                rows.append(_dated([
                     index,
                     _clock(delivery.delivered_at),
                     delivery.destination_label,
@@ -1628,15 +1707,15 @@ def _records_rows(section, report, day):
                     ),
                     delivery.customer.name if delivery.customer_id else "—",
                     trim_decimal(delivery.broom_kg),
-                ])
+                ], delivery.report.date if delivery.report_id else None))
         return columns, rows, _t("مفيش تسليم مسجل في الوردية دي.")
 
     if section == "return-store":
-        columns = ["#", _t("الوقت"), _t("النوع"), _t("رقم الطن"), _t("رقم C"), _t("الباتش"), _t("عدد الشكاير"), _t("الكمية (طن)")]
+        columns = _columns(["#", _t("الوقت"), _t("النوع"), _t("رقم الطن"), _t("رقم C"), _t("الباتش"), _t("عدد الشكاير"), _t("الكمية (طن)")])
         rows = []
-        returns = WarehouseReturn.objects.filter(report=report).order_by("returned_at") if report else WarehouseReturn.objects.none()
+        returns = WarehouseReturn.objects.filter(flt["matches"]).order_by("returned_at")
         for index, item in enumerate(returns, 1):
-            rows.append([
+            rows.append(_dated([
                 index,
                 _clock(item.returned_at),
                 item.get_kind_display(),
@@ -1645,15 +1724,15 @@ def _records_rows(section, report, day):
                 item.batch or "—",
                 item.sacks_count or "—",
                 item.tons if item.kind == "sack" else "—",
-            ])
+            ], item.report.date if item.report_id else None))
         return columns, rows, _t("مفيش مرتجع من المخزن في الوردية دي.")
 
     if section == "return-customers":
-        columns = ["#", _t("العميل"), _t("تاريخ المرتجع"), _t("الكمية (طن)"), _t("اتصرف"), _t("الباقي"), _t("ملاحظة")]
+        columns = _columns(["#", _t("العميل"), _t("تاريخ المرتجع"), _t("الكمية (طن)"), _t("اتصرف"), _t("الباقي"), _t("ملاحظة")])
         rows = []
-        returns = CustomerReturn.objects.filter(report=report).order_by("created_at") if report else CustomerReturn.objects.none()
+        returns = CustomerReturn.objects.filter(flt["matches"]).order_by("created_at")
         for index, item in enumerate(returns, 1):
-            rows.append([
+            rows.append(_dated([
                 index,
                 item.customer_name,
                 item.returned_on.strftime("%d/%m/%Y") if item.returned_on else "—",
@@ -1661,15 +1740,15 @@ def _records_rows(section, report, day):
                 trim_decimal(item.disposed_tons),
                 trim_decimal(item.remaining_tons),
                 item.note or "—",
-            ])
+            ], item.report.date if item.report_id else None))
         return columns, rows, _t("مفيش مرتجع من العملاء في الوردية دي.")
 
     if section == "preparation":
-        columns = ["#", _t("الوقت"), _t("البجزة"), _t("القسم"), _t("الإخطار"), _t("PI"), _t("باتش التعبئة"), _t("عدد الشكاير")]
+        columns = _columns(["#", _t("الوقت"), _t("البجزة"), _t("القسم"), _t("الإخطار"), _t("PI"), _t("باتش التعبئة"), _t("عدد الشكاير")])
         rows = []
-        preps = Preparation.objects.filter(report=report).select_related("bag", "notification", "instalment").order_by("prepared_at") if report else Preparation.objects.none()
+        preps = Preparation.objects.filter(flt["matches"]).select_related("bag", "notification", "instalment").order_by("prepared_at")
         for index, prep in enumerate(preps, 1):
-            rows.append([
+            rows.append(_dated([
                 index,
                 _clock(prep.prepared_at),
                 prep.bag.label,
@@ -1678,7 +1757,7 @@ def _records_rows(section, report, day):
                 prep.instalment.pi if prep.instalment_id else "—",
                 prep.packing_batch or "—",
                 prep.sacks_count or "—",
-            ])
+            ], prep.report.date if prep.report_id else None))
         return columns, rows, _t("مفيش تجهيز مسجل في الوردية دي.")
 
     return [], [], _t("القسم ده لسه بيتحدد.")
@@ -1690,6 +1769,10 @@ def records_hub(request):
     return render(request, "dcp/records_hub.html", {
         "sections": RECORD_SECTION_LIST,
         "day": _day_shift(),
+        "flt": _records_filter(request),
+        "filter_action": reverse("dcp:records"),
+        "filter_modes": RECORD_FILTER_MODES,
+        "shift_choices": SHIFT_CHOICES,
     })
 
 
@@ -1700,18 +1783,25 @@ def records_section(request, section):
     if name is None:
         messages.error(request, "القسم ده مش موجود.")
         return redirect("dcp:records")
+    flt = _records_filter(request)
     if section == "loading":
         return render(request, "dcp/records_loading_hub.html", {
             "sections": LOADING_SECTION_LIST,
             "day": _day_shift(),
+            "flt": flt,
+            "filter_action": reverse("dcp:records_section", kwargs={"section": "loading"}),
+            "filter_modes": RECORD_FILTER_MODES,
+            "shift_choices": SHIFT_CHOICES,
         })
-    day = _day_shift()
-    report, _shift = _shift_report(timezone.now())
-    columns, rows, empty = _records_rows(section, report, day)
+    columns, rows, empty = _records_rows(section, flt)
     return render(request, "dcp/records_section.html", {
         "section_name": name,
         "section": section,
-        "day": day,
+        "day": _day_shift(),
+        "flt": flt,
+        "filter_action": reverse("dcp:records_section", kwargs={"section": section}),
+        "filter_modes": RECORD_FILTER_MODES,
+        "shift_choices": SHIFT_CHOICES,
         "columns": columns,
         "rows": rows,
         "empty_note": empty,
@@ -1726,15 +1816,18 @@ def records_loading_section(request, section):
         messages.error(request, "القسم ده مش موجود.")
         return redirect("dcp:records_section", section="loading")
     day = _day_shift()
-    report, _shift = _shift_report(timezone.now())
+    flt = _records_filter(request)
     columns, rows = [], []
     empty = _t("القسم ده لسه بيتحدد — بياناته هتيجي مع قسم الإدخال بتاعه.")
     if section == "bags-export":
         columns = ["#", _t("الوقت"), _t("الإخطار"), "PI", _t("الحاويات"), "QC Specialist", "QC Chemist"]
-        slips = ExportBagsLoading.objects.select_related("notification", "instalment").prefetch_related("containers")
-        slips = slips.filter(report=report) if report is not None else slips.filter(date=day["date"])
+        if flt["mode"] != "shift":
+            columns.insert(1, _t("التاريخ"))
+        slips = ExportBagsLoading.objects.filter(flt["matches"]).select_related(
+            "notification", "instalment"
+        ).prefetch_related("containers")
         for index, slip in enumerate(slips.order_by("created_at"), 1):
-            rows.append([
+            row = [
                 index,
                 _clock(slip.created_at),
                 slip.notification.number,
@@ -1742,12 +1835,19 @@ def records_loading_section(request, section):
                 slip.containers_total,
                 slip.qc_specialist_name or "—",
                 slip.qc_chemist_name or "—",
-            ])
+            ]
+            if flt["mode"] != "shift":
+                row.insert(1, slip.date.strftime("%d/%m/%Y") if slip.date else "—")
+            rows.append(row)
         empty = _t("مفيش تحميل بجزات تصدير مسجل في الوردية دي.")
     return render(request, "dcp/records_section.html", {
         "section_name": name,
         "section": section,
         "day": day,
+        "flt": flt,
+        "filter_action": reverse("dcp:records_loading_section", kwargs={"section": section}),
+        "filter_modes": RECORD_FILTER_MODES,
+        "shift_choices": SHIFT_CHOICES,
         "columns": columns,
         "rows": rows,
         "empty_note": empty,
