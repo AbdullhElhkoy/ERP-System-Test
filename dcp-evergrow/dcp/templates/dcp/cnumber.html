@@ -4,6 +4,7 @@
 {% block content %}
 <style>
   .cn-grid .dcp-field input { inline-size: 100%; box-sizing: border-box; }
+  .cn-two { display: flex; gap: 48px; flex-wrap: wrap; align-items: flex-end; margin-block: 4px 8px; }
 </style>
 
 <div class="dcp-head">
@@ -21,7 +22,17 @@
       <p class="dcp-card__hint">{% translate "اللي بيتكتب في عمود رقم C على الشاشات وفي الإكسل." %}</p>
     </div>
   </div>
-  <p class="dcp-h1" style="margin:0">{{ counter.code }}</p>
+  <div class="cn-two">
+    <div>
+      <p class="dcp-sub" style="margin:0">{% translate "الرقم" %}</p>
+      <p class="dcp-h1" style="margin:0">{{ counter.code }}</p>
+    </div>
+    <div>
+      <p class="dcp-sub" style="margin:0">{% translate "بداية الترقيم في الخطوة الحالية:" %}</p>
+      <p class="dcp-h1" style="margin:0">{{ next_bag }}</p>
+    </div>
+  </div>
+  <p class="dcp-sub">{% translate "أول بجزة بتاخد الرقم ده، وبعدها بيكمل لوحده." %}</p>
   <p class="dcp-sub">
     {% translate "اتعدّى في الخطوة الحالية:" %} <b>{{ counted }}</b> {% translate "طن" %}
     — {% translate "فاضل للرقم اللي بعده:" %} <b>{{ remaining }}</b> {% translate "طن" %}
@@ -41,7 +52,7 @@
     {% csrf_token %}
     <div class="dcp-grid cn-grid">
       <div class="dcp-field">
-        <label for="start_number">{% translate "رقم البداية" %}</label>
+        <label for="start_number">{% translate "رقم بداية العدّاد" %}</label>
         <input id="start_number" name="start_number" type="number" min="1" value="{{ counter.start_number }}" required>
       </div>
       <div class="dcp-field">

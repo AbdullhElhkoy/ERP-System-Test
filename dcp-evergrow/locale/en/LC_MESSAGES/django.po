@@ -2891,3 +2891,15 @@ msgstr "The current number, the start number, and the ton step"
 
 msgid "الطن المتراكم في الخطوة الحالية"
 msgstr "Tons accumulated in the current step"
+
+msgid "بداية الترقيم في الخطوة الحالية:"
+msgstr "Numbering starts at, in the current step:"
+
+msgid "أول بجزة بتاخد الرقم ده، وبعدها بيكمل لوحده."
+msgstr "The first bag takes this number, then it continues on its own."
+
+msgid "رقم بداية العدّاد"
+msgstr "Counter start number"
+
+msgid "الرقم"
+msgstr "Number"

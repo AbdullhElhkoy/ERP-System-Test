@@ -1179,8 +1179,13 @@ def cnumber_settings(request):
 
     total_tons = Bag.objects.aggregate(total=Sum("weight_kg"))["total"] or 0
     remaining = float(counter.tons_per_step) - float(counter.tons_counted or 0)
+    # أول رقم بجزة في الخطوة الحالية = الطن المتراكم + 1، ولو الخطوة خلصت يبدأ من 1.
+    next_bag = int(counter.tons_counted or 0) + 1
+    if next_bag > int(counter.tons_per_step or 10000):
+        next_bag = 1
     return render(request, "dcp/cnumber.html", {
         "counter": counter,
+        "next_bag": next_bag,
         "remaining": f"{remaining:g}",
         "counted": f"{float(counter.tons_counted or 0):g}",
         "total_tons": f"{float(total_tons) / 1000.0:g}",

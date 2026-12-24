@@ -132,10 +132,25 @@ def read_rows(post):
 
 
 def next_number(cycle):
+    """أول رقم بجزة في الدورة: بعد آخر رقم اتسجل، وإلا من عدّاد رقم C.
+
+    العدّاد هو مصدر الترقيم: الطن المتراكم في الخطوة الحالية + 1. يعني لو
+    الدورة 12C واتعدّى فيها 9850 طن، أول بجزة عليها 9851.
+    """
     if cycle is None:
         return 1
     last = Bag.objects.filter(cycle=cycle).aggregate(Max("number"))["number__max"] or 0
-    return last + 1
+    if last:
+        return last + 1
+    from dcp.models import CNumberSettings
+
+    counter = CNumberSettings.load()
+    if counter.current_number != cycle.number:
+        return 1
+    step = int(counter.tons_per_step or 10000)
+    nxt = int(counter.tons_counted or 0) + 1
+    # الخطوة خلصت: البجزة الجديدة بتبدأ من 1 على الرقم اللي بعده.
+    return nxt if nxt <= step else 1
 
 
 def prefill_rows(count, start_number, bags_per_sample=BAGS_PER_SAMPLE, shift_group=""):
@@ -249,13 +264,37 @@ def validate_rows(rows, cycle, today):
 
 
 def save_rows(report, prepared, cycle, user):
-    """حفظ كل الصفوف في معاملة واحدة. بيرجّع أكواد المجموعات اللي اتسجلت."""
+    """حفظ كل الصفوف في معاملة واحدة. بيرجّع أكواد المجموعات اللي اتسجلت.
+
+    الترقيم بيمشي على عدّاد رقم C: البجزة رقمها = موضعها في الخطوة الحالية.
+    ولما الترقيم يعدّي آخر رقم في الخطوة (10 آلاف)، اللي بعده بيروح للرقم
+    الجديد من 1 — البجزة نفسها بتتحفظ بالرقم اللي عليها وقت تسجيلها.
+    """
+    from dcp.models import CNumberSettings
+
+    counter = CNumberSettings.load()
+    step = int(counter.tons_per_step or 10000)
+    base = cycle.number
+    cycles = {base: cycle}
+
+    def split(raw_number):
+        """رقم متسلسل جوه الخطوة ← (رقم الدورة، رقم البجزة)."""
+        rolls, offset = divmod(int(raw_number) - 1, step)
+        return base + rolls, offset + 1
+
+    def cycle_of(number):
+        if number not in cycles:
+            cycles[number] = Cycle.get_or_create_number(number)
+        return cycles[number]
+
     saved = []
+    last_raw = 0
     with transaction.atomic():
         for row in prepared:
+            row_cycle = cycle_of(split(row["numbers"][0])[0]) if row["numbers"] else cycle
             group = SampleGroup.objects.create(
                 report=report,
-                cycle=cycle,
+                cycle=row_cycle,
                 code="",
                 default_silo=row["silo"],
                 mc=row["chemistry"]["MC"],
@@ -272,19 +311,21 @@ def save_rows(report, prepared, cycle, user):
                 created_by=user,
             )
             # كود العينة = الدورة بس (زي 12C)، وأرقام بجزاتها بتتكتب بعدها.
-            group.code = cycle.code
+            group.code = row_cycle.code
             group.save(update_fields=["code"])
 
             # البجزة اللي تحليلها أصفر أو أخضر بتتسجل Y افتراضياً لحد ما يتختار
             # «أعلى من 105» أو «أقل من 105» في خطوة التصنيف.
             starts_yg = row["classification"] in ("Y", "G")
             for number in row["numbers"]:
+                bag_cycle_no, bag_number = split(number)
+                last_raw = number
                 bag = Bag(
                     report=report,
                     group=group,
-                    cycle=cycle,
-                    number=number,
-                    c_number=cycle.number,
+                    cycle=cycle_of(bag_cycle_no),
+                    number=bag_number,
+                    c_number=bag_cycle_no,
                     silo=row["silo"],
                     height_cm=None,
                     height_pick="Y" if starts_yg else "",
@@ -297,19 +338,13 @@ def save_rows(report, prepared, cycle, user):
                 bag.save()
             saved.append(group)
 
-        # ترقيم رقم C: كل طن بيتسجل بيزيد العدّاد، ولما يعدّي 10 آلاف طن
-        # الرقم بيزيد واحد لوحده. الرقم اللي اتسجل على البجزة بيفضل عليها.
-        tons = sum(float(bag.weight_kg or 0) for group in saved for bag in group.bags.all()) / 1000.0
-        try:
-            from dcp.models import CNumberSettings
-
-            settings_row = CNumberSettings.load()
-            if settings_row.current_number != cycle.number:
-                settings_row.current_number = cycle.number
-                settings_row.save(update_fields=["current_number", "updated_at"])
-            settings_row.add_tons(tons)
-        except Exception:  # الإعداد مش موجود؟ الترقيم يكمل زي ما هو
-            pass
+        # العدّاد بيقف على آخر بجزة اتسجلت: رقمها وموضعها في الخطوة. فاللي
+        # بعدها يبقى موضعها + 1، ولو الموضع خلص بيروح للرقم الجديد من 1.
+        if last_raw:
+            last_cycle_no, last_position = split(last_raw)
+            counter.current_number = last_cycle_no
+            counter.tons_counted = Decimal(last_position)
+            counter.save(update_fields=["current_number", "tons_counted", "updated_at"])
     return saved
 
 
