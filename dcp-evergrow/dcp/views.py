@@ -1554,22 +1554,26 @@ def reports_loading_section(request, section):
     return render(request, "dcp/reports_loading_section.html", context)
 
 
-# فلاتر البيانات المسجلة: وردية معينة في يوم، أو اليوم كله، أو فترة من يوم ليوم.
-RECORD_FILTER_MODES = [
-    ("shift", _t("وردية")),
-    ("day", _t("يوم كامل")),
-    ("range", _t("فترة")),
+# فلاتر البيانات المسجلة: مجموعة وردية (A/B/C/D) في يوم، أو الشيفت الحالي، أو اليوم كله،
+# وزيادة عليهم مدى تاريخ اختياري (من/إلى) — لسه موجود لحد ما يتقرر فيه.
+RECORD_FILTER_VIEWS = [
+    ("A", "A"),
+    ("B", "B"),
+    ("C", "C"),
+    ("D", "D"),
+    ("current", _t("الشيفت الحالي")),
+    ("day", _t("اليوم كله")),
 ]
 
 
 def _records_filter(request):
-    """اختيار العرض اللي جاي من الفلتر: وردية/يوم/فترة، والافتراضي وردية النهاردة."""
+    """اختيار العرض اللي جاي من الفلتر، والافتراضي الشيفت الحالي النهاردة."""
     today = timezone.localdate()
-    slot_now = rotation.shift_at(timezone.now()).get("slot") or 1
+    now_shift = rotation.shift_at(timezone.now())
 
-    mode = (request.GET.get("mode") or "shift").strip()
-    if mode not in dict(RECORD_FILTER_MODES):
-        mode = "shift"
+    view = (request.GET.get("view") or "current").strip()
+    if view not in dict(RECORD_FILTER_VIEWS):
+        view = "current"
 
     def _as_date(name, default):
         raw = (request.GET.get(name) or "").strip()
@@ -1584,33 +1588,41 @@ def _records_filter(request):
     if date_to < date_from:
         date_from, date_to = date_to, date_from
 
-    try:
-        shift_no = int((request.GET.get("shift") or "").strip())
-    except ValueError:
-        shift_no = slot_now
-    if shift_no not in (1, 2, 3):
-        shift_no = slot_now
+    use_range = (request.GET.get("range") or "").strip() in ("1", "on", "true")
 
-    params = {"mode": mode}
-    if mode == "shift":
-        params.update({"date": day_value.isoformat(), "shift": str(shift_no)})
-        matches = Q(report__date=day_value, report__shift_no=shift_no)
-        label = f"{day_value:%d/%m/%Y} · " + _t("وردية") + " " + dict(SHIFT_CHOICES).get(shift_no, "")
-    elif mode == "day":
-        params.update({"date": day_value.isoformat()})
-        matches = Q(report__date=day_value)
-        label = f"{day_value:%d/%m/%Y} · " + _t("كل الورديات")
-    else:
-        params.update({"from": date_from.isoformat(), "to": date_to.isoformat()})
+    if use_range:
+        params = {"view": view, "range": "1",
+                  "from": date_from.isoformat(), "to": date_to.isoformat()}
         matches = Q(report__date__gte=date_from, report__date__lte=date_to)
+        mode = "range"
         label = _t("من") + f" {date_from:%d/%m/%Y} " + _t("إلى") + f" {date_to:%d/%m/%Y}"
+    elif view == "current":
+        day_value = now_shift["date"]
+        params = {"view": "current", "date": day_value.isoformat()}
+        matches = Q(report__date=day_value, report__shift_no=now_shift["slot"],
+                    report__shift_group=now_shift["group"])
+        mode = "shift"
+        label = (f"{now_shift['group']}-{now_shift['slot']} · {day_value:%d/%m/%Y} · "
+                 + _t("الشيفت الحالي"))
+    elif view == "day":
+        params = {"view": "day", "date": day_value.isoformat()}
+        matches = Q(report__date=day_value)
+        mode = "day"
+        label = f"{day_value:%d/%m/%Y} · " + _t("اليوم كله")
+    else:  # A / B / C / D — مجموعة الوردية في اليوم المختار
+        params = {"view": view, "date": day_value.isoformat()}
+        matches = Q(report__date=day_value, report__shift_group=view)
+        mode = "shift"
+        label = f"{view} · {day_value:%d/%m/%Y}"
 
     return {
+        "view": view,
         "mode": mode,
         "date": day_value,
-        "shift_no": shift_no,
         "from": date_from,
         "to": date_to,
+        "range_on": use_range,
+        "group": view if view in ("A", "B", "C", "D") else "",
         "matches": matches,
         "qs": urlencode(params),
         "label": label,
@@ -1771,7 +1783,7 @@ def records_hub(request):
         "day": _day_shift(),
         "flt": _records_filter(request),
         "filter_action": reverse("dcp:records"),
-        "filter_modes": RECORD_FILTER_MODES,
+        "filter_views": RECORD_FILTER_VIEWS,
         "shift_choices": SHIFT_CHOICES,
     })
 
@@ -1790,7 +1802,7 @@ def records_section(request, section):
             "day": _day_shift(),
             "flt": flt,
             "filter_action": reverse("dcp:records_section", kwargs={"section": "loading"}),
-            "filter_modes": RECORD_FILTER_MODES,
+            "filter_views": RECORD_FILTER_VIEWS,
             "shift_choices": SHIFT_CHOICES,
         })
     columns, rows, empty = _records_rows(section, flt)
@@ -1800,7 +1812,7 @@ def records_section(request, section):
         "day": _day_shift(),
         "flt": flt,
         "filter_action": reverse("dcp:records_section", kwargs={"section": section}),
-        "filter_modes": RECORD_FILTER_MODES,
+        "filter_views": RECORD_FILTER_VIEWS,
         "shift_choices": SHIFT_CHOICES,
         "columns": columns,
         "rows": rows,
@@ -1846,7 +1858,7 @@ def records_loading_section(request, section):
         "day": day,
         "flt": flt,
         "filter_action": reverse("dcp:records_loading_section", kwargs={"section": section}),
-        "filter_modes": RECORD_FILTER_MODES,
+        "filter_views": RECORD_FILTER_VIEWS,
         "shift_choices": SHIFT_CHOICES,
         "columns": columns,
         "rows": rows,

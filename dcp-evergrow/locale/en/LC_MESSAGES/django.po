@@ -2783,3 +2783,12 @@ msgstr "Show"
 
 msgid "اعرض"
 msgstr "Show"
+
+msgid "الشيفت الحالي"
+msgstr "الشيفت الحالي"
+
+msgid "اليوم كله"
+msgstr "اليوم كله"
+
+msgid "مدى تاريخي"
+msgstr "مدى تاريخي"

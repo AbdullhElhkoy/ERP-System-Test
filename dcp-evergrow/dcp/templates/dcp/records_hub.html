@@ -8,16 +8,6 @@
   @media (max-width: 720px) { .rec-tiles { grid-template-columns: 1fr 1fr; gap: 12px; } }
 </style>
 <style>
-  .rec-filter-card { padding: 10px 12px; margin-block-end: 14px; }
-  .rec-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
-  .rec-f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
-  .rec-f select, .rec-f input { font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-  .rec-f__go { margin-inline-start: auto; }
-  @media (max-width: 640px) {
-    .rec-f { flex: 1 1 44%; }
-    .rec-f--mode { flex: 1 1 100%; }
-    .rec-f__go { flex: 1 1 100%; inline-size: 100%; }
-  }
 </style>
 {% endblock %}
 {% block content %}
