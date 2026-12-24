@@ -2,6 +2,9 @@
 {% load i18n %}
 {% block title %}{% translate "ترقيم رقم C" %}{% endblock %}
 {% block content %}
+<style>
+  .cn-grid .dcp-field input { inline-size: 100%; box-sizing: border-box; }
+</style>
 
 <div class="dcp-head">
   <div>
@@ -36,7 +39,7 @@
   </div>
   <form method="post" class="dcp-form">
     {% csrf_token %}
-    <div class="dcp-grid">
+    <div class="dcp-grid cn-grid">
       <div class="dcp-field">
         <label for="start_number">{% translate "رقم البداية" %}</label>
         <input id="start_number" name="start_number" type="number" min="1" value="{{ counter.start_number }}" required>
@@ -48,6 +51,10 @@
       <div class="dcp-field">
         <label for="tons_per_step">{% translate "كل كام طن يزيد" %}</label>
         <input id="tons_per_step" name="tons_per_step" type="number" min="1" value="{{ counter.tons_per_step }}" required>
+      </div>
+      <div class="dcp-field">
+        <label for="tons_counted">{% translate "الطن المتراكم في الخطوة الحالية" %}</label>
+        <input id="tons_counted" name="tons_counted" type="number" min="0" step="0.01" value="{{ counted }}" required>
       </div>
     </div>
     <div class="dcp-actions"><button class="dcp-btn dcp-btn--primary" type="submit">{% translate "احفظ الترقيم" %}</button></div>

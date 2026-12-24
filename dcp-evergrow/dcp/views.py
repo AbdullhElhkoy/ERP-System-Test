@@ -1155,7 +1155,8 @@ def cnumber_settings(request):
             start_number = int((request.POST.get("start_number") or "").strip())
             current_number = int((request.POST.get("current_number") or "").strip())
             tons_per_step = int((request.POST.get("tons_per_step") or "").strip())
-        except ValueError:
+            tons_counted = Decimal((request.POST.get("tons_counted") or "0").strip() or "0")
+        except (ValueError, ArithmeticError):
             messages.error(request, "الأرقام لازم تكون أرقام صحيحة.")
             return redirect("dcp:cnumber_settings")
         if min(start_number, current_number, tons_per_step) < 1:
@@ -1164,9 +1165,13 @@ def cnumber_settings(request):
         if current_number < start_number:
             messages.error(request, "الرقم الحالي مش أقل من رقم البداية.")
             return redirect("dcp:cnumber_settings")
+        if tons_counted < 0:
+            messages.error(request, "الطن المتراكم مش أقل من صفر.")
+            return redirect("dcp:cnumber_settings")
         counter.start_number = start_number
         counter.current_number = current_number
         counter.tons_per_step = tons_per_step
+        counter.tons_counted = tons_counted
         counter.save()
         Cycle.get_or_create_number(current_number)
         messages.success(request, f"الترقيم اتظبط على {counter.code}.")

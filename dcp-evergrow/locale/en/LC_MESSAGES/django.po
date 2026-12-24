@@ -2888,3 +2888,6 @@ msgstr "No bags recorded."
 
 msgid "الرقم الحالي، ورقم البداية، وكل كام طن يزيد"
 msgstr "The current number, the start number, and the ton step"
+
+msgid "الطن المتراكم في الخطوة الحالية"
+msgstr "Tons accumulated in the current step"
