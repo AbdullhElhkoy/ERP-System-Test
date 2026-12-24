@@ -5037,6 +5037,8 @@ def packing_sacks_data(request):
         bag = group.source_bag
         report = bag.report
         allowed, _why = _sacks_data_permission(request.user, report)
+        if allowed and DeliveryLine.objects.filter(sack_group=group).exists():
+            allowed = False
         rows.append({
             "group": group,
             "bag": bag,
@@ -5135,7 +5137,7 @@ def _save_sacks_rows(request, back="dcp:packing_sacks_data", rule="shift"):
                 continue
         if target.pk == current.pk and batch == (group.packing_batch or ""):
             continue
-        if rule == "shift" and (
+        if (
             DeliveryLine.objects.filter(sack_group=group).exists()
             or DeliveryLine.objects.filter(bag=target).exists()
         ):
