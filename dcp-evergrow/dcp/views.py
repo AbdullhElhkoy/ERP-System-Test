@@ -237,7 +237,7 @@ def _theme(request):
 
 @login_required(login_url="dcp:login")
 def church_production(request):
-    """إنتاج بجزات الكنيسة: كمية على وردية — من غير أرقام طن ولا C.
+    """إنتاج بجزات الكنسه: كمية على وردية — من غير أرقام طن ولا C.
 
     بياناته لوحدها، مش مربوطة ببجزات المصنع ولا بدورة الأرقام.
     """
@@ -268,7 +268,7 @@ def church_production(request):
             note=(request.POST.get("note") or "").strip()[:160],
             created_by=request.user,
         )
-        messages.success(request, f"اتسجل إنتاج {int(quantity_text)} بجزة كنيسة على وردية {current['group']}-{current['slot']}.")
+        messages.success(request, f"اتسجل إنتاج {int(quantity_text)} بجزة كنسه على وردية {current['group']}-{current['slot']}.")
         return redirect("dcp:church_production")
 
     shift_rows = list(
@@ -1938,7 +1938,7 @@ def reports_loading_section(request, section):
         "totals": None,
     }
     if section == "bags-export":
-        slips = ExportBagsLoading.objects.select_related(
+        slips = ExportBagsLoading.objects.filter(section="bags_export").select_related(
             "notification", "instalment"
         ).prefetch_related("containers")
         if report is not None:
@@ -2369,7 +2369,7 @@ def records_loading_section(request, section):
         columns = ["#", _t("الوقت"), _t("الإخطار"), "PI", _t("الحاويات"), "QC Specialist", "QC Chemist"]
         if flt["mode"] != "shift":
             columns.insert(1, _t("التاريخ"))
-        slips = ExportBagsLoading.objects.filter(flt["matches"]).select_related(
+        slips = ExportBagsLoading.objects.filter(flt["matches"], section="bags_export").select_related(
             "notification", "instalment"
         ).prefetch_related("containers")
         for index, slip in enumerate(slips.order_by("created_at"), 1):
@@ -2513,6 +2513,7 @@ def loading_bags_export(request):
         report = _shift_report(timezone.now())[0]
         with transaction.atomic():
             slip = ExportBagsLoading.objects.create(
+                section="bags_export",
                 notification=notification,
                 instalment=instalment,
                 report=report,
@@ -2599,7 +2600,187 @@ def loading_bags_export(request):
             for person in _shift_people()
         ],
         "blank_rows": range(3),
-        "recent": ExportBagsLoading.objects.select_related(
+        "recent": ExportBagsLoading.objects.filter(section="bags_export").select_related(
+            "notification", "instalment"
+        ).prefetch_related("containers")[:6],
+    })
+
+
+@login_required(login_url="dcp:login")
+def loading_sacks_export(request):
+    """شكاير تصدير: نفس شاشة بجزات التصدير بالظبط — الإخطار والـ PI بيجيبوا الدفعة والشكاير المتجهّزة.
+
+    الفرق الوحيد إن المتجهّز هنا شكاير (قسم sacks_export) وعدد الشكاير بيتعرض مع كل طن.
+    """
+    page = reverse("dcp:loading_sacks_export")
+
+    if request.method == "POST":
+        blocked = _shift_guard(request)
+        if blocked:
+            messages.error(request, blocked)
+            return redirect(page)
+
+        problems = []
+        notice_no = (request.POST.get("notice") or "").strip()
+        pi = (request.POST.get("pi") or "").strip()
+        notification = None
+        instalment = None
+        if not notice_no.isdigit():
+            problems.append("رقم الإخطار مطلوب.")
+        else:
+            notification = SalesNotification.objects.filter(kind="export", number=int(notice_no)).first()
+            if notification is None:
+                problems.append(f"إخطار تصدير رقم {notice_no} مش موجود.")
+        if notification is not None:
+            lines = list(notification.instalments.all())
+            if pi:
+                instalment = next(
+                    (line for line in lines if (line.pi or "").strip().lower() == pi.lower()), None
+                )
+                if instalment is None:
+                    problems.append(f"PI {pi} مش في الإخطار {notice_no}.")
+            elif len(lines) == 1:
+                instalment = lines[0]
+            else:
+                problems.append("اكتب رقم الـ PI — الإخطار فيه أكتر من دفعة.")
+
+        containers = []
+        touched_rows = False
+        first_numbers = request.POST.getlist("row_container")
+        second_numbers = request.POST.getlist("row_container2")
+        for index, container_no in enumerate(first_numbers):
+            container_no = (container_no or "").strip()
+            container_no_2 = (
+                second_numbers[index] if index < len(second_numbers) else ""
+            ).strip()
+            gross = (request.POST.get("row_gross_%d" % index) or "").strip()
+            net = (request.POST.get("row_net_%d" % index) or "").strip()
+            if not (container_no or container_no_2 or gross or net):
+                continue
+            touched_rows = True
+            if not container_no:
+                problems.append(f"سطر {index + 1}: رقم الحاوية الأول مطلوب.")
+                continue
+            try:
+                gross_value = Decimal(gross or "0")
+                net_value = Decimal(net or "0")
+            except InvalidOperation:
+                problems.append(f"سطر {index + 1}: الأوزان أرقام بس.")
+                continue
+            containers.append({
+                "container_no": container_no,
+                "container_no_2": container_no_2,
+                "gross": gross_value,
+                "net": net_value,
+            })
+        if not containers and not touched_rows:
+            problems.append("اكتب حاوية واحدة على الأقل برقمها ووزنها.")
+
+        chemist = None
+        chemist_id = (request.POST.get("qc_chemist") or "").strip()
+        if chemist_id:
+            chemist = next(
+                (person for person in _shift_people() if str(person.pk) == chemist_id), None
+            )
+            if chemist is None:
+                problems.append("كيميائي الوردية لازم يكون واحد من ناس الوردية.")
+
+        if problems:
+            messages.error(request, "ما اتحفظش — " + " · ".join(problems))
+            return redirect(page)
+
+        report = _shift_report(timezone.now())[0]
+        with transaction.atomic():
+            slip = ExportBagsLoading.objects.create(
+                section="sacks_export",
+                notification=notification,
+                instalment=instalment,
+                report=report,
+                qc_specialist=request.user,
+                qc_specialist_name=_person_name(request.user),
+                qc_chemist=chemist,
+                qc_chemist_name=_person_name(chemist),
+                qc_chemist_role=chemist.role if chemist else "",
+            )
+            for position, container in enumerate(containers):
+                ExportBagsContainer.objects.create(
+                    loading=slip,
+                    container_no=container["container_no"],
+                    container_no_2=container["container_no_2"],
+                    gross_wt=container["gross"],
+                    net_wt=container["net"],
+                    position=position,
+                )
+        messages.success(
+            request,
+            f"اتسجلت قائمة شكاير تصدير — إخطار {notification.number} · PI {instalment.pi} · "
+            f"{len(containers) + sum(1 for row in containers if row['container_no_2'])} حاوية.",
+        )
+        return redirect(page)
+
+    loaded_bag_ids = set(LoadingLine.objects.values_list("bag_id", flat=True))
+    prepared = {}
+    prepared_tons = {}
+    for prep in Preparation.objects.filter(section="sacks_export").select_related(
+        "bag__cycle", "instalment"
+    ):
+        key = (prep.instalment.pi or "").strip().lower() if prep.instalment_id else ""
+        tons = Decimal(prep.bag.weight_kg or 1000) / Decimal("1000")
+        prepared_tons[prep.instalment_id] = prepared_tons.get(prep.instalment_id, Decimal("0")) + tons
+        prepared.setdefault(key, []).append({
+            "number": prep.bag.number,
+            "cycle": prep.bag.cycle.number if prep.bag.cycle_id else "",
+            "weight": trim_decimal(tons),
+            "batch": prep.packing_batch,
+            "sacks": prep.sacks_count,
+            "loaded": prep.bag_id in loaded_bag_ids,
+        })
+
+    # الباقي بيتحسب على التحميل مش على التجهيز:
+    # الباقي من الدفعة = كمية الدفعة − اللي اتحمّل منها فعلاً،
+    # والباقي من الإخطار = كمية الطلبية − اللي اتحمّل منها.
+    loaded_tons = {}
+    for row in Preparation.objects.filter(
+        instalment__isnull=False, bag__loading_line__isnull=False
+    ).values("instalment_id", "bag__weight_kg"):
+        tons = Decimal(row["bag__weight_kg"] or 1000) / Decimal("1000")
+        loaded_tons[row["instalment_id"]] = loaded_tons.get(row["instalment_id"], Decimal("0")) + tons
+
+    notices = {}
+    for notification in SalesNotification.objects.filter(kind="export").prefetch_related("instalments"):
+        lines_out = []
+        notice_loaded = Decimal("0")
+        for line in notification.instalments.all():
+            loaded = loaded_tons.get(line.pk, Decimal("0"))
+            notice_loaded += loaded
+            lines_out.append({
+                "pi": line.pi,
+                "batch": line.batch_no,
+                "quantity": trim_decimal(line.quantity),
+                "prepared": trim_decimal(prepared_tons.get(line.pk, Decimal("0"))),
+                "loaded": trim_decimal(loaded),
+                "remaining": trim_decimal(max(Decimal("0"), line.quantity - loaded)),
+            })
+        notice_total = notification.total_quantity or Decimal("0")
+        notices[str(notification.number)] = {
+            "total": trim_decimal(notice_total),
+            "loaded": trim_decimal(notice_loaded),
+            "remaining": trim_decimal(max(Decimal("0"), notice_total - notice_loaded)),
+            "customer": notification.customer_name,
+            "country": notification.country,
+            "instalments": lines_out,
+        }
+    return render(request, "dcp/loading_sacks_export.html", {
+        "section_name": dict(LOADING_SECTION_LIST)["sacks-export"],
+        "notice_json": json.dumps(notices, ensure_ascii=False),
+        "prepared_json": json.dumps(prepared, ensure_ascii=False),
+        "specialist_name": _person_name(request.user),
+        "chemists": [
+            {"id": person.pk, "label": f"{_person_name(person)} — {person.role_label}"}
+            for person in _shift_people()
+        ],
+        "blank_rows": range(3),
+        "recent": ExportBagsLoading.objects.filter(section="sacks_export").select_related(
             "notification", "instalment"
         ).prefetch_related("containers")[:6],
     })
@@ -2612,6 +2793,8 @@ def loading_section(request, section):
     if name is None:
         messages.error(request, "القسم ده مش موجود.")
         return redirect("dcp:loading")
+    if section == "sacks-export":
+        return redirect("dcp:loading_sacks_export")
     return render(request, "dcp/loading_section.html", {"section_name": name})
 
 

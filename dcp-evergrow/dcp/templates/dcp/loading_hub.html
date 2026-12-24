@@ -19,7 +19,7 @@
 
 <div class="load-tiles">
   {% for key, name in sections %}
-  <a class="dcp-tile" href="{% url 'dcp:loading_section' key %}">
+  <a class="dcp-tile" href="{% if key == 'sacks-export' %}{% url 'dcp:loading_sacks_export' %}{% elif key == 'bags-export' %}{% url 'dcp:loading_bags_export' %}{% else %}{% url 'dcp:loading_section' key %}{% endif %}">
     <h2 class="dcp-tile__title">{{ name }}</h2>
   </a>
   {% endfor %}

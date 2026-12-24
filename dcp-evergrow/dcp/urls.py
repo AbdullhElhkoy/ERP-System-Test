@@ -35,6 +35,7 @@ urlpatterns = [
     path("entry/", views.entries_page, name="entries"),
     path("entry/loading/", views.loading_hub, name="loading"),
     path("entry/loading/bags-export/", views.loading_bags_export, name="loading_bags_export"),
+    path("entry/loading/sacks-export/", views.loading_sacks_export, name="loading_sacks_export"),
     path("entry/loading/<slug:section>/", views.loading_section, name="loading_section"),
     path("entry/loading-direct/", views.loading_entry, name="loading_direct"),
     path("entry/preparation/", views.preparation_entry, name="preparation"),

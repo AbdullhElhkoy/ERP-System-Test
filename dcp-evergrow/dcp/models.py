@@ -1580,6 +1580,10 @@ class ExportBagsLoading(models.Model):
     وكيميائي الوردية بيتختار من ناس الوردية.
     """
 
+    section = models.CharField(
+        _("القسم"), max_length=14, choices=LOADING_SECTIONS, default="bags_export",
+        help_text=_("بجزات تصدير ولا شكاير تصدير — القايمتين منفصلتين."),
+    )
     notification = models.ForeignKey(
         "SalesNotification", on_delete=models.PROTECT, related_name="export_bags_loadings",
         verbose_name=_("الإخطار"),
@@ -1649,7 +1653,7 @@ class ExportBagsContainer(models.Model):
 
 
 class ChurchBagProduction(models.Model):
-    """إنتاج بجزات الكنيسة: بالكمية مش بأرقام الطن والـ C.
+    """إنتاج بجزات الكنسه: بالكمية مش بأرقام الطن والـ C.
 
     منفصل تمامًا عن بجزات المصنع — مالوش علاقة بـ Bag ولا بدورة الأرقام،
     وبيتسجل بالكمية على وردية وتاريخ.
@@ -1672,8 +1676,8 @@ class ChurchBagProduction(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
-        verbose_name = _("إنتاج بجزات الكنيسة")
-        verbose_name_plural = _("إنتاج بجزات الكنيسة")
+        verbose_name = _("إنتاج بجزات الكنسه")
+        verbose_name_plural = _("إنتاج بجزات الكنسه")
 
     def __str__(self):
         return f"{self.quantity} — {self.date:%d/%m/%Y}"
