@@ -104,7 +104,7 @@ SHEET_HEADERS = [
     "الارتفاع", "التصنيف", "R-C", "W-C", "IM", "OVER", "COLOR",
     "ملاحظة كيميائية", "ملاحظات أخرى",
 ]
-SHEET_WIDTHS = [20, 6, 5, 6, 7, 7, 6, 6, 6, 10, 9, 9, 9, 5, 6, 5, 13, 13]
+SHEET_WIDTHS = [20, 6, 5, 6, 7, 7, 6, 6, 6, 10, 9, 9, 9, 5, 6, 7, 12, 12]
 SHEET_FILL = PatternFill("solid", fgColor="EAF1DE")
 
 
