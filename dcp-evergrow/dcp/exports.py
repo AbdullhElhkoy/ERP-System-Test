@@ -169,7 +169,8 @@ def _write_bag_rows(ws, bags):
         cells = (
             [numbers, group.default_silo, f"{(group_bags[0].c_number or group.cycle.number) if group_bags else group.cycle.number}C"]
             + [_sheet_num(group.values.get(code)) for code in ("MC", "P2O5", "F", "CL", "BD", "CA")]
-            + ["—"] * 9
+            + ["—"] * 7
+            + [group.note or "", "—"]
         )
         for column, value in enumerate(cells, start=1):
             cell = ws.cell(row=row, column=column, value=value)

@@ -15,6 +15,8 @@
   table.pc th.c-height { min-inline-size: 106px; }
   table.pc th.c-silo { min-inline-size: 56px; }
   table.pc th.c-sample { min-inline-size: 52px; }
+  /* ملاحظة الممثلة الكيميائية: نص ثابت على صف الممثلة */
+  table.pc td.pc-sample-note { font-size: 12.5px; font-weight: 700; padding: 4px 3px; white-space: normal; line-height: 1.25; color: var(--ink); }
   table.pc textarea.pc-note { inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; font: inherit; font-size: 13px; padding: 4px 4px; color: var(--ink); text-align: start; resize: vertical; min-block-size: 34px; line-height: 1.25; }
   table.pc textarea.pc-note:focus { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
   table.pc td.pc-class { font-weight: 800; font-size: 16px; }
@@ -41,7 +43,8 @@
   /* عرض كل عمود من محتواه: رأس العمود على سطر واحد ومايتقصّش، والجدول بيملا
      الصفحة. لو المجموع أكبر من الصفحة الشريط بيزحلق بدل قص الكلام. */
   /* عرض الأعمدة بنسب من صفحة واحدة: الشيت بيملا الشاشة من غير أي شريط أفقي */
-  table.pc col.c-bag { inline-size: 11%; }
+  /* عمود البجزة: أرقام الممثلة بتتكتب كلها من غير ما تتقص */
+  table.pc col.c-bag { width: 186px; }
   table.pc col.c-silo { inline-size: 3.6%; }
   table.pc col.c-cycle { inline-size: 3.6%; }
   table.pc col.c-mc, table.pc col.c-p2o5, table.pc col.c-f,
@@ -53,7 +56,7 @@
   table.pc col.c-note, table.pc col.c-note2 { inline-size: 9.6%; }
   /* صف العينة: كود العينة كامل، وتحاليلها، ونتيجتها، وملاحظتها الكيميائية */
   table.pc tr.pc-sample-row td { background: var(--surface-2); }
-  table.pc td.pc-sample-code { text-align: center; padding: 5px 2px; font-size: 11px; font-weight: 800; color: var(--navy-700, #1e448d); direction: ltr; white-space: nowrap; line-height: 1.25; }
+  table.pc td.pc-sample-code { text-align: center; padding: 5px 2px; font-size: 11px; font-weight: 800; color: var(--navy-700, #1e448d); direction: ltr; white-space: normal; word-break: break-word; line-height: 1.25; }
   table.pc td.pc-sample-silo { font-weight: 700; }
   table.pc tr.pc-sample-row input.pc-chem__input { font-weight: 700; }
   table.pc tr.pc-bag-row td { background: var(--surface); }
