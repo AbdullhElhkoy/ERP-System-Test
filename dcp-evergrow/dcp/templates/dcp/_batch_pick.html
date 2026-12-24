@@ -1,0 +1,134 @@
+{% load i18n %}
+{# اختيار الباتش: الخانة ثابتة الارتفاع، واللستة بتطفو فوق الجدول مش جواه. #}
+<style>
+  .bk-pick { position: relative; display: flex; block-size: 100%; min-block-size: 0; min-inline-size: 0; }
+  .bk-pick-btn {
+    flex: 1 1 auto; min-inline-size: 0; block-size: 100%; max-block-size: 100%;
+    display: block; margin: 0; border: 0; background: transparent; color: inherit;
+    font: inherit; line-height: 1.1; text-align: center; padding: 1px 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    direction: ltr;
+  }
+  .bk-pick-btn:disabled { color: var(--ink-2); cursor: default; }
+  .bk-pick.is-open .bk-pick-btn { outline: 2px solid var(--navy-600); outline-offset: -2px; background: var(--navy-50, #eef2fb); }
+  .bk-pick-txt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* اللستة: position: fixed عشان تطفو فوق الجدول وما تزوّدش ارتفاع الصف ولا تتقص بـ overflow. */
+  .bk-pick-menu {
+    position: fixed; z-index: 4000; display: flex; flex-direction: column;
+    background: var(--surface, #fff); border: 1px solid var(--line-strong, #cbd5e1);
+    border-radius: 10px; box-shadow: 0 12px 28px rgba(15, 23, 42, .22);
+    padding: 4px; overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch; direction: ltr;
+  }
+  .bk-pick-menu[hidden] { display: none; }
+  .bk-pick-opt {
+    display: block; inline-size: 100%; border: 0; border-radius: 6px; background: transparent;
+    color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; text-align: center;
+    padding: 7px 8px; cursor: pointer; white-space: nowrap;
+  }
+  .bk-pick-opt:hover, .bk-pick-opt:focus-visible { background: var(--navy-50, #eef2fb); outline: none; }
+  .bk-pick-opt.is-current { background: var(--primary); color: var(--primary-ink); }
+  .bk-pick-opt[hidden] { display: none; }
+  @media (max-width: 720px) { .bk-pick-opt { font-size: 12.5px; padding: 8px 6px; } }
+</style>
+<script>
+(function () {
+  var openPick = null;
+
+  function parts(pick) {
+    return {
+      btn: pick.querySelector('.bk-pick-btn'),
+      txt: pick.querySelector('.bk-pick-txt'),
+      val: pick.querySelector('.bk-pick-val'),
+      menu: pick.querySelector('.bk-pick-menu')
+    };
+  }
+
+  function close(pick) {
+    if (!pick) return;
+    var p = parts(pick);
+    if (p.menu) p.menu.hidden = true;
+    pick.classList.remove('is-open');
+    if (p.btn) p.btn.setAttribute('aria-expanded', 'false');
+    if (openPick === pick) openPick = null;
+  }
+
+  function closeAll() { if (openPick) close(openPick); }
+
+  function open(pick) {
+    var p = parts(pick);
+    if (!p.menu || !p.btn) return;
+    closeAll();
+    p.menu.hidden = false;
+    pick.classList.add('is-open');
+    p.btn.setAttribute('aria-expanded', 'true');
+    openPick = pick;
+
+    var r = p.btn.getBoundingClientRect();
+    var width = Math.max(r.width, 132);
+    var left = r.left + (r.width / 2) - (width / 2);
+    left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+
+    var below = window.innerHeight - r.bottom - 10;
+    var above = r.top - 10;
+    var placeAbove = below < 150 && above > below;
+    var room = Math.max(120, Math.min(260, placeAbove ? above : below));
+
+    p.menu.style.width = width + 'px';
+    p.menu.style.left = left + 'px';
+    p.menu.style.maxHeight = room + 'px';
+    p.menu.style.top = (placeAbove ? Math.max(8, r.top - 4 - room) : r.bottom + 4) + 'px';
+
+    var current = p.menu.querySelector('.bk-pick-opt.is-current');
+    if (current && current.scrollIntoView) current.scrollIntoView({ block: 'nearest' });
+  }
+
+  function choose(pick, opt) {
+    var p = parts(pick);
+    var value = opt.dataset.value || '';
+    if (p.val) {
+      p.val.value = value;
+      p.val.dispatchEvent(new Event('input', { bubbles: true }));
+      p.val.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (p.txt) p.txt.textContent = opt.dataset.label || opt.textContent.trim();
+    pick.querySelectorAll('.bk-pick-opt').forEach(function (o) {
+      o.classList.toggle('is-current', o === opt);
+    });
+    close(pick);
+    if (p.btn) p.btn.focus();
+  }
+
+  document.addEventListener('click', function (event) {
+    var opt = event.target.closest && event.target.closest('.bk-pick-opt');
+    if (opt) {
+      var pick = opt.closest('.bk-pick');
+      if (pick) { event.preventDefault(); choose(pick, opt); }
+      return;
+    }
+    var btn = event.target.closest && event.target.closest('.bk-pick-btn');
+    if (btn) {
+      var holder = btn.closest('.bk-pick');
+      if (!holder || btn.disabled) return;
+      event.preventDefault();
+      if (openPick === holder) close(holder); else open(holder);
+      return;
+    }
+    if (openPick && !(event.target.closest && event.target.closest('.bk-pick'))) closeAll();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (!openPick) return;
+    if (event.key === 'Escape') { var p = parts(openPick); close(openPick); if (p.btn) p.btn.focus(); }
+  });
+
+  // أي زحلقة أو تغيير مقاس بيقفل اللستة، عشان ما تفضلش معلّقة في مكان غلط.
+  window.addEventListener('scroll', function (event) {
+    if (!openPick) return;
+    var menu = parts(openPick).menu;
+    if (menu && event.target === menu) return;
+    closeAll();
+  }, true);
+  window.addEventListener('resize', closeAll);
+})();
+</script>

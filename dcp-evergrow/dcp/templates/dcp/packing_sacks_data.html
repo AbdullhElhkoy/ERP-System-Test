@@ -23,6 +23,7 @@
   @media (max-width: 720px) { .ab-top { gap: 8px; } .ab-sum { font-size: 12px; } }
 </style>
 {% include "dcp/_pk_style.html" %}
+{% include "dcp/_batch_pick.html" %}
 {% endblock %}
 {% block content %}
 
@@ -42,7 +43,7 @@
 
   <div class="ab-top">
     <p class="ab-sum">{% translate "الصفوف" %} <b>{{ total_rows }}</b> · {% translate "إجمالي" %} <b>{{ total_tons }}</b> {% translate "طن" %}</p>
-    {% include "dcp/_batch_kind_toggle.html" with batch_select="select.sd-in" %}
+    {% include "dcp/_batch_kind_toggle.html" with batch_pick=".bk-pick" %}
     <div class="ab-top__acts pc-acts">
       <a class="pc-x" href="{% url 'dcp:packing_sacks_xlsx' %}" title="{% translate 'تصدير إكسل' %}" aria-label="{% translate 'تصدير إكسل' %}">XLS</a>
       <a class="pc-x" href="{% url 'dcp:packing_sacks_pdf' %}" title="{% translate 'تصدير PDF' %}" aria-label="{% translate 'تصدير PDF' %}">PDF</a>
@@ -75,12 +76,18 @@
         {% for row in rows %}
         <tr class="pc-bag-row">
           <td class="num pc-edit"><input class="sd-in" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" name="row{{ row.group.pk }}_bag" value="{{ row.bag.number }}" {% if not row.can_edit %}disabled{% endif %}></td>
-          <td class="pc-batch pc-edit"><select class="sd-in" name="row{{ row.group.pk }}_batch" {% if not row.can_edit %}disabled{% endif %}>
-            <option value="">—</option>
-            {% if batches_local %}<optgroup label="{% translate 'محلي' %}">{% for b in batches_local %}<option value="{{ b }}"{% if b == row.batch %} selected{% endif %}>{{ b }}</option>{% endfor %}</optgroup>{% endif %}
-            {% if batches_export %}<optgroup label="{% translate 'تصدير' %}">{% for b in batches_export %}<option value="{{ b }}"{% if b == row.batch %} selected{% endif %}>{{ b }}</option>{% endfor %}</optgroup>{% endif %}
-            {% if row.batch and row.batch not in batches %}<option value="{{ row.batch }}" selected>{{ row.batch }} (مش في اللستة)</option>{% endif %}
-          </select></td>
+          <td class="pc-batch pc-edit">
+            <div class="bk-pick" data-bk-pick data-bk-keep="1">
+              <input type="hidden" name="row{{ row.group.pk }}_batch" value="{{ row.batch }}" class="bk-pick-val">
+              <button type="button" class="bk-pick-btn" aria-haspopup="listbox" aria-expanded="false" {% if not row.can_edit %}disabled{% endif %}><span class="bk-pick-txt">{{ row.batch|default:"—" }}</span></button>
+              <div class="bk-pick-menu" role="listbox" hidden>
+                <button type="button" class="bk-pick-opt{% if not row.batch %} is-current{% endif %}" data-value="" data-label="—">—</button>
+                {% for b in batches_local %}<button type="button" class="bk-pick-opt{% if b == row.batch %} is-current{% endif %}" data-kind="local" data-value="{{ b }}" data-label="{{ b }}">{{ b }}</button>{% endfor %}
+                {% for b in batches_export %}<button type="button" class="bk-pick-opt{% if b == row.batch %} is-current{% endif %}" data-kind="export" data-value="{{ b }}" data-label="{{ b }}">{{ b }}</button>{% endfor %}
+                {% if row.batch and row.batch not in batches %}<button type="button" class="bk-pick-opt is-current" data-value="{{ row.batch }}" data-label="{{ row.batch }}">{{ row.batch }} (مش في اللستة)</button>{% endif %}
+              </div>
+            </div>
+          </td>
           <td class="num pc-cycle">{{ row.c_number }}C</td>
           <td class="num">{{ row.date|date:"d/m/y"|default:"—" }}</td>
           <td class="pc-class">{{ row.classification|class_label }}</td>

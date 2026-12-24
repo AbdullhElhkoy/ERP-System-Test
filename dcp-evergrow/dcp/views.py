@@ -4867,6 +4867,14 @@ def packing_classify(request):
     })
 
 
+def _batch_kinds_map():
+    """نوع كل كود باتش: المحلي من اللستة، والتصدير من الإخطارات."""
+    kinds = {batch.code: batch.kind for batch in PackingBatch.objects.all()}
+    for code in _export_batch_codes():
+        kinds.setdefault(code, PackingBatch.BATCH_KIND_EXPORT)
+    return kinds
+
+
 @login_required(login_url="dcp:login")
 def packing_shift(request):
     """بيانات وردية تعبئة الشكاير: السطور المحفوظة بوقتها ومين سجّلها، والإجماليات."""
@@ -4876,10 +4884,7 @@ def packing_shift(request):
         "report": report,
         "shift": current,
         "rows": rows,
-        "batch_kinds": json.dumps(
-            {batch.code: batch.kind for batch in PackingBatch.objects.all()},
-            ensure_ascii=False,
-        ),
+        "batch_kinds": json.dumps(_batch_kinds_map(), ensure_ascii=False),
         "total_tons": _shift_tons(report),
         "total_sacks": sum(row["sacks"] for row in rows),
         "total_sack_tons": trim_decimal(sum((row["tons_value"] for row in rows), Decimal("0"))),
@@ -5090,7 +5095,12 @@ def packing_sacks_data(request):
 
 
 def _batch_codes(kind=None):
-    """أكواد الباتشات الكاملة (اسم + رقم) اللي الشاشات بتختار منها."""
+    """أكواد الباتشات الكاملة اللي الشاشات بتختار منها.
+
+    المحلي من لستة باتشات الشكائر، والتصدير من الإخطارات نفسها.
+    """
+    if kind == PackingBatch.BATCH_KIND_EXPORT:
+        return _export_batch_codes()
     qs = PackingBatch.objects.all()
     if kind:
         qs = qs.filter(kind=kind)
@@ -5250,9 +5260,71 @@ def lists_view(request):
 #   "hidden" = الخانة مش ظاهرة خالص، والصفحة بتبان خانة واحدة (محلي).
 #   "soon"   = الخانة ظاهرة بس مقفولة، وعليها علامة «لسه».
 #   "open"   = زي الأول، الخانتين شغالين.
-BATCH_EXPORT_BOX = os.environ.get("DCP_BATCH_EXPORT", "hidden")
+# خانة التصدير مبقتش تتكتب: باتشاتها بتتقرا من الإخطارات. المتغير باقي للتوافق بس.
+BATCH_EXPORT_BOX = os.environ.get("DCP_BATCH_EXPORT", "open")
 if BATCH_EXPORT_BOX not in ("hidden", "soon", "open"):
-    BATCH_EXPORT_BOX = "hidden"
+    BATCH_EXPORT_BOX = "open"
+
+
+def _export_loaded_tons():
+    """أطنان اتحمّلت فعلاً لكل دفعة: البجزة المتجهّزة على الدفعة ولها سطر تحميل."""
+    loaded = {}
+    for row in Preparation.objects.filter(
+        instalment__isnull=False, bag__loading_line__isnull=False
+    ).values("instalment_id", "bag__weight_kg"):
+        tons = Decimal(row["bag__weight_kg"] or 1000) / Decimal("1000")
+        loaded[row["instalment_id"]] = loaded.get(row["instalment_id"], Decimal("0")) + tons
+    return loaded
+
+
+def _export_batch_rows():
+    """باتشات التصدير: بتتقرا من الإخطارات، مش بتتكتب.
+
+    الباتش بيتاخد من الدفعة (SalesInstalment.batch_no)، وإخطار ملهوش دفعات
+    بياخد باتشه من الإخطار نفسه. الدفعة اللي خلص تحميلها (الباقي صفر) بتخرج.
+    """
+    loaded = _export_loaded_tons()
+    rows = []
+    for notification in (
+        SalesNotification.objects.filter(kind="export")
+        .prefetch_related("instalments")
+        .order_by("-number")
+    ):
+        instalments = list(notification.instalments.all())
+        if instalments:
+            for line in instalments:
+                code = (line.batch_no or "").strip()
+                if not code:
+                    continue
+                remaining = line.quantity - loaded.get(line.pk, Decimal("0"))
+                if remaining <= 0:
+                    continue
+                rows.append({
+                    "code": code,
+                    "notice": notification.number,
+                    "pi": line.pi or "",
+                    "remaining": trim_decimal(remaining),
+                })
+        else:
+            code = (notification.batch_no or "").strip()
+            if not code:
+                continue
+            rows.append({
+                "code": code,
+                "notice": notification.number,
+                "pi": notification.pi or "",
+                "remaining": trim_decimal(notification.total_quantity or Decimal("0")),
+            })
+    return rows
+
+
+def _export_batch_codes():
+    """أكواد التصدير اللي شيت التعبئة بيختار منها، من غير تكرار."""
+    codes = []
+    for row in _export_batch_rows():
+        if row["code"] not in codes:
+            codes.append(row["code"])
+    return codes
 
 
 def _batch_rows(kind):
@@ -5273,24 +5345,24 @@ def _batch_rows(kind):
 
 
 def _batch_boxes():
-    """الخانات اللي بتتعرض في الصفحة، حسب حالة خانة التصدير."""
-    boxes = [{
-        "kind": PackingBatch.BATCH_KIND_LOCAL,
-        "title": "محلي",
-        "rows": _batch_rows(PackingBatch.BATCH_KIND_LOCAL),
-        "box": PackingBoxNumbers.load(PackingBatch.BATCH_KIND_LOCAL),
-        "closed": False,
-    }]
-    if BATCH_EXPORT_BOX == "hidden":
-        return boxes
-    boxes.append({
-        "kind": PackingBatch.BATCH_KIND_EXPORT,
-        "title": "تصدير",
-        "rows": _batch_rows(PackingBatch.BATCH_KIND_EXPORT),
-        "box": PackingBoxNumbers.load(PackingBatch.BATCH_KIND_EXPORT),
-        "closed": BATCH_EXPORT_BOX != "open",
-    })
-    return boxes
+    """الخانات اللي بتتعرض في الصفحة: المحلي بتتكتب، والتصدير بتتقرا من الإخطارات."""
+    return [
+        {
+            "kind": PackingBatch.BATCH_KIND_LOCAL,
+            "title": "محلي",
+            "rows": _batch_rows(PackingBatch.BATCH_KIND_LOCAL),
+            "box": PackingBoxNumbers.load(PackingBatch.BATCH_KIND_LOCAL),
+            "closed": False,
+            "editable": True,
+        },
+        {
+            "kind": PackingBatch.BATCH_KIND_EXPORT,
+            "title": "تصدير",
+            "derived_rows": _export_batch_rows(),
+            "closed": False,
+            "editable": False,
+        },
+    ]
 
 
 @login_required(login_url="dcp:login")
@@ -5314,10 +5386,11 @@ def packing_batches(request):
         box = PackingBoxNumbers.load(kind) if kind else None
         if (
             kind == PackingBatch.BATCH_KIND_EXPORT
-            and BATCH_EXPORT_BOX != "open"
             and action in ("batch", "box_numbers", "stem_edit", "stem_delete")
         ):
-            messages.error(request, "خانة التصدير لسه — الشغل دلوقتي على المحلي بس.")
+            messages.error(
+                request, "خانة التصدير بتتقرا من الإخطارات — مفيش إضافة ولا تعديل فيها."
+            )
             return redirect("dcp:packing_batches")
         posted = [
             (request.POST.get("number_1") or "").strip(),

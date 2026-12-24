@@ -3,6 +3,7 @@
 {% block title %}{% translate "تعبئة الشكاير" %}{% endblock %}
 {% block extrahead %}
 {% include "dcp/_pk_style.html" %}
+{% include "dcp/_batch_pick.html" %}
 {% endblock %}
 {% block content %}
 
@@ -38,7 +39,7 @@
   <div class="pk-default">
     <label for="default-code">{% translate "رقم C للصفوف" %}</label>
     <input id="default-code" name="default_code" inputmode="numeric" autocomplete="off" {% if not can_edit %}disabled{% endif %}>
-    {% include "dcp/_batch_kind_toggle.html" with batch_select="select.pk-batch" %}
+    {% include "dcp/_batch_kind_toggle.html" with batch_pick=".bk-pick" %}
   </div>
   <div class="pk-wrap">
     <table class="pk">
@@ -76,12 +77,16 @@
           <td class="pk-rowno">{{ i|add:1 }}</td>
           <td><input class="pk-ton" name="row{{ i }}_bag" data-col="bag" inputmode="numeric" autocomplete="off" {% if not can_edit %}disabled{% endif %}></td>
           <td><input class="pk-code" name="row{{ i }}_code" data-col="code" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" {% if not can_edit %}disabled{% endif %}></td>
-          <td>
-            <select class="pk-batch" name="row{{ i }}_batch" data-col="batch" {% if not can_edit %}disabled{% endif %}>
-              <option value=""></option>
-              {% if batches_local %}<optgroup label="{% translate 'محلي' %}">{% for b in batches_local %}<option value="{{ b }}">{{ b }}</option>{% endfor %}</optgroup>{% endif %}
-              {% if batches_export %}<optgroup label="{% translate 'تصدير' %}">{% for b in batches_export %}<option value="{{ b }}">{{ b }}</option>{% endfor %}</optgroup>{% endif %}
-            </select>
+          <td class="pk-batch-cell">
+            <div class="bk-pick" data-bk-pick>
+              <input type="hidden" name="row{{ i }}_batch" value="" class="bk-pick-val">
+              <button type="button" class="bk-pick-btn" data-col="batch" aria-haspopup="listbox" aria-expanded="false" {% if not can_edit %}disabled{% endif %}><span class="bk-pick-txt">—</span></button>
+              <div class="bk-pick-menu" role="listbox" hidden>
+                <button type="button" class="bk-pick-opt is-current" data-value="" data-label="—">—</button>
+                {% for b in batches_local %}<button type="button" class="bk-pick-opt" data-kind="local" data-value="{{ b }}" data-label="{{ b }}">{{ b }}</button>{% endfor %}
+                {% for b in batches_export %}<button type="button" class="bk-pick-opt" data-kind="export" data-value="{{ b }}" data-label="{{ b }}">{{ b }}</button>{% endfor %}
+              </div>
+            </div>
           </td>
           <td class="pk-cell pk-date"></td>
           <td class="pk-class pk-cls"></td>
@@ -129,6 +134,15 @@
     row.querySelectorAll('input, select').forEach(function (field) {
       field.name = field.name.replace(/row\d+_/, 'row' + nextIndex + '_');
       field.value = '';
+    });
+    row.querySelectorAll('[data-bk-pick]').forEach(function (pick) {
+      var val = pick.querySelector('.bk-pick-val');
+      var txt = pick.querySelector('.bk-pick-txt');
+      var menu = pick.querySelector('.bk-pick-menu');
+      if (val) val.value = '';
+      if (txt) txt.textContent = '—';
+      if (menu) menu.hidden = true;
+      pick.querySelectorAll('.bk-pick-opt').forEach(function (o) { o.classList.toggle('is-current', !o.dataset.value); });
     });
     var freshCode = row.querySelector('input.pk-code');
     if (freshCode) { freshCode.value = defaultCode(); delete freshCode.dataset.touched; }
@@ -198,7 +212,7 @@
 
   body.addEventListener('keydown', function (event) {
     var input = event.target;
-    if (!input || (input.tagName !== 'INPUT' && input.tagName !== 'SELECT')) return;
+    if (!input || (input.tagName !== 'INPUT' && input.tagName !== 'SELECT' && input.tagName !== 'BUTTON')) return;
     var col = input.getAttribute('data-col');
     if (!col) return;
     var down = event.key === 'Enter' || event.key === 'ArrowDown';
