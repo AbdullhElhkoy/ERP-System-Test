@@ -4745,6 +4745,8 @@ def sacks_entry(request):
         "window": window,
         "saved": saved,
         "batches": list(PackingBatch.objects.values_list("name", flat=True)),
+        "batches_local": list(PackingBatch.objects.filter(kind="local").values_list("name", flat=True)),
+        "batches_export": list(PackingBatch.objects.filter(kind="export").values_list("name", flat=True)),
         "sack_deliveries": sack_deliveries,
         "blank_rows": list(range(len(saved), len(saved) + PACKING_START_ROWS)),
         "empty": not Bag.objects.exists(),
@@ -4858,6 +4860,8 @@ def packing_classify(request):
         "can_edit": can_edit,
         "edit_note": edit_note,
         "batches": list(PackingBatch.objects.values_list("name", flat=True)),
+        "batches_local": list(PackingBatch.objects.filter(kind="local").values_list("name", flat=True)),
+        "batches_export": list(PackingBatch.objects.filter(kind="export").values_list("name", flat=True)),
     })
 
 
@@ -5070,6 +5074,8 @@ def packing_sacks_data(request):
         "window": rotation.window_text(request.user, page.object_list[0].report)
         if page.object_list and page.object_list[0].source_bag.report_id else "",
         "batches": list(PackingBatch.objects.values_list("name", flat=True)),
+        "batches_local": list(PackingBatch.objects.filter(kind="local").values_list("name", flat=True)),
+        "batches_export": list(PackingBatch.objects.filter(kind="export").values_list("name", flat=True)),
         "edit_note": "التعديل في بيانات الشكاير لرئيس القسم أو المدير بس، ولمدة 3 أيام من تاريخ الإنتاج."
         if can_manage(request.user)
         else "التعديل في بيانات الشكاير لرئيس القسم أو المدير بس.",
@@ -5235,17 +5241,23 @@ def packing_batches(request):
         messages.error(request, "باتشات الشكائر لرئيس القسم أو المدير.")
         return redirect("dcp:home")
 
+    kinds = dict(PackingBatch.BATCH_KIND_CHOICES)
     if request.method == "POST":
         action = request.POST.get("action") or ""
         name = (request.POST.get("batch_name") or "").strip()
+        kind = request.POST.get("kind") or ""
+        if kind not in kinds:
+            kind = ""
         if action == "batch":
             if not name:
                 messages.error(request, "ناقص: اسم الباتش")
+            elif not kind:
+                messages.error(request, "اختار النوع: محلي ولا تصدير")
             elif PackingBatch.objects.filter(name=name).exists():
                 messages.error(request, f"الباتش {name} موجود في اللستة.")
             else:
-                PackingBatch.objects.create(name=name, created_by=request.user)
-                messages.success(request, f"الباتش {name} اتضاف.")
+                PackingBatch.objects.create(name=name, kind=kind, created_by=request.user)
+                messages.success(request, f"الباتش {name} اتضاف في {kinds.get(kind, '')}.")
         elif action == "batch_delete":
             batch = PackingBatch.objects.filter(pk=request.POST.get("batch_id") or 0).first()
             if batch is None:
@@ -5280,13 +5292,31 @@ def packing_batches(request):
                 messages.error(request, f"الباتش {name} موجود في اللستة.")
             else:
                 before = batch.name
-                batch.name = name
-                batch.save(update_fields=["name"])
-                messages.success(request, f"الباتش {before} اتغيّر لـ {name}.")
+                fields = []
+                if batch.name != name:
+                    batch.name = name
+                    fields.append("name")
+                if kind and batch.kind != kind:
+                    batch.kind = kind
+                    fields.append("kind")
+                if fields:
+                    batch.save(update_fields=fields)
+                    messages.success(request, f"الباتش {before} اتحدّث.")
+                else:
+                    messages.info(request, "مفيش تغيير.")
         return redirect("dcp:packing_batches")
 
     return render(request, "dcp/packing_batches.html", {
-        "batches": PackingBatch.objects.order_by("name"),
+        "batches_local": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_LOCAL).order_by("name"),
+        "batches_export": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_EXPORT).order_by("name"),
+        "batches_none": PackingBatch.objects.filter(kind="").order_by("name"),
+        "kind_choices": PackingBatch.BATCH_KIND_CHOICES,
+        "grouped": [
+            (PackingBatch.BATCH_KIND_LOCAL, "محلي",
+             PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_LOCAL).order_by("name")),
+            (PackingBatch.BATCH_KIND_EXPORT, "تصدير",
+             PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_EXPORT).order_by("name")),
+        ],
     })
 
 

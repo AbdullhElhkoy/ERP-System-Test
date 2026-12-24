@@ -606,7 +606,18 @@ class PackingBatch(models.Model):
     وأول ما يبقى فيها أسماء الشيت بيختار منها بس.
     """
 
+    BATCH_KIND_LOCAL = "local"
+    BATCH_KIND_EXPORT = "export"
+    BATCH_KIND_CHOICES = [
+        (BATCH_KIND_LOCAL, _("محلي")),
+        (BATCH_KIND_EXPORT, _("تصدير")),
+    ]
+
     name = models.CharField(_("الباتش"), max_length=40, unique=True)
+    kind = models.CharField(
+        _("النوع"), max_length=10, choices=BATCH_KIND_CHOICES, blank=True, default="",
+        help_text=_("محلي ولا تصدير — بيتحدد وقت الإضافة."),
+    )
     is_active = models.BooleanField(default=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True,

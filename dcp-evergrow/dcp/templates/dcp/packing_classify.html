@@ -57,7 +57,8 @@
         <td class="num pk-fixed">{{ row.code|default:"—" }}</td>
         <td class="pc-batch pk-edit"><select class="sd-in" name="row{{ row.group.pk }}_batch"{% if not row.can_edit %} disabled{% endif %}>
           <option value="">—</option>
-          {% for b in batches %}<option value="{{ b }}"{% if b == row.batch %} selected{% endif %}>{{ b }}</option>{% endfor %}
+          {% if batches_local %}<optgroup label="{% translate 'محلي' %}">{% for b in batches_local %}<option value="{{ b }}"{% if b == row.batch %} selected{% endif %}>{{ b }}</option>{% endfor %}</optgroup>{% endif %}
+          {% if batches_export %}<optgroup label="{% translate 'تصدير' %}">{% for b in batches_export %}<option value="{{ b }}"{% if b == row.batch %} selected{% endif %}>{{ b }}</option>{% endfor %}</optgroup>{% endif %}
           {% if row.batch and row.batch not in batches %}<option value="{{ row.batch }}" selected>{{ row.batch }} (مش في اللستة)</option>{% endif %}
         </select></td>
         <td class="pk-cell pk-fixed">{% if row.date %}{{ row.date|date:"d/m/y" }}{% else %}—{% endif %}</td>

@@ -78,7 +78,8 @@
           <td>
             <select class="pk-batch" name="row{{ i }}_batch" data-col="batch" {% if not can_edit %}disabled{% endif %}>
               <option value=""></option>
-              {% for b in batches %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+              {% if batches_local %}<optgroup label="{% translate 'محلي' %}">{% for b in batches_local %}<option value="{{ b }}">{{ b }}</option>{% endfor %}</optgroup>{% endif %}
+              {% if batches_export %}<optgroup label="{% translate 'تصدير' %}">{% for b in batches_export %}<option value="{{ b }}">{{ b }}</option>{% endfor %}</optgroup>{% endif %}
             </select>
           </td>
           <td class="pk-cell pk-date"></td>

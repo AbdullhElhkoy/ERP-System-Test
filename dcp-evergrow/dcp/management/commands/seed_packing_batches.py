@@ -14,6 +14,8 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true", help="اكتب فعلاً (بدون كده بيوري بس)")
+        parser.add_argument("--kind", choices=["local", "export"],
+                            help="نوع الباتشات اللي هتتضاف: local (محلي) أو export (تصدير). مطلوب مع --apply.")
 
     def handle(self, *args, **options):
         codes = sorted({
@@ -32,8 +34,12 @@ class Command(BaseCommand):
             self.stdout.write("مفيش حاجة تتضاف.")
             return
         if not options["apply"]:
-            self.stdout.write(self.style.WARNING("دي معاينة بس. للتشغيل: --apply"))
+            self.stdout.write(self.style.WARNING("دي معاينة بس. للتشغيل: --apply --kind local|export"))
+            return
+        kind = options.get("kind") or ""
+        if kind not in ("local", "export"):
+            self.stdout.write(self.style.ERROR("محتاج --kind local أو --kind export عشان نعرف الباتشات تتحط في أي قسم."))
             return
         for c in missing:
-            PackingBatch.objects.get_or_create(name=c)
-        self.stdout.write(self.style.SUCCESS(f"اتضاف {len(missing)} باتش."))
+            PackingBatch.objects.get_or_create(name=c, defaults={"kind": kind})
+        self.stdout.write(self.style.SUCCESS(f"اتضاف {len(missing)} باتش في {kind}."))
