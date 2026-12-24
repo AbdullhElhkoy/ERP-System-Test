@@ -2916,3 +2916,58 @@ msgstr "Name, username, role, shift group, permissions and password."
 
 msgid "اسم المستخدم والدور والوردية والصلاحيات وكلمة السر والحالة."
 msgstr "Username, role, shift group, permissions, password and status."
+
+
+msgid "الصفحة محتاجة تحديث"
+msgstr "This page needs a refresh"
+
+msgid "خطأ 403"
+msgstr "Error 403"
+
+msgid "الصفحة اللي فتحتها بقت قديمة، أو المتصفح مش بيحفظ كوكيز الموقع، فالسيرفر رفض العملية."
+msgstr "The page you opened is out of date, or the browser is not keeping the site's cookies, so the server refused the action."
+
+msgid "اعمل إيه"
+msgstr "What to do"
+
+msgid "اضغط «تحديث الصفحة» وجرّب العملية تاني."
+msgstr "Press refresh and try again."
+
+msgid "لو بتفتح التطبيق من جوه تيليجرام أو واتساب أو فيسبوك، افتح الرابط في كروم أو سفاري."
+msgstr "If you open the app from inside Telegram, WhatsApp or Facebook, open the link in Chrome or Safari."
+
+msgid "اتأكد إن المتصفح مش في وضع التصفح المتخفي وإن الكوكيز مسموحة للموقع."
+msgstr "Make sure the browser is not in private mode and that cookies are allowed for the site."
+
+msgid "تحديث الصفحة"
+msgstr "Refresh"
+
+msgid "صفحة الدخول"
+msgstr "Login page"
+
+msgid "الصفحة غير موجودة"
+msgstr "Page not found"
+
+msgid "خطأ 404"
+msgstr "Error 404"
+
+msgid "الرابط ده مش موجود، أو مش من حقك تشوفه."
+msgstr "This link does not exist, or you are not allowed to see it."
+
+msgid "الرئيسية"
+msgstr "Home"
+
+msgid "خطأ في السيرفر"
+msgstr "Server error"
+
+msgid "حصل خطأ في السيرفر"
+msgstr "Something went wrong on the server"
+
+msgid "جرّب تحديث الصفحة. لو المشكلة كملت، قول للمسؤول."
+msgstr "Try refreshing. If it keeps happening, tell the admin."
+
+msgid "الصفحة كانت قديمة، دخّل تاني من هنا."
+msgstr "The page was out of date. Sign in again here."
+
+msgid "المتصفح مش بيحفظ كوكيز الموقع، فالدخول مش هيكمل. افتح الرابط في كروم أو سفاري، أو اسمح بالكوكيز للموقع."
+msgstr "The browser is not keeping the site's cookies, so sign-in cannot complete. Open the link in Chrome or Safari, or allow cookies for the site."

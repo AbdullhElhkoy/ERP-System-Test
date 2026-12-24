@@ -25,7 +25,11 @@
     </div>
     <h1 class="dcp-h1" style="font-size:23px;">{% translate "تسجيل الدخول" %}</h1>
     <p class="dcp-sub" style="margin-block-end:20px;">{% translate "مصنع DCP · إيفرجرو" %}</p>
+    {% if expired %}<div class="dcp-flash__item dcp-flash__item--error" style="margin-block-end:14px;">{% translate "الصفحة كانت قديمة، دخّل تاني من هنا." %}</div>{% endif %}
     {% if error %}<div class="dcp-flash__item dcp-flash__item--error" style="margin-block-end:14px;">{{ error }}</div>{% endif %}
+    <div id="cookie-note" class="dcp-flash__item dcp-flash__item--error" style="margin-block-end:14px; display:none;">
+      {% translate "المتصفح مش بيحفظ كوكيز الموقع، فالدخول مش هيكمل. افتح الرابط في كروم أو سفاري، أو اسمح بالكوكيز للموقع." %}
+    </div>
     <form method="post" class="dcp-form">
       {% csrf_token %}
       <div class="dcp-field">
@@ -41,6 +45,18 @@
   </div>
 </div>
 <script>
+// لو المتصفح مش بيحفظ كوكيز الموقع، الدخول مش هينفع — بنقول له على طول.
+(function () {
+  var form = document.querySelector('form.dcp-form');
+  if (!form) return;
+  form.addEventListener('submit', function (event) {
+    if (document.cookie.indexOf('csrftoken=') === -1) {
+      event.preventDefault();
+      var note = document.getElementById('cookie-note');
+      if (note) note.style.display = '';
+    }
+  });
+})();
 // تسجيل الـservice worker: بيخزّن الملفات الثابتة بس، وصفحة «لا يوجد اتصال».
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

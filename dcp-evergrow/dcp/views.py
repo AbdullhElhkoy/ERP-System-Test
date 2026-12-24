@@ -149,7 +149,10 @@ def dcp_login(request):
         else:
             login(request, user)
             return redirect(request.GET.get("next") or "dcp:home")
-    return render(request, "dcp/login.html", {"error": error})
+    return render(request, "dcp/login.html", {
+        "error": error,
+        "expired": request.GET.get("expired") == "1",
+    })
 
 
 def dcp_logout(request):

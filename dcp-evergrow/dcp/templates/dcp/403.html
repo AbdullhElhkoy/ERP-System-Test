@@ -1,0 +1,31 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "الصفحة محتاجة تحديث" %}{% endblock %}
+{% block content %}
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "خطأ 403" %}</p>
+    <h1 class="dcp-h1">{% translate "الصفحة محتاجة تحديث" %}</h1>
+    <p class="dcp-sub">{% translate "الصفحة اللي فتحتها بقت قديمة، أو المتصفح مش بيحفظ كوكيز الموقع، فالسيرفر رفض العملية." %}</p>
+  </div>
+</div>
+
+<section class="dcp-card">
+  <div class="dcp-card__head">
+    <div>
+      <h2 class="dcp-card__title">{% translate "اعمل إيه" %}</h2>
+    </div>
+  </div>
+  <div class="dcp-card__body">
+    <ol style="margin:0; padding-inline-start:20px; line-height:2;">
+      <li>{% translate "اضغط «تحديث الصفحة» وجرّب العملية تاني." %}</li>
+      <li>{% translate "لو بتفتح التطبيق من جوه تيليجرام أو واتساب أو فيسبوك، افتح الرابط في كروم أو سفاري." %}</li>
+      <li>{% translate "اتأكد إن المتصفح مش في وضع التصفح المتخفي وإن الكوكيز مسموحة للموقع." %}</li>
+    </ol>
+    <div class="dcp-actions" style="margin-block-start:16px;">
+      <a class="dcp-btn dcp-btn--primary" href="{% url 'dcp:home' %}">{% translate "تحديث الصفحة" %}</a>
+      <a class="dcp-btn dcp-btn--ghost" href="{% url 'dcp:login' %}">{% translate "صفحة الدخول" %}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

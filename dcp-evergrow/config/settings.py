@@ -126,6 +126,15 @@ LOGIN_REDIRECT_URL = "/"
 CSRF_TRUSTED_ORIGINS = [
     origin for origin in _env("DJANGO_CSRF_TRUSTED_ORIGINS").split(",") if origin
 ]
+# الرابط اللي التطبيق شغال عليه، حتى لو المتغير مش مضبوط على السيرفر.
+for _origin in ("https://dcp-evergrow.onrender.com",):
+    if _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_origin)
+
+# صفحة عربي مفهومة بدل صفحة CSRF الجافة
+CSRF_FAILURE_VIEW = "dcp.errors.csrf_failure"
+CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SAMESITE = "Lax"
 
 # Render بيقفل TLS قبله، فبنثق في الهيدر
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

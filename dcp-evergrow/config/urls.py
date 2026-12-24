@@ -12,3 +12,8 @@ urlpatterns = [
     path("", include("dcp.urls")),
     path("", include("accounts.urls")),
 ]
+
+# صفحات الأخطاء
+handler403 = "dcp.errors.permission_denied"
+handler404 = "dcp.errors.not_found"
+handler500 = "dcp.errors.server_error"

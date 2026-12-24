@@ -1,0 +1,19 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "الصفحة غير موجودة" %}{% endblock %}
+{% block content %}
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "خطأ 404" %}</p>
+    <h1 class="dcp-h1">{% translate "الصفحة غير موجودة" %}</h1>
+    <p class="dcp-sub">{% translate "الرابط ده مش موجود، أو مش من حقك تشوفه." %}</p>
+  </div>
+</div>
+<section class="dcp-card">
+  <div class="dcp-card__body">
+    <div class="dcp-actions">
+      <a class="dcp-btn dcp-btn--primary" href="{% url 'dcp:home' %}">{% translate "الرئيسية" %}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
