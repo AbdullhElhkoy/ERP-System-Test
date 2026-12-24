@@ -396,7 +396,7 @@ def all_bags(request):
         "cycle": (q.get("cycle") or "").strip(),
     }
     # الأحدث تسجيلًا الأول — الوردية الحالية جوّه نفس القايمة، مفيش أي حصر بوردية.
-    bags = Bag.objects.select_related("report", "cycle").order_by("-created_at", "-number")
+    bags = Bag.objects.select_related("report", "cycle", "group").order_by("-created_at", "-number")
     if filters["from"]:
         bags = bags.filter(report__date__gte=filters["from"])
     if filters["to"]:
@@ -423,6 +423,7 @@ def all_bags(request):
             "date": report.date,
             "report_id": report.pk,
             "shift_code": report.code,
+            "sample": bag.group.code if bag.group_id else "—",
             "number": bag.number,
             "silo": bag.silo,
             "cycle": bag.cycle.number if bag.cycle_id else "—",

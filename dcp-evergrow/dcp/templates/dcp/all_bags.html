@@ -11,13 +11,14 @@
   .ab-go { margin-inline-start: auto; }
   .ab-sum { margin: 12px 2px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .ab-sum b { color: var(--ink); }
+  .ab-sample { text-align: start; }
   .ab-open { color: var(--navy-700, #1e448d); font-weight: 800; text-decoration: none; border-block-end: 1px dotted currentColor; }
   .ab-pager { display: flex; align-items: center; gap: 10px; justify-content: center; margin-block-start: 14px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   @media (max-width: 720px) {
     .ab-f { flex: 1 1 44%; }
     .ab-f input, .ab-f select { inline-size: 100%; }
     .ab-go { flex: 1 1 100%; inline-size: 100%; }
-    .ab-sheet { min-inline-size: 720px; }
+    .ab-sheet { min-inline-size: 820px; }
   }
 </style>
 {% endblock %}
@@ -68,6 +69,7 @@
         <th>#</th>
         <th>{% translate "التاريخ" %}</th>
         <th>{% translate "الوردية" %}</th>
+        <th>{% translate "الممثلة" %}</th>
         <th>{% translate "رقم البجزة" %}</th>
         <th>{% translate "السايلو" %}</th>
         <th>{% translate "رقم C" %}</th>
@@ -82,6 +84,7 @@
         <td class="pk-cell">{{ row.index }}</td>
         <td class="pk-cell num">{{ row.date|date:"d/m/Y" }}</td>
         <td class="pk-cell num">{{ row.shift_code }}</td>
+        <td class="pk-cell num ab-sample">{{ row.sample }}</td>
         <td class="pk-cell num"><a class="ab-open" href="{% url 'dcp:production_classify' %}?report={{ row.report_id }}">{{ row.number }}</a></td>
         <td class="pk-cell num">{{ row.silo }}</td>
         <td class="pk-cell num">{{ row.cycle }}</td>
