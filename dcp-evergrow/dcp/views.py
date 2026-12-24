@@ -4604,7 +4604,7 @@ def sacks_entry(request):
         })
         default_code = (request.POST.get("default_code") or "").strip()
         batch_names = list(PackingBatch.objects.values_list("name", flat=True))
-        problems, unavailable, to_create = [], [], []
+        problems, unavailable, to_create, to_update = [], [], [], []
         for index in indexes:
             number_text = (request.POST.get(f"row{index}_bag") or "").strip()
             code = (request.POST.get(f"row{index}_code") or "").strip() or default_code
@@ -4636,8 +4636,9 @@ def sacks_entry(request):
                     problems.append(f"الصف {index + 1}: اكتب رقم C — الرقم {number_text} موجود في أكتر من دورة")
                     continue
                 bag = matches[0]
-            if SackGroup.objects.filter(source_bag=bag).exists():
-                unavailable.append(f"{number_text} (متعبّى قبل كده)")
+            existing = SackGroup.objects.filter(source_bag=bag).first()
+            if existing is not None and DeliveryLine.objects.filter(sack_group=existing).exists():
+                unavailable.append(f"{number_text} (شكاير الطن اتسلّمت — التعديل مقفول)")
                 continue
             if DeliveryLine.objects.filter(bag=bag).exists():
                 unavailable.append(f"{number_text} (اتسلّم للمخزن بجزات)")
@@ -4648,7 +4649,10 @@ def sacks_entry(request):
             if batch_names and batch not in batch_names:
                 problems.append(f"الصف {index + 1}: الباتش {batch} مش في لستة الباتش")
                 continue
-            to_create.append((bag, batch))
+            if existing is not None:
+                to_update.append((existing, batch))
+            else:
+                to_create.append((bag, batch))
 
         if unavailable or problems:
             text = "مفيش حاجة اتحفظت"
@@ -4658,13 +4662,35 @@ def sacks_entry(request):
                 text += " — " + " · ".join(problems[:6])
             messages.error(request, text)
             return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
-        if not to_create:
+        if not to_create and not to_update:
             messages.error(request, "مفيش صفوف فيها رقم بجزة.")
             return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
 
-        blocked = _shift_guard(request, [bag for bag, _batch in to_create])
+        blocked = _shift_guard(
+            request,
+            [bag for bag, _batch in to_create] + [g.source_bag for g, _batch in to_update],
+        )
         if blocked:
             messages.error(request, blocked)
+            return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
+
+        if to_update:
+            _lock_delivery_tons([group.source_bag_id for group, _batch in to_update])
+            changed = 0
+            with transaction.atomic():
+                for group, batch in to_update:
+                    if DeliveryLine.objects.filter(sack_group=group).exists():
+                        continue
+                    if group.packing_batch != batch:
+                        group.packing_batch = batch
+                        group.save(update_fields=["packing_batch"])
+                        changed += 1
+            if changed:
+                messages.success(request, f"اتعدّل: {changed} طن متعبّى على الوردية {report.code}.")
+            elif not to_create:
+                messages.info(request, "مفيش تغيير في التعبئة.")
+
+        if not to_create:
             return redirect(f"{reverse('dcp:sacks')}?report={report.pk}")
 
         with transaction.atomic():
@@ -4800,7 +4826,12 @@ def packing_spec(request):
 def packing_classify(request):
     """تصنيف أطنان تعبئة الشكاير: نفس الشيت، قراية بس، ومجمّع بالتصنيف."""
     report, current = _packing_report(request)
+    if request.method == "POST":
+        return _save_sacks_rows(request, back="dcp:packing_classify")
     rows = _packing_rows(report)
+    can_edit, edit_note = rotation.can_edit(request.user, report)
+    for row in rows:
+        row["can_edit"] = can_edit
     counts = OrderedDict()
     for row in rows:
         key = row["classification"] or "—"
@@ -4820,6 +4851,8 @@ def packing_classify(request):
         "total_tons": _shift_tons(report),
         "total_sacks": sum(row["sacks"] for row in rows),
         "total_sack_tons": trim_decimal(sum((row["tons_value"] for row in rows), Decimal("0"))),
+        "can_edit": can_edit,
+        "edit_note": edit_note,
     })
 
 
@@ -4837,6 +4870,8 @@ def packing_shift(request):
         "total_sack_tons": trim_decimal(sum((row["tons_value"] for row in rows), Decimal("0"))),
     })
 
+
+SACKS_DATA_EDIT_DAYS = 3
 
 SACKS_COLUMNS = [
     "البجزة", "الباتش", "رقم C", "عدد الشكاير", "الأطنان",
@@ -4912,7 +4947,7 @@ def packing_sacks_data(request):
     في حدود وزن الطن).
     """
     if request.method == "POST":
-        return _save_sacks_rows(request)
+        return _save_sacks_rows(request, rule="sacks_data")
 
     groups = (
         SackGroup.objects.select_related(
@@ -4927,9 +4962,7 @@ def packing_sacks_data(request):
     for group in page.object_list:
         bag = group.source_bag
         report = bag.report
-        allowed = False
-        if report is not None:
-            allowed, _why = rotation.can_edit(request.user, report)
+        allowed, _why = _sacks_data_permission(request.user, report)
         rows.append({
             "group": group,
             "bag": bag,
@@ -4957,10 +4990,28 @@ def packing_sacks_data(request):
         "total_rows": page.paginator.count,
         "window": rotation.window_text(request.user, page.object_list[0].report)
         if page.object_list and page.object_list[0].source_bag.report_id else "",
+        "edit_note": "" if can_manage(request.user)
+        else "التعديل في بيانات الشكاير لرئيس القسم أو المدير بس، ولمدة 3 أيام من تاريخ الإنتاج.",
+        "edit_days": SACKS_DATA_EDIT_DAYS,
     })
 
 
-def _save_sacks_rows(request):
+def _sacks_data_permission(user, report):
+    """تعديل «بيانات الشكاير»: رئيس القسم والمدير بس، و3 أيام من تاريخ الإنتاج.
+
+    اليوم الأول هو يوم الإنتاج نفسه، فالمدة = يوم الإنتاج + اليومين اللي بعده.
+    """
+    if not can_manage(user):
+        return False, "التعديل في بيانات الشكاير لرئيس القسم أو المدير بس"
+    if report is None or report.date is None:
+        return False, "الطن ملوش تاريخ إنتاج"
+    days = (timezone.localdate() - report.date).days
+    if days < 0 or days > SACKS_DATA_EDIT_DAYS - 1:
+        return False, f"مدة التعديل {SACKS_DATA_EDIT_DAYS} أيام من تاريخ الإنتاج ({report.date:%d/%m/%Y}) خلصت"
+    return True, ""
+
+
+def _save_sacks_rows(request, back="dcp:packing_sacks_data", rule="shift"):
     """حفظ تعديل الصفوف: الباتش وعدد الشكاير، والطن ده لوحده."""
     indexes = sorted({
         int(key.split("_")[0][3:])
@@ -4995,14 +5046,20 @@ def _save_sacks_rows(request):
             continue
         changes.append((group, batch, sacks))
 
+    if rule == "sacks_data":
+        for group, _batch, _sacks in changes:
+            ok, why = _sacks_data_permission(request.user, group.source_bag.report)
+            if not ok:
+                problems.append(f"البجزة {group.source_bag.number}: {why}")
+
     if problems:
         messages.error(request, "مفيش حاجة اتحفظت — " + " · ".join(problems[:6]))
-        return redirect(f"{reverse('dcp:packing_sacks_data')}?page={request.POST.get('page', 1)}")
+        return redirect(f"{reverse(back)}?page={request.POST.get('page', 1)}")
 
     blocked = _shift_guard(request, [g.source_bag for g, _b, _s in changes])
     if blocked:
         messages.error(request, blocked)
-        return redirect(f"{reverse('dcp:packing_sacks_data')}?page={request.POST.get('page', 1)}")
+        return redirect(f"{reverse(back)}?page={request.POST.get('page', 1)}")
 
     if changes:
         with transaction.atomic():
@@ -5013,7 +5070,7 @@ def _save_sacks_rows(request):
         messages.success(request, f"اتحفظ: {len(changes)} صف.")
     else:
         messages.info(request, "مفيش تغييرات.")
-    return redirect(f"{reverse('dcp:packing_sacks_data')}?page={request.POST.get('page', 1)}")
+    return redirect(f"{reverse(back)}?page={request.POST.get('page', 1)}")
 
 
 @login_required(login_url="dcp:login")

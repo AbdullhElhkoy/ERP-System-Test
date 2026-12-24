@@ -89,7 +89,7 @@
     </table>
   </div>
 
-  <p class="ab-sum sd-foot">{% translate "صفحة" %} {{ page.number }} / {{ page.paginator.num_pages }}{% if window %} · <span class="sd-win">{{ window }}</span>{% endif %}</p>
+  <p class="ab-sum sd-foot">{% translate "صفحة" %} {{ page.number }} / {{ page.paginator.num_pages }}{% if window %} · <span class="sd-win">{{ window }}</span>{% endif %}{% if edit_note %} · <span class="sd-win">{{ edit_note }}</span>{% endif %}</p>
 </form>
 
 {% if page.has_other_pages %}

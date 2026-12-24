@@ -4,7 +4,7 @@
   <a class="shift-nav__btn{% if request.resolver_match.url_name == 'sacks' %} is-active{% endif %}"
      href="{% url 'dcp:sacks' %}"{% if request.resolver_match.url_name == 'sacks' %} aria-current="page"{% endif %}>{% translate "إدخال البيانات" %}</a>
   <a class="shift-nav__btn{% if request.resolver_match.url_name == 'packing_classify' %} is-active{% endif %}"
-     href="{% url 'dcp:packing_classify' %}"{% if request.resolver_match.url_name == 'packing_classify' %} aria-current="page"{% endif %}>{% translate "تعديل تعبئة الشكاير" %}</a>
+     href="{% url 'dcp:packing_classify' %}"{% if request.resolver_match.url_name == 'packing_classify' %} aria-current="page"{% endif %}>{% translate "بيانات الوردية" %}</a>
   <a class="shift-nav__btn{% if request.resolver_match.url_name == 'packing_sacks_data' %} is-active{% endif %}"
      href="{% url 'dcp:packing_sacks_data' %}"{% if request.resolver_match.url_name == 'packing_sacks_data' %} aria-current="page"{% endif %}>{% translate "بيانات الشكاير" %}</a>
 </nav>
