@@ -389,6 +389,44 @@ def chem_text(values):
     return " · ".join(parts)
 
 
+def apply_bag_chemistry(bag, post, user=None, shown=None):
+    """تحاليل صف البجزة: بتتكتب على البجزة نفسها بس — مش على العينة.
+
+    بنقارن اللي مبعوت من الصفحة باللي كان معروض عليها (shown). لو زي ما هو،
+    يبقى مفيش تعديل على صف البجزة، والبجزة بتفضل تاخد تحاليل عينتها. ولو
+    الرقم الجديد بقى زي رقم العينة، بنشيل رقم البجزة عشان تتبع العينة تاني.
+
+    بيرجّع (dict بالحقول اللي اتغيرت, list بسطور التعديل, رسالة مشكلة أو "").
+    السطور بتتسجل عند الحفظ بس، عشان لو الحفظ اتوقف مفيش سطر بيتسجل لوحده.
+    """
+    if shown is None:
+        shown = bag.values
+
+    group = bag.group
+    changed = {}
+    trail = []
+    for field, code, label, trail_name in CHEM_FIELDS:
+        key = f"bag{bag.pk}_{field}"
+        if key not in post:
+            continue
+        raw = (post.get(key) or "").strip()
+        before = shown.get(code)
+        if raw == "":
+            value = None
+        else:
+            value = _dec(raw)
+            if value is None:
+                return changed, trail, f"البجزة {bag.number}: {label} مش رقم"
+        if value == before:
+            continue
+        if value is not None and group is not None and value == getattr(group, field):
+            value = None
+        trail.append((trail_name, before, value))
+        setattr(bag, field, value)
+        changed[field] = value
+    return changed, trail, ""
+
+
 def save_group_edits(report, post, allow_note=True, user=None):
     """تحاليل العينة وملاحظاتها: تحليل واحد لكل عينة، وملاحظات أخرى لكل بجزة.
 
@@ -406,34 +444,17 @@ def save_group_edits(report, post, allow_note=True, user=None):
         numbers = [str(b.number) for b in bags]
         glabel = (group.code + " " + "+".join(numbers)).strip() if numbers else group.code
 
-        # تحليل العينة: خانة صف العينة هي الأصل. لو مش موجودة (شاشة قديمة)
-        # بناخد أول رقم مبعوت من صفوف البجزات.
+        # الأرقام اللي كانت معروضة على الشاشة قبل أي تعديل: بنعرف بيها
+        # بعدين إيه اللي اتغيّر على صفوف البجزات وإيه اللي زي ما هو.
+        shown = {bag.pk: bag.values for bag in bags}
+
+        # تحليل العينة: خانة صف العينة هي الأصل الوحيد. تعديل صف بجزة
+        # مبيوصلش للعينة أبدًا.
         posted = {}
         for field, _code, _label, _trail in CHEM_FIELDS:
             raw = post.get(f"group{group.pk}_{field}")
-            if raw is None:
-                for bag in bags:
-                    value = post.get(f"bag{bag.pk}_{field}")
-                    if value is not None:
-                        raw = value
-                        break
             if raw is not None:
                 posted[field] = (raw or "").strip()
-
-        # لو رقم اتكتب في صف بجزة واتناقض مع اللي في صف العينة، المكتوب في
-        # صف البجزة هو الأحدث (بيحصل لما الصفحة تشتغل من غير الجافاسكريبت).
-        for field, _code, _label, _trail in CHEM_FIELDS:
-            current = posted.get(field)
-            if current is None:
-                continue
-            for bag in bags:
-                raw = post.get(f"bag{bag.pk}_{field}")
-                if raw is None:
-                    continue
-                raw = (raw or "").strip()
-                if raw != current:
-                    posted[field] = raw
-                    break
 
         if posted:
             values = {}
@@ -472,11 +493,26 @@ def save_group_edits(report, post, allow_note=True, user=None):
                     for field in changed:
                         setattr(group, field, values[field])
                     group.save(update_fields=changed)
-                    # تحليل واحد لكل عينة: بجزاتها بتاخد نفس الرقم، ورقم بجزة
-                    # قديم بيتوحّد مع تحليل عينتها.
+                    # تحليل واحد لكل عينة: تعديل الممثلة بيسري على بجزاتها كلها،
+                    # فبنشيل أي رقم قديم كان مكتوب على بجزة عشان تتبع عينتها.
                     Bag.objects.filter(group=group).update(
-                        **{field: values[field] for field in changed}
+                        **{field: None for field in changed}
                     )
+
+        # تحاليل صفوف البجزات: كل بجزة على حدة، ومبتأثرش على العينة.
+        for bag in bags:
+            changed_bag, bag_trail, problem = apply_bag_chemistry(
+                bag, post, user=user, shown=shown.get(bag.pk)
+            )
+            if problem:
+                problems.append(problem)
+            elif changed_bag:
+                for trail_name, before, after in bag_trail:
+                    ChemistryEdit.objects.create(
+                        group=group, bag=bag, edited_by=user, param=trail_name,
+                        old_value=_value_text(before), new_value=_value_text(after),
+                    )
+                bag.save(update_fields=list(changed_bag) + ["updated_at"])
 
         if allow_note:
             note = post.get(f"group{group.pk}_note")
@@ -589,9 +625,19 @@ def save_bags_marks(bags, post, allow_note=True, user=None):
         compose_codes, evaluate, final_classification, height_for_pick,
     )
 
+    from dcp.models import ChemistryEdit
+
     problems = []
     ready = []
+    chem_changed = {}
+    chem_trail = {}
     for bag in bags:
+        changed_bag, bag_trail, problem = apply_bag_chemistry(bag, post, user=user)
+        if problem:
+            problems.append(problem)
+            continue
+        chem_changed[bag.pk] = changed_bag
+        chem_trail[bag.pk] = bag_trail
         marks = read_marks(post, bag)
         bad = [label for key, label in MARK_FIELDS if marks[key] not in ("", "W", "R")]
         if bad:
@@ -640,6 +686,13 @@ def save_bags_marks(bags, post, allow_note=True, user=None):
                 "height_cm", "height_pick", "im_mark", "over_mark", "color_mark",
                 "classification", "rc_codes", "wc_codes", "updated_at",
             ]
+            # تحاليل البجزة اللي اتعدلت في صفها: على البجزة نفسها بس.
+            fields.extend(chem_changed.get(bag.pk) or [])
+            for trail_name, before, after in (chem_trail.get(bag.pk) or []):
+                ChemistryEdit.objects.create(
+                    group=bag.group, bag=bag, edited_by=user, param=trail_name,
+                    old_value=_value_text(before), new_value=_value_text(after),
+                )
             # «ملاحظات أخرى» على البجزة نفسها — مش الملاحظة الكيميائية، فمش مربوطة بدور.
             if note is not None:
                 bag.open_note = note.strip()

@@ -98,21 +98,27 @@
     recompute(btn.closest("tr"));
   });
 
-  // تحليل واحد لكل عينة: أي كتابة في خانة تحليل بتتنسخ على صف العينة وكل
-  // بجزاتها، والنتيجة بتتحسب من جديد على كل صفوف العينة.
+  // الاتجاه واحد: تعديل صف الممثلة بيسري على بجزاتها كلها، وتعديل صف البجزة
+  // بيخص البجزة دي بس — مبيوصلش للممثلة ولا لباقي بجزات العينة.
   table.addEventListener("input", function (e) {
     var inp = e.target.closest("[data-chem]");
     if (!inp) return;
     var gid = inp.getAttribute("data-group");
     var code = inp.getAttribute("data-chem");
-    if (!gid) { recompute(inp.closest("tr")); return; }
-    Array.prototype.forEach.call(table.querySelectorAll('[data-chem="' + code + '"]'), function (other) {
-      if (other !== inp && other.getAttribute("data-group") === gid) other.value = inp.value;
-    });
-    Array.prototype.forEach.call(
-      table.querySelectorAll('tr[data-group="' + gid + '"], tr[data-group-row="' + gid + '"]'),
-      recompute
-    );
+    var tr = inp.closest("tr");
+    if (!gid) { recompute(tr); return; }
+    if (tr && tr.classList.contains("pc-sample-row")) {
+      Array.prototype.forEach.call(
+        table.querySelectorAll('tr.pc-bag-row[data-group="' + gid + '"] [data-chem="' + code + '"]'),
+        function (other) { other.value = inp.value; }
+      );
+      Array.prototype.forEach.call(
+        table.querySelectorAll('tr[data-group="' + gid + '"], tr[data-group-row="' + gid + '"]'),
+        recompute
+      );
+      return;
+    }
+    recompute(tr);
   });
 
   // الارتفاع: ↑105 و ↓105 جنب بعض، واللي مختاره هو اللي غامق والتاني باهت
