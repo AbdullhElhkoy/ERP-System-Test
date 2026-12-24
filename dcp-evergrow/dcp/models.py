@@ -637,14 +637,55 @@ class PackingBatch(models.Model):
 
     @property
     def code(self):
-        """الكود الكامل اللي بيتخزن على الطن وبيظهر في القوايم: اسم + رقم."""
-        return f"{self.name} {self.number}".strip()
+        """الكود الكامل اللي بيتخزن على الطن وبيظهر في القوايم: البادئة + الرقم ملزوقين.
+
+        «OV W 1» + «1126» = «OV W 11126»، ونفس البادئة + «0127» = «OV W 10127».
+        """
+        return f"{self.name}{self.number}".strip()
+
+    @classmethod
+    def code_taken(cls, code, exclude_pk=None):
+        """الكود ممكن يتكرر من تقسيم تاني (OV W 11 + 126)، فبنتأكد من الكود نفسه."""
+        code = (code or "").strip()
+        if not code:
+            return False
+        qs = cls.objects.all()
+        if exclude_pk:
+            qs = qs.exclude(pk=exclude_pk)
+        return any(batch.code == code for batch in qs)
 
     def __str__(self):
         return self.code
 
+
+class PackingBoxNumbers(models.Model):
+    """أرقام الخانة (محلي/تصدير): بتفضل مكانها في الخانة.
+
+    الاسم بيتكتب مرة، وكل رقم في الخانة بيعمل كود لوحده: «OV W 1» + 1126 و0127
+    = «OV W 11126» و«OV W 10127». وكل اسم جديد بعد كده بياخد أرقام الخانة زي ما هي.
+    """
+
+    kind = models.CharField(
+        _("النوع"), max_length=10, unique=True, choices=PackingBatch.BATCH_KIND_CHOICES,
+    )
+    number_1 = models.CharField(_("الرقم الأول"), max_length=20, blank=True, default="")
+    number_2 = models.CharField(_("الرقم التاني"), max_length=20, blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("أرقام خانة الباتش")
+        verbose_name_plural = _("أرقام خانات الباتش")
+
+    def numbers(self):
+        return [n for n in (self.number_1, self.number_2) if n]
+
+    @classmethod
+    def load(cls, kind):
+        row, _created = cls.objects.get_or_create(kind=kind)
+        return row
+
     def __str__(self):
-        return self.name
+        return f"{self.get_kind_display()}: {' '.join(self.numbers()) or '—'}"
 
 
 class Country(models.Model):

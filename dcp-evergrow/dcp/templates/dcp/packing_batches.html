@@ -4,11 +4,22 @@
 {% block extrahead %}
 <style>
   /* على الموبايل الجدول بيملا الكارت بدل ما يطلع بره حدوده */
+  .dcp-addrow { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+  .dcp-addrow .dcp-field { flex: 1 1 130px; margin: 0; }
+  .dcp-addrow .dcp-field--num { flex: 0 1 170px; }
+  .dcp-addrow .dcp-addbtn { flex: 0 0 auto; white-space: nowrap; }
+  .dcp-addbtns { display: flex; gap: 8px; flex: 0 0 auto; }
+  .dcp-num { direction: ltr; text-align: center; }
+  .dcp-preview { flex: 1 1 100%; font-size: 12px; color: var(--muted); min-block-size: 16px; }
   .dcp-row2 { display: flex; gap: 6px; align-items: center; }
   .dcp-row2 input:first-child { flex: 1 1 auto; }
   .dcp-row2 input:last-child { inline-size: 92px; flex: 0 0 auto; text-align: center; direction: ltr; }
   .dcp-code { display: block; font-size: 11.5px; color: var(--muted); margin-block-start: 4px; }
   @media (max-width: 720px) {
+    .dcp-addrow { flex-wrap: wrap; }
+    .dcp-addrow .dcp-field { flex: 1 1 100%; }
+    .dcp-addbtns { flex: 1 1 100%; }
+    .dcp-addbtns .dcp-addbtn { flex: 1 1 50%; }
     .dcp-row2 { flex-direction: column; align-items: stretch; gap: 4px; }
     .dcp-row2 input:last-child { inline-size: auto; }
     .dcp-card table.dcp-table { table-layout: fixed; inline-size: 100%; }
@@ -24,39 +35,50 @@
   <div>
     <p class="dcp-eyebrow">{% translate "تعبئة الشكاير" %} · {% translate "رئيس القسم أو المدير" %}</p>
     <h1 class="dcp-h1">{% translate "باتشات الشكائر" %}</h1>
-    <p class="dcp-sub">{% translate "قسمين منفصلين: محلي وتصدير. كل قسم فيه خانة إضافة واحدة وليسته لوحده — وشيت تعبئة الشكاير بيختار من اللستة بس. الباتش المستخدم في أطنان مش بينشال." %}</p>
+    <p class="dcp-sub">{% translate "قسمين منفصلين: محلي وتصدير. كل قسم فيه خانة إضافة وليسته لوحده — وشيت تعبئة الشكاير بيختار من اللستة بس. الباتش المستخدم في أطنان مش بينشال." %}</p>
   </div>
 </div>
 
-{% for kind, title, items in grouped %}
+{% for box in grouped %}
 <section class="dcp-card" style="margin-block-end:14px;">
-  <div class="dcp-card__head"><div><h2 class="dcp-card__title">{{ title }}</h2></div></div>
+  <div class="dcp-card__head"><div><h2 class="dcp-card__title">{{ box.title }}</h2></div></div>
 
   <form method="post" class="dcp-form" style="margin-block-end:14px;">
     {% csrf_token %}
-    <input type="hidden" name="action" value="batch">
-    <input type="hidden" name="kind" value="{{ kind }}">
-    <div class="dcp-field"><label for="batch_name_{{ kind }}">{% translate "اسم الباتش" %}</label>
-      <input id="batch_name_{{ kind }}" name="batch_name" autocomplete="off" autocapitalize="off" required></div>
-    <div class="dcp-field"><label for="batch_number_{{ kind }}">{% translate "الرقم" %}</label>
-      <input id="batch_number_{{ kind }}" name="batch_number" inputmode="numeric" autocomplete="off" required></div>
-    <div class="dcp-actions"><button class="dcp-btn dcp-btn--primary" type="submit">{% translate "أضف باتش" %} · {{ title }}</button></div>
+    <input type="hidden" name="kind" value="{{ box.kind }}">
+    <div class="dcp-addrow">
+      <div class="dcp-field dcp-field--num"><label for="number_1_{{ box.kind }}">{% translate "الرقم الأول" %}</label>
+        <input class="dcp-num" id="number_1_{{ box.kind }}" name="number_1" value="{{ box.box.number_1 }}" placeholder="1126" inputmode="numeric" autocomplete="off"
+               oninput="dcpBatchPreview('{{ box.kind }}')" onchange="dcpBatchPreview('{{ box.kind }}')"></div>
+      <div class="dcp-field dcp-field--num"><label for="number_2_{{ box.kind }}">{% translate "الرقم التاني" %}</label>
+        <input class="dcp-num" id="number_2_{{ box.kind }}" name="number_2" value="{{ box.box.number_2 }}" placeholder="0127" inputmode="numeric" autocomplete="off"
+               oninput="dcpBatchPreview('{{ box.kind }}')" onchange="dcpBatchPreview('{{ box.kind }}')"></div>
+      <div class="dcp-field"><label for="batch_name_{{ box.kind }}">{% translate "بادئة الباتش" %}</label>
+        <input id="batch_name_{{ box.kind }}" name="batch_name" placeholder="{% if box.kind == 'export' %}OV R 1{% else %}OV W 1{% endif %}" autocomplete="off" autocapitalize="off"
+               oninput="dcpBatchPreview('{{ box.kind }}')" onchange="dcpBatchPreview('{{ box.kind }}')"></div>
+      <div class="dcp-addbtns">
+        <button class="dcp-btn dcp-btn--primary dcp-addbtn" type="submit" name="action" value="batch">{% translate "أضف باتش" %} · {{ box.title }}</button>
+        <button class="dcp-btn dcp-btn--ghost dcp-addbtn" type="submit" name="action" value="box_numbers">{% translate "حفظ الأرقام" %}</button>
+      </div>
+      <span class="dcp-preview" id="batch_preview_{{ box.kind }}"></span>
+    </div>
+    <p class="dcp-preview" style="flex:1 1 100%;">{% translate "الاسم مرة واحدة، وكل رقم في الخانة بيعمل كود لوحده. الأرقام بتفضل في الخانة، فكل اسم بعد كده بياخدها." %}</p>
   </form>
 
   <table class="dcp-table">
-    <thead><tr><th>{% translate "الباتش (اسم + رقم)" %}</th><th>{% translate "تعديل" %}</th><th>{% translate "حذف" %}</th></tr></thead>
+    <thead><tr><th>{% translate "الباتش (بادئة + رقم)" %}</th><th>{% translate "تعديل" %}</th><th>{% translate "حذف" %}</th></tr></thead>
     <tbody>
-    {% for b in items %}
+    {% for b in box.items %}
       <tr>
         <td>
           <form method="post" class="dcp-form" id="batch-{{ b.pk }}">
             {% csrf_token %}
             <input type="hidden" name="action" value="batch_edit">
             <input type="hidden" name="batch_id" value="{{ b.pk }}">
-            <input type="hidden" name="kind" value="{{ kind }}">
+            <input type="hidden" name="kind" value="{{ box.kind }}">
             <div class="dcp-row2">
               <input name="batch_name" value="{{ b.name }}" autocomplete="off" autocapitalize="off" required>
-              <input name="batch_number" value="{{ b.number }}" inputmode="numeric" autocomplete="off" required>
+              <input class="dcp-num" name="batch_number" value="{{ b.number }}" inputmode="numeric" autocomplete="off" required>
             </div>
             <span class="dcp-code">{% translate "الكود" %}: <b>{{ b.code }}</b></span>
           </form>
@@ -78,5 +100,22 @@
   </table>
 </section>
 {% endfor %}
+
+<script>
+  function dcpBatchPreview(kind) {
+    var stem = ((document.getElementById('batch_name_' + kind) || {}).value || '').trim();
+    var nums = ['1', '2']
+      .map(function (i) { return ((document.getElementById('number_' + i + '_' + kind) || {}).value || '').trim(); })
+      .filter(function (n) { return n.length; });
+    var out = document.getElementById('batch_preview_' + kind);
+    if (!out) return;
+    if (!stem || !nums.length) { out.textContent = ''; return; }
+    var codes = nums.map(function (n) { return stem + n; });
+    out.textContent = '{% translate "الكود" %}: ' + codes.join(' · ');
+  }
+  document.querySelectorAll('[id^="batch_name_"]').forEach(function (el) {
+    dcpBatchPreview(el.id.replace('batch_name_', ''));
+  });
+</script>
 
 {% endblock %}

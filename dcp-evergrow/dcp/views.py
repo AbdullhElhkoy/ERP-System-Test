@@ -1,6 +1,7 @@
 """شاشات Dcp Evergrow."""
 
 import json
+import os
 import random
 import re
 from uuid import uuid4
@@ -51,6 +52,7 @@ from dcp.models import (
     ExportBagsContainer,
     ExportBagsLoading,
     PackingBatch,
+    PackingBoxNumbers,
     Loading,
     LoadingLine,
     LOADING_SECTIONS,
@@ -5257,18 +5259,47 @@ def packing_batches(request):
         if kind not in kinds:
             kind = ""
         number = (request.POST.get("batch_number") or "").strip()
-        if action == "batch":
-            if not name or not number:
-                messages.error(request, "ناقص: اسم الباتش ورقمه")
+        box = PackingBoxNumbers.load(kind) if kind else None
+        posted = [
+            (request.POST.get("number_1") or "").strip(),
+            (request.POST.get("number_2") or "").strip(),
+        ]
+        if action == "box_numbers" and box is not None:
+            if any(n and not n.isdigit() for n in posted):
+                messages.error(request, "أرقام الخانة أرقام بس.")
+            else:
+                box.number_1, box.number_2 = posted
+                box.save(update_fields=["number_1", "number_2", "updated_at"])
+                messages.success(request, f"أرقام {kinds.get(kind, '')} اتحفظت: {' '.join(box.numbers()) or '—'}")
+        elif action == "batch":
+            numbers = [n for n in posted if n]
+            if not name or not numbers:
+                messages.error(request, "ناقص: بادئة الباتش ورقمه")
             elif not kind:
                 messages.error(request, "النوع مش محدد.")
-            elif PackingBatch.objects.filter(name=name, number=number).exists():
-                messages.error(request, f"الباتش {name} {number} موجود في اللستة.")
+            elif any(not n.isdigit() for n in numbers):
+                messages.error(request, "أرقام الخانة أرقام بس.")
             else:
-                batch = PackingBatch.objects.create(
-                    name=name, number=number, kind=kind, created_by=request.user
-                )
-                messages.success(request, f"الباتش {batch.code} اتضاف في {kinds.get(kind, '')}.")
+                # أرقام الخانة بتفضل مكانها، فكل اسم بعد كده بياخدها زي ما هي.
+                box.number_1, box.number_2 = posted
+                box.save(update_fields=["number_1", "number_2", "updated_at"])
+                added, skipped = [], []
+                for num in numbers:
+                    code = f"{name}{num}"
+                    if PackingBatch.code_taken(code):
+                        skipped.append(code)
+                        continue
+                    batch = PackingBatch.objects.create(
+                        name=name, number=num, kind=kind, created_by=request.user
+                    )
+                    added.append(batch.code)
+                if added:
+                    messages.success(
+                        request,
+                        f"اتضاف في {kinds.get(kind, '')}: {' · '.join(added)}",
+                    )
+                if skipped:
+                    messages.error(request, f"موجود في اللستة أصلاً: {' · '.join(skipped)}")
         elif action == "batch_delete":
             batch = PackingBatch.objects.filter(pk=request.POST.get("batch_id") or 0).first()
             if batch is None:
@@ -5298,9 +5329,9 @@ def packing_batches(request):
             if batch is None:
                 messages.error(request, "الباتش مش موجود.")
             elif not name or not number:
-                messages.error(request, "ناقص: اسم الباتش ورقمه")
-            elif PackingBatch.objects.filter(name=name, number=number).exclude(pk=batch.pk).exists():
-                messages.error(request, f"الباتش {name} {number} موجود في اللستة.")
+                messages.error(request, "ناقص: بادئة الباتش ورقمه")
+            elif PackingBatch.code_taken(f"{name}{number}", exclude_pk=batch.pk):
+                messages.error(request, f"الباتش {name}{number} موجود في اللستة.")
             else:
                 before = batch.code
                 fields = []
@@ -5326,10 +5357,12 @@ def packing_batches(request):
         "batches_none": PackingBatch.objects.filter(kind="").order_by("name"),
         "kind_choices": PackingBatch.BATCH_KIND_CHOICES,
         "grouped": [
-            (PackingBatch.BATCH_KIND_LOCAL, "محلي",
-             PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_LOCAL).order_by("name", "number")),
-            (PackingBatch.BATCH_KIND_EXPORT, "تصدير",
-             PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_EXPORT).order_by("name", "number")),
+            {"kind": PackingBatch.BATCH_KIND_LOCAL, "title": "محلي",
+             "items": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_LOCAL).order_by("name", "number"),
+             "box": PackingBoxNumbers.load(PackingBatch.BATCH_KIND_LOCAL)},
+            {"kind": PackingBatch.BATCH_KIND_EXPORT, "title": "تصدير",
+             "items": PackingBatch.objects.filter(kind=PackingBatch.BATCH_KIND_EXPORT).order_by("name", "number"),
+             "box": PackingBoxNumbers.load(PackingBatch.BATCH_KIND_EXPORT)},
         ],
     })
 
