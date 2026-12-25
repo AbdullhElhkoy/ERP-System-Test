@@ -1,0 +1,244 @@
+{% load i18n %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if n.kind == "export" %}{% translate "إخطار تصدير" %}{% else %}{% translate "إخطار محلى" %}{% endif %} {{ n.number }} · Dcp Evergrow</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
+<style>
+body{margin:0}*{box-sizing:border-box}
+.p{direction:rtl;font-family:'IBM Plex Sans Arabic','Cairo','Tajawal',sans-serif;background:#F1F4F6;color:#14283F;font-size:14px}
+header{background:#14345C;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:12px 24px;gap:12px}
+h1{margin:0;font-size:26px}h2{margin:0 0 14px;font-size:17px}
+section{background:#fff;border:1px solid #DCE3EA;border-radius:10px;padding:18px}
+.g{display:grid;gap:12px}
+input,select,textarea{font:inherit;width:100%;height:44px;border:1px solid #B9C5D2;border-radius:6px;padding:0 10px;background:#fff;color:#14283F}
+button,.btn{font:inherit;font-weight:700;min-height:44px;border-radius:6px;border:1px solid #14345C;background:#fff;color:#14345C;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+.s{background:#8DC63F;border-color:#8DC63F;color:#10260A}
+table{width:100%;border-collapse:collapse;margin-bottom:12px}th{font-size:12px;text-align:right;padding:6px 3px;border-bottom:2px solid #14345C}td{padding:4px 2px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px}.m{color:#506278;font-size:12px}
+
+.page{min-height:100vh;display:flex;flex-direction:column}
+.hdr-m{display:none}
+.hdr-d{display:flex;align-items:center;justify-content:space-between;gap:12px;inline-size:100%}
+.layout{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:18px;padding:22px 24px;align-items:start}
+.side{display:grid}
+.bar{display:none}
+.head-line{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.fg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fg--pack{grid-template-columns:1fr 2fr 1fr}
+.mspan{grid-column:auto}
+.fspan{grid-column:1/-1}
+.url-row{display:flex;gap:8px;align-items:end;grid-column:1/-1}
+.url-row .ro{flex:1}
+.ro{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ro .k{font-size:13px;font-weight:600}
+.ro .v{min-height:44px;display:flex;align-items:center;padding:4px 10px;border:1px solid #DCE3EA;border-radius:6px;background:#F7F9FB;font-weight:600;overflow-wrap:anywhere}
+.ro .v a{color:#14345C}
+.msgs{display:grid;gap:8px}
+.msg{background:#FDECEC;border:1px solid #F3C6C6;color:#8C1D1D;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5}
+.idx-h{display:none}
+.idx-n{display:inline}
+.lbl-m{display:none}
+.num{font-variant-numeric:tabular-nums}
+
+@media (max-width:899px){
+  .page{max-width:430px;margin:auto}
+  header{padding:12px 14px}
+  .hdr-d{display:none}
+  .hdr-m{display:flex;align-items:center;justify-content:space-between;gap:12px;inline-size:100%}
+  .hdr-m .btn{color:#fff;border-color:#fff;background:transparent;min-height:38px;padding:0 12px;font-size:13px}
+  .hdr-m b{font-size:14px}
+  .code{font-size:11px}
+  section{padding:14px}
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px}
+  .side{display:none}
+  .bar{display:flex;align-items:center;gap:10px;background:#fff;border-top:1px solid #DCE3EA;padding:12px 14px;margin-top:auto}
+  .bar .s,.bar .btn{flex:1}
+  .fg,.fg--pack{grid-template-columns:1fr 1fr}
+  .mspan{grid-column:span 2}
+  .head-line .btn{display:none}
+  .lbl-m{display:inline}
+  .lbl-d{display:none}
+
+  table,.tbl thead,.tbl tbody{display:block}
+  .tbl{margin-bottom:0}
+  .tbl thead{display:none}
+  .tbl tr{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #DCE3EA}
+  .tbl tr:first-child{padding-top:0}
+  .tbl tr:last-child{border-bottom:0;padding-bottom:0}
+  .tbl td{padding:0;min-inline-size:0}
+  .tbl td[data-l]::before{content:attr(data-l);display:block;font-size:13px;font-weight:600;margin-block-end:5px}
+  .tbl--items td.code{order:1}
+  .tbl--items td.qty{order:2}
+  .tbl--items td.name{order:3;grid-column:span 2;font-weight:700;font-size:15px}
+  .tbl--items td.note{order:4;grid-column:span 2}
+  .tbl--items td.unit{display:none}
+  .tbl--inst td.idx{grid-column:span 2;order:-1;padding-block-end:2px}
+  .tbl--inst td.idx .idx-h{display:block;font-size:17px;font-weight:700}
+  .tbl--inst td.idx .idx-n{display:none}
+  .tbl--inst td.pallets{grid-column:span 2}
+
+  .pk-code{order:1}
+  .pk-sticker{order:2}
+  .pk-desc{order:3}
+  .url-row{order:4}
+}
+</style>
+</head>
+<body>
+<div class="p page">
+
+<header>
+  <div class="hdr-m">
+    <a class="btn" href="{% url back_url %}">{% translate "رجوع" %}</a>
+    <b>{% if n.kind == "export" %}{% translate "إخطار تصدير" %}{% else %}{% translate "إخطار محلى" %}{% endif %} {{ n.number }}</b>
+    <span class="code">EV-MS-P-14-F-07</span>
+  </div>
+  <div class="hdr-d">
+    <b>Dcp Evergrow</b>
+    <span>{{ user.get_full_name|default:user.username }}</span>
+  </div>
+</header>
+
+<div class="layout">
+  <main class="g">
+
+    <div class="head-line">
+      <div>
+        <h1>{% if n.kind == "export" %}{% translate "إخطار تصدير" %}{% else %}{% translate "إخطار محلى" %}{% endif %} {{ n.number }}</h1>
+        <div class="m">{% translate "القطاع التجاري، إدارة المبيعات. فرع Sadat Plant، كود 1100" %} · {{ n.date|date:"d/m/Y" }}</div>
+      </div>
+      <a class="btn" href="{% url 'dcp:sales_print' n.pk %}">{% translate "اطبع / PDF" %}</a>
+    </div>
+
+    {% if messages %}
+    <div class="msgs">{% for message in messages %}<div class="msg">{{ message }}</div>{% endfor %}</div>
+    {% endif %}
+
+    <section>
+      <div class="r"><h2>{% translate "بيانات الإخطار والعميل" %}</h2></div>
+      <div class="fg">
+        <div class="ro"><span class="k">{% translate "إخطار رقم" %}</span><span class="v num">{{ n.number }}</span></div>
+        <div class="ro"><span class="k">{% translate "التاريخ" %}</span><span class="v num">{{ n.date|date:"d/m/Y" }}</span></div>
+        <div class="ro"><span class="k">{% translate "القطاع (ثابت)" %}</span><span class="v">{{ n.sector|default:"DCP" }}</span></div>
+        <div class="ro"><span class="k">{% translate "أمر بيع" %}</span><span class="v">{{ n.sales_order|default:"—" }}</span></div>
+        <div class="ro"><span class="k">{% translate "كود العميل" %}</span><span class="v num">{{ n.customer_code|default:"—" }}</span></div>
+        <div class="ro mspan"><span class="k">{% translate "اسم العميل" %}</span><span class="v">{{ n.customer_name }}</span></div>
+        {% if n.kind == "export" %}
+        <div class="ro"><span class="k">{% translate "الدولة" %}</span><span class="v">{{ n.country|default:"—" }}</span></div>
+        {% endif %}
+        <div class="ro"><span class="k">{% translate "طلب شراء" %}</span><span class="v">{{ n.purchase_request|default:"—" }}</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="r"><h2>{% translate "الأصناف" %}</h2></div>
+      <table class="tbl tbl--items" dir="rtl">
+        <thead>
+          <tr>
+            <th style="width:17%">{% translate "كود الصنف" %}</th>
+            <th style="width:22%">{% translate "اسم الصنف" %}</th>
+            <th style="width:13%">{% translate "الكمية" %}</th>
+            <th style="width:7%">{% translate "الوحدة" %}</th>
+            <th>{% translate "ملاحظات" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in item_rows %}
+          <tr>
+            <td class="code num" data-l="{% translate "كود الصنف" %}">{{ line.code }}</td>
+            <td class="name">{{ line.name }}</td>
+            <td class="qty num" data-l="{% translate "الكمية (طن)" %}">{{ line.quantity }}</td>
+            <td class="unit">{{ line.unit }}</td>
+            <td class="note" data-l="{% translate "ملاحظات" %}">{{ line.note }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="m">{% translate "مفيش أصناف على الإخطار." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <div class="r"><h2>{% translate "التعبئة والطباعة" %}</h2></div>
+      <div class="fg fg--pack">
+        <div class="ro pk-code"><span class="k">{% translate "كود التعبئة" %}</span><span class="v num">{{ n.packing_code|default:"—" }}</span></div>
+        <div class="ro pk-desc"><span class="k">{% translate "وصف كود التعبئة" %}</span><span class="v">{{ n.packing_desc|default:"—" }}</span></div>
+        {% if n.kind == "export" %}
+        <div class="ro pk-sticker"><span class="k">{% translate "الاستيكر" %}</span><span class="v">{% if n.sticker %}{% translate "يوجد" %}{% else %}{% translate "لا يوجد" %}{% endif %}</span></div>
+        <div class="url-row"><div class="ro"><span class="k">{% translate "رابط الاستيكر" %}</span><span class="v">{% if n.sticker_url %}<a href="{{ n.sticker_url }}" target="_blank" rel="noopener" dir="ltr">{{ n.sticker_url }}</a>{% else %}—{% endif %}</span></div></div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section>
+      <div class="r"><h2>{% translate "الدفعات (PI)" %}</h2></div>
+      <table class="tbl tbl--inst" dir="rtl">
+        <thead>
+          <tr>
+            <th style="width:4%">#</th>
+            <th>PI</th>
+            <th>{% translate "الباتش" %}</th>
+            <th>{% translate "الكمية (طن)" %}</th>
+            <th>{% translate "الباجزات" %}</th>
+            <th>{% translate "الشكاير" %}</th>
+            {% if n.kind == "export" %}<th>{% translate "سعة الحاوية" %}</th>{% endif %}
+            <th>Pro Date</th>
+            <th>Exp Date</th>
+            <th>{% translate "البالتات" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in inst_rows %}
+          <tr>
+            <td class="idx"><span class="idx-h">{% translate "الدفعة" %} <span class="n">{{ forloop.counter }}</span></span><span class="idx-n">{{ forloop.counter }}</span></td>
+            <td class="num" data-l="PI">{{ line.pi }}</td>
+            <td data-l="{% translate "الباتش" %}">{{ line.batch }}</td>
+            <td class="num" data-l="{% translate "الكمية (طن)" %}">{{ line.quantity }}</td>
+            <td data-l="{% translate "الباجزات" %}">{{ line.bags }}</td>
+            <td data-l="{% translate "الشكاير" %}">{{ line.sacks }}</td>
+            {% if n.kind == "export" %}<td data-l="{% translate "سعة الحاوية" %}">{{ line.container }}</td>{% endif %}
+            <td class="num" data-l="Pro Date">{{ line.pro }}</td>
+            <td class="num" data-l="Exp Date">{{ line.exp }}</td>
+            <td class="pallets" data-l="{% translate "البالتات" %}">{{ line.pallets }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="10" class="m">{% translate "مفيش دفعات على الإخطار." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>{% translate "ملاحظات" %}</h2>
+      <div class="ro"><span class="v" style="min-height:96px;align-items:flex-start;padding:10px">{{ n.notes|default:"—" }}</span></div>
+    </section>
+
+  </main>
+
+  <aside class="side g">
+    <section class="g">
+      <h2 style="margin:0">{% translate "ملخص الإخطار" %}</h2>
+      <div class="m">EV-MS-P-14-F-07</div>
+      <div class="r"><span>{% translate "إجمالي الأصناف" %}</span><b>{{ items_total }} {% translate "طن" %}</b></div>
+      <div class="r"><span>{% translate "إجمالي الدفعات" %}</span><b>{{ inst_total }} {% translate "طن" %}</b></div>
+      {% if can_edit %}<a class="btn s" href="{% url 'dcp:sales_edit' n.pk %}">{% translate "تعديل الإخطار" %}</a>{% endif %}
+      <a class="btn" href="{% url 'dcp:sales_print' n.pk %}">{% translate "اطبع / PDF" %}</a>
+      <a class="btn" href="{% url back_url %}">{% translate "رجوع" %}</a>
+    </section>
+  </aside>
+</div>
+
+<div class="bar">
+  <div>
+    <div class="m">{% translate "إجمالي الدفعات" %}</div>
+    <b>{{ inst_total }} {% translate "طن" %}</b>
+  </div>
+  {% if can_edit %}<a class="btn s" href="{% url 'dcp:sales_edit' n.pk %}">{% translate "تعديل الإخطار" %}</a>{% endif %}
+  <a class="btn" href="{% url 'dcp:sales_print' n.pk %}">{% translate "اطبع / PDF" %}</a>
+</div>
+
+</div>
+</body>
+</html>

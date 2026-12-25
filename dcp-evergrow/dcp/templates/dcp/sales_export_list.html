@@ -43,7 +43,7 @@
       <tbody>
         {% for row in rows %}
         <tr>
-          <td class="num"><a class="dcp-link" href="{% url 'dcp:sales_print' row.pk %}">{{ row.number }}</a></td>
+          <td class="num"><a class="dcp-link" href="{% url 'dcp:sales_view' row.pk %}">{{ row.number }}</a></td>
           <td class="sales-ltr">{{ row.date|en_date }}</td>
           <td class="sales-ltr">{{ row.customer_name }}</td>
           <td class="num">{{ row.customer_code }}</td>

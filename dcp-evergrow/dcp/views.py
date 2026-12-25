@@ -7152,6 +7152,54 @@ def sales_new(request, kind):
 
 
 @login_required(login_url="dcp:login")
+def sales_view(request, pk):
+    """عرض الإخطار للقراءة بس — نفس لغة شاشة الإدخال: نفس الهيدر والكروت وملخص الإخطار."""
+    blocked = _sales_guard(request)
+    if blocked:
+        return blocked
+    notification = get_object_or_404(SalesNotification, pk=pk)
+    items = list(notification.items.all())
+    instalments = list(notification.instalments.all())
+    pallet_labels = dict(SALES_PALLETS)
+    unit_labels = dict(SALES_UNITS)
+    item_rows = [
+        {
+            "code": line.code or "—",
+            "name": line.name,
+            "quantity": trim_decimal(line.quantity) if line.quantity is not None else "—",
+            "unit": unit_labels.get(line.unit, line.unit or "—"),
+            "note": line.note or "—",
+        }
+        for line in items
+    ]
+    inst_rows = [
+        {
+            "pi": line.pi or "—",
+            "batch": line.batch_no or "—",
+            "quantity": line.quantity_label,
+            "bags": line.bags or "—",
+            "sacks": line.sacks or "—",
+            "container": line.container_cap or "—",
+            "pro": line.pro_date or "—",
+            "exp": line.exp_date or "—",
+            "pallets": pallet_labels.get(line.pallets, line.pallets or "—"),
+        }
+        for line in instalments
+    ]
+    items_total = sum((line.quantity or 0) for line in items)
+    inst_total = sum((line.quantity or 0) for line in instalments)
+    return render(request, "dcp/sales_view.html", {
+        "n": notification,
+        "item_rows": item_rows,
+        "inst_rows": inst_rows,
+        "items_total": trim_decimal(items_total),
+        "inst_total": trim_decimal(inst_total),
+        "can_edit": _sales_edit_perm(request.user) and not _notice_has_loading(notification),
+        "back_url": "dcp:sales_export" if notification.kind == "export" else "dcp:sales_local",
+    })
+
+
+@login_required(login_url="dcp:login")
 def sales_edit(request, pk):
     """تعديل إخطار مسجل — أي تغيير بيطلع إشعار لكل المستخدمين."""
     blocked = _sales_guard(request)
