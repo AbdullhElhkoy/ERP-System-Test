@@ -45,7 +45,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M9 3h6M10 3v5l-5 9.5A2 2 0 0 0 6.8 21h10.4a2 2 0 0 0 1.8-3.5L14 8V3"/><path d="M7.5 15h9"/></svg>
     </span>
     <span class="dcp-card-tile__title">{% translate "صرف البجزات لمصنع حمض الفسفوريك" %}</span>
-    <span class="dcp-card-tile__hint">{% translate "من هادر المخزن أو رصيد الكنسة أو الصناعى أو أرضية الإنتاج." %}</span>
+    <span class="dcp-card-tile__hint">{% translate "من هادر المخزن أو رصيد الكنسة أو رصيد الصناعى." %}</span>
     <span class="dcp-card-tile__count">{{ acid_total }} {% translate "بجزة" %}</span>
   </a>
 
@@ -83,13 +83,11 @@
         <tr><td><b>{% translate "المتاح من بجزات الصناعى" %}</b></td><td class="num"><b>{{ industrial_available }}</b></td></tr>
         <tr><td>{% translate "مصروف لمصنع حمض الفسفوريك من هادر المخزن" %}</td><td class="num">{{ acid_store_waste_total }}</td></tr>
         <tr><td><b>{% translate "المتاح من هادر المخزن" %}</b></td><td class="num"><b>{{ store_waste_available }}</b></td></tr>
-        <tr><td>{% translate "مصروف لمصنع حمض الفسفوريك من بجزات أرضية الإنتاج" %}</td><td class="num">{{ acid_floor_total }}</td></tr>
-        <tr><td><b>{% translate "المتاح من بجزات أرضية الإنتاج" %}</b></td><td class="num"><b>{{ floor_available }}</b></td></tr>
       </tbody>
     </table>
   </div>
   <p class="pk-hint" style="margin-block-start:10px;">
-    {% translate "هادر المخزن وبجزات أرضية الإنتاج رصيدين منفصلين، ولسه مفيش تسجيل بيدخّل عليهم — فالمتاح منهم صفر، ومينفعش يتسجل صرف منهم لحد ما مصدرهم يتحدد." %}
+    {% translate "رصيد هادر المخزن لسه مفيش تسجيل بيدخّل عليه — فالمتاح منه صفر، ومينفعش يتسجل صرف منه لحد ما مصدره يتحدد." %}
   </p>
 </section>
 

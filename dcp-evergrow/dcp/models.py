@@ -1693,8 +1693,11 @@ CHURCH_ACID_SOURCES = [
     ("store_waste", _("هادر المخزن")),
     ("broom", _("رصيد الكنسة")),
     ("industrial", _("رصيد الصناعى")),
-    ("floor", _("بجزات أرضية الإنتاج")),
 ]
+# مصدر قديم اتشال من القايمة: صفوفه القديمة بتفضل في الجدول وبتتعرض باسمها.
+CHURCH_ACID_LEGACY_SOURCES = {
+    "floor": _("بجزات أرضية الإنتاج"),
+}
 
 
 class ChurchIndustrialConversion(models.Model):
@@ -1795,7 +1798,14 @@ class ChurchAcidIssue(models.Model):
         verbose_name_plural = _("صرف البجزات لمصنع حمض الفسفوريك")
 
     def __str__(self):
-        return f"{self.quantity} — {self.get_source_display()} — {self.date:%d/%m/%Y}"
+        return f"{self.quantity} — {self.source_label} — {self.date:%d/%m/%Y}"
+
+    @property
+    def source_label(self):
+        """اسم المصدر — وبيشتغل للصفوف القديمة اللي مصدرها اتشال من القايمة."""
+        labels = dict(CHURCH_ACID_SOURCES)
+        labels.update(CHURCH_ACID_LEGACY_SOURCES)
+        return labels.get(self.source, self.source)
 
     @property
     def shift_label(self):
