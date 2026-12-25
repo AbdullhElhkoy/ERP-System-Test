@@ -38,8 +38,10 @@ from dcp.models import (
     CNumberSettings,
     ChurchBagProduction,
     CHURCH_INDUSTRIAL_TARGETS,
+    CHURCH_WASTE_SOURCES,
     ChurchIndustrialConversion,
     ChurchIndustrialIssue,
+    ChurchWaste,
     LocalLoading,
     LocalLoadingRow,
     LOCAL_LOADING_KINDS,
@@ -275,6 +277,14 @@ def _church_totals():
         row["destination"]: row["total"] or 0
         for row in ChurchIndustrialIssue.objects.values("destination").annotate(total=Sum("quantity"))
     }
+    waste = {
+        (row["kind"], row["source"]): row["total"] or 0
+        for row in ChurchWaste.objects.values("kind", "source").annotate(total=Sum("quantity"))
+    }
+    waste_store_broom = waste.get(("store", "broom"), 0)
+    waste_store_industrial = waste.get(("store", "industrial"), 0)
+    waste_prod_broom = waste.get(("production", "broom"), 0)
+    waste_prod_industrial = waste.get(("production", "industrial"), 0)
     return {
         "production_total": production_total,
         "broom_in_total": broom_in,
@@ -282,8 +292,16 @@ def _church_totals():
         "issue_store_total": issues.get("store", 0),
         "issue_acid_total": issues.get("acid", 0),
         "issue_total": sum(issues.values()),
-        "broom_available": production_total - broom_in,
-        "industrial_available": industrial_out - sum(issues.values()),
+        "waste_store_broom": waste_store_broom,
+        "waste_store_industrial": waste_store_industrial,
+        "waste_prod_broom": waste_prod_broom,
+        "waste_prod_industrial": waste_prod_industrial,
+        "waste_store_total": waste_store_broom + waste_store_industrial,
+        "waste_prod_total": waste_prod_broom + waste_prod_industrial,
+        "broom_available": production_total - broom_in - waste_store_broom - waste_prod_broom,
+        "industrial_available": (
+            industrial_out - sum(issues.values()) - waste_store_industrial - waste_prod_industrial
+        ),
     }
 
 
@@ -430,6 +448,67 @@ def church_industrial_issue(request):
         "all_total": sum(row.quantity for row in all_rows),
         **_church_totals(),
     })
+
+
+def _church_waste(request, kind, url_name, title):
+    """هادر بجزات الكنسه/الصناعى: كمية + مصدر الرصيد اللي بيتخصم منه."""
+    report, current = _church_shift(request)
+    sources = dict(CHURCH_WASTE_SOURCES)
+
+    if request.method == "POST":
+        source = (request.POST.get("source") or "").strip()
+        quantity = _church_quantity(request.POST.get("quantity"))
+        if source not in sources:
+            messages.error(request, "اختار الهادر بيتخصم من أنهي رصيد: بجزات الكنسه ولا بجزات الصناعى.")
+            return redirect(url_name)
+        if quantity is None:
+            messages.error(request, "الكمية أرقام بس، وأكبر من صفر.")
+            return redirect(url_name)
+        ChurchWaste.objects.create(
+            date=current["date"],
+            report=report,
+            shift_no=current["slot"],
+            shift_group=current["group"],
+            kind=kind,
+            source=source,
+            quantity=quantity,
+            note=(request.POST.get("note") or "").strip()[:160],
+            created_by=request.user,
+        )
+        messages.success(
+            request,
+            f"اتسجل {title} {quantity} بجزة ({sources[source]}) على وردية {current['group']}-{current['slot']}.",
+        )
+        return redirect(url_name)
+
+    rows = ChurchWaste.objects.filter(kind=kind).select_related("created_by")
+    shift_rows = list(rows.filter(report=report)) if report is not None else []
+    all_rows = list(rows[:200])
+    return render(request, "dcp/church_waste.html", {
+        "report": report,
+        "shift": current,
+        "title": title,
+        "kind": kind,
+        "url_name": url_name,
+        "sources": CHURCH_WASTE_SOURCES,
+        "shift_rows": shift_rows,
+        "all_rows": all_rows,
+        "shift_total": sum(row.quantity for row in shift_rows),
+        "all_total": sum(row.quantity for row in all_rows),
+        **_church_totals(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def church_waste_store(request):
+    """هادر مخزن: كمية الهادر اللي بتخرج من المخزن."""
+    return _church_waste(request, "store", "dcp:church_waste_store", "هادر مخزن")
+
+
+@login_required(login_url="dcp:login")
+def church_waste_production(request):
+    """هادر إنتاج: كمية الهادر اللي بتخرج من الإنتاج."""
+    return _church_waste(request, "production", "dcp:church_waste_production", "هادر إنتاج")
 
 
 @login_required(login_url="dcp:login")

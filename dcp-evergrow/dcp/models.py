@@ -1765,6 +1765,54 @@ class ChurchIndustrialIssue(models.Model):
         return f"{self.shift_group or '—'}-{self.shift_no}"
 
 
+# أنواع الهادر: هادر مخزن وهادر إنتاج. والمصدر بيحدد الرصيد اللي بيتخصم منه.
+CHURCH_WASTE_KINDS = [
+    ("store", _("هادر مخزن")),
+    ("production", _("هادر إنتاج")),
+]
+CHURCH_WASTE_SOURCES = [
+    ("broom", _("بجزات الكنسه")),
+    ("industrial", _("بجزات الصناعى")),
+]
+
+
+class ChurchWaste(models.Model):
+    """هادر بجزات الكنسه/الصناعى: كمية على وردية وتاريخ، ومصدرها بيحدد الرصيد.
+
+    النوع (مخزن/إنتاج) جاي من الصفحة اللي اتسجل منها، والمصدر المستخدم بيختاره
+    عشان الرصيد اللي بيتخصم منه يبقى صريح مش تخمين.
+    """
+
+    date = models.DateField(_("التاريخ"), default=timezone.localdate)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="church_wastes", verbose_name=_("الوردية"),
+    )
+    shift_no = models.PositiveSmallIntegerField(_("رقم الوردية"), default=1)
+    shift_group = models.CharField(_("مجموعة الوردية"), max_length=10, blank=True)
+    kind = models.CharField(_("النوع"), max_length=12, choices=CHURCH_WASTE_KINDS, default="store")
+    source = models.CharField(_("بيتخصم من"), max_length=12, choices=CHURCH_WASTE_SOURCES, blank=True)
+    quantity = models.PositiveIntegerField(_("الكمية"))
+    note = models.CharField(_("ملاحظات"), max_length=160, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="dcp_church_wastes",
+    )
+    created_at = models.DateTimeField(_("وقت التسجيل"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("هادر بجزات الكنسه والصناعى")
+        verbose_name_plural = _("هادر بجزات الكنسه والصناعى")
+
+    def __str__(self):
+        return f"{self.quantity} — {self.get_kind_display()} ({self.get_source_display()}) — {self.date:%d/%m/%Y}"
+
+    @property
+    def shift_label(self):
+        return f"{self.shift_group or '—'}-{self.shift_no}"
+
+
 LOCAL_LOADING_KINDS = [
     ("فرش", _("فرش")),
     ("بالتات", _("بالتات")),

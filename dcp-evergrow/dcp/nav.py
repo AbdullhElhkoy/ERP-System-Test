@@ -15,6 +15,8 @@ PAGES = {
     "church_production_new": ("بجزات الكنسه والصناعى", "/entry/church-production/", "إنتاج بجزات الكنسه"),
     "church_industrial_conversion": ("بجزات الكنسه والصناعى", "/entry/church-production/", "تدوير بجزات الكنسة فى صناعى"),
     "church_industrial_issue": ("بجزات الكنسه والصناعى", "/entry/church-production/", "صرف بجزات الصناعى"),
+    "church_waste_store": ("بجزات الكنسه والصناعى", "/entry/church-production/", "هادر مخزن"),
+    "church_waste_production": ("بجزات الكنسه والصناعى", "/entry/church-production/", "هادر إنتاج"),
     "production_classify": ("إدخال البيانات", "/entry/production/", "بجزات الوردية"),
     "loading": ("إدخال البيانات", "/entry/", "التحميل"),
     "loading_bags_export": ("إدخال البيانات", "/entry/loading/", "تحميل بجزات تصدير"),
