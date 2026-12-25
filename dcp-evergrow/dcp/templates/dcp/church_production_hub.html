@@ -46,7 +46,6 @@
     </span>
     <span class="dcp-card-tile__title">{% translate "هادر مخزن" %}</span>
     <span class="dcp-card-tile__hint">{% translate "هادر بيخرج من المخزن." %}</span>
-    <span class="dcp-card-tile__count">{{ waste_store_total }} {% translate "بجزة" %}</span>
   </a>
 
   <a class="dcp-card-tile cb-choice" href="{% url 'dcp:church_waste_production' %}">
@@ -55,7 +54,6 @@
     </span>
     <span class="dcp-card-tile__title">{% translate "هادر إنتاج" %}</span>
     <span class="dcp-card-tile__hint">{% translate "هادر بيخرج من الإنتاج." %}</span>
-    <span class="dcp-card-tile__count">{{ waste_prod_total }} {% translate "بجزة" %}</span>
   </a>
 </div>
 
@@ -68,14 +66,10 @@
       <tbody>
         <tr><td>{% translate "إنتاج بجزات الكنسه (كلي)" %}</td><td class="num">{{ production_total }}</td></tr>
         <tr><td>{% translate "بجزات كنسه داخلة التدوير" %}</td><td class="num">{{ broom_in_total }}</td></tr>
-        <tr><td>{% translate "هادر مخزن (من الكنسه)" %}</td><td class="num">{{ waste_store_broom }}</td></tr>
-        <tr><td>{% translate "هادر إنتاج (من الكنسه)" %}</td><td class="num">{{ waste_prod_broom }}</td></tr>
         <tr><td><b>{% translate "المتاح من بجزات الكنسه" %}</b></td><td class="num"><b>{{ broom_available }}</b></td></tr>
         <tr><td>{% translate "بجزات صناعى ناتجة من التدوير" %}</td><td class="num">{{ industrial_out_total }}</td></tr>
         <tr><td>{% translate "مصروف للمخزن" %}</td><td class="num">{{ issue_store_total }}</td></tr>
         <tr><td>{% translate "مصروف لحمض الفسفوريك" %}</td><td class="num">{{ issue_acid_total }}</td></tr>
-        <tr><td>{% translate "هادر مخزن (من الصناعى)" %}</td><td class="num">{{ waste_store_industrial }}</td></tr>
-        <tr><td>{% translate "هادر إنتاج (من الصناعى)" %}</td><td class="num">{{ waste_prod_industrial }}</td></tr>
         <tr><td><b>{% translate "المتاح من بجزات الصناعى" %}</b></td><td class="num"><b>{{ industrial_available }}</b></td></tr>
       </tbody>
     </table>

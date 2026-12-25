@@ -1,0 +1,14 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{{ title }}{% endblock %}
+{% block extrahead %}{% include "dcp/_church_style.html" %}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <a class="cb-back" href="{% url 'dcp:church_production' %}">{% translate "بجزات الكنسه والصناعى" %} ←</a>
+    <h1 class="dcp-h1">{{ title }}</h1>
+  </div>
+</div>
+
+{% endblock %}
