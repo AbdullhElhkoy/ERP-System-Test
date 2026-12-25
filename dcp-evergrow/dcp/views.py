@@ -470,6 +470,12 @@ def church_acid_issue(request):
     """صرف البجزات لمصنع حمض الفسفوريك: كمية مع المصدر اللي بتتخصم منه."""
     report, current = _church_shift(request)
     sources = dict(CHURCH_ACID_SOURCES)
+    totals = _church_totals()
+    # كل مصدر في القايمة جنبه المتاح بتاعه دلوقتي — بيتحدث مع كل تحميل للصفحة.
+    source_options = [
+        (value, f"{label} · المتاح:\u00a0{_church_balance(value, totals)}")
+        for value, label in CHURCH_ACID_SOURCES
+    ]
 
     if request.method == "POST":
         source = (request.POST.get("source") or "").strip()
@@ -480,7 +486,7 @@ def church_acid_issue(request):
         if quantity is None:
             messages.error(request, "الكمية أرقام بس، وأكبر من صفر.")
             return redirect("dcp:church_acid_issue")
-        available = _church_balance(source)
+        available = _church_balance(source, totals)
         if quantity > available:
             messages.error(
                 request,
@@ -514,9 +520,10 @@ def church_acid_issue(request):
         "shift_rows": shift_rows,
         "all_rows": all_rows,
         "sources": CHURCH_ACID_SOURCES,
+        "source_options": source_options,
         "shift_total": sum(row.quantity for row in shift_rows),
         "all_total": sum(row.quantity for row in all_rows),
-        **_church_totals(),
+        **totals,
     })
 
 

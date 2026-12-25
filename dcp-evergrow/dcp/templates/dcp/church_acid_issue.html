@@ -27,7 +27,7 @@
       <label for="cb-source">{% translate "المصدر" %}</label>
       <select id="cb-source" name="source" required>
         <option value="" selected>{% translate "اختار المصدر" %}</option>
-        {% for value, label in sources %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        {% for value, label in source_options %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
       </select>
     </div>
     <div class="dcp-field cb-qty">
