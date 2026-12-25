@@ -528,47 +528,99 @@ def church_acid_issue(request):
 
 
 @login_required(login_url="dcp:login")
-def church_warehouse(request):
-    """المخزن: أرصدة البجزات والشكاير، وسجل الداخل والخارج — للعرض بس.
+def store_warehouse(request):
+    """المخزن على مستوى المصنع: أرصدة المخزن وسجل اللي دخل واللي خرج — للعرض بس.
 
-    الأرقام محسوبة من التسجيلات الموجودة: تسليم البجزات الصناعى للمخزن هو
-    الداخل الوحيد المسجّل لحد الآن. لسه مفيش تسجيل لدخول بجزات كنسة أو شكاير،
-    ولا لأي صرف خارج من المخزن.
+    الداخل: سطور التسليم للمخزن (بجزات وشكاير) + تسليم البجزات الصناعى من
+    موديول البجزات. الخارج: مرتجع من المخزن. المرتجع بيلغي سطر التسليم نفسه،
+    فالرصيد مش بيتخصم منه مرتين — المرتجع بيظهر في سجل الخارج بس.
     """
-    report, current = _church_shift(request)
+    current = rotation.shift_at(timezone.now())
 
-    deliveries = list(ChurchIndustrialIssue.objects.select_related("created_by")[:300])
-    entries = sorted(
-        (
-            {
-                "date": row.date,
-                "created_at": row.created_at,
-                "kind": "بجزات صناعى",
-                "quantity": row.quantity,
-                "reference": "تسليم البجزات الصناعى للمخزن",
-            }
-            for row in deliveries
-        ),
-        key=lambda row: (row["date"], row["created_at"]),
-        reverse=True,
+    lines = list(
+        DeliveryLine.objects.select_related("bag", "sack_group", "delivery")
+        .filter(delivery__destination="STORE")
     )
-    exits = []
+    bag_lines = [line for line in lines if line.bag_id]
+    sack_lines = [line for line in lines if line.sack_group_id]
+    sacks_in = sum((line.sack_group.sacks_count or 0) for line in sack_lines)
 
-    industrial_in = sum(row["quantity"] for row in entries)
-    rows = [
-        {"label": "بجزات الكنسة", "in_total": 0, "out_total": 0, "balance": 0},
-        {"label": "بجزات الصناعى", "in_total": industrial_in, "out_total": 0, "balance": industrial_in},
-        {"label": "الشكائر", "in_total": 0, "out_total": 0, "balance": 0},
+    church_deliveries = list(ChurchIndustrialIssue.objects.all())
+    industrial_in = sum(row.quantity for row in church_deliveries)
+
+    returns = list(WarehouseReturn.objects.select_related("bag", "sack_group", "created_by")[:300])
+
+    entries = []
+    for line in bag_lines:
+        entries.append({
+            "when": line.delivery.delivered_at,
+            "date": line.delivery.delivered_at.date(),
+            "kind": "بجزة",
+            "quantity": 1,
+            "reference": f"تسليم البجزات للمخزن — {line.bag.label}",
+        })
+    for line in sack_lines:
+        entries.append({
+            "when": line.delivery.delivered_at,
+            "date": line.delivery.delivered_at.date(),
+            "kind": "شكاير",
+            "quantity": line.sack_group.sacks_count or 0,
+            "reference": "تسليم الشكاير للمخزن",
+        })
+    for row in church_deliveries:
+        entries.append({
+            "when": row.created_at,
+            "date": row.date,
+            "kind": "بجزات صناعى",
+            "quantity": row.quantity,
+            "reference": "تسليم البجزات الصناعى للمخزن",
+        })
+    entries.sort(key=lambda row: row["when"], reverse=True)
+
+    exits = []
+    for record in returns:
+        exits.append({
+            "when": record.returned_at,
+            "date": record.returned_at.date(),
+            "kind": "مرتجع من المخزن — " + ("بجزة" if record.kind == "bag" else "شكاير"),
+            "quantity": 1 if record.kind == "bag" else (record.sacks_count or 0),
+            "reference": f"طن {record.ton_number}" + (f" · C {record.c_number}" if record.c_number else ""),
+        })
+    exits.sort(key=lambda row: row["when"], reverse=True)
+
+    balance_rows = [
+        {
+            "label": "بجزات الكنسة",
+            "source": "مفيش تسجيل لدخول بجزات كنسة المخزن",
+            "in_total": 0, "out_total": 0, "balance": 0,
+        },
+        {
+            "label": "بجزات الصناعى",
+            "source": "تسليم البجزات الصناعى للمخزن (موديول البجزات)",
+            "in_total": industrial_in, "out_total": 0, "balance": industrial_in,
+        },
+        {
+            "label": "الشكائر",
+            "source": "تسليم الشكاير للمخزن (مجموعات الشكاير)",
+            "in_total": sacks_in, "out_total": 0, "balance": sacks_in,
+        },
+        {
+            "label": "بجزات المصنع",
+            "source": "تسليم البجزات للمخزن",
+            "in_total": len(bag_lines), "out_total": 0, "balance": len(bag_lines),
+        },
     ]
-    return render(request, "dcp/church_warehouse.html", {
-        "report": report,
+    return render(request, "dcp/store_warehouse.html", {
         "shift": current,
-        "balance_rows": rows,
-        "total_in": sum(row["in_total"] for row in rows),
-        "total_out": sum(row["out_total"] for row in rows),
-        "total_balance": sum(row["balance"] for row in rows),
+        "balance_rows": balance_rows,
+        "total_in": sum(row["in_total"] for row in balance_rows),
+        "total_out": sum(row["out_total"] for row in balance_rows),
+        "total_balance": sum(row["balance"] for row in balance_rows),
         "entries": entries,
         "exits": exits,
+        "bags_recorded": Bag.objects.count(),
+        "sack_groups_recorded": SackGroup.objects.count(),
+        "returns_count": len(returns),
     })
 
 
