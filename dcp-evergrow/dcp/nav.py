@@ -14,7 +14,6 @@ PAGES = {
     "church_production": ("إدخال البيانات", "/entry/", "إنتاج بجزات الكنسه"),
     "production_classify": ("إدخال البيانات", "/entry/production/", "بجزات الوردية"),
     "loading": ("إدخال البيانات", "/entry/", "التحميل"),
-    "loading_direct": ("إدخال البيانات", "/entry/loading/", "تحميل مباشر"),
     "loading_bags_export": ("إدخال البيانات", "/entry/loading/", "تحميل بجزات تصدير"),
     "loading_sacks_export": ("التحميل", "/entry/loading/", "شكاير تصدير"),
     "loading_sacks_local": ("التحميل", "/entry/loading/", "شكاير محلي"),

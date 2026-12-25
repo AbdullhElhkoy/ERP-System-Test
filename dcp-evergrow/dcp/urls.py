@@ -40,7 +40,6 @@ urlpatterns = [
     path("entry/loading/bags-local/", views.loading_bags_local, name="loading_bags_local"),
     path("entry/loading/bulk/", views.loading_bulk, name="loading_bulk"),
     path("entry/loading/<slug:section>/", views.loading_section, name="loading_section"),
-    path("entry/loading-direct/", views.loading_entry, name="loading_direct"),
     path("entry/preparation/", views.preparation_entry, name="preparation"),
     path("entry/preparation/<slug:section>/", views.preparation_section, name="preparation_section"),
     path("entry/bags/", views.all_bags, name="all_bags"),

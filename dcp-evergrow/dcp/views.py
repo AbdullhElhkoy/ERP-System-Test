@@ -60,8 +60,6 @@ from dcp.models import (
     Loading,
     LoadingLine,
     LOADING_SECTIONS,
-    LoadingSlip,
-    LoadingSlipLine,
     PackingSpec,
     Preparation,
     SackGroup,
@@ -1834,26 +1832,6 @@ def entry_screen(request, slug):
 # التحميل والتجهيز والتسليم والشكاير
 # ---------------------------------------------------------------------------
 
-def _bags_by_numbers(text):
-    """يقرا أرقام البجزات من نص، ويرجّع (قايمة بجزات، أرقام مش موجودة، أرقام مكررة)."""
-    numbers = [int(n) for n in re.findall(r"\d+", text or "")]
-    seen, dup = set(), set()
-    for n in numbers:
-        if n in seen:
-            dup.add(n)
-        seen.add(n)
-    found, missing = [], []
-    for n in sorted(seen):
-        bags = list(Bag.objects.select_related("group", "cycle", "report").filter(number=n))
-        if not bags:
-            missing.append(n)
-        elif len(bags) > 1:
-            missing.append(n)
-        else:
-            found.append(bags[0])
-    return found, missing, dup
-
-
 def _shift_report(moment):
     """الوردية اللي الحركة دي وقعت فيها — من دورة الورديات."""
     shift = rotation.shift_at(moment)
@@ -3247,91 +3225,6 @@ def loading_section(request, section):
     if section == "bulk-export":
         return redirect("dcp:loading_bulk")
     return render(request, "dcp/loading_section.html", {"section_name": name})
-
-
-def loading_entry(request):
-    """إدخال بيانات التحميل: كل رقم على البجزة، والعميل والدولة من القايمة."""
-    if request.method == "POST":
-        blocked = _shift_guard(request)
-        if blocked:
-            messages.error(request, blocked)
-            return redirect("dcp:loading_direct")
-        customer_id = request.POST.get("customer") or ""
-        country_id = request.POST.get("country") or ""
-        loading_type = request.POST.get("loading_type") or ""
-        container_no = (request.POST.get("container_no") or "").strip()
-        classification = request.POST.get("classification") or ""
-        note = (request.POST.get("note") or "").strip()
-        numbers_text = request.POST.get("numbers") or ""
-
-        missing = []
-        customer = Customer.objects.filter(pk=customer_id, is_active=True).first() if customer_id else None
-        country = Country.objects.filter(pk=country_id, is_active=True).first() if country_id else None
-        if customer is None:
-            missing.append("العميل")
-        if loading_type not in dict(LOADING_TYPES):
-            missing.append("نوع التحميل")
-        if loading_type == "EXPORT" and not container_no:
-            missing.append("رقم الحاوية (التحميل التصدير بحاويات)")
-
-        bags, not_found, dup = _bags_by_numbers(numbers_text)
-        if not bags:
-            missing.append("أرقام البجزات")
-        if not_found:
-            missing.append("أرقام مش موجودة: " + "، ".join(str(n) for n in not_found))
-        if dup:
-            missing.append("أرقام مكررة في نفس التحميل: " + "، ".join(str(n) for n in dup))
-
-        already = [b.number for b in bags if LoadingLine.objects.filter(bag=b).exists()]
-        if already:
-            missing.append("أرقام متحمّلة قبل كده: " + "، ".join(str(n) for n in already))
-
-        wrong_class = [
-            b.number for b in bags
-            if classification and b.classification and b.classification != classification
-        ]
-        if wrong_class:
-            missing.append("أرقام من تصنيف تاني: " + "، ".join(str(n) for n in wrong_class))
-
-        if loading_type == "EXPORT":
-            unprepared = [b.number for b in bags if not Preparation.objects.filter(bag=b).exists()]
-            if unprepared:
-                missing.append("أرقام لسه ما اتجهزتش (التصدير بيتجهز قبل التحميل): "
-                               + "، ".join(str(n) for n in unprepared))
-
-        blocked = _shift_guard(request, bags)
-        if blocked:
-            messages.error(request, blocked)
-            return redirect("dcp:loading_direct")
-
-        if missing:
-            messages.error(request, "ناقص: " + " · ".join(missing))
-            return redirect("dcp:loading_direct")
-
-        with transaction.atomic():
-            loading = Loading.objects.create(
-                customer=customer,
-                country=country,
-                loading_type=loading_type,
-                container_no=container_no,
-                classification=classification,
-                note=note,
-                created_by=request.user,
-                report=_shift_report(timezone.now())[0],
-            )
-            for bag in bags:
-                LoadingLine.objects.create(loading=loading, bag=bag)
-        messages.success(request, f"التحميل اتسجل: {len(bags)} بجزة.")
-        return redirect("dcp:loading_direct")
-
-    return render(request, "dcp/loading.html", {
-        "customers": Customer.objects.filter(is_active=True),
-        "countries": Country.objects.filter(is_active=True),
-        "types": LOADING_TYPES,
-        "classes": CLASS_CHOICES,
-        "loadings": Loading.objects.select_related("customer", "country").prefetch_related("lines__bag")[:20],
-        "can_manage": can_manage(request.user),
-    })
 
 
 PREP_SECTIONS = {
@@ -6909,7 +6802,7 @@ def _activity_stream(limit=240):
         add(loading.loaded_at, "delivery", loading.created_by, "حمّل",
             f"{loading.bags_count} بجزة",
             f"{loading.customer} · {loading.get_loading_type_display()}",
-            reverse("dcp:loading_direct") + f"#focus-load-{loading.pk}")
+            reverse("dcp:records_loading"))
 
     for delivery in Delivery.objects.select_related("created_by", "customer").order_by("-delivered_at")[:30]:
         lines = list(delivery.lines.all())
