@@ -1,0 +1,63 @@
+{% extends "dcp/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "بجزات الكنسه والصناعى" %}{% endblock %}
+{% block extrahead %}{% include "dcp/_church_style.html" %}{% endblock %}
+{% block content %}
+
+<div class="dcp-head">
+  <div>
+    <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
+    <h1 class="dcp-h1">{% translate "بجزات الكنسه والصناعى" %}</h1>
+    <p class="dcp-sub">{% translate "ثلاث خطوات: إنتاج بجزات الكنسه، تدويرها لصناعى، وصرف بجزات الصناعى على المخزن وحمض الفسفوريك. كل مربع بيفتح صفحته." %}</p>
+  </div>
+</div>
+
+<div class="cb-choices">
+  <a class="dcp-card-tile cb-choice" href="{% url 'dcp:church_production_new' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4m-8 4v9"/></svg>
+    </span>
+    <span class="dcp-card-tile__title">{% translate "إنتاج بجزات الكنسة" %}</span>
+    <span class="dcp-card-tile__hint">{% translate "بجزات الكنسه بالكمية على الوردية." %}</span>
+    <span class="dcp-card-tile__count">{{ production_total }} {% translate "بجزة" %}</span>
+  </a>
+
+  <a class="dcp-card-tile cb-choice" href="{% url 'dcp:church_industrial_conversion' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M4 7h11l-2.5-2.5M20 17H9l2.5 2.5"/><path d="M15 7a5 5 0 0 1 5 5M9 17a5 5 0 0 1-5-5"/></svg>
+    </span>
+    <span class="dcp-card-tile__title">{% translate "تدوير بجزات الكنسة فى صناعى" %}</span>
+    <span class="dcp-card-tile__hint">{% translate "الكنسه الداخلة والصناعى الناتج." %}</span>
+    <span class="dcp-card-tile__count">{{ industrial_out_total }} {% translate "بجزة صناعى" %}</span>
+  </a>
+
+  <a class="dcp-card-tile cb-choice" href="{% url 'dcp:church_industrial_issue' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M4 12h11M15 12l-3-3M15 12l-3 3"/><path d="M20 4v16M17 7h6M17 17h6" opacity=".55"/></svg>
+    </span>
+    <span class="dcp-card-tile__title">{% translate "صرف بجزات الصناعى" %}</span>
+    <span class="dcp-card-tile__hint">{% translate "المخزن وحمض الفسفوريك." %}</span>
+    <span class="dcp-card-tile__count">{{ issue_total }} {% translate "بجزة مصروفة" %}</span>
+  </a>
+</div>
+
+<section class="dcp-card">
+  <div class="dcp-card__head"><div><h2 class="dcp-card__title">{% translate "أرصدة بجزات الكنسه والصناعى" %}</h2></div></div>
+  <div class="dcp-table-wrap">
+    <table class="dcp-table">
+      <colgroup><col><col style="inline-size:140px"></colgroup>
+      <thead><tr><th>{% translate "البيان" %}</th><th class="num">{% translate "البجزات" %}</th></tr></thead>
+      <tbody>
+        <tr><td>{% translate "إنتاج بجزات الكنسه (كلي)" %}</td><td class="num">{{ production_total }}</td></tr>
+        <tr><td>{% translate "بجزات كنسه داخلة التدوير" %}</td><td class="num">{{ broom_in_total }}</td></tr>
+        <tr><td><b>{% translate "المتاح من بجزات الكنسه" %}</b></td><td class="num"><b>{{ broom_available }}</b></td></tr>
+        <tr><td>{% translate "بجزات صناعى ناتجة من التدوير" %}</td><td class="num">{{ industrial_out_total }}</td></tr>
+        <tr><td>{% translate "مصروف للمخزن" %}</td><td class="num">{{ issue_store_total }}</td></tr>
+        <tr><td>{% translate "مصروف لحمض الفسفوريك" %}</td><td class="num">{{ issue_acid_total }}</td></tr>
+        <tr><td><b>{% translate "المتاح من بجزات الصناعى" %}</b></td><td class="num"><b>{{ industrial_available }}</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

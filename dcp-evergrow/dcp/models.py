@@ -1688,6 +1688,83 @@ class ChurchBagProduction(models.Model):
         return f"{self.shift_group or '—'}-{self.shift_no}"
 
 
+# أقسام صرف بجزات الصناعى: المخزن وحمض الفسفوريك.
+CHURCH_INDUSTRIAL_TARGETS = [
+    ("store", _("المخزن")),
+    ("acid", _("حمض الفسفوريك")),
+]
+
+
+class ChurchIndustrialConversion(models.Model):
+    """تدوير بجزات الكنسه لصناعى: الكنسه الداخلة والصناعى الناتج.
+
+    زي إنتاج بجزات الكنسه: بالكمية على وردية وتاريخ، منفصل تمامًا عن بجزات
+    المصنع ودورة الأرقام. الحقلين مع بعض عشان لو النسبة مش 1:1 تتحفظ زي ما هي.
+    """
+
+    date = models.DateField(_("التاريخ"), default=timezone.localdate)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="church_conversions", verbose_name=_("الوردية"),
+    )
+    shift_no = models.PositiveSmallIntegerField(_("رقم الوردية"), default=1)
+    shift_group = models.CharField(_("مجموعة الوردية"), max_length=10, blank=True)
+    broom_quantity = models.PositiveIntegerField(_("بجزات الكنسه الداخلة"))
+    industrial_quantity = models.PositiveIntegerField(_("بجزات الصناعى الناتجة"))
+    note = models.CharField(_("ملاحظات"), max_length=160, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="dcp_church_conversions",
+    )
+    created_at = models.DateTimeField(_("وقت التسجيل"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("تدوير بجزات الكنسه فى صناعى")
+        verbose_name_plural = _("تدوير بجزات الكنسه فى صناعى")
+
+    def __str__(self):
+        return f"{self.broom_quantity} → {self.industrial_quantity} — {self.date:%d/%m/%Y}"
+
+    @property
+    def shift_label(self):
+        return f"{self.shift_group or '—'}-{self.shift_no}"
+
+
+class ChurchIndustrialIssue(models.Model):
+    """صرف بجزات الصناعى: كمية على قسم — المخزن أو حمض الفسفوريك."""
+
+    date = models.DateField(_("التاريخ"), default=timezone.localdate)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="church_issues", verbose_name=_("الوردية"),
+    )
+    shift_no = models.PositiveSmallIntegerField(_("رقم الوردية"), default=1)
+    shift_group = models.CharField(_("مجموعة الوردية"), max_length=10, blank=True)
+    destination = models.CharField(
+        _("القسم"), max_length=10, choices=CHURCH_INDUSTRIAL_TARGETS, default="store",
+    )
+    quantity = models.PositiveIntegerField(_("الكمية"))
+    note = models.CharField(_("ملاحظات"), max_length=160, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="dcp_church_issues",
+    )
+    created_at = models.DateTimeField(_("وقت التسجيل"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("صرف بجزات الصناعى")
+        verbose_name_plural = _("صرف بجزات الصناعى")
+
+    def __str__(self):
+        return f"{self.quantity} — {self.get_destination_display()} — {self.date:%d/%m/%Y}"
+
+    @property
+    def shift_label(self):
+        return f"{self.shift_group or '—'}-{self.shift_no}"
+
+
 LOCAL_LOADING_KINDS = [
     ("فرش", _("فرش")),
     ("بالتات", _("بالتات")),

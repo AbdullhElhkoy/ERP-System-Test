@@ -37,6 +37,9 @@ from dcp.templatetags.dcp_numbers import trimnum
 from dcp.models import (
     CNumberSettings,
     ChurchBagProduction,
+    CHURCH_INDUSTRIAL_TARGETS,
+    ChurchIndustrialConversion,
+    ChurchIndustrialIssue,
     LocalLoading,
     LocalLoadingRow,
     LOCAL_LOADING_KINDS,
@@ -237,11 +240,8 @@ def _theme(request):
 
 
 @login_required(login_url="dcp:login")
-def church_production(request):
-    """إنتاج بجزات الكنسه: كمية على وردية — من غير أرقام طن ولا C.
-
-    بياناته لوحدها، مش مربوطة ببجزات المصنع ولا بدورة الأرقام.
-    """
+def _church_shift(request):
+    """الوردية الحالية (أو اللي في ?report=) لتسجيلات بجزات الكنسه والصناعى."""
     current = rotation.shift_at(timezone.now())
     report = None
     chosen = request.GET.get("report") or ""
@@ -254,23 +254,74 @@ def church_production(request):
             shift_group=current["group"],
             defaults={"cycle_day": current.get("cycle_day"), "created_by": request.user},
         )
+    return report, current
+
+
+def _church_quantity(text):
+    """الكمية: أرقام صحيحة أكبر من صفر، وإلا None."""
+    text = (text or "").strip()
+    return int(text) if text.isdigit() and int(text) > 0 else None
+
+
+def _church_totals():
+    """أرقام الشاشات: إنتاج الكنسه، الداخل والناتج من التدوير، وصرف كل قسم."""
+    production_total = ChurchBagProduction.objects.aggregate(total=Sum("quantity"))["total"] or 0
+    conversion = ChurchIndustrialConversion.objects.aggregate(
+        broom=Sum("broom_quantity"), industrial=Sum("industrial_quantity"),
+    )
+    broom_in = conversion["broom"] or 0
+    industrial_out = conversion["industrial"] or 0
+    issues = {
+        row["destination"]: row["total"] or 0
+        for row in ChurchIndustrialIssue.objects.values("destination").annotate(total=Sum("quantity"))
+    }
+    return {
+        "production_total": production_total,
+        "broom_in_total": broom_in,
+        "industrial_out_total": industrial_out,
+        "issue_store_total": issues.get("store", 0),
+        "issue_acid_total": issues.get("acid", 0),
+        "issue_total": sum(issues.values()),
+        "broom_available": production_total - broom_in,
+        "industrial_available": industrial_out - sum(issues.values()),
+    }
+
+
+@login_required(login_url="dcp:login")
+def church_production(request):
+    """بجزات الكنسه والصناعى: تلات مربعات، كل مربع بيفتح صفحته."""
+    report, current = _church_shift(request)
+    return render(request, "dcp/church_production_hub.html", {
+        "report": report,
+        "shift": current,
+        **_church_totals(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def church_production_new(request):
+    """إنتاج بجزات الكنسه: كمية على وردية — من غير أرقام طن ولا C.
+
+    بياناته لوحدها، مش مربوطة ببجزات المصنع ولا بدورة الأرقام.
+    """
+    report, current = _church_shift(request)
 
     if request.method == "POST":
-        quantity_text = (request.POST.get("quantity") or "").strip()
-        if not quantity_text.isdigit() or int(quantity_text) <= 0:
+        quantity = _church_quantity(request.POST.get("quantity"))
+        if quantity is None:
             messages.error(request, "الكمية أرقام بس، وأكبر من صفر.")
-            return redirect("dcp:church_production")
+            return redirect("dcp:church_production_new")
         ChurchBagProduction.objects.create(
             date=current["date"],
             report=report,
             shift_no=current["slot"],
             shift_group=current["group"],
-            quantity=int(quantity_text),
+            quantity=quantity,
             note=(request.POST.get("note") or "").strip()[:160],
             created_by=request.user,
         )
-        messages.success(request, f"اتسجل إنتاج {int(quantity_text)} بجزة كنسه على وردية {current['group']}-{current['slot']}.")
-        return redirect("dcp:church_production")
+        messages.success(request, f"اتسجل إنتاج {quantity} بجزة كنسه على وردية {current['group']}-{current['slot']}.")
+        return redirect("dcp:church_production_new")
 
     shift_rows = list(
         ChurchBagProduction.objects.filter(report=report).select_related("created_by")
@@ -284,6 +335,100 @@ def church_production(request):
         "all_rows": all_rows,
         "shift_total": sum(row.quantity for row in shift_rows),
         "all_total": sum(row.quantity for row in all_rows),
+        **_church_totals(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def church_industrial_conversion(request):
+    """تدوير بجزات الكنسه لصناعى: الكنسه الداخلة والصناعى الناتج على الوردية."""
+    report, current = _church_shift(request)
+
+    if request.method == "POST":
+        broom = _church_quantity(request.POST.get("broom_quantity"))
+        industrial = _church_quantity(request.POST.get("industrial_quantity"))
+        if broom is None or industrial is None:
+            messages.error(request, "كمية الكنسه الداخلة وكمية الصناعى الناتجة أرقام بس، وأكبر من صفر.")
+            return redirect("dcp:church_industrial_conversion")
+        ChurchIndustrialConversion.objects.create(
+            date=current["date"],
+            report=report,
+            shift_no=current["slot"],
+            shift_group=current["group"],
+            broom_quantity=broom,
+            industrial_quantity=industrial,
+            note=(request.POST.get("note") or "").strip()[:160],
+            created_by=request.user,
+        )
+        messages.success(
+            request,
+            f"اتسجل تدوير {broom} بجزة كنسه → {industrial} بجزة صناعى على وردية {current['group']}-{current['slot']}.",
+        )
+        return redirect("dcp:church_industrial_conversion")
+
+    shift_rows = list(
+        ChurchIndustrialConversion.objects.filter(report=report).select_related("created_by")
+        if report is not None else []
+    )
+    all_rows = list(ChurchIndustrialConversion.objects.select_related("created_by")[:200])
+    return render(request, "dcp/church_industrial_conversion.html", {
+        "report": report,
+        "shift": current,
+        "shift_rows": shift_rows,
+        "all_rows": all_rows,
+        "shift_broom": sum(row.broom_quantity for row in shift_rows),
+        "shift_industrial": sum(row.industrial_quantity for row in shift_rows),
+        "all_broom": sum(row.broom_quantity for row in all_rows),
+        "all_industrial": sum(row.industrial_quantity for row in all_rows),
+        **_church_totals(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def church_industrial_issue(request):
+    """صرف بجزات الصناعى: كمية لكل قسم — المخزن أو حمض الفسفوريك."""
+    report, current = _church_shift(request)
+    destinations = dict(CHURCH_INDUSTRIAL_TARGETS)
+
+    if request.method == "POST":
+        destination = (request.POST.get("destination") or "").strip()
+        quantity = _church_quantity(request.POST.get("quantity"))
+        if destination not in destinations:
+            messages.error(request, "اختار القسم: المخزن أو حمض الفسفوريك.")
+            return redirect("dcp:church_industrial_issue")
+        if quantity is None:
+            messages.error(request, "الكمية أرقام بس، وأكبر من صفر.")
+            return redirect("dcp:church_industrial_issue")
+        ChurchIndustrialIssue.objects.create(
+            date=current["date"],
+            report=report,
+            shift_no=current["slot"],
+            shift_group=current["group"],
+            destination=destination,
+            quantity=quantity,
+            note=(request.POST.get("note") or "").strip()[:160],
+            created_by=request.user,
+        )
+        messages.success(
+            request,
+            f"اتصرف {quantity} بجزة صناعى لـ{destinations[destination]} على وردية {current['group']}-{current['slot']}.",
+        )
+        return redirect("dcp:church_industrial_issue")
+
+    shift_rows = list(
+        ChurchIndustrialIssue.objects.filter(report=report).select_related("created_by")
+        if report is not None else []
+    )
+    all_rows = list(ChurchIndustrialIssue.objects.select_related("created_by")[:200])
+    return render(request, "dcp/church_industrial_issue.html", {
+        "report": report,
+        "shift": current,
+        "shift_rows": shift_rows,
+        "all_rows": all_rows,
+        "destinations": CHURCH_INDUSTRIAL_TARGETS,
+        "shift_total": sum(row.quantity for row in shift_rows),
+        "all_total": sum(row.quantity for row in all_rows),
+        **_church_totals(),
     })
 
 

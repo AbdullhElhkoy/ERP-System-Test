@@ -1,0 +1,59 @@
+<style>
+  .cb-head { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-block: 4px 12px; }
+  .cb-head .dcp-field { margin: 0; }
+  .cb-qty { inline-size: 150px; }
+  .cb-qty input { inline-size: 100%; text-align: center; direction: ltr; font-size: 18px; font-weight: 800; }
+  .cb-dest { inline-size: 190px; }
+  .cb-note { flex: 1 1 220px; min-inline-size: 160px; }
+  .cb-note input { inline-size: 100%; }
+  .cb-boxes { display: grid; gap: 12px; margin-block-start: 16px; }
+  .cb-box { margin: 0; }
+  .cb-box__count { font-size: 11.5px; font-weight: 800; color: var(--ink-2); }
+  .cb-box table.dcp-table { table-layout: fixed; inline-size: 100%; }
+  .cb-box table.dcp-table th, .cb-box table.dcp-table td { overflow: hidden; }
+  .cb-box col.c-n { inline-size: 11%; }
+  .cb-box col.c-q { inline-size: 21%; }
+  .cb-box col.c-d { inline-size: 24%; }
+  .cb-box col.c-s { inline-size: 18%; }
+  .cb-box col.c-t { inline-size: 26%; }
+  .cb-cell { text-align: center; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+  .cb-cell.num { direction: ltr; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .cb-cell.wrap { white-space: normal; line-height: 1.35; }
+  .cb-box.cols-conv col.c-n { inline-size: 8%; }
+  .cb-box.cols-conv col.c-q { inline-size: 18%; }
+  .cb-box.cols-conv col.c-d { inline-size: 22%; }
+  .cb-box.cols-conv col.c-s { inline-size: 16%; }
+  .cb-box.cols-conv col.c-t { inline-size: 18%; }
+  .cb-box.cols-issue col.c-n { inline-size: 8%; }
+  .cb-box.cols-issue col.c-s { inline-size: 28%; }
+  .cb-box.cols-issue col.c-q { inline-size: 16%; }
+  .cb-box.cols-issue col.c-d { inline-size: 22%; }
+  .cb-box.cols-issue col.c-t { inline-size: 26%; }
+  .cb-total { font-size: 13px; font-weight: 800; color: var(--ink); }
+  .cb-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--navy-600); text-decoration: none; margin-block-end: 10px; }
+  .cb-back:hover { text-decoration: underline; }
+  .cb-avail { display: flex; gap: 10px; flex-wrap: wrap; margin-block: 0 12px; }
+  .cb-avail__item { background: var(--primary-tint); border: 1px solid var(--primary-line); border-radius: var(--r-sm); padding: 6px 12px; font-size: 13px; font-weight: 700; color: var(--green-800); }
+  .cb-avail__item b { font-size: 15px; }
+  /* تلات مربعات زي تسليم المخزن، بتفتح صفحة لكل واحد */
+  .cb-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); inline-size: min(100%, 720px); margin-block-end: var(--s-5); }
+  .cb-choice { aspect-ratio: 1 / 1; block-size: auto; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); text-align: center; padding: var(--s-4); }
+  .cb-choice .dcp-card-tile__title { justify-content: center; }
+  .cb-choice .dcp-card-tile__hint { text-align: center; }
+  .cb-choice:focus-visible { outline: 2px solid var(--navy-600); outline-offset: 2px; }
+  @media (max-width: 900px) {
+    .cb-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); inline-size: 100%; gap: 8px; }
+    .cb-choice { padding: 10px 6px; gap: 8px; }
+    .cb-choice .dcp-card-tile__title { font-size: 12.5px; line-height: 1.35; }
+    .cb-choice .dcp-card-tile__hint { display: none; }
+    .cb-choice .dcp-card-tile__count { white-space: nowrap; font-size: 11.5px; padding: 2px 7px; }
+    .cb-choice .dcp-card-tile__icon { inline-size: 34px; block-size: 34px; }
+    .cb-choice .dcp-card-tile__icon svg { inline-size: 18px; block-size: 18px; }
+  }
+  @media (max-width: 720px) {
+    .cb-head { gap: 8px; }
+    .cb-qty, .cb-dest { inline-size: 100%; }
+    .cb-qty input { font-size: 17px; }
+    .cb-box .dcp-cell, .cb-box .cb-cell { font-size: 11.5px; }
+  }
+</style>
