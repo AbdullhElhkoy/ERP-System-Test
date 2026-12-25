@@ -298,6 +298,27 @@ def entries_page(request):
 # إنتاج البجزات — شبكة زي الإكسل
 # ---------------------------------------------------------------------------
 
+def _grid_cycle_and_start():
+    """الدورة ورقم أول بجزة اللي الشبكة هتفتح بيهم.
+
+    الترقيم بيتقسم زي `production.save_rows` بالظبط: آخر رقم في العدّاد + 1،
+    ولو عدّى آخر رقم في الخطوة، الدورة اللي بعدها من 1. يعني لو آخر حفظ وقف
+    على 10000، الهيدر بيفتح على الدورة الجديدة من 1 — مش على الدورة القديمة
+    برقم عدّى الخطوة.
+    """
+    counter = CNumberSettings.load()
+    step = int(counter.tons_per_step or 10000) or 10000
+    base = int(counter.current_number or 1)
+    raw = max(
+        int(counter.tons_counted or 0) + 1,
+        production.next_number(Cycle.get_or_create_number(base)),
+    )
+    rolls, offset = divmod(raw - 1, step)
+    cycle = Cycle.get_or_create_number(base + rolls)
+    # لو الدورة الجديدة فيها بجزات مسجلة بالفعل، نكمل بعد آخر رقم فيها.
+    return cycle, max(offset + 1, production.next_number(cycle))
+
+
 @login_required(login_url="dcp:login")
 def production_grid(request):
     """شاشة إنتاج البجزات: 10 صفوف، لصق من الإكسل، وحفظ واحد للكل."""
@@ -317,7 +338,7 @@ def production_grid(request):
     window = rotation.window_text(request.user, report)
 
     # رقم C = العدّاد: بيتقرأ من الإعداد، مش من آخر دورة اتسجلت.
-    last_cycle = Cycle.get_or_create_number(CNumberSettings.load().current_number)
+    last_cycle, start_number = _grid_cycle_and_start()
 
     if request.method == "POST":
         if not can_edit:
@@ -393,22 +414,28 @@ def production_grid(request):
 
         saved = production.save_rows(report, prepared, cycle, request.user)
         total = sum(len(group.bags.all()) for group in saved)
+        # الحفظ ممكن يعدّي من دورة لدورة، فبنقول كل الدورات اللي اتكتبت.
+        codes = []
+        for group in saved:
+            if group.cycle.code not in codes:
+                codes.append(group.cycle.code)
+        cycle_text = codes[0] if len(codes) == 1 else "دورات " + " و".join(codes)
         if next_step == "stay":
             messages.success(
                 request,
-                f"اتحفظت {len(saved)} عينة و{total} بجزة على الوردية {report.code} — دورة {cycle.code}.",
+                f"اتحفظت {len(saved)} عينة و{total} بجزة على الوردية {report.code} — {cycle_text}.",
             )
             return redirect("dcp:production")
         messages.success(
             request,
-            f"اتحفظت {len(saved)} عينة و{total} بجزة على الوردية {report.code} — دورة {cycle.code}. "
+            f"اتحفظت {len(saved)} عينة و{total} بجزة على الوردية {report.code} — {cycle_text}. "
             "دلوقتي صنّف كل بجزة.",
         )
         return redirect("dcp:production_classify")
 
     # عدد الصفوف مبقاش بيتسأل: الشيت بيفتح بـSAMPLES_DEFAULT صف والصفوف بتزيد لوحدها.
     rows = production.prefill_rows(
-        production.SAMPLES_DEFAULT, production.next_number(last_cycle), shift_group=current["group"]
+        production.SAMPLES_DEFAULT, start_number, shift_group=current["group"]
     )
     return render(request, "dcp/production.html", {
         "can_set_cycle": getattr(request.user, "role", "") == "manager",
@@ -420,7 +447,7 @@ def production_grid(request):
         "can_edit": can_edit,
         "edit_reason": cannot_reason,
         "window": window,
-        "next_number": production.next_number(last_cycle),
+        "next_number": start_number,
         "tons_per_step": CNumberSettings.load().tons_per_step or 10000,
         "reasons_r": Reason.objects.filter(kind=Reason.KIND_R, is_active=True),
         "reasons_w": Reason.objects.filter(kind=Reason.KIND_W, is_active=True),
