@@ -51,6 +51,7 @@ urlpatterns = [
     path("entry/church-production/conversion/", views.church_industrial_conversion, name="church_industrial_conversion"),
     path("entry/church-production/issue/", views.church_industrial_issue, name="church_industrial_issue"),
     path("entry/church-production/acid/", views.church_acid_issue, name="church_acid_issue"),
+    path("entry/church-production/warehouse/", views.church_warehouse, name="church_warehouse"),
     path("entry/church-production/waste-store/", views.church_waste_store, name="church_waste_store"),
     path("entry/church-production/waste-production/", views.church_waste_production, name="church_waste_production"),
     path("entry/production/classify/", views.production_classify, name="production_classify"),

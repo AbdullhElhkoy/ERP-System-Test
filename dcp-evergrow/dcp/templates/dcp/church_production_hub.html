@@ -8,7 +8,7 @@
   <div>
     <p class="dcp-eyebrow">{% translate "مصنع DCP" %} · {% translate "الوردية الحالية" %}: <b>{{ shift.group }}</b> — {{ shift.slot_label }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</p>
     <h1 class="dcp-h1">{% translate "بجزات الكنسه والصناعى" %}</h1>
-    <p class="dcp-sub">{% translate "ست خطوات: إنتاج بجزات الكنسه، تدويرها لصناعى، تسليم البجزات الصناعى للمخزن، صرف البجزات لمصنع حمض الفسفوريك، وهادر المخزن وهادر الإنتاج. كل مربع بيفتح صفحته." %}</p>
+    <p class="dcp-sub">{% translate "سبع صفحات: إنتاج بجزات الكنسه، تدويرها لصناعى، تسليم البجزات الصناعى للمخزن، صرف البجزات لمصنع حمض الفسفوريك، هادر المخزن، هادر الإنتاج، والمخزن. كل مربع بيفتح صفحته." %}</p>
   </div>
 </div>
 
@@ -63,6 +63,14 @@
     </span>
     <span class="dcp-card-tile__title">{% translate "هادر إنتاج" %}</span>
     <span class="dcp-card-tile__hint">{% translate "هادر بيخرج من الإنتاج." %}</span>
+  </a>
+
+  <a class="dcp-card-tile cb-choice" href="{% url 'dcp:church_warehouse' %}">
+    <span class="dcp-card-tile__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5V20H3z"/><path d="M3 9.5h18"/><path d="M8 20v-6h8v6"/></svg>
+    </span>
+    <span class="dcp-card-tile__title">{% translate "المخزن" %}</span>
+    <span class="dcp-card-tile__hint">{% translate "أرصدة المخزن واللي دخل وخرج منه." %}</span>
   </a>
 </div>
 

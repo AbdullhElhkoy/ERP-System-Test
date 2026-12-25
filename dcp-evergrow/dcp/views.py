@@ -528,6 +528,51 @@ def church_acid_issue(request):
 
 
 @login_required(login_url="dcp:login")
+def church_warehouse(request):
+    """المخزن: أرصدة البجزات والشكاير، وسجل الداخل والخارج — للعرض بس.
+
+    الأرقام محسوبة من التسجيلات الموجودة: تسليم البجزات الصناعى للمخزن هو
+    الداخل الوحيد المسجّل لحد الآن. لسه مفيش تسجيل لدخول بجزات كنسة أو شكاير،
+    ولا لأي صرف خارج من المخزن.
+    """
+    report, current = _church_shift(request)
+
+    deliveries = list(ChurchIndustrialIssue.objects.select_related("created_by")[:300])
+    entries = sorted(
+        (
+            {
+                "date": row.date,
+                "created_at": row.created_at,
+                "kind": "بجزات صناعى",
+                "quantity": row.quantity,
+                "reference": "تسليم البجزات الصناعى للمخزن",
+            }
+            for row in deliveries
+        ),
+        key=lambda row: (row["date"], row["created_at"]),
+        reverse=True,
+    )
+    exits = []
+
+    industrial_in = sum(row["quantity"] for row in entries)
+    rows = [
+        {"label": "بجزات الكنسة", "in_total": 0, "out_total": 0, "balance": 0},
+        {"label": "بجزات الصناعى", "in_total": industrial_in, "out_total": 0, "balance": industrial_in},
+        {"label": "الشكائر", "in_total": 0, "out_total": 0, "balance": 0},
+    ]
+    return render(request, "dcp/church_warehouse.html", {
+        "report": report,
+        "shift": current,
+        "balance_rows": rows,
+        "total_in": sum(row["in_total"] for row in rows),
+        "total_out": sum(row["out_total"] for row in rows),
+        "total_balance": sum(row["balance"] for row in rows),
+        "entries": entries,
+        "exits": exits,
+    })
+
+
+@login_required(login_url="dcp:login")
 def church_waste_store(request):
     """هادر مخزن: صفحة فاضية — المحتوى هيتحدد بعدين."""
     return render(request, "dcp/church_placeholder.html", {"title": "هادر مخزن"})

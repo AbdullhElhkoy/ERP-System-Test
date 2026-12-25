@@ -39,6 +39,14 @@
   .cb-box.cols-acid col.c-q { inline-size: 18%; }
   .cb-box.cols-acid col.c-d { inline-size: 20%; }
   .cb-box.cols-acid col.c-t { inline-size: 20%; }
+  .cb-box.cols-wh col.c-n { inline-size: 7%; }
+  .cb-box.cols-wh col.c-s { inline-size: 22%; }
+  .cb-box.cols-wh col.c-q { inline-size: 14%; }
+  .cb-box.cols-wh col.c-d { inline-size: 20%; }
+  .cb-box.cols-wh col.c-r { inline-size: 37%; }
+  /* جدول أرصدة المخزن: عمود البيان ياخد الباقي وأعمدة الأرقام ثابتة */
+  .cb-wh-bal table.dcp-table { table-layout: fixed; inline-size: 100%; }
+  .cb-wh-bal col.c-num { inline-size: 96px; }
   .cb-total { font-size: 13px; font-weight: 800; color: var(--ink); }
   .cb-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--navy-600); text-decoration: none; margin-block-end: 10px; }
   .cb-back:hover { text-decoration: underline; }
@@ -81,6 +89,13 @@
     .cb-box.cols-deliv col.c-q { inline-size: 22%; }
     .cb-box.cols-deliv col.c-d { inline-size: 38%; }
     .cb-box.cols-deliv col.c-t { inline-size: 33%; }
+    .cb-box.cols-wh col.c-n { inline-size: 7%; }
+    .cb-box.cols-wh col.c-s { inline-size: 24%; }
+    .cb-box.cols-wh col.c-q { inline-size: 13%; }
+    .cb-box.cols-wh col.c-d { inline-size: 25%; }
+    .cb-box.cols-wh col.c-r { inline-size: 31%; }
+    .cb-wh-bal col.c-num { inline-size: 60px; }
+    .cb-wh-bal table.dcp-table th, .cb-wh-bal table.dcp-table td { padding-inline: 4px; }
     .cb-head { gap: 8px; }
     .cb-qty, .cb-dest { inline-size: 100%; }
     .cb-qty input { font-size: 17px; }
