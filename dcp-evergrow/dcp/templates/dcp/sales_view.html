@@ -69,6 +69,22 @@
     .sf .pk-desc { order: 3; }
     .sf .url-row { order: 4; }
   }
+
+  /* الثيم الليلي: الكروت والحقول والجداول بتاخد ألوان الثيم. النهاري زي ما هو بالظبط. */
+  html[data-theme="dark"] .dcp-main,
+  html[data-theme="dark"] .sf { background: var(--canvas); color: var(--ink); }
+  html[data-theme="dark"] .sf section { background: var(--surface); border-color: var(--line); }
+  html[data-theme="dark"] .sf button,
+  html[data-theme="dark"] .sf .btn { background: var(--surface-2); border-color: var(--line-strong); color: var(--navy-600); }
+  html[data-theme="dark"] .sf button:hover,
+  html[data-theme="dark"] .sf .btn:hover { background: var(--surface-3); }
+  html[data-theme="dark"] .sf .s,
+  html[data-theme="dark"] .sf .s:hover { background: var(--primary); border-color: var(--primary-line); color: var(--primary-ink); }
+  html[data-theme="dark"] .sf .m { color: var(--muted); }
+  html[data-theme="dark"] .sf .ro .v { background: var(--surface-2); border-color: var(--line-strong); }
+  html[data-theme="dark"] .sf .ro .v a { color: var(--navy-600); }
+  html[data-theme="dark"] .sf .bar { background: var(--surface); border-top-color: var(--line); }
+  html[data-theme="dark"] .sf .tbl tr { border-bottom-color: var(--line); }
 </style>
 {% endblock %}
 {% block content %}
