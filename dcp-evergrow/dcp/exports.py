@@ -168,7 +168,7 @@ def _write_bag_rows(ws, bags):
                         cell.alignment = Alignment(horizontal="center")
                     if column in (17, 18):
                         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-                        row += 1
+                row += 1
             continue
 
         # صف الممثلة: أرقام بجزاتها وتحاليلها بس — التصنيف والأسباب والعلامات
@@ -208,7 +208,7 @@ def _write_bag_rows(ws, bags):
                     cell.alignment = Alignment(horizontal="center")
                 if column in (17, 18):
                     cell.alignment = Alignment(horizontal="center", vertical="center")
-                row += 1
+            row += 1
 
     return row
 
