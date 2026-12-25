@@ -1688,10 +1688,12 @@ class ChurchBagProduction(models.Model):
         return f"{self.shift_group or '—'}-{self.shift_no}"
 
 
-# أقسام صرف بجزات الصناعى: المخزن وحمض الفسفوريك.
-CHURCH_INDUSTRIAL_TARGETS = [
-    ("store", _("المخزن")),
-    ("acid", _("حمض الفسفوريك")),
+# مصادر صرف البجزات لمصنع حمض الفسفوريك: المستخدم بيختار المصدر لكل تسجيل.
+CHURCH_ACID_SOURCES = [
+    ("store_waste", _("هادر المخزن")),
+    ("broom", _("رصيد الكنسة")),
+    ("industrial", _("رصيد الصناعى")),
+    ("floor", _("بجزات أرضية الإنتاج")),
 ]
 
 
@@ -1732,7 +1734,7 @@ class ChurchIndustrialConversion(models.Model):
 
 
 class ChurchIndustrialIssue(models.Model):
-    """صرف بجزات الصناعى: كمية على قسم — المخزن أو حمض الفسفوريك."""
+    """تسليم البجزات الصناعى للمخزن: كمية بجزات صناعى بتتسلّم للمخزن على وردية."""
 
     date = models.DateField(_("التاريخ"), default=timezone.localdate)
     report = models.ForeignKey(
@@ -1741,9 +1743,6 @@ class ChurchIndustrialIssue(models.Model):
     )
     shift_no = models.PositiveSmallIntegerField(_("رقم الوردية"), default=1)
     shift_group = models.CharField(_("مجموعة الوردية"), max_length=10, blank=True)
-    destination = models.CharField(
-        _("القسم"), max_length=10, choices=CHURCH_INDUSTRIAL_TARGETS, default="store",
-    )
     quantity = models.PositiveIntegerField(_("الكمية"))
     note = models.CharField(_("ملاحظات"), max_length=160, blank=True)
     created_by = models.ForeignKey(
@@ -1754,11 +1753,49 @@ class ChurchIndustrialIssue(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
-        verbose_name = _("صرف بجزات الصناعى")
-        verbose_name_plural = _("صرف بجزات الصناعى")
+        verbose_name = _("تسليم البجزات الصناعى للمخزن")
+        verbose_name_plural = _("تسليم البجزات الصناعى للمخزن")
 
     def __str__(self):
-        return f"{self.quantity} — {self.get_destination_display()} — {self.date:%d/%m/%Y}"
+        return f"{self.quantity} — {self.date:%d/%m/%Y}"
+
+    @property
+    def shift_label(self):
+        return f"{self.shift_group or '—'}-{self.shift_no}"
+
+
+class ChurchAcidIssue(models.Model):
+    """صرف البجزات لمصنع حمض الفسفوريك: كمية مع المصدر اللي بتتخصم منه.
+
+    المصدر بيتحدد في كل تسجيل: هادر المخزن، رصيد الكنسة، رصيد الصناعى، أو
+    بجزات أرضية الإنتاج — عشان ما نحددش بالنيابة عن المستخدم أي رصيد بيتخصم.
+    """
+
+    date = models.DateField(_("التاريخ"), default=timezone.localdate)
+    report = models.ForeignKey(
+        DcpReport, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="church_acid_issues", verbose_name=_("الوردية"),
+    )
+    shift_no = models.PositiveSmallIntegerField(_("رقم الوردية"), default=1)
+    shift_group = models.CharField(_("مجموعة الوردية"), max_length=10, blank=True)
+    source = models.CharField(
+        _("المصدر"), max_length=14, choices=CHURCH_ACID_SOURCES, default="industrial",
+    )
+    quantity = models.PositiveIntegerField(_("الكمية"))
+    note = models.CharField(_("ملاحظات"), max_length=160, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="dcp_church_acid_issues",
+    )
+    created_at = models.DateTimeField(_("وقت التسجيل"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = _("صرف البجزات لمصنع حمض الفسفوريك")
+        verbose_name_plural = _("صرف البجزات لمصنع حمض الفسفوريك")
+
+    def __str__(self):
+        return f"{self.quantity} — {self.get_source_display()} — {self.date:%d/%m/%Y}"
 
     @property
     def shift_label(self):

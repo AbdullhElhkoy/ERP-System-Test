@@ -37,7 +37,8 @@ from dcp.templatetags.dcp_numbers import trimnum
 from dcp.models import (
     CNumberSettings,
     ChurchBagProduction,
-    CHURCH_INDUSTRIAL_TARGETS,
+    ChurchAcidIssue,
+    CHURCH_ACID_SOURCES,
     ChurchIndustrialConversion,
     ChurchIndustrialIssue,
     LocalLoading,
@@ -264,26 +265,32 @@ def _church_quantity(text):
 
 
 def _church_totals():
-    """أرقام الشاشات: إنتاج الكنسه، الداخل والناتج من التدوير، وصرف كل قسم."""
+    """أرقام الشاشات: إنتاج الكنسه، التدوير، التسليم للمخزن، وصرف حمض الفسفوريك من كل مصدر."""
     production_total = ChurchBagProduction.objects.aggregate(total=Sum("quantity"))["total"] or 0
     conversion = ChurchIndustrialConversion.objects.aggregate(
         broom=Sum("broom_quantity"), industrial=Sum("industrial_quantity"),
     )
     broom_in = conversion["broom"] or 0
     industrial_out = conversion["industrial"] or 0
-    issues = {
-        row["destination"]: row["total"] or 0
-        for row in ChurchIndustrialIssue.objects.values("destination").annotate(total=Sum("quantity"))
+    store_delivered = ChurchIndustrialIssue.objects.aggregate(total=Sum("quantity"))["total"] or 0
+    acid = {
+        row["source"]: row["total"] or 0
+        for row in ChurchAcidIssue.objects.values("source").annotate(total=Sum("quantity"))
     }
+    acid_broom = acid.get("broom", 0)
+    acid_industrial = acid.get("industrial", 0)
     return {
         "production_total": production_total,
         "broom_in_total": broom_in,
         "industrial_out_total": industrial_out,
-        "issue_store_total": issues.get("store", 0),
-        "issue_acid_total": issues.get("acid", 0),
-        "issue_total": sum(issues.values()),
-        "broom_available": production_total - broom_in,
-        "industrial_available": industrial_out - sum(issues.values()),
+        "store_delivered_total": store_delivered,
+        "acid_total": sum(acid.values()),
+        "acid_broom_total": acid_broom,
+        "acid_industrial_total": acid_industrial,
+        "acid_store_waste_total": acid.get("store_waste", 0),
+        "acid_floor_total": acid.get("floor", 0),
+        "broom_available": production_total - broom_in - acid_broom,
+        "industrial_available": industrial_out - store_delivered - acid_industrial,
     }
 
 
@@ -386,16 +393,11 @@ def church_industrial_conversion(request):
 
 @login_required(login_url="dcp:login")
 def church_industrial_issue(request):
-    """صرف بجزات الصناعى: كمية لكل قسم — المخزن أو حمض الفسفوريك."""
+    """تسليم البجزات الصناعى للمخزن: كمية بجزات صناعى بتتسلّم للمخزن على الوردية."""
     report, current = _church_shift(request)
-    destinations = dict(CHURCH_INDUSTRIAL_TARGETS)
 
     if request.method == "POST":
-        destination = (request.POST.get("destination") or "").strip()
         quantity = _church_quantity(request.POST.get("quantity"))
-        if destination not in destinations:
-            messages.error(request, "اختار القسم: المخزن أو حمض الفسفوريك.")
-            return redirect("dcp:church_industrial_issue")
         if quantity is None:
             messages.error(request, "الكمية أرقام بس، وأكبر من صفر.")
             return redirect("dcp:church_industrial_issue")
@@ -404,14 +406,13 @@ def church_industrial_issue(request):
             report=report,
             shift_no=current["slot"],
             shift_group=current["group"],
-            destination=destination,
             quantity=quantity,
             note=(request.POST.get("note") or "").strip()[:160],
             created_by=request.user,
         )
         messages.success(
             request,
-            f"اتصرف {quantity} بجزة صناعى لـ{destinations[destination]} على وردية {current['group']}-{current['slot']}.",
+            f"اتسلّم {quantity} بجزة صناعى للمخزن على وردية {current['group']}-{current['slot']}.",
         )
         return redirect("dcp:church_industrial_issue")
 
@@ -425,7 +426,54 @@ def church_industrial_issue(request):
         "shift": current,
         "shift_rows": shift_rows,
         "all_rows": all_rows,
-        "destinations": CHURCH_INDUSTRIAL_TARGETS,
+        "shift_total": sum(row.quantity for row in shift_rows),
+        "all_total": sum(row.quantity for row in all_rows),
+        **_church_totals(),
+    })
+
+
+@login_required(login_url="dcp:login")
+def church_acid_issue(request):
+    """صرف البجزات لمصنع حمض الفسفوريك: كمية مع المصدر اللي بتتخصم منه."""
+    report, current = _church_shift(request)
+    sources = dict(CHURCH_ACID_SOURCES)
+
+    if request.method == "POST":
+        source = (request.POST.get("source") or "").strip()
+        quantity = _church_quantity(request.POST.get("quantity"))
+        if source not in sources:
+            messages.error(request, "اختار المصدر اللي البجزات هتتصرف منه.")
+            return redirect("dcp:church_acid_issue")
+        if quantity is None:
+            messages.error(request, "الكمية أرقام بس، وأكبر من صفر.")
+            return redirect("dcp:church_acid_issue")
+        ChurchAcidIssue.objects.create(
+            date=current["date"],
+            report=report,
+            shift_no=current["slot"],
+            shift_group=current["group"],
+            source=source,
+            quantity=quantity,
+            note=(request.POST.get("note") or "").strip()[:160],
+            created_by=request.user,
+        )
+        messages.success(
+            request,
+            f"اتصرف {quantity} بجزة لمصنع حمض الفسفوريك من {sources[source]} على وردية {current['group']}-{current['slot']}.",
+        )
+        return redirect("dcp:church_acid_issue")
+
+    shift_rows = list(
+        ChurchAcidIssue.objects.filter(report=report).select_related("created_by")
+        if report is not None else []
+    )
+    all_rows = list(ChurchAcidIssue.objects.select_related("created_by")[:200])
+    return render(request, "dcp/church_acid_issue.html", {
+        "report": report,
+        "shift": current,
+        "shift_rows": shift_rows,
+        "all_rows": all_rows,
+        "sources": CHURCH_ACID_SOURCES,
         "shift_total": sum(row.quantity for row in shift_rows),
         "all_total": sum(row.quantity for row in all_rows),
         **_church_totals(),
