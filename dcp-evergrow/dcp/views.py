@@ -6421,7 +6421,8 @@ def _sales_form_values(request, kind, notification=None):
         else:
             values[field] = ""
     if source is not None:
-        values["sticker"] = bool(source.get("sticker"))
+        # القيمة جاية من <select> نص: "0" معناها «لا يوجد»، مش قيمة صح.
+        values["sticker"] = (source.get("sticker") or "").strip().lower() in ("1", "true", "on", "yes")
     elif notification is not None:
         values["sticker"] = bool(notification.sticker)
     else:
