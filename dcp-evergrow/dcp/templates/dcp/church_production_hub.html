@@ -82,12 +82,14 @@
         <tr><td>{% translate "مصروف لمصنع حمض الفسفوريك من رصيد الصناعى" %}</td><td class="num">{{ acid_industrial_total }}</td></tr>
         <tr><td><b>{% translate "المتاح من بجزات الصناعى" %}</b></td><td class="num"><b>{{ industrial_available }}</b></td></tr>
         <tr><td>{% translate "مصروف لمصنع حمض الفسفوريك من هادر المخزن" %}</td><td class="num">{{ acid_store_waste_total }}</td></tr>
+        <tr><td><b>{% translate "المتاح من هادر المخزن" %}</b></td><td class="num"><b>{{ store_waste_available }}</b></td></tr>
         <tr><td>{% translate "مصروف لمصنع حمض الفسفوريك من بجزات أرضية الإنتاج" %}</td><td class="num">{{ acid_floor_total }}</td></tr>
+        <tr><td><b>{% translate "المتاح من بجزات أرضية الإنتاج" %}</b></td><td class="num"><b>{{ floor_available }}</b></td></tr>
       </tbody>
     </table>
   </div>
   <p class="pk-hint" style="margin-block-start:10px;">
-    {% translate "رصيد هادر المخزن ورصيد بجزات أرضية الإنتاج لسه مش متسجلين — بيتسجل منهم المصروف بس، ورصدهم هيتحدد لما محتوى صفحتي هادر مخزن وهادر إنتاج يتحدد." %}
+    {% translate "هادر المخزن وبجزات أرضية الإنتاج رصيدين منفصلين، ولسه مفيش تسجيل بيدخّل عليهم — فالمتاح منهم صفر، ومينفعش يتسجل صرف منهم لحد ما مصدرهم يتحدد." %}
   </p>
 </section>
 

@@ -279,6 +279,12 @@ def _church_totals():
     }
     acid_broom = acid.get("broom", 0)
     acid_industrial = acid.get("industrial", 0)
+    acid_store_waste = acid.get("store_waste", 0)
+    acid_floor = acid.get("floor", 0)
+    # هادر المخزن وبجزات أرضية الإنتاج: كل واحد رصيد منفصل لوحده، ولسه مفيش
+    # تسجيل بيدخّل عليهم، فالمتاح منهم صفر لحد ما مصدرهم يتحدد.
+    store_waste_in = 0
+    floor_in = 0
     return {
         "production_total": production_total,
         "broom_in_total": broom_in,
@@ -287,11 +293,24 @@ def _church_totals():
         "acid_total": sum(acid.values()),
         "acid_broom_total": acid_broom,
         "acid_industrial_total": acid_industrial,
-        "acid_store_waste_total": acid.get("store_waste", 0),
-        "acid_floor_total": acid.get("floor", 0),
+        "acid_store_waste_total": acid_store_waste,
+        "acid_floor_total": acid_floor,
         "broom_available": production_total - broom_in - acid_broom,
         "industrial_available": industrial_out - store_delivered - acid_industrial,
+        "store_waste_available": store_waste_in - acid_store_waste,
+        "floor_available": floor_in - acid_floor,
     }
+
+
+def _church_balance(source, totals=None):
+    """المتاح من الرصيد اللي المصدر ده بيتخصم منه."""
+    t = totals or _church_totals()
+    return {
+        "broom": t["broom_available"],
+        "industrial": t["industrial_available"],
+        "store_waste": t["store_waste_available"],
+        "floor": t["floor_available"],
+    }.get(source, 0)
 
 
 @login_required(login_url="dcp:login")
@@ -357,6 +376,13 @@ def church_industrial_conversion(request):
         if broom is None or industrial is None:
             messages.error(request, "كمية الكنسه الداخلة وكمية الصناعى الناتجة أرقام بس، وأكبر من صفر.")
             return redirect("dcp:church_industrial_conversion")
+        broom_available = _church_totals()["broom_available"]
+        if broom > broom_available:
+            messages.error(
+                request,
+                f"مينفعش: المتاح من بجزات الكنسه {broom_available} بجزة بس، والكمية المطلوبة للتدوير {broom}.",
+            )
+            return redirect("dcp:church_industrial_conversion")
         ChurchIndustrialConversion.objects.create(
             date=current["date"],
             report=report,
@@ -400,6 +426,13 @@ def church_industrial_issue(request):
         quantity = _church_quantity(request.POST.get("quantity"))
         if quantity is None:
             messages.error(request, "الكمية أرقام بس، وأكبر من صفر.")
+            return redirect("dcp:church_industrial_issue")
+        available = _church_totals()["industrial_available"]
+        if quantity > available:
+            messages.error(
+                request,
+                f"مينفعش: المتاح من بجزات الصناعى {available} بجزة بس، والكمية المطلوبة {quantity}.",
+            )
             return redirect("dcp:church_industrial_issue")
         ChurchIndustrialIssue.objects.create(
             date=current["date"],
@@ -446,6 +479,13 @@ def church_acid_issue(request):
             return redirect("dcp:church_acid_issue")
         if quantity is None:
             messages.error(request, "الكمية أرقام بس، وأكبر من صفر.")
+            return redirect("dcp:church_acid_issue")
+        available = _church_balance(source)
+        if quantity > available:
+            messages.error(
+                request,
+                f"مينفعش: المتاح من {sources[source]} {available} بجزة بس، والكمية المطلوبة {quantity}.",
+            )
             return redirect("dcp:church_acid_issue")
         ChurchAcidIssue.objects.create(
             date=current["date"],
